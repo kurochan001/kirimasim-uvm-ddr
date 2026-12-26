@@ -210,10 +210,10 @@ D2, D3 and D4 do not wait for each other. D7, D8 and D9 do not either, so the ma
 | A random variable as the index of an array in a constraint | `row == open_row[bank]` is refused, the natural way to aim at an open row | `foreach` with an implication, and `solve ... before` for the weights | [kirimasim #397](https://github.com/kurochan001/kirimasim/issues/397) |
 | `randomize()` takes about 20 ms for an AXI4 item without its data | Half of the time of a run | Data and strobes from `$urandom`, few related fields in the constraints | [kirimasim #398](https://github.com/kurochan001/kirimasim/issues/398), with a trial that needs about a third of the time |
 | Random variables of more than 64 bits | Wide data has to be split | 64-bit words. The chosen width needs nothing | [G25](../notes/tool-gaps.md) |
-| Assertions with two clocks | CK to DQS cannot be asserted in 0.7.3. `main` at `52b90da9e71d` runs two such assertions, which find planted bugs ([trial 3](../notes/d0-trials.md#trial-3-two-clocks)) | Procedural code in `ddr_rules` until the release after 0.7.3 | - |
-| A clock of an assertion that is one bit of a net with two drivers | An internal error, on `main` too | A variable that follows the net | Not filed ([gap 1](../notes/d0-trials.md#gaps)) |
+| Assertions with two clocks | CK to DQS cannot be asserted in 0.7.3. `main` at `52b90da9e71d` runs two such assertions, which find planted bugs ([trial 3](../notes/d0-trials.md#trial-3-two-clocks)) | Procedural code in `ddr_rules` until the project moves to 0.7.4, released from that commit on 2026-12-27 | - |
+| A clock of an assertion that is one bit of a net with two drivers | An internal error, in 0.7.4 too | A variable that follows the net | [#409](https://github.com/kurochan001/kirimasim/issues/409) ([gap 1](../notes/d0-trials.md#gaps)). Corrected on `main` after 0.7.4 |
 | An argument of a property after `##`, before a local variable is set | A property with a latency as its argument is refused, on `main` too | A parameter | Not filed ([gap 2](../notes/d0-trials.md#gaps)) |
-| An associative array whose elements are arrays of a fixed size | The plainest form of a memory in pages is refused, on `main` too | A packed vector | Not filed ([gap 3](../notes/d0-trials.md#gaps)) |
+| An associative array whose elements are arrays of a fixed size | The plainest form of a memory in pages is refused, on `main` too | A packed vector | [#412](https://github.com/kurochan001/kirimasim/issues/412) ([gap 3](../notes/d0-trials.md#gaps)) |
 | `realtime` in a variable of an assertion | Limits in nanoseconds cannot be asserted, on `main` either | The same | Not filed |
 | Encrypted code | It is skipped with a warning | None. Out of scope | - |
 

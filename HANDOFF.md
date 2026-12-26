@@ -45,7 +45,7 @@ The plan had left these points open, so look at them first when you approve:
 
 1. The maintainer compares the numbers of section 5.3 with the two documents that it names, with the [note on the sources](docs/notes/d1-sources.md), and reads the specification. Then come the item table and the plan workbook, with the [checklist](docs/ai/REVIEW.md). A change goes into the Word files of both languages.
 2. After the approval, ask for the go for D2, D3 and D4. They need three sessions of their own ([rules](AGENTS.md#who-may-see-what)). This session, which wrote D0 and D1, may do D3.
-3. When the release after kirimasim 0.7.3 is there, move the pin: `tools.lock.json`, the version and the commit in `.github/workflows/`, and the lines `Checked with` that `tools/check_docs.py` lists. Then look at `d0_two_clocks` and `d0_gaps`.
+3. Move the pin to kirimasim 0.7.4, which was released on 2026-12-27: `tools.lock.json`, the version and the commit in `.github/workflows/`, and the lines `Checked with` that `tools/check_docs.py` lists. `d0_two_clocks` passes with its Linux archive. The simulation `gaps` of the template fails there, because five examples of the [list of gaps](docs/notes/tool-gaps.md) run now and a sixth is refused with another message, so they need new expected results. The template has the same work before it, so look there first.
 
 ## After a change of a Word or Excel file
 
@@ -68,7 +68,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 ## Questions for the maintainer
 
 - The approval of the specification, the item table and the plan workbook.
-- Whether to file the three [gaps of kirimasim](docs/notes/d0-trials.md#gaps) that D0 has found. Recommended: gaps 1 and 3 now, and gap 2 after somebody has read the clauses of the standard.
+- Of the three [gaps of kirimasim](docs/notes/d0-trials.md#gaps) that D0 has found, kirimasim has an issue for gaps 1 and 3. Gap 2 is not filed. Recommended: only after somebody has read the clauses of the standard.
 
 ## Not confirmed
 

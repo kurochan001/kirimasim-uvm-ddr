@@ -75,15 +75,17 @@ python3 tests/sims/run.py --out work/sims --only d0_pins d0_pages d0_two_clocks 
 - 遅いバーストがすべて報告されるわけではありません。バーストが続くときは、隣のバーストのストローブが、正しい時刻に来るからです。
 - 20,000 バーストでは、この 2 つのアサーションで、`main` での実行が 0.6 s と 0.8 s 長くなりました（3.4 から 3.9 s、3.9 から 4.7 s）。実行ごとの幅は重なっています。
 
+2026-12-27 に、同じコミット `52b90da9e71d` から kirimasim 0.7.4 がリリースされました。Linux x86-64 のアーカイブで、検査 `d0_two_clocks` に合格します。埋め込んだバグは、それぞれ正しいアサーションだけが報告します。
+
 ## 不足
 
-どれにも小さな例があり、検査 `d0_gaps` で動かします。kirimasim の Issue には、まだ出していません。
+どれにも小さな例があり、検査 `d0_gaps` で動かします。0.7.4 でも、3 つとも同じ結果です。2026-12-27 に調べたところ、不足 1 と 3 の Issue は kirimasim にすでにあったので、新しくは出していません。
 
-| 不足 | 0.7.1、0.7.3、`main` の `52b90da9e71d` での結果 | 回避の方法 |
-| --- | --- | --- |
-| [1](d0-trials/gap_strobe_clock.sv)：駆動源が 2 つあるネットの 1 ビットをポートで受け、アサーションのクロックに使う | 内部エラー、終了コード 3：`a strength net operand must be read-only` | ネットを追う変数を使う |
-| [2](d0-trials/gap_property_delay.sv)：プロパティの引数を `##` の後に置き、その後ろでローカル変数に代入する | `cannot reference local variable 'due' because it is unassigned at this point in the sequence` | 引数の代わりにパラメータを使う |
-| [3](d0-trials/gap_page_array.sv)：要素が固定長の配列である連想配列 | `unsupported: type 'logic[15:0]$[0:1023]' (not implemented yet)` | 試行 2 のどれかの形を使う |
+| 不足 | 0.7.1、0.7.3、`main` の `52b90da9e71d` での結果 | 回避の方法 | Issue |
+| --- | --- | --- | --- |
+| [1](d0-trials/gap_strobe_clock.sv)：駆動源が 2 つあるネットの 1 ビットをポートで受け、アサーションのクロックに使う | 内部エラー、終了コード 3：`a strength net operand must be read-only` | ネットを追う変数を使う | [#409](https://github.com/kurochan001/kirimasim/issues/409)、未完了。0.7.4 より後のコミットで、`main` では修正済み |
+| [2](d0-trials/gap_property_delay.sv)：プロパティの引数を `##` の後に置き、その後ろでローカル変数に代入する | `cannot reference local variable 'due' because it is unassigned at this point in the sequence` | 引数の代わりにパラメータを使う | 未提出 |
+| [3](d0-trials/gap_page_array.sv)：要素が固定長の配列である連想配列 | `unsupported: type 'logic[15:0]$[0:1023]' (not implemented yet)` | 試行 2 のどれかの形を使う | [#412](https://github.com/kurochan001/kirimasim/issues/412)、未完了 |
 
 ## プロジェクトへの影響
 
@@ -98,4 +100,5 @@ python3 tests/sims/run.py --out work/sims --only d0_pins d0_pages d0_two_clocks 
 | --- | --- |
 | UVM 2020.3.2 での試行 | 試行は UVM を使わない。レジスタのテストとエージェントのテストは、CI でこの版を使う |
 | 不足 2 が kirimasim の誤りかどうか。規格は `##` の後に引数を置けるが、ローカル変数の場合を規格の本文と比べていない | Issue に出す前に、IEEE 1800-2023 の 16.8 と 16.10 を読む |
-| リリース版での 2 つのアサーション | 0.7.3 の次のリリースに移るとき |
+| 修正後の `main` での不足 1 | 0.7.4 の次のリリースで `d0_gaps` を動かす。なくなった不足が報告される |
+| macOS での 2 つのアサーション | プロジェクトを 0.7.4 に移すとき、CI で確かめる |
