@@ -1,0 +1,7018 @@
+{
+ "schema": "kirimasim-uvm-template.spec/1",
+ "source": "docs/dut/ddr_mc_spec.docx",
+ "source_sha256": "7067eca5ab3b341046ff87aa48d30fe85800dbe9d6978f315f0ecdc855a8ee5c",
+ "sections": [
+  {
+   "number": "1",
+   "title": "Overview",
+   "level": 1,
+   "path": [
+    "1 Overview"
+   ]
+  },
+  {
+   "number": "1.1",
+   "title": "Purpose",
+   "level": 2,
+   "path": [
+    "1 Overview",
+    "1.1 Purpose"
+   ]
+  },
+  {
+   "number": "1.2",
+   "title": "Block diagram",
+   "level": 2,
+   "path": [
+    "1 Overview",
+    "1.2 Block diagram"
+   ]
+  },
+  {
+   "number": "1.3",
+   "title": "Features",
+   "level": 2,
+   "path": [
+    "1 Overview",
+    "1.3 Features"
+   ]
+  },
+  {
+   "number": "1.4",
+   "title": "Terms",
+   "level": 2,
+   "path": [
+    "1 Overview",
+    "1.4 Terms"
+   ]
+  },
+  {
+   "number": "2",
+   "title": "Interfaces",
+   "level": 1,
+   "path": [
+    "2 Interfaces"
+   ]
+  },
+  {
+   "number": "2.1",
+   "title": "Ports",
+   "level": 2,
+   "path": [
+    "2 Interfaces",
+    "2.1 Ports"
+   ]
+  },
+  {
+   "number": "2.2",
+   "title": "APB4",
+   "level": 2,
+   "path": [
+    "2 Interfaces",
+    "2.2 APB4"
+   ]
+  },
+  {
+   "number": "2.3",
+   "title": "AXI4",
+   "level": 2,
+   "path": [
+    "2 Interfaces",
+    "2.3 AXI4"
+   ]
+  },
+  {
+   "number": "2.4",
+   "title": "PHY interface",
+   "level": 2,
+   "path": [
+    "2 Interfaces",
+    "2.4 PHY interface"
+   ]
+  },
+  {
+   "number": "3",
+   "title": "Clocks and reset",
+   "level": 1,
+   "path": [
+    "3 Clocks and reset"
+   ]
+  },
+  {
+   "number": "4",
+   "title": "Registers",
+   "level": 1,
+   "path": [
+    "4 Registers"
+   ]
+  },
+  {
+   "number": "4.1",
+   "title": "Access rules",
+   "level": 2,
+   "path": [
+    "4 Registers",
+    "4.1 Access rules"
+   ]
+  },
+  {
+   "number": "4.2",
+   "title": "Register table",
+   "level": 2,
+   "path": [
+    "4 Registers",
+    "4.2 Register table"
+   ]
+  },
+  {
+   "number": "4.3",
+   "title": "Limits on writes",
+   "level": 2,
+   "path": [
+    "4 Registers",
+    "4.3 Limits on writes"
+   ]
+  },
+  {
+   "number": "5",
+   "title": "Functions",
+   "level": 1,
+   "path": [
+    "5 Functions"
+   ]
+  },
+  {
+   "number": "5.1",
+   "title": "Enable, disable and busy",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.1 Enable, disable and busy"
+   ]
+  },
+  {
+   "number": "5.2",
+   "title": "Commands of software",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.2 Commands of software"
+   ]
+  },
+  {
+   "number": "5.3",
+   "title": "Start of the DRAM and its settings",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.3 Start of the DRAM and its settings"
+   ]
+  },
+  {
+   "number": "5.4",
+   "title": "Address maps",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.4 Address maps"
+   ]
+  },
+  {
+   "number": "5.5",
+   "title": "Requests and their order",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.5 Requests and their order"
+   ]
+  },
+  {
+   "number": "5.6",
+   "title": "Choice of commands",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.6 Choice of commands"
+   ]
+  },
+  {
+   "number": "5.7",
+   "title": "Limits between commands",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.7 Limits between commands"
+   ]
+  },
+  {
+   "number": "5.8",
+   "title": "Refresh",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.8 Refresh"
+   ]
+  },
+  {
+   "number": "5.9",
+   "title": "Interrupt",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.9 Interrupt"
+   ]
+  },
+  {
+   "number": "5.10",
+   "title": "Statistics",
+   "level": 2,
+   "path": [
+    "5 Functions",
+    "5.10 Statistics"
+   ]
+  },
+  {
+   "number": "6",
+   "title": "Errors",
+   "level": 1,
+   "path": [
+    "6 Errors"
+   ]
+  },
+  {
+   "number": "6.1",
+   "title": "Summary",
+   "level": 2,
+   "path": [
+    "6 Errors",
+    "6.1 Summary"
+   ]
+  },
+  {
+   "number": "6.2",
+   "title": "Refused bursts",
+   "level": 2,
+   "path": [
+    "6 Errors",
+    "6.2 Refused bursts"
+   ]
+  },
+  {
+   "number": "6.3",
+   "title": "Error log",
+   "level": 2,
+   "path": [
+    "6 Errors",
+    "6.3 Error log"
+   ]
+  },
+  {
+   "number": "7",
+   "title": "Performance",
+   "level": 1,
+   "path": [
+    "7 Performance"
+   ]
+  },
+  {
+   "number": "7.1",
+   "title": "Conditions",
+   "level": 2,
+   "path": [
+    "7 Performance",
+    "7.1 Conditions"
+   ]
+  },
+  {
+   "number": "7.2",
+   "title": "Limits",
+   "level": 2,
+   "path": [
+    "7 Performance",
+    "7.2 Limits"
+   ]
+  },
+  {
+   "number": "8",
+   "title": "Parameters",
+   "level": 1,
+   "path": [
+    "8 Parameters"
+   ]
+  },
+  {
+   "number": "9",
+   "title": "Assumptions about the environment",
+   "level": 1,
+   "path": [
+    "9 Assumptions about the environment"
+   ]
+  },
+  {
+   "number": "9.1",
+   "title": "APB and AXI",
+   "level": 2,
+   "path": [
+    "9 Assumptions about the environment",
+    "9.1 APB and AXI"
+   ]
+  },
+  {
+   "number": "9.2",
+   "title": "Software",
+   "level": 2,
+   "path": [
+    "9 Assumptions about the environment",
+    "9.2 Software"
+   ]
+  },
+  {
+   "number": "9.3",
+   "title": "PHY and DRAM",
+   "level": 2,
+   "path": [
+    "9 Assumptions about the environment",
+    "9.3 PHY and DRAM"
+   ]
+  },
+  {
+   "number": "10",
+   "title": "Open points and revision history",
+   "level": 1,
+   "path": [
+    "10 Open points and revision history"
+   ]
+  },
+  {
+   "number": "10.1",
+   "title": "Open points",
+   "level": 2,
+   "path": [
+    "10 Open points and revision history",
+    "10.1 Open points"
+   ]
+  },
+  {
+   "number": "10.2",
+   "title": "Revision history",
+   "level": 2,
+   "path": [
+    "10 Open points and revision history",
+    "10.2 Revision history"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "0#1",
+   "kind": "title",
+   "section": "",
+   "text": "ddr_mc specification",
+   "sha256": "ecee6c4084306e61484accca80a5910c114db3a4011a1723edb09e036ad46481"
+  },
+  {
+   "id": "0#2",
+   "kind": "paragraph",
+   "section": "",
+   "text": "Version 1.0, 2026-12-27",
+   "sha256": "d169497bb9766f1682755388b9d4fe176622d239cc5ab059186eb74ee13aa687"
+  },
+  {
+   "id": "0#3",
+   "kind": "paragraph",
+   "section": "",
+   "text": "This document defines the block ddr_mc completely. The English version is the main one. Where the Japanese version differs from it, the English text holds.",
+   "sha256": "1a85529b92a8756ee9a750e5c23d1b0b8acedf940baabed3fee717928ac9e738"
+  },
+  {
+   "id": "1.1#1",
+   "kind": "paragraph",
+   "section": "1.1",
+   "text": "ddr_mc is a memory controller. It connects a manager with an AXI4 interface to one DDR4 SDRAM. The block turns each AXI burst into commands of the DRAM, keeps the limits of time between the commands, and refreshes the DRAM. Software starts the DRAM through registers and sets the limits there.",
+   "sha256": "eb21d52d8b5a2a694e4a3b392f0ea7f4da339c1c459fd79862cbbfdbe4cd8608"
+  },
+  {
+   "id": "1.1#2",
+   "kind": "paragraph",
+   "section": "1.1",
+   "text": "The block uses a part of the functions of DDR4. This document does not claim that the block conforms to a standard of JEDEC or to the DFI specification.",
+   "sha256": "b06618446ae96e86814817079764a3acf7f15c36a0d997947d5a885c6c58ee80"
+  },
+  {
+   "id": "1.2#1",
+   "kind": "paragraph",
+   "section": "1.2",
+   "text": "Figure 1 shows the parts and the interfaces of the block. The division into parts is informative.",
+   "sha256": "1d7c1f380621991463ba9237849dfb16c12a4282b54fe510023d1cea6d29cfe7"
+  },
+  {
+   "id": "1.2#2",
+   "kind": "caption",
+   "section": "1.2",
+   "text": "Figure 1. Parts and interfaces of ddr_mc",
+   "sha256": "7e11199d3d51ac444a6afa14084549773b420c5ada7f6ae7b5331aa7fe0ab28a"
+  },
+  {
+   "id": "1.3#1",
+   "kind": "list",
+   "section": "1.3",
+   "text": "An AXI4 subordinate with 64-bit data, 32-bit addresses and 4-bit IDs",
+   "sha256": "de505c5687e47483441832d1c2bc0006c5d67bdc6aa6b58808ea7f524c41deef"
+  },
+  {
+   "id": "1.3#2",
+   "kind": "list",
+   "section": "1.3",
+   "text": "An APB4 completer with 32-bit registers",
+   "sha256": "131f060c2a9ed3e355b0cf49fdd7f01ac87621a9cd8c8e22ab085cbab3df09c9"
+  },
+  {
+   "id": "1.3#3",
+   "kind": "list",
+   "section": "1.3",
+   "text": "One DDR4 SDRAM with 16 data pins, 2 bank groups of 4 banks, and 256 MiB to 1 GiB",
+   "sha256": "48797d25a02fa9875115c00bed841e35fdef9ef67848c20f185b6068591047b9"
+  },
+  {
+   "id": "1.3#4",
+   "kind": "list",
+   "section": "1.3",
+   "text": "A clock at a quarter of the clock of the DRAM, with four commands in each cycle",
+   "sha256": "5932a249aceb9d9e73ccdba1a6a5bd3cba425153edb03378336c6005a4497a44"
+  },
+  {
+   "id": "1.3#5",
+   "kind": "list",
+   "section": "1.3",
+   "text": "Limits and latencies in registers, for DRAMs of different speeds",
+   "sha256": "da720ed276ca8cac37784b7038cfed0fb1b4d6ab7529e29367167a31ce8e38ea"
+  },
+  {
+   "id": "1.3#6",
+   "kind": "list",
+   "section": "1.3",
+   "text": "Three address maps",
+   "sha256": "23b9d67a84d8641811a03857a3e2986ddaf5d724f25e23917c76c50f1da8c87a"
+  },
+  {
+   "id": "1.3#7",
+   "kind": "list",
+   "section": "1.3",
+   "text": "Requests to open rows first, with a limit on how often a request is passed",
+   "sha256": "b17bdfcb63a2185d16efc0de490f6a4e324afd0bc25bf15b19b5e4547bb83570"
+  },
+  {
+   "id": "1.3#8",
+   "kind": "list",
+   "section": "1.3",
+   "text": "Refreshes that can be postponed by up to 7 intervals while requests wait",
+   "sha256": "12651805a99a2bc622e1d4415ae1923f9faa51dad77198a802cbe4aa3fd0cd71"
+  },
+  {
+   "id": "1.3#9",
+   "kind": "list",
+   "section": "1.3",
+   "text": "A command port with which software starts the DRAM",
+   "sha256": "9c216b84382426aabe044a602bba6bc7266fab43c2ddd741a6f11745bdb8e3d3"
+  },
+  {
+   "id": "1.3#10",
+   "kind": "list",
+   "section": "1.3",
+   "text": "One level interrupt, an error log and five statistics counters",
+   "sha256": "60142358f2a85705541d7eee2d8ed0cc01f33713acc560e6d677138eedacb9ea"
+  },
+  {
+   "id": "1.4#1",
+   "kind": "header",
+   "section": "1.4",
+   "text": "Term | Meaning",
+   "sha256": "4d7c7bfdee582bad289a7645cc7bb5d0f6a31d46a5350bc4830710e2aafbef10",
+   "table": 1,
+   "cells": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#2",
+   "kind": "row",
+   "section": "1.4",
+   "text": "DRAM | The DDR4 SDRAM that the block controls",
+   "sha256": "aa72a08be9b72b983756ca275001a3c33ae82cadac26478a5ac9fcc52d2e1b7c",
+   "table": 1,
+   "cells": [
+    "DRAM",
+    "The DDR4 SDRAM that the block controls"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#3",
+   "kind": "row",
+   "section": "1.4",
+   "text": "PHY | The unit between the block and the pins of the DRAM. It is not a part of the block",
+   "sha256": "2d7effd68e55339e6b4ee979cbfe2937c4d68f465b22d8215c15c04336ba4437",
+   "table": 1,
+   "cells": [
+    "PHY",
+    "The unit between the block and the pins of the DRAM. It is not a part of the block"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#4",
+   "kind": "row",
+   "section": "1.4",
+   "text": "Manager | The unit that sends AXI bursts to the block",
+   "sha256": "6e8c0af1c3fe87bfd8b78ed4b73ac92e7d4922d4b4fc942f9cd8d27ac6ed39f3",
+   "table": 1,
+   "cells": [
+    "Manager",
+    "The unit that sends AXI bursts to the block"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#5",
+   "kind": "row",
+   "section": "1.4",
+   "text": "Cycle | One period of clk",
+   "sha256": "0b1969c2dfc8cbd448d3e69d52d4d283e56a0a605df205478704b97108a2147a",
+   "table": 1,
+   "cells": [
+    "Cycle",
+    "One period of clk"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#6",
+   "kind": "row",
+   "section": "1.4",
+   "text": "DRAM clock | One period of the clock of the DRAM. A cycle has four DRAM clocks",
+   "sha256": "e76fdd54eadb1814f055be4e142a616df02dee9980d3f9aaa8c5499486d8151d",
+   "table": 1,
+   "cells": [
+    "DRAM clock",
+    "One period of the clock of the DRAM. A cycle has four DRAM clocks"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#7",
+   "kind": "row",
+   "section": "1.4",
+   "text": "Slot | One DRAM clock at the PHY interface. A slot has room for one command. Section 2.4 numbers the slots",
+   "sha256": "574993e4979aff2221e535df9be073b6afce6e8db5d389d269d57c06e19678ce",
+   "table": 1,
+   "cells": [
+    "Slot",
+    "One DRAM clock at the PHY interface. A slot has room for one command. Section 2.4 numbers the slots"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#8",
+   "kind": "row",
+   "section": "1.4",
+   "text": "Bank | One of the 8 banks of the DRAM, which the bank group (0 or 1) and the bank address (0 to 3) name together",
+   "sha256": "6bbb192a473ac6634194f33d8d544d66fd2229b53c1a243ca798c2a21d3b37c5",
+   "table": 1,
+   "cells": [
+    "Bank",
+    "One of the 8 banks of the DRAM, which the bank group (0 or 1) and the bank address (0 to 3) name together"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#9",
+   "kind": "row",
+   "section": "1.4",
+   "text": "Open row | The row that an ACTIVATE has opened in a bank, until a PRECHARGE closes the bank",
+   "sha256": "c11485209737a21f2933d9cdfb08ac9c4cb4fbb94a886a5ad324e76e05e42860",
+   "table": 1,
+   "cells": [
+    "Open row",
+    "The row that an ACTIVATE has opened in a bank, until a PRECHARGE closes the bank"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#10",
+   "kind": "row",
+   "section": "1.4",
+   "text": "Line | 16 bytes whose address is a multiple of 16. One READ or one WRITE moves one line",
+   "sha256": "87205ad953a63419bf77701c17d96f64b4d5aff51cecd91de9ec157ae073a1ba",
+   "table": 1,
+   "cells": [
+    "Line",
+    "16 bytes whose address is a multiple of 16. One READ or one WRITE moves one line"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#11",
+   "kind": "row",
+   "section": "1.4",
+   "text": "Request | The part of an AXI burst that lies in one line. One READ or one WRITE serves one request",
+   "sha256": "3bd1325de17ca3bd22791324db363cbe37f404c3c31af2c1fdd74082d1f3217e",
+   "table": 1,
+   "cells": [
+    "Request",
+    "The part of an AXI burst that lies in one line. One READ or one WRITE serves one request"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#12",
+   "kind": "row",
+   "section": "1.4",
+   "text": "A request waits | The time from when the block takes the request to the cycle in which its READ or WRITE stands at the PHY interface",
+   "sha256": "afbf61eae0d91b93f5d75cc25d269557d9bab390b40fe6f3da9aff5d0985150f",
+   "table": 1,
+   "cells": [
+    "A request waits",
+    "The time from when the block takes the request to the cycle in which its READ or WRITE stands at the PHY interface"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#13",
+   "kind": "row",
+   "section": "1.4",
+   "text": "Refresh debt | The number of refreshes that are due and not sent yet",
+   "sha256": "826def696566ea5152c8fc11b73941fb48429650c5e236f10e32df5d71be3204",
+   "table": 1,
+   "cells": [
+    "Refresh debt",
+    "The number of refreshes that are due and not sent yet"
+   ],
+   "header": [
+    "Term",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "1.4#14",
+   "kind": "paragraph",
+   "section": "1.4",
+   "text": "A number that starts with 0x is hexadecimal. Bit 0 is the least significant bit. Addresses count bytes. Values are little-endian: the lowest byte is at the lowest address. ACTIVATE, READ, WRITE, PRECHARGE, REFRESH, MRS and ZQCL are commands of the DRAM. MRS sets a mode register, and ZQCL is the long ZQ calibration.",
+   "sha256": "b9869fad9e11316808d946cb3ea05823697f9547a611d84e728a40415ded1ad4"
+  },
+  {
+   "id": "2.1#1",
+   "kind": "header",
+   "section": "2.1",
+   "text": "Port | Direction | Width | Clock | Description",
+   "sha256": "7ad375f15c2cb87170e48b50d634598315f407ba9cbd287916cbf6af77ad569b",
+   "table": 2,
+   "cells": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#2",
+   "kind": "row",
+   "section": "2.1",
+   "text": "clk | Input | 1 | - | Clock",
+   "sha256": "fc59752487b9c31e933734756dbbb2bc3741bb1c5f5d74199dcbc6ddf6f5d217",
+   "table": 2,
+   "cells": [
+    "clk",
+    "Input",
+    "1",
+    "-",
+    "Clock"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#3",
+   "kind": "row",
+   "section": "2.1",
+   "text": "rst_n | Input | 1 | clk | Synchronous reset, active low",
+   "sha256": "d755f3a4f5de5ce0ad32df8788aa72f97925adc61e5406f6dad7964f9da4c374",
+   "table": 2,
+   "cells": [
+    "rst_n",
+    "Input",
+    "1",
+    "clk",
+    "Synchronous reset, active low"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#4",
+   "kind": "row",
+   "section": "2.1",
+   "text": "paddr | Input | 12 | clk | APB address, in bytes",
+   "sha256": "5d0b3e8bbe05e38da1b743e83e170bde87873f38c39a7bc80257a24dd4e53ca3",
+   "table": 2,
+   "cells": [
+    "paddr",
+    "Input",
+    "12",
+    "clk",
+    "APB address, in bytes"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#5",
+   "kind": "row",
+   "section": "2.1",
+   "text": "psel | Input | 1 | clk | APB select",
+   "sha256": "20f2d3484eef9099dbbcea6b7c86b35b57f32d1726b19ffb663c81c346eb22aa",
+   "table": 2,
+   "cells": [
+    "psel",
+    "Input",
+    "1",
+    "clk",
+    "APB select"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#6",
+   "kind": "row",
+   "section": "2.1",
+   "text": "penable | Input | 1 | clk | APB enable",
+   "sha256": "d0fd1da440ea75f7856e3d07f6dbf42d2ab8fbc5f387315583eade10ebfd3c27",
+   "table": 2,
+   "cells": [
+    "penable",
+    "Input",
+    "1",
+    "clk",
+    "APB enable"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#7",
+   "kind": "row",
+   "section": "2.1",
+   "text": "pwrite | Input | 1 | clk | 1 is a write, 0 a read",
+   "sha256": "5ef0c4d934660f7a5f39fa6423c67fb85d226eaaf28e1ef58b1d5865499999a1",
+   "table": 2,
+   "cells": [
+    "pwrite",
+    "Input",
+    "1",
+    "clk",
+    "1 is a write, 0 a read"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#8",
+   "kind": "row",
+   "section": "2.1",
+   "text": "pwdata | Input | 32 | clk | APB write data",
+   "sha256": "ca0ce0836c747464de7f839c1c2748b9717331ddb1e8a19473d42bba57cea00c",
+   "table": 2,
+   "cells": [
+    "pwdata",
+    "Input",
+    "32",
+    "clk",
+    "APB write data"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#9",
+   "kind": "row",
+   "section": "2.1",
+   "text": "pstrb | Input | 4 | clk | APB write strobes",
+   "sha256": "862603b7edf0d237dc938bff1a973dc29ea892762274fe165ccbc8e0c2689146",
+   "table": 2,
+   "cells": [
+    "pstrb",
+    "Input",
+    "4",
+    "clk",
+    "APB write strobes"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#10",
+   "kind": "row",
+   "section": "2.1",
+   "text": "pready | Output | 1 | clk | APB ready",
+   "sha256": "07bd79504a6ab763e4a43670b146850b6edd31f8f2e1baa220dc3cc9013f8efd",
+   "table": 2,
+   "cells": [
+    "pready",
+    "Output",
+    "1",
+    "clk",
+    "APB ready"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#11",
+   "kind": "row",
+   "section": "2.1",
+   "text": "prdata | Output | 32 | clk | APB read data",
+   "sha256": "d357b3a6afb63b4715b51468152cadad12a2c70cae3566bbc1d501e054c5fee6",
+   "table": 2,
+   "cells": [
+    "prdata",
+    "Output",
+    "32",
+    "clk",
+    "APB read data"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#12",
+   "kind": "row",
+   "section": "2.1",
+   "text": "pslverr | Output | 1 | clk | APB error",
+   "sha256": "44c6a03ad04008cce37cbb850fb3d4ab7bd0496f3b16ef143ed2d5b562047627",
+   "table": 2,
+   "cells": [
+    "pslverr",
+    "Output",
+    "1",
+    "clk",
+    "APB error"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#13",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_arid | Input | 4 | clk | Read address: ID",
+   "sha256": "c48374d75e72c458280a2e91e57d2314f571579fdd08201e63c6fcf209f38960",
+   "table": 2,
+   "cells": [
+    "s_axi_arid",
+    "Input",
+    "4",
+    "clk",
+    "Read address: ID"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#14",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_araddr | Input | 32 | clk | Read address: address",
+   "sha256": "655c7626ad154e503200affde46b4fa82ed90988c7b75a78f58a6308832c1220",
+   "table": 2,
+   "cells": [
+    "s_axi_araddr",
+    "Input",
+    "32",
+    "clk",
+    "Read address: address"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#15",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_arlen | Input | 8 | clk | Read address: beats minus 1",
+   "sha256": "0f2aefefd5c4844c1316447f6d91ce277e82fd84569cdee943ff635135ab45ba",
+   "table": 2,
+   "cells": [
+    "s_axi_arlen",
+    "Input",
+    "8",
+    "clk",
+    "Read address: beats minus 1"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#16",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_arsize | Input | 3 | clk | Read address: size",
+   "sha256": "0bc0dca517747c2b408c8f33d607f0ed569521754f25d04bcf1ad3f52962aaff",
+   "table": 2,
+   "cells": [
+    "s_axi_arsize",
+    "Input",
+    "3",
+    "clk",
+    "Read address: size"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#17",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_arburst | Input | 2 | clk | Read address: burst type",
+   "sha256": "0ba295905e41143b9da21b65ba43ca1d29205f5923785dd047642ba4cda4c517",
+   "table": 2,
+   "cells": [
+    "s_axi_arburst",
+    "Input",
+    "2",
+    "clk",
+    "Read address: burst type"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#18",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_arvalid | Input | 1 | clk | Read address: valid",
+   "sha256": "9b9b0945f57fee8a9aafdabc27d54292421f85c5b1bfec82570a1cb4404b6938",
+   "table": 2,
+   "cells": [
+    "s_axi_arvalid",
+    "Input",
+    "1",
+    "clk",
+    "Read address: valid"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#19",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_arready | Output | 1 | clk | Read address: ready",
+   "sha256": "693f7c6312ba27619d7b8ae8d8976e32baee9faaf4288b9c2981f380cf3012c5",
+   "table": 2,
+   "cells": [
+    "s_axi_arready",
+    "Output",
+    "1",
+    "clk",
+    "Read address: ready"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#20",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_rid | Output | 4 | clk | Read data: ID",
+   "sha256": "32920b44862bed75b073a05efa7496cfd274feffbad52cf86736d93a0ea6d4b7",
+   "table": 2,
+   "cells": [
+    "s_axi_rid",
+    "Output",
+    "4",
+    "clk",
+    "Read data: ID"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#21",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_rdata | Output | 64 | clk | Read data: data",
+   "sha256": "5539f205432c54d331bcbbb7996293c7c2d5fb79d1d8080265129587d0e65f92",
+   "table": 2,
+   "cells": [
+    "s_axi_rdata",
+    "Output",
+    "64",
+    "clk",
+    "Read data: data"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#22",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_rresp | Output | 2 | clk | Read data: response",
+   "sha256": "5d3eea5c0680d4c6449b4bc03d4a433152b45ed160607881fbfe6e8f68e93f2c",
+   "table": 2,
+   "cells": [
+    "s_axi_rresp",
+    "Output",
+    "2",
+    "clk",
+    "Read data: response"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#23",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_rlast | Output | 1 | clk | Read data: last beat",
+   "sha256": "9dfca0f867f09dcc91dedc6ee68d0049d628ef62fb8b6c239e316a98bc6283f5",
+   "table": 2,
+   "cells": [
+    "s_axi_rlast",
+    "Output",
+    "1",
+    "clk",
+    "Read data: last beat"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#24",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_rvalid | Output | 1 | clk | Read data: valid",
+   "sha256": "51b348cce92bb9880d6c91f93e15c6c587011ef35354f98a1f9cfb995c4ddceb",
+   "table": 2,
+   "cells": [
+    "s_axi_rvalid",
+    "Output",
+    "1",
+    "clk",
+    "Read data: valid"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#25",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_rready | Input | 1 | clk | Read data: ready",
+   "sha256": "8ae4096f57255997663718b8b8ab75c6f6c2830b170ee5b72c0df6241bf3de50",
+   "table": 2,
+   "cells": [
+    "s_axi_rready",
+    "Input",
+    "1",
+    "clk",
+    "Read data: ready"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#26",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_awid | Input | 4 | clk | Write address: ID",
+   "sha256": "064609bade60c855af6f6bb69a9aa10a51c6cf6c7dad734afb1f24da88b045e4",
+   "table": 2,
+   "cells": [
+    "s_axi_awid",
+    "Input",
+    "4",
+    "clk",
+    "Write address: ID"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#27",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_awaddr | Input | 32 | clk | Write address: address",
+   "sha256": "128d75f69d137a699bf7c302115d9b52ef31b4f0c15dbe20b32d4110d87634e8",
+   "table": 2,
+   "cells": [
+    "s_axi_awaddr",
+    "Input",
+    "32",
+    "clk",
+    "Write address: address"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#28",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_awlen | Input | 8 | clk | Write address: beats minus 1",
+   "sha256": "050290e67d1747bb7d98d26d88b2cd7288d7fdf7020fe5eac9ad5e17fda18753",
+   "table": 2,
+   "cells": [
+    "s_axi_awlen",
+    "Input",
+    "8",
+    "clk",
+    "Write address: beats minus 1"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#29",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_awsize | Input | 3 | clk | Write address: size",
+   "sha256": "78f971f6d52fa698fd193a656e94fc7b409c96833076909413735b93bb01dba8",
+   "table": 2,
+   "cells": [
+    "s_axi_awsize",
+    "Input",
+    "3",
+    "clk",
+    "Write address: size"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#30",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_awburst | Input | 2 | clk | Write address: burst type",
+   "sha256": "a5f7d8a1b32d2b107badfa3936fe24ebd0417b8a5bb4a504caba47c0a31b000b",
+   "table": 2,
+   "cells": [
+    "s_axi_awburst",
+    "Input",
+    "2",
+    "clk",
+    "Write address: burst type"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#31",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_awvalid | Input | 1 | clk | Write address: valid",
+   "sha256": "19f0b93ac7cd11ca2914b081b45a51207acdc3c8bc443973f015cfb8998acfb2",
+   "table": 2,
+   "cells": [
+    "s_axi_awvalid",
+    "Input",
+    "1",
+    "clk",
+    "Write address: valid"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#32",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_awready | Output | 1 | clk | Write address: ready",
+   "sha256": "dcecbab8370564321b4c80569c27bd84c6aba95a833fa1fee9440d4778cb6396",
+   "table": 2,
+   "cells": [
+    "s_axi_awready",
+    "Output",
+    "1",
+    "clk",
+    "Write address: ready"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#33",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_wdata | Input | 64 | clk | Write data: data",
+   "sha256": "3990e0bffdbc305896e8f596e3f288d4ac6d90ba48aa7684d6bc763a1e166022",
+   "table": 2,
+   "cells": [
+    "s_axi_wdata",
+    "Input",
+    "64",
+    "clk",
+    "Write data: data"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#34",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_wstrb | Input | 8 | clk | Write data: strobes",
+   "sha256": "7a96e86ca08fc23887bdab5adad337a461f0079552a4f1e8bcd99ea0f6850834",
+   "table": 2,
+   "cells": [
+    "s_axi_wstrb",
+    "Input",
+    "8",
+    "clk",
+    "Write data: strobes"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#35",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_wlast | Input | 1 | clk | Write data: last beat",
+   "sha256": "300088aaeb5e3dae1a78672c569fa3f2db3322b7f4c5a30b1fe5e61679b24944",
+   "table": 2,
+   "cells": [
+    "s_axi_wlast",
+    "Input",
+    "1",
+    "clk",
+    "Write data: last beat"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#36",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_wvalid | Input | 1 | clk | Write data: valid",
+   "sha256": "23c4e817e6051efbaf4525b57ae0441d49669635850349dc1f066bbb0bba29ea",
+   "table": 2,
+   "cells": [
+    "s_axi_wvalid",
+    "Input",
+    "1",
+    "clk",
+    "Write data: valid"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#37",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_wready | Output | 1 | clk | Write data: ready",
+   "sha256": "d2ee0903bbf19063572b3fa421d873fede624fa01e819d285fb38e8a4bad7590",
+   "table": 2,
+   "cells": [
+    "s_axi_wready",
+    "Output",
+    "1",
+    "clk",
+    "Write data: ready"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#38",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_bid | Output | 4 | clk | Write response: ID",
+   "sha256": "c8b72f67c797788cab69d96969bfab11a2de6cd3e1a62f715a3e36871530f534",
+   "table": 2,
+   "cells": [
+    "s_axi_bid",
+    "Output",
+    "4",
+    "clk",
+    "Write response: ID"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#39",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_bresp | Output | 2 | clk | Write response: response",
+   "sha256": "9f743d8a6f1bb99c28888b43b5298c0290883cb5a51ab68cf7a67e13b8f7f1c2",
+   "table": 2,
+   "cells": [
+    "s_axi_bresp",
+    "Output",
+    "2",
+    "clk",
+    "Write response: response"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#40",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_bvalid | Output | 1 | clk | Write response: valid",
+   "sha256": "9949800136df3b83e601e535ac5ec0f3c08a50d2803d09218cf29cb92a477c90",
+   "table": 2,
+   "cells": [
+    "s_axi_bvalid",
+    "Output",
+    "1",
+    "clk",
+    "Write response: valid"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#41",
+   "kind": "row",
+   "section": "2.1",
+   "text": "s_axi_bready | Input | 1 | clk | Write response: ready",
+   "sha256": "feb8e2319ec49a0a29140ebb64ec5321529b4eac9409032bc1d03db99cbc84ee",
+   "table": 2,
+   "cells": [
+    "s_axi_bready",
+    "Input",
+    "1",
+    "clk",
+    "Write response: ready"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#42",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_reset_n | Output | 1 | clk | Reset of the DRAM, active low",
+   "sha256": "148b04cf31cdef0d4024435e574d923cd056a49bf5ac9cd025d91a233a8c86e9",
+   "table": 2,
+   "cells": [
+    "phy_reset_n",
+    "Output",
+    "1",
+    "clk",
+    "Reset of the DRAM, active low"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#43",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_cke | Output | 1 | clk | Clock enable of the DRAM",
+   "sha256": "019a31d1b43b2be80bbc3a7e2bdb5c92a84d276eeec607a6f80b019283d8f17c",
+   "table": 2,
+   "cells": [
+    "phy_cke",
+    "Output",
+    "1",
+    "clk",
+    "Clock enable of the DRAM"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#44",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_cs_n | Output | 4 | clk | Chip select, active low, 1 bit for each phase",
+   "sha256": "e226e8df91829580e88c54764061515ae7a9a36393ebb0654511b560cc3aeb72",
+   "table": 2,
+   "cells": [
+    "phy_cs_n",
+    "Output",
+    "4",
+    "clk",
+    "Chip select, active low, 1 bit for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#45",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_act_n | Output | 4 | clk | 0 for an ACTIVATE, 1 bit for each phase",
+   "sha256": "fe3e5385c8bdc9151f127672dcad91efcc961ac3af085d07e16e74f245726652",
+   "table": 2,
+   "cells": [
+    "phy_act_n",
+    "Output",
+    "4",
+    "clk",
+    "0 for an ACTIVATE, 1 bit for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#46",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_bg | Output | 4 | clk | Bank group, 1 bit for each phase",
+   "sha256": "f47c9b35cdd55d31b621d4ea8de2fde74e8409490a3eab3127fee153544b7747",
+   "table": 2,
+   "cells": [
+    "phy_bg",
+    "Output",
+    "4",
+    "clk",
+    "Bank group, 1 bit for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#47",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_ba | Output | 8 | clk | Bank address, 2 bits for each phase",
+   "sha256": "d9c19c2b5d7942e9fb28c69b84bba7224ae6d22a0eecbdfc085b572c84e88c4b",
+   "table": 2,
+   "cells": [
+    "phy_ba",
+    "Output",
+    "8",
+    "clk",
+    "Bank address, 2 bits for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#48",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_a | Output | 68 | clk | Address pins, 17 bits for each phase",
+   "sha256": "6d30f32a6cb7d3f3531d23cab7a9f2d7fad7578e060491fd2dddbf8beeb19820",
+   "table": 2,
+   "cells": [
+    "phy_a",
+    "Output",
+    "68",
+    "clk",
+    "Address pins, 17 bits for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#49",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_wrdata_en | Output | 4 | clk | Slots with write data, 1 bit for each phase",
+   "sha256": "51c92cb5b54bbcf11f61c70a59c7cf55095cf18c065dc0b21f5f821203ad768b",
+   "table": 2,
+   "cells": [
+    "phy_wrdata_en",
+    "Output",
+    "4",
+    "clk",
+    "Slots with write data, 1 bit for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#50",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_wrdata | Output | 128 | clk | Write data, 32 bits for each phase",
+   "sha256": "d640721e51575a778d00524891ecf00a3841b2d9d968a5b00395919e07deb7f9",
+   "table": 2,
+   "cells": [
+    "phy_wrdata",
+    "Output",
+    "128",
+    "clk",
+    "Write data, 32 bits for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#51",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_wrdata_mask | Output | 16 | clk | Bytes that stay as they are, 4 bits for each phase",
+   "sha256": "cf7676846ee690504b1197bc8bde4cc4883a5abd74de120b1ebf77eebe383bb0",
+   "table": 2,
+   "cells": [
+    "phy_wrdata_mask",
+    "Output",
+    "16",
+    "clk",
+    "Bytes that stay as they are, 4 bits for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#52",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_rddata_en | Output | 4 | clk | Slots with read data, 1 bit for each phase",
+   "sha256": "66617c10c0adf66843d6116627324f28a9dced53270de5982fbd01798b70512e",
+   "table": 2,
+   "cells": [
+    "phy_rddata_en",
+    "Output",
+    "4",
+    "clk",
+    "Slots with read data, 1 bit for each phase"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#53",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_rddata | Input | 128 | clk | Read data, one line",
+   "sha256": "cadec36323633d1636009fdcb885034c5372176818185beb2ab5927e2511b9df",
+   "table": 2,
+   "cells": [
+    "phy_rddata",
+    "Input",
+    "128",
+    "clk",
+    "Read data, one line"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#54",
+   "kind": "row",
+   "section": "2.1",
+   "text": "phy_rddata_valid | Input | 1 | clk | phy_rddata has a line",
+   "sha256": "99cc312233e7be56f992d3bcacaed0f17f66de50211d4b0281fe97b2a4690931",
+   "table": 2,
+   "cells": [
+    "phy_rddata_valid",
+    "Input",
+    "1",
+    "clk",
+    "phy_rddata has a line"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#55",
+   "kind": "row",
+   "section": "2.1",
+   "text": "irq | Output | 1 | clk | Interrupt, active high, level",
+   "sha256": "f7b2bd48f5ad19a34475e1843992707cc28a7003268b36dccfee4a8e643d1d77",
+   "table": 2,
+   "cells": [
+    "irq",
+    "Output",
+    "1",
+    "clk",
+    "Interrupt, active high, level"
+   ],
+   "header": [
+    "Port",
+    "Direction",
+    "Width",
+    "Clock",
+    "Description"
+   ]
+  },
+  {
+   "id": "2.1#56",
+   "kind": "paragraph",
+   "section": "2.1",
+   "text": "The block has no ports for PPROT of APB, or for the lock, cache, protection, QoS, region and user signals of AXI4.",
+   "sha256": "45062281401568c8724ea85ef8597621c5a12b40b4ad3dc089c6ba7ba81349d2"
+  },
+  {
+   "id": "2.1#57",
+   "kind": "paragraph",
+   "section": "2.1",
+   "text": "In this document, signal names in capitals, such as ARVALID, stand for the port of the same name.",
+   "sha256": "61ec829252f26f86592637b3f28f3f69872d42622554ce20c58e8de40208e958"
+  },
+  {
+   "id": "2.2#1",
+   "kind": "paragraph",
+   "section": "2.2",
+   "text": "PREADY is always 1. Each access therefore takes two cycles, the setup phase and the access phase.",
+   "sha256": "bb677d129d49e6d3d82ef7881e44964c967db7be9778a52dc8bca76940aac933"
+  },
+  {
+   "id": "2.2#2",
+   "kind": "paragraph",
+   "section": "2.2",
+   "text": "A read returns the value that the register has during the access phase.",
+   "sha256": "bcc6ed020708f198fecdaf3d4907e4a818a04b826e82ab411493005eaf9d8643"
+  },
+  {
+   "id": "2.2#3",
+   "kind": "paragraph",
+   "section": "2.2",
+   "text": "A write takes effect at the rising edge of clk that ends the access phase. If rst_n is 0 at that edge, the block is reset (section 3) and the write has no effect.",
+   "sha256": "3e30afa641c86935d758e369acdfdf2b706decc65e3170bf0633b0159f18a826"
+  },
+  {
+   "id": "2.2#4",
+   "kind": "paragraph",
+   "section": "2.2",
+   "text": "PSLVERR is 1 in the access phase of a refused access and 0 at every other time. Section 4.1 says which accesses are refused.",
+   "sha256": "ee1461b1009529e16e1868f09c231b736ae5f0ba34f9ebba672a17d2a24be4b7"
+  },
+  {
+   "id": "2.2#5",
+   "kind": "paragraph",
+   "section": "2.2",
+   "text": "PRDATA is 0 except in the access phase of a read that is not refused.",
+   "sha256": "d3fe0ee6852404cc43c128045b519118a64a05dbf07437e71d8ab964dcf97c3a"
+  },
+  {
+   "id": "2.3#1",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "The block serves a burst when all of these statements are true. It refuses every other burst, as section 6.2 describes.",
+   "sha256": "3be6e82df729fda06f8a66be70b10e6c688661c7b19e75eb380a79248dad5832"
+  },
+  {
+   "id": "2.3#2",
+   "kind": "list",
+   "section": "2.3",
+   "text": "ARBURST or AWBURST is 1, which is INCR",
+   "sha256": "b831f3351b81d064772e99174d364abc84c0469e5bca83c25f65587154361071"
+  },
+  {
+   "id": "2.3#3",
+   "kind": "list",
+   "section": "2.3",
+   "text": "ARSIZE or AWSIZE is 3, which is 8 bytes in each beat",
+   "sha256": "6802576f1308fb333c949a6feab545acc5ef85a1235460ad23003a9e908e9384"
+  },
+  {
+   "id": "2.3#4",
+   "kind": "list",
+   "section": "2.3",
+   "text": "The address is inside the memory (section 5.4)",
+   "sha256": "5ba47aae881e1af1aa9b332928061e07e08b992a5241b937ca4ad175ab18b2d2"
+  },
+  {
+   "id": "2.3#5",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "A burst has 1 to 256 beats.",
+   "sha256": "37a691106486eb07f737472811c6305d7718804acac91e31f2361609d72ba4db"
+  },
+  {
+   "id": "2.3#6",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "The block ignores the bits 2 to 0 of ARADDR and AWADDR. Beat k of a burst has the 8 bytes from the address A + 8 × k on. A is the address of the burst with these three bits at 0, and the first beat is beat 0.",
+   "sha256": "444c774b674730d110d737f27df62ae11d8bf981bde554395ac134ec088cfc12"
+  },
+  {
+   "id": "2.3#7",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "A write changes the bytes whose bit of WSTRB is 1, and no other byte. Each beat may have any WSTRB, also 0x00.",
+   "sha256": "36e4df20eed769e7e9ca2adf912f52082eaed60354113210566a83fd99f08d84"
+  },
+  {
+   "id": "2.3#8",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "RDATA has all 8 bytes of a beat.",
+   "sha256": "05b5cfb3c609adfe33ef54647fcbec9579cea051537e993e18fe019ff630b955"
+  },
+  {
+   "id": "2.3#9",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "The response is OKAY for each burst that the block serves. The block never answers EXOKAY.",
+   "sha256": "632e8817dceaebc734e858add82a1af6d667ab27d58c841829736d4769cce682"
+  },
+  {
+   "id": "2.3#10",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "The beats of read bursts with the same ID come in the order of the address handshakes of the bursts. Between read bursts with different IDs the block keeps no order, and their beats may be interleaved.",
+   "sha256": "9fb1653288d8725ae85346c790d9ebb71a5e9daff8c6872b343e2ca0a4ba897d"
+  },
+  {
+   "id": "2.3#11",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "The block takes the write data in the order of the address handshakes. WREADY is 0 while the block has not taken the address to which the next beat belongs.",
+   "sha256": "1381d4fb1babe5823e49bbdb1124d9bd6b60faa588317519b2421c60f600bf91"
+  },
+  {
+   "id": "2.3#12",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "The block sets BVALID for a write burst after the handshake of the last data beat of this burst. It does not wait until the data is in the DRAM.",
+   "sha256": "f188fa6def3b066feca19538a51bb3ab3e001281435b31694ac5be32860ba1e3"
+  },
+  {
+   "id": "2.3#13",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "The responses of write bursts with the same ID come in the order of their address handshakes.",
+   "sha256": "baf4d47df4cbb159e40de9e71dbd0b5fe050e91eeb40cd6388fa517ba67d44cc"
+  },
+  {
+   "id": "2.3#14",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "When the block sets RVALID or BVALID to 1, it keeps the signal at 1 and the signals of that channel unchanged until the handshake.",
+   "sha256": "18832c15b79fcb7fe62547a598e2e95b5bd865ba2b1e17a59f8f5ed4d13c566a"
+  },
+  {
+   "id": "2.3#15",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "At most 8 read bursts and 8 write bursts are outstanding. A read burst is outstanding from the first cycle after its address handshake to the cycle of the handshake of its last beat, both included. A write burst is outstanding from the first cycle after its address handshake to the cycle of the handshake of its response, both included. In a cycle in which 8 read bursts are outstanding ARREADY is 0, and in a cycle in which 8 write bursts are outstanding AWREADY is 0.",
+   "sha256": "53d8ba462844a017182e02ad37b9d8b042c632f0411f7df66a3c49e1db083bfa"
+  },
+  {
+   "id": "2.3#16",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "ARREADY, AWREADY and WREADY may be 0 in any cycle. The block takes each address and each data beat after a finite time while CTRL.ENABLE is 1, the manager takes the read data and the responses, and TRFC / 4 + 40 is less than TREFI (section 5.8).",
+   "sha256": "024599b9bbdffaefa8220de9d1f57698a97ba39f9b0cf5506946ec746215b18e"
+  },
+  {
+   "id": "2.3#17",
+   "kind": "paragraph",
+   "section": "2.3",
+   "text": "RREADY and BREADY may be 0 in any cycle and for any time. The block refreshes the DRAM all the same.",
+   "sha256": "e890acdf6013c5220f0cfcc74a258cf7b3851c4288f6223d14747e6461b8b8e4"
+  },
+  {
+   "id": "2.4#1",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "The PHY interface works in the manner of DFI. In each cycle the block sends the commands and the write data of four DRAM clocks.",
+   "sha256": "59cf2325da2cfeb73de257a5f3deb12fb505af8104ac1c89ce041c3f963e8343"
+  },
+  {
+   "id": "2.4#2",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "The slots are numbered. Cycle k has the slots 4 × k to 4 × k + 3. The phase of a slot is its number modulo 4. A signal with a part for each phase has the part of phase 0 in its lowest bits.",
+   "sha256": "f40664a5dfc952eedbe0993625ee35ae441fbb642ad3ff451ac441701f0f69de"
+  },
+  {
+   "id": "2.4#3",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "The PHY sends the slots to the DRAM in their order, one in each DRAM clock, with the same delay for commands and write data. The distance of two commands at the DRAM is therefore the distance of their slots.",
+   "sha256": "dba051752eb3642d2829027940e142356b443a64fb5d0348ef2f519c51e74760"
+  },
+  {
+   "id": "2.4#4",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "In a slot with a command phy_cs_n is 0. In every other slot phy_cs_n is 1, and phy_act_n, phy_bg, phy_ba and phy_a are not specified.",
+   "sha256": "9f920e15fa4c4d22d7eccc7dfa3b3ed62ce35890b2a9456592b590c9743ef958"
+  },
+  {
+   "id": "2.4#5",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "This table gives the code of each command. In the column for the bits 16 to 14, the number is the value of these three bits of phy_a.",
+   "sha256": "b58d540ae90a5854df0d5cb3f5885751ce99f2775814171fa6371a473c8776b3"
+  },
+  {
+   "id": "2.4#6",
+   "kind": "header",
+   "section": "2.4",
+   "text": "Command | phy_act_n | phy_a, bits 16 to 14 | phy_bg, phy_ba | phy_a, bits 13 to 0",
+   "sha256": "9f8815903b4614d43ee1f3f46920fcc2d078ec6ebc920420d638a0b89112094d",
+   "table": 3,
+   "cells": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#7",
+   "kind": "row",
+   "section": "2.4",
+   "text": "ACTIVATE | 0 | Bit 16: 0. Bits 15 and 14: those of the row | The bank | Bits 13 to 0 of the row",
+   "sha256": "515bc1e37e7f9688d9699a8ee2a8c392f7142141ddbe162a5b7be44cf846213b",
+   "table": 3,
+   "cells": [
+    "ACTIVATE",
+    "0",
+    "Bit 16: 0. Bits 15 and 14: those of the row",
+    "The bank",
+    "Bits 13 to 0 of the row"
+   ],
+   "header": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#8",
+   "kind": "row",
+   "section": "2.4",
+   "text": "READ | 1 | 5 | The bank | Bits 9 to 0: the column. Bit 12: 1. Bits 13, 11 and 10: 0",
+   "sha256": "9c05656ff5403be4640dfbcd75590259182626f797ccc98ec96e3a12c541cae8",
+   "table": 3,
+   "cells": [
+    "READ",
+    "1",
+    "5",
+    "The bank",
+    "Bits 9 to 0: the column. Bit 12: 1. Bits 13, 11 and 10: 0"
+   ],
+   "header": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#9",
+   "kind": "row",
+   "section": "2.4",
+   "text": "WRITE | 1 | 4 | The bank | As for READ",
+   "sha256": "ec5b26727f6890d6cb4f331c541afcb8e6b370e7ea243318ccd436eaf1d4d52c",
+   "table": 3,
+   "cells": [
+    "WRITE",
+    "1",
+    "4",
+    "The bank",
+    "As for READ"
+   ],
+   "header": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#10",
+   "kind": "row",
+   "section": "2.4",
+   "text": "PRECHARGE, one bank | 1 | 2 | The bank | Bit 10: 0. The others are not specified",
+   "sha256": "5b6cb842e49b50bd9a7e26d1d4ee0e4a6ce37880507a60f2655d381ecc3a03a9",
+   "table": 3,
+   "cells": [
+    "PRECHARGE, one bank",
+    "1",
+    "2",
+    "The bank",
+    "Bit 10: 0. The others are not specified"
+   ],
+   "header": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#11",
+   "kind": "row",
+   "section": "2.4",
+   "text": "PRECHARGE, all banks | 1 | 2 | Not specified | Bit 10: 1. The others are not specified",
+   "sha256": "a2e2dd64c7c819e703483d4515bb7374973e5faac2d0f93e7cee53003f24d4ec",
+   "table": 3,
+   "cells": [
+    "PRECHARGE, all banks",
+    "1",
+    "2",
+    "Not specified",
+    "Bit 10: 1. The others are not specified"
+   ],
+   "header": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#12",
+   "kind": "row",
+   "section": "2.4",
+   "text": "REFRESH | 1 | 1 | Not specified | Not specified",
+   "sha256": "4a651a1005dc3900b0da453b03342c6a07b996e6f79bf98cbc4400a41c357d79",
+   "table": 3,
+   "cells": [
+    "REFRESH",
+    "1",
+    "1",
+    "Not specified",
+    "Not specified"
+   ],
+   "header": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#13",
+   "kind": "row",
+   "section": "2.4",
+   "text": "MRS | 1 | 0 | The number of the mode register: phy_bg has bit 2 | The value of the mode register",
+   "sha256": "f58d369c58f21e6a0ed7f09ee7a7a17a9d831906de8f1d37fbcf14429d50f5de",
+   "table": 3,
+   "cells": [
+    "MRS",
+    "1",
+    "0",
+    "The number of the mode register: phy_bg has bit 2",
+    "The value of the mode register"
+   ],
+   "header": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#14",
+   "kind": "row",
+   "section": "2.4",
+   "text": "ZQCL | 1 | 6 | Not specified | Bit 10: 1. The others are not specified",
+   "sha256": "2334ee9875a59211ddb74a75be5122ea3cf93e1afc40ff6018be3cf238ec9ce3",
+   "table": 3,
+   "cells": [
+    "ZQCL",
+    "1",
+    "6",
+    "Not specified",
+    "Bit 10: 1. The others are not specified"
+   ],
+   "header": [
+    "Command",
+    "phy_act_n",
+    "phy_a, bits 16 to 14",
+    "phy_bg, phy_ba",
+    "phy_a, bits 13 to 0"
+   ]
+  },
+  {
+   "id": "2.4#15",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "Each READ and each WRITE moves a whole line, and the bits 2 to 0 of its column are 0. The block uses neither auto precharge nor burst chop.",
+   "sha256": "3d12916165f94867b225403f66e4e0fdbe8985c816014077253b1a3b17b274db"
+  },
+  {
+   "id": "2.4#16",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "The DRAM keeps a line in 8 columns of 16 bits. The column C + i holds the bytes 2 × i and 2 × i + 1 of the line, with byte 2 × i in the low 8 bits. C is the column of the command, and i is 0 to 7.",
+   "sha256": "8065c9f7a93c90f549c176bf56bf74495b49e31de886d0eefa25e7855216f89e"
+  },
+  {
+   "id": "2.4#17",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "For a WRITE in slot s, phy_wrdata_en is 1 in the slots s + CWL to s + CWL + 3, where CWL is the value of LAT.CWL. The first of these slots has the bytes 0 to 3 of the line in phy_wrdata, the next one the bytes 4 to 7, and so on. The byte with the lowest address is in the lowest bits. Figure 2 shows an example.",
+   "sha256": "8e5daed825f7e624eb9e88a28f2e04ead197f53ad104dfc5004d41ec70d241cd"
+  },
+  {
+   "id": "2.4#18",
+   "kind": "caption",
+   "section": "2.4",
+   "text": "Figure 2. A WRITE in phase 2 of cycle k with CWL 9, and the bytes of its line",
+   "sha256": "e98ed6efae25c6954ecee9019c67b7e34caa0b13942433a23ca1c65d8e6e2cfc"
+  },
+  {
+   "id": "2.4#19",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "In a slot with write data, each bit of phy_wrdata_mask stands for one byte of phy_wrdata, the lowest bit for the lowest byte. It is 1 for each byte that the request does not write.",
+   "sha256": "3bf6b747f9c0cae56208000dc6a60790d3b043b696a4f458943c95ab87433c80"
+  },
+  {
+   "id": "2.4#20",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "For a READ in slot s, phy_rddata_en is 1 in the slots s + CL to s + CL + 3, where CL is the value of LAT.CL. The DRAM sends the line in these slots.",
+   "sha256": "82b8122e7b81c66ed66bba60a5f710611af91af5090dfb1c7bb37a95f9b4d1e4"
+  },
+  {
+   "id": "2.4#21",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "phy_wrdata_en and phy_rddata_en are 0 in every other slot. While phy_wrdata_en of a slot is 0, phy_wrdata and phy_wrdata_mask of this slot are not specified.",
+   "sha256": "c17f94d3a6ebb3bffc83684716faac30b41e7146a111f00b1cd9bcf359bf3a2f"
+  },
+  {
+   "id": "2.4#22",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "The PHY returns the line of each READ in one cycle, in the order of the READ commands. In this cycle phy_rddata_valid is 1, and phy_rddata has the line with byte 0 in the lowest bits. The block takes the line in this cycle and cannot delay it.",
+   "sha256": "12db469287ef8081de47af8f0a526f519ce98764dd4a0b88a09a84d9a7561137"
+  },
+  {
+   "id": "2.4#23",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "The block sends a READ only when it has room for the line.",
+   "sha256": "f044644479830a44272ccb40ca52941a5c33c2103c7ec5181c1a94e68dcb0818"
+  },
+  {
+   "id": "3#1",
+   "kind": "paragraph",
+   "section": "3",
+   "text": "The block has one clock, clk. All of its state changes at the rising edge of clk only. The PHY makes the clock of the DRAM from the same source, with four periods in each cycle.",
+   "sha256": "b446fde895886d0ee25b4619efff4b7866e64d8a03355b8a6a06a747c8f6d358"
+  },
+  {
+   "id": "3#2",
+   "kind": "paragraph",
+   "section": "3",
+   "text": "The reset is synchronous. The block is reset at each rising edge of clk at which rst_n is 0. One such edge is enough.",
+   "sha256": "1865c495c0205fe2563334b432711698cee729f7499105963c3df1fcf76d48c7"
+  },
+  {
+   "id": "3#3",
+   "kind": "paragraph",
+   "section": "3",
+   "text": "Before the first reset, the state and the outputs of the block are not specified.",
+   "sha256": "7f0e3ab4c285a7e100bd0b5dee87a4a752f0dce7bd501ae1026e7b8f49b483e8"
+  },
+  {
+   "id": "3#4",
+   "kind": "paragraph",
+   "section": "3",
+   "text": "A reset drops every AXI burst, every request and every command of software.",
+   "sha256": "38e66a9b3636de6038a4f18d533fadea59202d3e45c4ba74a4848fea02dbbb12"
+  },
+  {
+   "id": "3#5",
+   "kind": "paragraph",
+   "section": "3",
+   "text": "After a reset the block is in this state:",
+   "sha256": "e675b2c5069f842aeb3501e9553964dd99be1100d5aad5a879406b8e9e5fa4cf"
+  },
+  {
+   "id": "3#6",
+   "kind": "header",
+   "section": "3",
+   "text": "Item | Value after reset",
+   "sha256": "2471123d1614602526a8251aff748f455b2db35ede1c865174813ad7159dc87c",
+   "table": 4,
+   "cells": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#7",
+   "kind": "row",
+   "section": "3",
+   "text": "Registers | The reset values of section 4.2",
+   "sha256": "4050d0f068fe7f36ce9cd21560a4d4bfe18e132c0480eb352dbbc644b78549f8",
+   "table": 4,
+   "cells": [
+    "Registers",
+    "The reset values of section 4.2"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#8",
+   "kind": "row",
+   "section": "3",
+   "text": "ARREADY, AWREADY, WREADY, RVALID, BVALID | 0",
+   "sha256": "c00977cc86cd0c2a81a8eadc6d6c37b07adcf3772706271008f4bc22c466853a",
+   "table": 4,
+   "cells": [
+    "ARREADY, AWREADY, WREADY, RVALID, BVALID",
+    "0"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#9",
+   "kind": "row",
+   "section": "3",
+   "text": "irq, PSLVERR, PRDATA | 0",
+   "sha256": "21b9085ae990c33e630a20dcc49fc8f52a3686647c6c3776a0cf14a8d65e11be",
+   "table": 4,
+   "cells": [
+    "irq, PSLVERR, PRDATA",
+    "0"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#10",
+   "kind": "row",
+   "section": "3",
+   "text": "PREADY | 1",
+   "sha256": "eff1cc86f1da64227362371fadc0730c0de8f0a0c2dbb72d3e4d186ff9be35f8",
+   "table": 4,
+   "cells": [
+    "PREADY",
+    "1"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#11",
+   "kind": "row",
+   "section": "3",
+   "text": "phy_reset_n, phy_cke | 0",
+   "sha256": "44dae1a06720b4d78ffc4170ba85a053d18c300c4103b81474379f57f207803f",
+   "table": 4,
+   "cells": [
+    "phy_reset_n, phy_cke",
+    "0"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#12",
+   "kind": "row",
+   "section": "3",
+   "text": "phy_cs_n | 1 in each phase",
+   "sha256": "7752208d376dd64fcc058f1a3835a172bd8f15dac45e43093e9169e039cbd240",
+   "table": 4,
+   "cells": [
+    "phy_cs_n",
+    "1 in each phase"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#13",
+   "kind": "row",
+   "section": "3",
+   "text": "phy_wrdata_en, phy_rddata_en | 0 in each phase",
+   "sha256": "4ec3d632891e44403fb82d754958d13963c26f2d298a0f232c857929945f1e8c",
+   "table": 4,
+   "cells": [
+    "phy_wrdata_en, phy_rddata_en",
+    "0 in each phase"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#14",
+   "kind": "row",
+   "section": "3",
+   "text": "Outstanding bursts, requests that wait | None",
+   "sha256": "64a58a007a912f651dd83484d54f782f7aa92a3bed51500e93141d97baf24c84",
+   "table": 4,
+   "cells": [
+    "Outstanding bursts, requests that wait",
+    "None"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#15",
+   "kind": "row",
+   "section": "3",
+   "text": "Refresh debt | 0",
+   "sha256": "6f5d099087e42079f552c7947e943c697286f530e41228d505c18cbeab69d750",
+   "table": 4,
+   "cells": [
+    "Refresh debt",
+    "0"
+   ],
+   "header": [
+    "Item",
+    "Value after reset"
+   ]
+  },
+  {
+   "id": "3#16",
+   "kind": "paragraph",
+   "section": "3",
+   "text": "phy_reset_n is 0 after a reset, so the DRAM loses its content. Software starts the DRAM again (section 5.3).",
+   "sha256": "83a62e25b030b9f440208512e08c578c0b686e0f191be91a4a5629955608aabe"
+  },
+  {
+   "id": "3#17",
+   "kind": "paragraph",
+   "section": "3",
+   "text": "From the first reset on, these outputs are always 0 or 1, never X or Z: every ready signal, every valid signal, irq, PSLVERR, phy_reset_n, phy_cke, phy_cs_n, phy_wrdata_en and phy_rddata_en.",
+   "sha256": "a2bc07849296ccc5bd60b650b0949349c57b9af66cca7762b55fbf9f021112c2"
+  },
+  {
+   "id": "4.1#1",
+   "kind": "paragraph",
+   "section": "4.1",
+   "text": "Every register has 32 bits. Its offset is a multiple of 4.",
+   "sha256": "f2915e1f97e9dad828be89c0844892cd0431dcef8086a3a34666401876e2f561"
+  },
+  {
+   "id": "4.1#2",
+   "kind": "header",
+   "section": "4.1",
+   "text": "Access | Meaning",
+   "sha256": "bdf16495b58498bf26e808f2d8fefbc0fd349bac3094091ac32e94754903191c",
+   "table": 5,
+   "cells": [
+    "Access",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "4.1#3",
+   "kind": "row",
+   "section": "4.1",
+   "text": "RO | A read returns the value. A write is ignored, without an error",
+   "sha256": "b061816d85dfe0928c016340cf8676bd9059f197cb17d07deab5059a2b7d1a4c",
+   "table": 5,
+   "cells": [
+    "RO",
+    "A read returns the value. A write is ignored, without an error"
+   ],
+   "header": [
+    "Access",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "4.1#4",
+   "kind": "row",
+   "section": "4.1",
+   "text": "RW | A read returns the value. A write changes it",
+   "sha256": "7ed97074f7e4349b77da778b86db99a9ef284a1106aa0d1183dfdb3bf4327996",
+   "table": 5,
+   "cells": [
+    "RW",
+    "A read returns the value. A write changes it"
+   ],
+   "header": [
+    "Access",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "4.1#5",
+   "kind": "row",
+   "section": "4.1",
+   "text": "W1C | A read returns the value. The block sets the bit to 1. A write of 1 sets it to 0, and a write of 0 changes nothing",
+   "sha256": "ac216a117561f591f1d035de620c77155c58cb4fcfec3709a22b3f4eb27a7bcb",
+   "table": 5,
+   "cells": [
+    "W1C",
+    "A read returns the value. The block sets the bit to 1. A write of 1 sets it to 0, and a write of 0 changes nothing"
+   ],
+   "header": [
+    "Access",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "4.1#6",
+   "kind": "row",
+   "section": "4.1",
+   "text": "WO | A write starts an action and stores nothing. A read returns 0",
+   "sha256": "0d2aba25ef302855b8e0e371570e4286e42bc338008e6f0acb7d413b71973d8a",
+   "table": 5,
+   "cells": [
+    "WO",
+    "A write starts an action and stores nothing. A read returns 0"
+   ],
+   "header": [
+    "Access",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "4.1#7",
+   "kind": "paragraph",
+   "section": "4.1",
+   "text": "If the block sets a W1C bit in the same cycle in which a write of 1 takes effect, the bit is 1.",
+   "sha256": "11970d570ab2cc6ccb6e30a3a50654ecafcc86d6329fce4236696d784336d75b"
+  },
+  {
+   "id": "4.1#8",
+   "kind": "paragraph",
+   "section": "4.1",
+   "text": "Bits that the table of section 4.2 does not list are reserved. They read as 0, and a write to them is ignored.",
+   "sha256": "d20a16dab00cdb693b15661cbf9494149ab7cda864850289580d32c7c6665866"
+  },
+  {
+   "id": "4.1#9",
+   "kind": "paragraph",
+   "section": "4.1",
+   "text": "The block refuses these accesses:",
+   "sha256": "3dbb870e1a4409810bad626797970b635cd7f9fbf4d50bc62bc53b0c339a218b"
+  },
+  {
+   "id": "4.1#10",
+   "kind": "list",
+   "section": "4.1",
+   "text": "A read or a write at an offset that the table of section 4.2 does not list. This includes an offset that is not a multiple of 4",
+   "sha256": "243cc6f457cc33108c2e9e31a708558f9842eb80bbca5506ba68c495f23b7e7a"
+  },
+  {
+   "id": "4.1#11",
+   "kind": "list",
+   "section": "4.1",
+   "text": "A write with PSTRB other than 0xF. This includes a write to an RO register",
+   "sha256": "63474d00557644d7bc9e938008eebcb86852d25f60be8b2e2b95196c4a59f6cb"
+  },
+  {
+   "id": "4.1#12",
+   "kind": "list",
+   "section": "4.1",
+   "text": "A write outside the limits of section 4.3",
+   "sha256": "e66eb65a1d4024c8664e9f4c7d151097ef5c5d415c2475822af49153c009e73f"
+  },
+  {
+   "id": "4.1#13",
+   "kind": "paragraph",
+   "section": "4.1",
+   "text": "A refused access ends with PSLVERR and changes nothing. A refused read returns 0.",
+   "sha256": "3d970ebab5c385bed2df7fc7bf0b82c4104bea1a9cada2b5ca8199dd6d484450"
+  },
+  {
+   "id": "4.2#1",
+   "kind": "header",
+   "section": "4.2",
+   "text": "Offset | Register | Field | Bits | Access | Reset | Description",
+   "sha256": "5e08aa5b8b30cdea6ed73f5ed1b8e5f353dc26e5ce05bfde5561eb6be675c765",
+   "table": 6,
+   "cells": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#2",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x000 | ID | DEVICE | 31:16 | RO | 0xDD40 | Identifies the block.",
+   "sha256": "555443d7495876235599a92c2d8e5d4163a96f3949253fc58e4d1deebfe4efd4",
+   "table": 6,
+   "cells": [
+    "0x000",
+    "ID",
+    "DEVICE",
+    "31:16",
+    "RO",
+    "0xDD40",
+    "Identifies the block."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#3",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x000 | ID | MAJOR | 15:8 | RO | 0x1 | Major version of the specification.",
+   "sha256": "1f8dceb68b54096a3be9378366704d5bbf4192e290ce9fc3f00c7a63d6c1853d",
+   "table": 6,
+   "cells": [
+    "0x000",
+    "ID",
+    "MAJOR",
+    "15:8",
+    "RO",
+    "0x1",
+    "Major version of the specification."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#4",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x000 | ID | MINOR | 7:0 | RO | 0x0 | Minor version of the specification.",
+   "sha256": "8f7973b9f96708eda2aa117c0b98211945013fd521ad1305cee07ca607975a50",
+   "table": 6,
+   "cells": [
+    "0x000",
+    "ID",
+    "MINOR",
+    "7:0",
+    "RO",
+    "0x0",
+    "Minor version of the specification."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#5",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x004 | CTRL | ENABLE | 0 | RW | 0x0 | 1 lets the block take bursts and refresh the DRAM. Software sets it after the start of the DRAM.",
+   "sha256": "4a1ccf87d77d38b7d19c3f11aac5eb717ecd2f1b9db17a65d14c8eb8d4ac77fc",
+   "table": 6,
+   "cells": [
+    "0x004",
+    "CTRL",
+    "ENABLE",
+    "0",
+    "RW",
+    "0x0",
+    "1 lets the block take bursts and refresh the DRAM. Software sets it after the start of the DRAM."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#6",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x008 | STATUS | BUSY | 0 | RO | 0x0 | 1 while the block has work, as section 5.1 defines.",
+   "sha256": "453561de44e076ee783e929e0323ac42d2279be05c915cb7cf61d8c3794806ed",
+   "table": 6,
+   "cells": [
+    "0x008",
+    "STATUS",
+    "BUSY",
+    "0",
+    "RO",
+    "0x0",
+    "1 while the block has work, as section 5.1 defines."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#7",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x008 | STATUS | REF_DEBT | 7:4 | RO | 0x0 | Number of refreshes that are due and not sent yet, 0 to 9.",
+   "sha256": "6574fc67435069640a68222cfdcb5d37f1249f32513431ccfcb415ef8ff747db",
+   "table": 6,
+   "cells": [
+    "0x008",
+    "STATUS",
+    "REF_DEBT",
+    "7:4",
+    "RO",
+    "0x0",
+    "Number of refreshes that are due and not sent yet, 0 to 9."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#8",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x00C | PINS | RESET_N | 0 | RW | 0x0 | The value of phy_reset_n. 0 holds the DRAM in reset.",
+   "sha256": "8fc8f5ed4af50ddfd6eee0c665c26e7f285cc9bd5916da32c8a924b33946c030",
+   "table": 6,
+   "cells": [
+    "0x00C",
+    "PINS",
+    "RESET_N",
+    "0",
+    "RW",
+    "0x0",
+    "The value of phy_reset_n. 0 holds the DRAM in reset."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#9",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x00C | PINS | CKE | 1 | RW | 0x0 | The value of phy_cke, the clock enable of the DRAM.",
+   "sha256": "aa803df889b22dd1abc9638ba0c49a5fc8ad0f8f22a60a5995b69628d27bdd36",
+   "table": 6,
+   "cells": [
+    "0x00C",
+    "PINS",
+    "CKE",
+    "1",
+    "RW",
+    "0x0",
+    "The value of phy_cke, the clock enable of the DRAM."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#10",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x010 | SW_CMD | A | 13:0 | WO | - | The bits 13 to 0 of phy_a in the command.",
+   "sha256": "83179d58d92359c36064a7500ac55d98e873e15f562bcfcb84164b3e7f3a76d8",
+   "table": 6,
+   "cells": [
+    "0x010",
+    "SW_CMD",
+    "A",
+    "13:0",
+    "WO",
+    "-",
+    "The bits 13 to 0 of phy_a in the command."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#11",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x010 | SW_CMD | BA | 15:14 | WO | - | The bank address in the command.",
+   "sha256": "e4e8a32e31a70009096803157f024b53af51a5200b2962a43a7fb620e5b6a5a1",
+   "table": 6,
+   "cells": [
+    "0x010",
+    "SW_CMD",
+    "BA",
+    "15:14",
+    "WO",
+    "-",
+    "The bank address in the command."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#12",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x010 | SW_CMD | BG | 16 | WO | - | The bank group in the command.",
+   "sha256": "b4d4bbbce99876edfd9e27832ea2e8043a85fd75f03bcfb16feda83069c91226",
+   "table": 6,
+   "cells": [
+    "0x010",
+    "SW_CMD",
+    "BG",
+    "16",
+    "WO",
+    "-",
+    "The bank group in the command."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#13",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x010 | SW_CMD | OP | 18:17 | WO | - | 0 is MRS, 1 is REFRESH, 2 is PRECHARGE, 3 is ZQCL.",
+   "sha256": "75d0a01797fd154c2c666022a420d47ba8f43f8d1bebd9ded0666b96f9e54caa",
+   "table": 6,
+   "cells": [
+    "0x010",
+    "SW_CMD",
+    "OP",
+    "18:17",
+    "WO",
+    "-",
+    "0 is MRS, 1 is REFRESH, 2 is PRECHARGE, 3 is ZQCL."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#14",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x010 | SW_CMD | WAIT | 31:20 | WO | - | Cycles after the command in which STATUS.BUSY stays 1.",
+   "sha256": "34a933fb8bdcf8921ea97762a2c18e930225135ce3fd3c7c2a61d9efd9f94cd8",
+   "table": 6,
+   "cells": [
+    "0x010",
+    "SW_CMD",
+    "WAIT",
+    "31:20",
+    "WO",
+    "-",
+    "Cycles after the command in which STATUS.BUSY stays 1."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#15",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x014 | SCHED | MAX_PASS | 7:0 | RW | 0x10 | How many later requests may go before a request. 0 keeps the order.",
+   "sha256": "173154ee53e928605bc44d5bec1ca329bc86f90fb7c87fe9a3b3a59b503ba5ee",
+   "table": 6,
+   "cells": [
+    "0x014",
+    "SCHED",
+    "MAX_PASS",
+    "7:0",
+    "RW",
+    "0x10",
+    "How many later requests may go before a request. 0 keeps the order."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#16",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x018 | MAP | MODE | 1:0 | RW | 0x1 | The address map, as section 5.4 defines.",
+   "sha256": "c1e47420d2b285a54d4851baf2e9548e2a63363e46f35f43f3da414c4b57cd9f",
+   "table": 6,
+   "cells": [
+    "0x018",
+    "MAP",
+    "MODE",
+    "1:0",
+    "RW",
+    "0x1",
+    "The address map, as section 5.4 defines."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#17",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x018 | MAP | ROWS | 5:4 | RW | 0x2 | Row address bits of the DRAM: 0 is 14, 1 is 15, 2 is 16.",
+   "sha256": "e2b5c1ca5bb92ca771830603228bfc5afdc13f32826a6f8bbacc5ebd3d1d45fe",
+   "table": 6,
+   "cells": [
+    "0x018",
+    "MAP",
+    "ROWS",
+    "5:4",
+    "RW",
+    "0x2",
+    "Row address bits of the DRAM: 0 is 14, 1 is 15, 2 is 16."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#18",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | Interval between two refreshes, in cycles of clk.",
+   "sha256": "07757d33328dc216e251df7e4c253302c447423fb3008f8188fcaf7de1ed085f",
+   "table": 6,
+   "cells": [
+    "0x01C",
+    "REFRESH",
+    "TREFI",
+    "12:0",
+    "RW",
+    "0x618",
+    "Interval between two refreshes, in cycles of clk."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#19",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x01C | REFRESH | POSTPONE | 18:16 | RW | 0x7 | Refreshes that may stay due while requests wait.",
+   "sha256": "380f7f47f4a4900e05328f60a3c7a15f05e881dc3d8e2640527bd567070133d9",
+   "table": 6,
+   "cells": [
+    "0x01C",
+    "REFRESH",
+    "POSTPONE",
+    "18:16",
+    "RW",
+    "0x7",
+    "Refreshes that may stay due while requests wait."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#20",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x020 | TIM0 | TRCD | 4:0 | RW | 0xB | ACTIVATE to READ or WRITE, same bank.",
+   "sha256": "140347982a1ec1b67e5a8f44d3ae0b26fd444addbf08ffec15112c66b9c25db1",
+   "table": 6,
+   "cells": [
+    "0x020",
+    "TIM0",
+    "TRCD",
+    "4:0",
+    "RW",
+    "0xB",
+    "ACTIVATE to READ or WRITE, same bank."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#21",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x020 | TIM0 | TRP | 12:8 | RW | 0xB | PRECHARGE to ACTIVATE, same bank, and to REFRESH.",
+   "sha256": "6d7c2d9476a4aaa6be81589725dcc815ebff7cd116459564bd9225ea2ea882b3",
+   "table": 6,
+   "cells": [
+    "0x020",
+    "TIM0",
+    "TRP",
+    "12:8",
+    "RW",
+    "0xB",
+    "PRECHARGE to ACTIVATE, same bank, and to REFRESH."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#22",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x020 | TIM0 | TRAS | 21:16 | RW | 0x1C | ACTIVATE to PRECHARGE, same bank.",
+   "sha256": "258696aa96977258bce776ba0c7b7bfba78798966041a6f635fb75da1f277e71",
+   "table": 6,
+   "cells": [
+    "0x020",
+    "TIM0",
+    "TRAS",
+    "21:16",
+    "RW",
+    "0x1C",
+    "ACTIVATE to PRECHARGE, same bank."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#23",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x020 | TIM0 | TRTP | 27:24 | RW | 0x6 | READ to PRECHARGE, same bank.",
+   "sha256": "31e43f12fe3dd5add151c95e30530f0679be7e4e474e7d3098baf49bd843bedf",
+   "table": 6,
+   "cells": [
+    "0x020",
+    "TIM0",
+    "TRTP",
+    "27:24",
+    "RW",
+    "0x6",
+    "READ to PRECHARGE, same bank."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#24",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE to ACTIVATE, same bank.",
+   "sha256": "3cf2e1c9d6117c09595a590c09d16a4ea8f93a30b7781c28298c4e1317c875f0",
+   "table": 6,
+   "cells": [
+    "0x024",
+    "TIM1",
+    "TRC",
+    "6:0",
+    "RW",
+    "0x27",
+    "ACTIVATE to ACTIVATE, same bank."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#25",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x024 | TIM1 | TWR | 12:8 | RW | 0xC | End of the write data to PRECHARGE, same bank.",
+   "sha256": "c53b8c6ab62a61ab94fc725c974db3248b547de35f548adbefea60214f48299c",
+   "table": 6,
+   "cells": [
+    "0x024",
+    "TIM1",
+    "TWR",
+    "12:8",
+    "RW",
+    "0xC",
+    "End of the write data to PRECHARGE, same bank."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#26",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x024 | TIM1 | TRFC | 25:16 | RW | 0x118 | REFRESH to the next command.",
+   "sha256": "7b8fc4e936d223f0c2a220b512274771134e32b41f224d075813aba23f379ba3",
+   "table": 6,
+   "cells": [
+    "0x024",
+    "TIM1",
+    "TRFC",
+    "25:16",
+    "RW",
+    "0x118",
+    "REFRESH to the next command."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#27",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x028 | TIM2 | TRRD_S | 3:0 | RW | 0x5 | ACTIVATE to ACTIVATE, other bank group.",
+   "sha256": "1ae59515d960f22a39291dd378c48c8837061ae32761a03d671eb3bddac24b52",
+   "table": 6,
+   "cells": [
+    "0x028",
+    "TIM2",
+    "TRRD_S",
+    "3:0",
+    "RW",
+    "0x5",
+    "ACTIVATE to ACTIVATE, other bank group."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#28",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x028 | TIM2 | TRRD_L | 7:4 | RW | 0x6 | ACTIVATE to ACTIVATE, other bank of the same group.",
+   "sha256": "f81d2b3860943bcbbc690088d4aaafdd8810165a3f3f20a42f9bcfa5bf71b1bd",
+   "table": 6,
+   "cells": [
+    "0x028",
+    "TIM2",
+    "TRRD_L",
+    "7:4",
+    "RW",
+    "0x6",
+    "ACTIVATE to ACTIVATE, other bank of the same group."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#29",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x028 | TIM2 | TFAW | 13:8 | RW | 0x1C | An ACTIVATE to the fourth one after it.",
+   "sha256": "98fa06ad65021ac877273e638106b03ba9c4d802a5ccb486313a654cc34dbe7d",
+   "table": 6,
+   "cells": [
+    "0x028",
+    "TIM2",
+    "TFAW",
+    "13:8",
+    "RW",
+    "0x1C",
+    "An ACTIVATE to the fourth one after it."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#30",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x028 | TIM2 | TCCD_L | 19:16 | RW | 0x5 | READ to READ and WRITE to WRITE, same bank group.",
+   "sha256": "c2791fbbd42f0c3bf44dd5e703edd6f108ef2fb59e31e8f08a644f3531e6a5c7",
+   "table": 6,
+   "cells": [
+    "0x028",
+    "TIM2",
+    "TCCD_L",
+    "19:16",
+    "RW",
+    "0x5",
+    "READ to READ and WRITE to WRITE, same bank group."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#31",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x02C | TIM3 | TWTR_S | 3:0 | RW | 0x2 | End of the write data to READ, other bank group.",
+   "sha256": "b1a1ad2f97d27ee64b3b6113a9fa597ebd4ac3e1a832e0006c13b05c7a339610",
+   "table": 6,
+   "cells": [
+    "0x02C",
+    "TIM3",
+    "TWTR_S",
+    "3:0",
+    "RW",
+    "0x2",
+    "End of the write data to READ, other bank group."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#32",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x02C | TIM3 | TWTR_L | 7:4 | RW | 0x6 | End of the write data to READ, same bank group.",
+   "sha256": "fa7a25e92db27c7c74f3e0c1084aaa674095649a727e0c0873349a29d187f7c8",
+   "table": 6,
+   "cells": [
+    "0x02C",
+    "TIM3",
+    "TWTR_L",
+    "7:4",
+    "RW",
+    "0x6",
+    "End of the write data to READ, same bank group."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#33",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x02C | TIM3 | TRTW | 12:8 | RW | 0x8 | READ to WRITE, any bank.",
+   "sha256": "a0a722a1b38976a08c0ae352de3cf1a57887a29c87d3ced4a694fbaae75f79dd",
+   "table": 6,
+   "cells": [
+    "0x02C",
+    "TIM3",
+    "TRTW",
+    "12:8",
+    "RW",
+    "0x8",
+    "READ to WRITE, any bank."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#34",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x030 | LAT | CL | 4:0 | RW | 0xB | Read latency: READ to its first data, in clocks of the DRAM.",
+   "sha256": "217b69b77e61d240621129eec2c5631703e0581ce93a7e54a20aeab30c7a02fb",
+   "table": 6,
+   "cells": [
+    "0x030",
+    "LAT",
+    "CL",
+    "4:0",
+    "RW",
+    "0xB",
+    "Read latency: READ to its first data, in clocks of the DRAM."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#35",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x030 | LAT | CWL | 12:8 | RW | 0x9 | Write latency: WRITE to its first data, in clocks of the DRAM.",
+   "sha256": "2b4e0ce46ae09b570a3b80c0476d44bc2ac6e7026a569340a3ae5826239e59d8",
+   "table": 6,
+   "cells": [
+    "0x030",
+    "LAT",
+    "CWL",
+    "12:8",
+    "RW",
+    "0x9",
+    "Write latency: WRITE to its first data, in clocks of the DRAM."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#36",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x040 | INT_STATUS | AXI_ERR | 0 | W1C | 0x0 | The block refused an AXI burst.",
+   "sha256": "7d4e39392b116b6743317f588364599144eb7fe471aeda4dd49ba190b021e93d",
+   "table": 6,
+   "cells": [
+    "0x040",
+    "INT_STATUS",
+    "AXI_ERR",
+    "0",
+    "W1C",
+    "0x0",
+    "The block refused an AXI burst."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#37",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x040 | INT_STATUS | REF_LATE | 1 | W1C | 0x0 | Nine refreshes were due at one time.",
+   "sha256": "c2ad2b711a56a8f0f62acec35a56350da6f972b0e414cd5a9e50c848e1722817",
+   "table": 6,
+   "cells": [
+    "0x040",
+    "INT_STATUS",
+    "REF_LATE",
+    "1",
+    "W1C",
+    "0x0",
+    "Nine refreshes were due at one time."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#38",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x040 | INT_STATUS | IDLE | 2 | W1C | 0x0 | STATUS.BUSY went from 1 to 0 while CTRL.ENABLE was 0.",
+   "sha256": "20f7dd609eb02f040ef94aa7cddf5f4e8b5cfd85a5852f912639dd881fbfd054",
+   "table": 6,
+   "cells": [
+    "0x040",
+    "INT_STATUS",
+    "IDLE",
+    "2",
+    "W1C",
+    "0x0",
+    "STATUS.BUSY went from 1 to 0 while CTRL.ENABLE was 0."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#39",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x044 | INT_ENABLE | AXI_ERR | 0 | RW | 0x0 | Lets INT_STATUS.AXI_ERR raise irq.",
+   "sha256": "22a82cfd5f756f6e0034169e317b21140444fc2fba6bfe80d0c0f9dc5ffcbc30",
+   "table": 6,
+   "cells": [
+    "0x044",
+    "INT_ENABLE",
+    "AXI_ERR",
+    "0",
+    "RW",
+    "0x0",
+    "Lets INT_STATUS.AXI_ERR raise irq."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#40",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x044 | INT_ENABLE | REF_LATE | 1 | RW | 0x0 | Lets INT_STATUS.REF_LATE raise irq.",
+   "sha256": "2f34fe134cdc98953aa591bb9b073ae246bac8156a79d6facebd6bb8b5132fd6",
+   "table": 6,
+   "cells": [
+    "0x044",
+    "INT_ENABLE",
+    "REF_LATE",
+    "1",
+    "RW",
+    "0x0",
+    "Lets INT_STATUS.REF_LATE raise irq."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#41",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x044 | INT_ENABLE | IDLE | 2 | RW | 0x0 | Lets INT_STATUS.IDLE raise irq.",
+   "sha256": "a89108aef73fe17ba10c93db3ede57621f82bb20a2bb98a5108a34ae44f58f3a",
+   "table": 6,
+   "cells": [
+    "0x044",
+    "INT_ENABLE",
+    "IDLE",
+    "2",
+    "RW",
+    "0x0",
+    "Lets INT_STATUS.IDLE raise irq."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#42",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x048 | ERR_INFO | VALID | 0 | W1C | 0x0 | The error log holds an error.",
+   "sha256": "27f4a73fc020d6af7322ef0b69e49732a6d739b3ee895fecdda8ede6f6517863",
+   "table": 6,
+   "cells": [
+    "0x048",
+    "ERR_INFO",
+    "VALID",
+    "0",
+    "W1C",
+    "0x0",
+    "The error log holds an error."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#43",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x048 | ERR_INFO | OVERFLOW | 1 | W1C | 0x0 | Another error came while VALID was 1.",
+   "sha256": "1193d050b4051ec91783b9016b3ecf2941cfec071a56a52a6d1ba540ee0457e8",
+   "table": 6,
+   "cells": [
+    "0x048",
+    "ERR_INFO",
+    "OVERFLOW",
+    "1",
+    "W1C",
+    "0x0",
+    "Another error came while VALID was 1."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#44",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x048 | ERR_INFO | WRITE | 4 | RO | 0x0 | 1 is a write burst, 0 a read burst.",
+   "sha256": "0764beb3d942d9928e0eb2ceb3df71ae726cfde2ab38067b703ae28833dce1de",
+   "table": 6,
+   "cells": [
+    "0x048",
+    "ERR_INFO",
+    "WRITE",
+    "4",
+    "RO",
+    "0x0",
+    "1 is a write burst, 0 a read burst."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#45",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x048 | ERR_INFO | RESP | 9:8 | RO | 0x0 | The AXI response: 2 is SLVERR, 3 is DECERR.",
+   "sha256": "0f09de320bd660f98743e48997ccf13cd4f0dd00f9c166ba783e5e27198e92ea",
+   "table": 6,
+   "cells": [
+    "0x048",
+    "ERR_INFO",
+    "RESP",
+    "9:8",
+    "RO",
+    "0x0",
+    "The AXI response: 2 is SLVERR, 3 is DECERR."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#46",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x048 | ERR_INFO | ID | 15:12 | RO | 0x0 | The AXI ID of the burst.",
+   "sha256": "7788c81eed84db406392b992efa3e4db57812755721e6c6306cfad18ab1f93d7",
+   "table": 6,
+   "cells": [
+    "0x048",
+    "ERR_INFO",
+    "ID",
+    "15:12",
+    "RO",
+    "0x0",
+    "The AXI ID of the burst."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#47",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x04C | ERR_ADDR | ADDR | 31:0 | RO | 0x0 | Address of the burst that had the error.",
+   "sha256": "45d548e022ddd0b3c5af721fb50e67a7506116d34b748c9f7348a317319b0fd1",
+   "table": 6,
+   "cells": [
+    "0x04C",
+    "ERR_ADDR",
+    "ADDR",
+    "31:0",
+    "RO",
+    "0x0",
+    "Address of the burst that had the error."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#48",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x050 | STAT_RD | COUNT | 31:0 | RO | 0x0 | READ commands sent.",
+   "sha256": "865d6bbff5dc9578cd210443e81f64cd0c0b26d55ecbd7089f5eb2c690071a37",
+   "table": 6,
+   "cells": [
+    "0x050",
+    "STAT_RD",
+    "COUNT",
+    "31:0",
+    "RO",
+    "0x0",
+    "READ commands sent."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#49",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x054 | STAT_WR | COUNT | 31:0 | RO | 0x0 | WRITE commands sent.",
+   "sha256": "0cb2de019016b471bfe84b5d41e66142cbee46e9d915b646b8256b49f94e6169",
+   "table": 6,
+   "cells": [
+    "0x054",
+    "STAT_WR",
+    "COUNT",
+    "31:0",
+    "RO",
+    "0x0",
+    "WRITE commands sent."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#50",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x058 | STAT_ACT | COUNT | 31:0 | RO | 0x0 | ACTIVATE commands sent.",
+   "sha256": "6aaef333be46adef815a4258321e05f8fe3f1bcf748c7a27c55babff80e383cd",
+   "table": 6,
+   "cells": [
+    "0x058",
+    "STAT_ACT",
+    "COUNT",
+    "31:0",
+    "RO",
+    "0x0",
+    "ACTIVATE commands sent."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#51",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x05C | STAT_REF | COUNT | 31:0 | RO | 0x0 | REFRESH commands sent, those of software included.",
+   "sha256": "ae26be561069d4dadf8c4a5888f08e8abb308b4fdd6de71997ec55d55f6549fd",
+   "table": 6,
+   "cells": [
+    "0x05C",
+    "STAT_REF",
+    "COUNT",
+    "31:0",
+    "RO",
+    "0x0",
+    "REFRESH commands sent, those of software included."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#52",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x060 | STAT_CYCLES | COUNT | 31:0 | RO | 0x0 | Cycles in which STATUS.BUSY was 1.",
+   "sha256": "dcccf8a219508132b6908872c482191143c5e03cdc0dbe417facc606031fe80f",
+   "table": 6,
+   "cells": [
+    "0x060",
+    "STAT_CYCLES",
+    "COUNT",
+    "31:0",
+    "RO",
+    "0x0",
+    "Cycles in which STATUS.BUSY was 1."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.2#53",
+   "kind": "row",
+   "section": "4.2",
+   "text": "0x064 | STAT_CLEAR | CLEAR | 0 | WO | - | Writing 1 sets the five statistics registers to 0.",
+   "sha256": "d44f969d6467a85bc9675b6b1dae4c54a5c5699779efd8896bdf6764ac9ecf8e",
+   "table": 6,
+   "cells": [
+    "0x064",
+    "STAT_CLEAR",
+    "CLEAR",
+    "0",
+    "WO",
+    "-",
+    "Writing 1 sets the five statistics registers to 0."
+   ],
+   "header": [
+    "Offset",
+    "Register",
+    "Field",
+    "Bits",
+    "Access",
+    "Reset",
+    "Description"
+   ]
+  },
+  {
+   "id": "4.3#1",
+   "kind": "paragraph",
+   "section": "4.3",
+   "text": "If one field of a register is outside its limits, the block refuses the whole write.",
+   "sha256": "73fa4c1bc337992474106025cbac5f5fbc56aff01f828278dc13d2ef45d9ca03"
+  },
+  {
+   "id": "4.3#2",
+   "kind": "paragraph",
+   "section": "4.3",
+   "text": "The block judges the column When in the access phase, with the values that CTRL.ENABLE and STATUS.BUSY have in that cycle.",
+   "sha256": "f96b34750f63e90c83bcaa0d3c8183cfbf5c5e4ea249eccb686e5c8830403719"
+  },
+  {
+   "id": "4.3#3",
+   "kind": "header",
+   "section": "4.3",
+   "text": "Field | Values | When",
+   "sha256": "cb8d4b2f1f0108eb05413380ec4419659fc28dfba3d658fd15e6e6fc8d442533",
+   "table": 7,
+   "cells": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#4",
+   "kind": "row",
+   "section": "4.3",
+   "text": "CTRL.ENABLE | Any | A change from 0 to 1: while CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "bebdd4f9946833161fdb3dd9ec13386055dc381248502d445abf086e1fce9c6f",
+   "table": 7,
+   "cells": [
+    "CTRL.ENABLE",
+    "Any",
+    "A change from 0 to 1: while CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#5",
+   "kind": "row",
+   "section": "4.3",
+   "text": "PINS.RESET_N | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "8e2c36009001570e654560495733e350913104874b16aa15f99300d87fe65e02",
+   "table": 7,
+   "cells": [
+    "PINS.RESET_N",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#6",
+   "kind": "row",
+   "section": "4.3",
+   "text": "PINS.CKE | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "1c597dbad6cfb854b4f99ee5a86c49cd2a6c04b64371159023588f524bd0a90a",
+   "table": 7,
+   "cells": [
+    "PINS.CKE",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#7",
+   "kind": "row",
+   "section": "4.3",
+   "text": "SW_CMD.A | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "70003daf6d1ebb83ec683dbc9d3b8fd55d8fd9f8c7e33549f9e4408fbf701776",
+   "table": 7,
+   "cells": [
+    "SW_CMD.A",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#8",
+   "kind": "row",
+   "section": "4.3",
+   "text": "SW_CMD.BA | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "e145c730ef5379c65ce26b0ba3ca2a604f26cad314d542a0ead01348b7d380c3",
+   "table": 7,
+   "cells": [
+    "SW_CMD.BA",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#9",
+   "kind": "row",
+   "section": "4.3",
+   "text": "SW_CMD.BG | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "1127403b8858e9bd6dde96b3d724f588b978c2dea9fd34fe94c06f695d744e26",
+   "table": 7,
+   "cells": [
+    "SW_CMD.BG",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#10",
+   "kind": "row",
+   "section": "4.3",
+   "text": "SW_CMD.OP | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "111fd86d54dd35e01638b50069d545f55e5b39974d65867b0da9f47b82aa1ab7",
+   "table": 7,
+   "cells": [
+    "SW_CMD.OP",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#11",
+   "kind": "row",
+   "section": "4.3",
+   "text": "SW_CMD.WAIT | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "41ed99442929b7ccc725bdc91f465a5b4b0fb8c8020d2d6e353fcf849a9f4932",
+   "table": 7,
+   "cells": [
+    "SW_CMD.WAIT",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#12",
+   "kind": "row",
+   "section": "4.3",
+   "text": "SCHED.MAX_PASS | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "deeb9f5564c92392cad22e24d0002fb5ed9f7923263744afc1bd68d5f6427a3e",
+   "table": 7,
+   "cells": [
+    "SCHED.MAX_PASS",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#13",
+   "kind": "row",
+   "section": "4.3",
+   "text": "MAP.MODE | 0 to 2 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "10b819c1747ae0a18af42c2ff3239a066d0e7c3a6e43006a469e9565040f9c1a",
+   "table": 7,
+   "cells": [
+    "MAP.MODE",
+    "0 to 2",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#14",
+   "kind": "row",
+   "section": "4.3",
+   "text": "MAP.ROWS | 0 to 2 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "f5f67b3dc6fc3410ed6ebaf09478536c50f0eae6f44eaebfefa4ed5655944aec",
+   "table": 7,
+   "cells": [
+    "MAP.ROWS",
+    "0 to 2",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#15",
+   "kind": "row",
+   "section": "4.3",
+   "text": "REFRESH.TREFI | 64 to 8191 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "5fd4f91caf7a858fb9ae54ae36c406c8c2529b90c9d51790681d1f5f0351d52c",
+   "table": 7,
+   "cells": [
+    "REFRESH.TREFI",
+    "64 to 8191",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#16",
+   "kind": "row",
+   "section": "4.3",
+   "text": "REFRESH.POSTPONE | Any | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "03b7caa8474de0361adec9390239dac6f0f3ff5abec1cdb84297e30b5559351f",
+   "table": 7,
+   "cells": [
+    "REFRESH.POSTPONE",
+    "Any",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#17",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM0.TRCD | 4 to 31 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "cc2fe09e56b13b637afdc42cd834ac366ae3dfb0ebfd3b206bbf9d34cb17cd5f",
+   "table": 7,
+   "cells": [
+    "TIM0.TRCD",
+    "4 to 31",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#18",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM0.TRP | 4 to 31 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "4afeb98cf5593318a3179a039735400430f1e133506fe3e093a3f488661b067a",
+   "table": 7,
+   "cells": [
+    "TIM0.TRP",
+    "4 to 31",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#19",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM0.TRAS | 16 to 63 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "3953fb1d7b502f44aaed271b9a24fbc5c38e46a74fe99de583a72338bcedbed8",
+   "table": 7,
+   "cells": [
+    "TIM0.TRAS",
+    "16 to 63",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#20",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM0.TRTP | 4 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "56a287caa3c8b3451545054671bd799dfde969c7a1b98dd346cb87aa2d6cc949",
+   "table": 7,
+   "cells": [
+    "TIM0.TRTP",
+    "4 to 15",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#21",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM1.TRC | 20 to 127 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "915176869704760c925f548325af460f34f787d92934f647324323b0270b5dc9",
+   "table": 7,
+   "cells": [
+    "TIM1.TRC",
+    "20 to 127",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#22",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM1.TWR | 8 to 31 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "54871e54ba36d7b93283f39b84f03b1a9d2eb5f06eef15dc456d39e869a0ae15",
+   "table": 7,
+   "cells": [
+    "TIM1.TWR",
+    "8 to 31",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#23",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM1.TRFC | 64 to 1023 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "6fe738595b78c83da742b3d9f1be571ec07f0d906883fd17c427549daffe068f",
+   "table": 7,
+   "cells": [
+    "TIM1.TRFC",
+    "64 to 1023",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#24",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM2.TRRD_S | 4 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "e75ce9a2f89e7cd086054b91356e99f30e8820f9820b6a6db02e60a3052b54da",
+   "table": 7,
+   "cells": [
+    "TIM2.TRRD_S",
+    "4 to 15",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#25",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM2.TRRD_L | 4 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "f2fd7ab4fbdd21e2963b4263636d40b54538c1c8613d483b2e2bad7fd42ea33f",
+   "table": 7,
+   "cells": [
+    "TIM2.TRRD_L",
+    "4 to 15",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#26",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM2.TFAW | 16 to 63 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "7202a0a73c154bc7da7eaae7851966517637095fed78fb48e23a7dfb73c6c624",
+   "table": 7,
+   "cells": [
+    "TIM2.TFAW",
+    "16 to 63",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#27",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM2.TCCD_L | 4 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "5ebd42b5f844bcdcb3b221d8ddb31336e361e14d63d7102ee3b8ffe7b193931e",
+   "table": 7,
+   "cells": [
+    "TIM2.TCCD_L",
+    "4 to 15",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#28",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM3.TWTR_S | 1 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "bb846fe691690a5215443dcc6c9aa5f99b92c3f2b8f6b9eb1de53494463f61b8",
+   "table": 7,
+   "cells": [
+    "TIM3.TWTR_S",
+    "1 to 15",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#29",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM3.TWTR_L | 1 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "3220f6e90435d8d0d9126562b84d0db5368ce88ab5c798b448c2d5ea6c6b10c0",
+   "table": 7,
+   "cells": [
+    "TIM3.TWTR_L",
+    "1 to 15",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#30",
+   "kind": "row",
+   "section": "4.3",
+   "text": "TIM3.TRTW | 4 to 31 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "c5c751a461380c4396b9bfc386e3b98a7514f694fa5254cdf8dc84ce00e9569e",
+   "table": 7,
+   "cells": [
+    "TIM3.TRTW",
+    "4 to 31",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#31",
+   "kind": "row",
+   "section": "4.3",
+   "text": "LAT.CL | 9 to 24 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "b275d39d6be0b22dcaeaa44320d7b1e0c3404d466943ee8554e1ef9342fc1520",
+   "table": 7,
+   "cells": [
+    "LAT.CL",
+    "9 to 24",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "4.3#32",
+   "kind": "row",
+   "section": "4.3",
+   "text": "LAT.CWL | 9 to 20 | While CTRL.ENABLE and STATUS.BUSY are 0",
+   "sha256": "698a1a1c20c34cf1ea22ca70a0703ed19e653bbd59c90fd23167c46718052023",
+   "table": 7,
+   "cells": [
+    "LAT.CWL",
+    "9 to 20",
+    "While CTRL.ENABLE and STATUS.BUSY are 0"
+   ],
+   "header": [
+    "Field",
+    "Values",
+    "When"
+   ]
+  },
+  {
+   "id": "5.1#1",
+   "kind": "paragraph",
+   "section": "5.1",
+   "text": "When CTRL.ENABLE changes from 0 to 1, the block takes every bank as closed, and the refresh debt is 0. The change leaves INT_STATUS, the error log and the statistics as they are.",
+   "sha256": "d38a5caf8533f18b8727dd9f46fd9727d77f4bb3ffdef91d3571c6d9c2ecb307"
+  },
+  {
+   "id": "5.1#2",
+   "kind": "paragraph",
+   "section": "5.1",
+   "text": "While CTRL.ENABLE is 1, the block takes bursts and refreshes the DRAM.",
+   "sha256": "064df6463ba5f3f8ab73f6aabe2f13ae84b8756d9f2f1a8c0356f20a75c72cfa"
+  },
+  {
+   "id": "5.1#3",
+   "kind": "paragraph",
+   "section": "5.1",
+   "text": "After CTRL.ENABLE has changed from 1 to 0, ARREADY and AWREADY are 0 from the second cycle after the edge at which the change takes effect. A burst whose address the block takes in the first cycle after this edge is served like one that was outstanding at the change.",
+   "sha256": "3a411225f5dba7b8d647154ec3af631794bbc08c212d0b3c28a21c2e9640ebd2"
+  },
+  {
+   "id": "5.1#4",
+   "kind": "paragraph",
+   "section": "5.1",
+   "text": "The block then ends its work in this order:",
+   "sha256": "f0a183a8a72595cda34d7f25959d80db49fd3157cc99c00f020dab4238a96ed7"
+  },
+  {
+   "id": "5.1#5",
+   "kind": "list",
+   "section": "5.1",
+   "text": "It serves all outstanding bursts and all requests that wait. The refresh of section 5.8 goes on meanwhile",
+   "sha256": "7a413f2fc5c68edcf14c6b66746655185fbc811a8f86477a70372cfa5a36a430"
+  },
+  {
+   "id": "5.1#6",
+   "kind": "list",
+   "section": "5.1",
+   "text": "It closes all banks that are open, and the refresh debt grows no more",
+   "sha256": "3819ddd3bfaa3daeb03a71c624cf0dd10ae4117680bb2f52d311c4b2e784ce09"
+  },
+  {
+   "id": "5.1#7",
+   "kind": "list",
+   "section": "5.1",
+   "text": "It sends one REFRESH for each refresh of the debt, so that the debt is 0",
+   "sha256": "dea8febbb663ecf27307b51c48fe190fa8cedfbd68d14865edc1c874107bef76"
+  },
+  {
+   "id": "5.1#8",
+   "kind": "list",
+   "section": "5.1",
+   "text": "It waits until TRP has passed after the last PRECHARGE and TRFC after the last REFRESH",
+   "sha256": "2032afc50d94d37c0e7cab1b1c8046ae5137021d2145870d241d8302c5a0c583"
+  },
+  {
+   "id": "5.1#9",
+   "kind": "paragraph",
+   "section": "5.1",
+   "text": "STATUS.BUSY is 1 in each cycle in which at least one of these statements is true:",
+   "sha256": "d75e0720fd6110132838c626f7f6e5bbebc9cbc75eaaa8dc157d14cc9a862267"
+  },
+  {
+   "id": "5.1#10",
+   "kind": "list",
+   "section": "5.1",
+   "text": "A command of software is under way (section 5.2)",
+   "sha256": "6ffd2afcc1b02284253be380b143efc17362d3946fb2fe86197e84cdfe7f8d8d"
+  },
+  {
+   "id": "5.1#11",
+   "kind": "list",
+   "section": "5.1",
+   "text": "An AXI burst is outstanding",
+   "sha256": "71f8a6af653009aa7cfb07fcd70e5f7ce3f2adcfc9dd30390f49c7118138d198"
+  },
+  {
+   "id": "5.1#12",
+   "kind": "list",
+   "section": "5.1",
+   "text": "A request waits",
+   "sha256": "d1fa9b933a51089d650e30589ff559e2c7e5ad22fa5b7da93700bfaa9740f4c0"
+  },
+  {
+   "id": "5.1#13",
+   "kind": "list",
+   "section": "5.1",
+   "text": "CTRL.ENABLE has changed from 1 to 0, and the block has not ended its work. This is so for at least one cycle after each such change",
+   "sha256": "cdec3d2805296ddbf06ca9f09f900e02a4bc67f820211fdb1e3c71fe174b7eac"
+  },
+  {
+   "id": "5.1#14",
+   "kind": "paragraph",
+   "section": "5.1",
+   "text": "When all of these statements have become false, STATUS.BUSY becomes 0 within 4 cycles. A refresh alone does not set STATUS.BUSY while CTRL.ENABLE is 1.",
+   "sha256": "1a1431266346d20c288cab501efd409385171d66ba2bdf888dc629c90dbe2a5f"
+  },
+  {
+   "id": "5.1#15",
+   "kind": "paragraph",
+   "section": "5.1",
+   "text": "While CTRL.ENABLE and STATUS.BUSY are 0, the block sends no command on its own.",
+   "sha256": "1e1d8b2d50962877ef38ea90dfaeb8b351f8403f5a66a334e7655ed3b4ef373d"
+  },
+  {
+   "id": "5.2#1",
+   "kind": "paragraph",
+   "section": "5.2",
+   "text": "phy_reset_n has the value of PINS.RESET_N, and phy_cke that of PINS.CKE. They have the new values at the latest from the second cycle after the edge at which a write to PINS takes effect.",
+   "sha256": "e646a1d4c66f209d789bd3d559f99e00f7a0dfff7f2a89c0443a414a1b41de5c"
+  },
+  {
+   "id": "5.2#2",
+   "kind": "paragraph",
+   "section": "5.2",
+   "text": "Each write to SW_CMD makes the block send one command. SW_CMD.OP chooses the command. phy_bg, phy_ba and the bits 13 to 0 of phy_a have the values of SW_CMD.BG, SW_CMD.BA and SW_CMD.A, whatever the command is.",
+   "sha256": "560463eb00935729745181b635951cb634371d0c646276828aa3fe932abcfc5d"
+  },
+  {
+   "id": "5.2#3",
+   "kind": "paragraph",
+   "section": "5.2",
+   "text": "The command stands in phase 0 of one of the first 4 cycles after the edge at which the write takes effect. The other slots of these cycles have no command.",
+   "sha256": "ee6846e15f5e8f86c5034824f849539f87f5f40f499d42fa1f0725a071ce2967"
+  },
+  {
+   "id": "5.2#4",
+   "kind": "paragraph",
+   "section": "5.2",
+   "text": "The command is under way from the first cycle after this edge to the cycle that comes SW_CMD.WAIT cycles after the one in which the command stands at the PHY interface, both included. STATUS.BUSY is 1 during this time, so the next command of software comes at least WAIT + 1 cycles later.",
+   "sha256": "6f43b0b8a0bb22bd0a9d8cb317e7609feff9ca36c9a6a613891d62cdb75f5491"
+  },
+  {
+   "id": "5.2#5",
+   "kind": "paragraph",
+   "section": "5.2",
+   "text": "The block does not check the commands of software against the limits of section 5.7. Software keeps the limits with SW_CMD.WAIT.",
+   "sha256": "c2e250c8a80bd954f4c7fbe298e68a1c87689d8958a6f18dfc795c926cce1ea3"
+  },
+  {
+   "id": "5.3#1",
+   "kind": "paragraph",
+   "section": "5.3",
+   "text": "The values of this section come from two public documents of a manufacturer of DRAMs: [1] Samsung K4A8G165WC, 8Gb C-die DDR4 SDRAM x16, Rev. 1.5, April 2017, and [2] Samsung DDR4 SDRAM Device Operations, Rev. 1.1, October 2014. A DRAM of another manufacturer or size can need other values.",
+   "sha256": "e56bad78e307eb96e2e9d4f99da9c3211ca334680ce415ea80f6681f1ed21a13"
+  },
+  {
+   "id": "5.3#2",
+   "kind": "paragraph",
+   "section": "5.3",
+   "text": "After each reset of the block, software starts the DRAM with these steps:",
+   "sha256": "86cb6a6da784dab8c17c1a802e671c8f2f6687f08cdbf48045cd51c28fd746ac"
+  },
+  {
+   "id": "5.3#3",
+   "kind": "header",
+   "section": "5.3",
+   "text": "Step | What software does | Wait before the next step",
+   "sha256": "d0b8ff41783383ea4e93a6a95ac2db88dd5a69890a332f239980b094127af6c6",
+   "table": 8,
+   "cells": [
+    "Step",
+    "What software does",
+    "Wait before the next step"
+   ]
+  },
+  {
+   "id": "5.3#4",
+   "kind": "row",
+   "section": "5.3",
+   "text": "1 | Leaves PINS.RESET_N and PINS.CKE at 0, with stable power | 200 µs",
+   "sha256": "840eedb4e379b21a6249fa4c8626ce81a85cd79bae4e6d9aac0ecca8f4fc9d36",
+   "table": 8,
+   "cells": [
+    "1",
+    "Leaves PINS.RESET_N and PINS.CKE at 0, with stable power",
+    "200 µs"
+   ],
+   "header": [
+    "Step",
+    "What software does",
+    "Wait before the next step"
+   ]
+  },
+  {
+   "id": "5.3#5",
+   "kind": "row",
+   "section": "5.3",
+   "text": "2 | Writes 1 to PINS.RESET_N | 500 µs",
+   "sha256": "f90a593205af05ab921651932e3b3037b9a6c94fa3a20ba118e7bced7f0d0d07",
+   "table": 8,
+   "cells": [
+    "2",
+    "Writes 1 to PINS.RESET_N",
+    "500 µs"
+   ],
+   "header": [
+    "Step",
+    "What software does",
+    "Wait before the next step"
+   ]
+  },
+  {
+   "id": "5.3#6",
+   "kind": "row",
+   "section": "5.3",
+   "text": "3 | Writes 1 to PINS.CKE, with PINS.RESET_N still 1 | TXPR",
+   "sha256": "b02ae448e94353f65d92d8a772e6ab54244444187f40d424a7056dd7bc3a21fe",
+   "table": 8,
+   "cells": [
+    "3",
+    "Writes 1 to PINS.CKE, with PINS.RESET_N still 1",
+    "TXPR"
+   ],
+   "header": [
+    "Step",
+    "What software does",
+    "Wait before the next step"
+   ]
+  },
+  {
+   "id": "5.3#7",
+   "kind": "row",
+   "section": "5.3",
+   "text": "4 | Sends MRS to MR3, MR6, MR5, MR4, MR2 and MR1, in this order | TMRD after each one",
+   "sha256": "a099e8a4b8a5471c06c30f72ddfa9e7d11764e13d5d8ed03b1ece1053fed1390",
+   "table": 8,
+   "cells": [
+    "4",
+    "Sends MRS to MR3, MR6, MR5, MR4, MR2 and MR1, in this order",
+    "TMRD after each one"
+   ],
+   "header": [
+    "Step",
+    "What software does",
+    "Wait before the next step"
+   ]
+  },
+  {
+   "id": "5.3#8",
+   "kind": "row",
+   "section": "5.3",
+   "text": "5 | Sends MRS to MR0 | TMOD",
+   "sha256": "3e4ff58e5a710838ea0de0c637bdda66e2b62577f4baff1c53989b5033979966",
+   "table": 8,
+   "cells": [
+    "5",
+    "Sends MRS to MR0",
+    "TMOD"
+   ],
+   "header": [
+    "Step",
+    "What software does",
+    "Wait before the next step"
+   ]
+  },
+  {
+   "id": "5.3#9",
+   "kind": "row",
+   "section": "5.3",
+   "text": "6 | Sends ZQCL, with bit 10 of SW_CMD.A at 1 | TZQINIT, and TDLLK after step 5",
+   "sha256": "3c4943f372e2a901d00bc5e149d8d636e533aef6916316782698cfde403df5e2",
+   "table": 8,
+   "cells": [
+    "6",
+    "Sends ZQCL, with bit 10 of SW_CMD.A at 1",
+    "TZQINIT, and TDLLK after step 5"
+   ],
+   "header": [
+    "Step",
+    "What software does",
+    "Wait before the next step"
+   ]
+  },
+  {
+   "id": "5.3#10",
+   "kind": "row",
+   "section": "5.3",
+   "text": "7 | Writes the settings of this section, SCHED, MAP and REFRESH, and then 1 to CTRL.ENABLE | -",
+   "sha256": "d0a7939088858cf5b4c1a34a22dcbb4585f3f7f6c1cc7b1bbcbcf39d3eb216db",
+   "table": 8,
+   "cells": [
+    "7",
+    "Writes the settings of this section, SCHED, MAP and REFRESH, and then 1 to CTRL.ENABLE",
+    "-"
+   ],
+   "header": [
+    "Step",
+    "What software does",
+    "Wait before the next step"
+   ]
+  },
+  {
+   "id": "5.3#11",
+   "kind": "paragraph",
+   "section": "5.3",
+   "text": "Steps 1 to 6 follow section 1.3.1 of [2]. The waits are given here in DRAM clocks, for two speeds. DDR4-1600 has a DRAM clock of 1.25 ns, DDR4-2400 one of 0.833 ns.",
+   "sha256": "cab1457c322ee4c6cfe0d6340db2e87ecf1abe1ff17f1768725805055f948095"
+  },
+  {
+   "id": "5.3#12",
+   "kind": "header",
+   "section": "5.3",
+   "text": "Wait | DDR4-1600 | DDR4-2400 | Meaning",
+   "sha256": "72efb6179a824148934fcbb3bf2b503cec3d13f2a1a6126c78a4364a0b9df001",
+   "table": 9,
+   "cells": [
+    "Wait",
+    "DDR4-1600",
+    "DDR4-2400",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "5.3#13",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TXPR | 288 | 433 | From CKE at 1 to the first command",
+   "sha256": "f3cd28cc92b79445f871a33ca1017749ffafe925953f2beebb71d7b59fb7853c",
+   "table": 9,
+   "cells": [
+    "TXPR",
+    "288",
+    "433",
+    "From CKE at 1 to the first command"
+   ],
+   "header": [
+    "Wait",
+    "DDR4-1600",
+    "DDR4-2400",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "5.3#14",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TMRD | 8 | 8 | MRS to MRS",
+   "sha256": "34ea9ba9def8d4fb38dc856f8a831857dcf6438bfc79f0dd2949747d40b89464",
+   "table": 9,
+   "cells": [
+    "TMRD",
+    "8",
+    "8",
+    "MRS to MRS"
+   ],
+   "header": [
+    "Wait",
+    "DDR4-1600",
+    "DDR4-2400",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "5.3#15",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TMOD | 24 | 24 | MRS to another command",
+   "sha256": "444aa8dda987f6a7c9ccf0a10c65f732f6c79f2367b14c4a0a016e69e91ca8b7",
+   "table": 9,
+   "cells": [
+    "TMOD",
+    "24",
+    "24",
+    "MRS to another command"
+   ],
+   "header": [
+    "Wait",
+    "DDR4-1600",
+    "DDR4-2400",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "5.3#16",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TZQINIT | 1024 | 1024 | ZQCL to the next command",
+   "sha256": "1032300346bdb31308c3c6acaa3882785a6c1b7a648e288faa536aaf68c4f396",
+   "table": 9,
+   "cells": [
+    "TZQINIT",
+    "1024",
+    "1024",
+    "ZQCL to the next command"
+   ],
+   "header": [
+    "Wait",
+    "DDR4-1600",
+    "DDR4-2400",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "5.3#17",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TDLLK | 597 | 768 | MRS of MR0 to the first READ",
+   "sha256": "47ba120c2650148bda41ef6936a4f86e42179fcd93c65554c5a36fc5067ecee2",
+   "table": 9,
+   "cells": [
+    "TDLLK",
+    "597",
+    "768",
+    "MRS of MR0 to the first READ"
+   ],
+   "header": [
+    "Wait",
+    "DDR4-1600",
+    "DDR4-2400",
+    "Meaning"
+   ]
+  },
+  {
+   "id": "5.3#18",
+   "kind": "paragraph",
+   "section": "5.3",
+   "text": "The block needs a DRAM with these settings: bursts of 8 with a fixed length and in sequential order, no additive latency, the read latency LAT.CL and the write latency LAT.CWL, the data mask on, no data bus inversion, no CRC, no parity, preambles of one DRAM clock, no gear-down mode, and refreshes at the normal rate. These values of the mode registers set them:",
+   "sha256": "a04cff0f3271281992c2a28caf54ad31e4fec6059672790eb0e3fd9d7eeeb8df"
+  },
+  {
+   "id": "5.3#19",
+   "kind": "header",
+   "section": "5.3",
+   "text": "Mode register | DDR4-1600 | DDR4-2400 | What the value sets",
+   "sha256": "11191eb7e9951bd4d716448ffa7393efe8eaff671ec031f12bff39b755210664",
+   "table": 10,
+   "cells": [
+    "Mode register",
+    "DDR4-1600",
+    "DDR4-2400",
+    "What the value sets"
+   ]
+  },
+  {
+   "id": "5.3#20",
+   "kind": "row",
+   "section": "5.3",
+   "text": "MR0 | 0x0310 | 0x0964 | CL 11 or 17, the reset of the DLL, write recovery 12 or 18",
+   "sha256": "d32c38d013a80a0d420384fea243f9c5a7ff29da6735d7339ed586cc7338533e",
+   "table": 10,
+   "cells": [
+    "MR0",
+    "0x0310",
+    "0x0964",
+    "CL 11 or 17, the reset of the DLL, write recovery 12 or 18"
+   ],
+   "header": [
+    "Mode register",
+    "DDR4-1600",
+    "DDR4-2400",
+    "What the value sets"
+   ]
+  },
+  {
+   "id": "5.3#21",
+   "kind": "row",
+   "section": "5.3",
+   "text": "MR1 | 0x0001 | 0x0001 | The DLL on",
+   "sha256": "852afdff68fbb8cf019cc352364ed9374045ce5ec69f2999e1abab4da580ebec",
+   "table": 10,
+   "cells": [
+    "MR1",
+    "0x0001",
+    "0x0001",
+    "The DLL on"
+   ],
+   "header": [
+    "Mode register",
+    "DDR4-1600",
+    "DDR4-2400",
+    "What the value sets"
+   ]
+  },
+  {
+   "id": "5.3#22",
+   "kind": "row",
+   "section": "5.3",
+   "text": "MR2 | 0x0000 | 0x0018 | CWL 9 or 12",
+   "sha256": "4158288b0aa64a7306bbb258356c497fbf666f3635ea561bb30a54812576df19",
+   "table": 10,
+   "cells": [
+    "MR2",
+    "0x0000",
+    "0x0018",
+    "CWL 9 or 12"
+   ],
+   "header": [
+    "Mode register",
+    "DDR4-1600",
+    "DDR4-2400",
+    "What the value sets"
+   ]
+  },
+  {
+   "id": "5.3#23",
+   "kind": "row",
+   "section": "5.3",
+   "text": "MR3 | 0x0000 | 0x0000 | Normal operation",
+   "sha256": "e4fb5b4d2ca4e2c26464cbe20e3157ebafdd3db35f3eca68122fc430f7ba4d02",
+   "table": 10,
+   "cells": [
+    "MR3",
+    "0x0000",
+    "0x0000",
+    "Normal operation"
+   ],
+   "header": [
+    "Mode register",
+    "DDR4-1600",
+    "DDR4-2400",
+    "What the value sets"
+   ]
+  },
+  {
+   "id": "5.3#24",
+   "kind": "row",
+   "section": "5.3",
+   "text": "MR4 | 0x0000 | 0x0000 | Preambles of one DRAM clock",
+   "sha256": "28204b6117036e362cca0ff0f53e09693cf1af2e5789c02dcd97eed376b880ec",
+   "table": 10,
+   "cells": [
+    "MR4",
+    "0x0000",
+    "0x0000",
+    "Preambles of one DRAM clock"
+   ],
+   "header": [
+    "Mode register",
+    "DDR4-1600",
+    "DDR4-2400",
+    "What the value sets"
+   ]
+  },
+  {
+   "id": "5.3#25",
+   "kind": "row",
+   "section": "5.3",
+   "text": "MR5 | 0x0400 | 0x0400 | The data mask on",
+   "sha256": "baa459137924181a044c380e68ff2947e0491972766a9bdecc4d0d70056b286b",
+   "table": 10,
+   "cells": [
+    "MR5",
+    "0x0400",
+    "0x0400",
+    "The data mask on"
+   ],
+   "header": [
+    "Mode register",
+    "DDR4-1600",
+    "DDR4-2400",
+    "What the value sets"
+   ]
+  },
+  {
+   "id": "5.3#26",
+   "kind": "row",
+   "section": "5.3",
+   "text": "MR6 | 0x0400 | 0x0800 | TCCD_L 5 or 6",
+   "sha256": "5ba22b2664aadca2e41091d2baa34e7c888ce72e0fe816413dfd633b9af8693e",
+   "table": 10,
+   "cells": [
+    "MR6",
+    "0x0400",
+    "0x0800",
+    "TCCD_L 5 or 6"
+   ],
+   "header": [
+    "Mode register",
+    "DDR4-1600",
+    "DDR4-2400",
+    "What the value sets"
+   ]
+  },
+  {
+   "id": "5.3#27",
+   "kind": "paragraph",
+   "section": "5.3",
+   "text": "These values of the registers fit the DRAM of [1] with its two bank groups, for CL 11 at DDR4-1600 and CL 17 at DDR4-2400. A limit in nanoseconds is rounded up to whole DRAM clocks, and TREFI is rounded down to whole cycles. The values for DDR4-1600 are the reset values.",
+   "sha256": "ba9e9ee275f44f95745670fe4a1256827496d8612aecfda97655efd8e00ba739"
+  },
+  {
+   "id": "5.3#28",
+   "kind": "header",
+   "section": "5.3",
+   "text": "Field | DDR4-1600 | DDR4-2400",
+   "sha256": "c0e7bbeb21b07c06e63c451fee5d13dd768dc55f7ad10230ccea564b15afbf3e",
+   "table": 11,
+   "cells": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#29",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM0.TRCD | 11 | 17",
+   "sha256": "d814b72a67823ced2b4ac2a2db785bd2580f2c17fa08a211850b8161f594d516",
+   "table": 11,
+   "cells": [
+    "TIM0.TRCD",
+    "11",
+    "17"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#30",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM0.TRP | 11 | 17",
+   "sha256": "5e34c0b484043e5313dbcb87436461595daef92a47278d0b323458aaaea79764",
+   "table": 11,
+   "cells": [
+    "TIM0.TRP",
+    "11",
+    "17"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#31",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM0.TRAS | 28 | 39",
+   "sha256": "1132b6f9aebf6d4cd4f1151923b1f9c81bd8b9ae3f9a17c52e86493d6d21d5c7",
+   "table": 11,
+   "cells": [
+    "TIM0.TRAS",
+    "28",
+    "39"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#32",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM0.TRTP | 6 | 9",
+   "sha256": "d160c61d79d3652e798c78b14fbb1938cece120f5d7837c9b74187a2acc76686",
+   "table": 11,
+   "cells": [
+    "TIM0.TRTP",
+    "6",
+    "9"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#33",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM1.TRC | 39 | 56",
+   "sha256": "36a7757cf474d73471d3e0bdfc581968c1d002e37cc456c290320bfdc2964c24",
+   "table": 11,
+   "cells": [
+    "TIM1.TRC",
+    "39",
+    "56"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#34",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM1.TWR | 12 | 18",
+   "sha256": "4884a4616611f430df70ea35addb7aa6d6aca91812b7df62f86f877e4b5f9cf0",
+   "table": 11,
+   "cells": [
+    "TIM1.TWR",
+    "12",
+    "18"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#35",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM1.TRFC | 280 | 421",
+   "sha256": "8e27a7c37558343390c29ec254ed7a2b81ddd2931e107d34c73ad0420dd03ddf",
+   "table": 11,
+   "cells": [
+    "TIM1.TRFC",
+    "280",
+    "421"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#36",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM2.TRRD_S | 5 | 7",
+   "sha256": "fa1d06bb020d586f4d08af98b50b16dddc6929124c780a8123bfd22704b204d6",
+   "table": 11,
+   "cells": [
+    "TIM2.TRRD_S",
+    "5",
+    "7"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#37",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM2.TRRD_L | 6 | 8",
+   "sha256": "48ca8a2f482fa17408cb648f43fce0634b4d3052467d7d14787825d11f9f289f",
+   "table": 11,
+   "cells": [
+    "TIM2.TRRD_L",
+    "6",
+    "8"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#38",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM2.TFAW | 28 | 36",
+   "sha256": "fd87e8e3b923fce497716c9bbbe95406e6f8db6e6be41f6c52a2a14cf55ba405",
+   "table": 11,
+   "cells": [
+    "TIM2.TFAW",
+    "28",
+    "36"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#39",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM2.TCCD_L | 5 | 6",
+   "sha256": "a934f025b443c55bfa55e9632730d087890a20db4af52837602e90c72dc2efad",
+   "table": 11,
+   "cells": [
+    "TIM2.TCCD_L",
+    "5",
+    "6"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#40",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM3.TWTR_S | 2 | 3",
+   "sha256": "ec86d7e562d3526e2bca854c420e522365bfeaf6b78090e22de9e6cf55dd73b2",
+   "table": 11,
+   "cells": [
+    "TIM3.TWTR_S",
+    "2",
+    "3"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#41",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM3.TWTR_L | 6 | 9",
+   "sha256": "8dc4a94d303e7c7147a0e891cfc47e30e10971daf868b06552a727e880b99780",
+   "table": 11,
+   "cells": [
+    "TIM3.TWTR_L",
+    "6",
+    "9"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#42",
+   "kind": "row",
+   "section": "5.3",
+   "text": "TIM3.TRTW | 8 | 11",
+   "sha256": "5b7468ecc296d57d0d36cecbea30e8fa4992098ceadb81906e5e54ab833d0c83",
+   "table": 11,
+   "cells": [
+    "TIM3.TRTW",
+    "8",
+    "11"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#43",
+   "kind": "row",
+   "section": "5.3",
+   "text": "LAT.CL | 11 | 17",
+   "sha256": "080133cc7c6aa426f56f332113890b61dcfb6450cf59b694fb943bdd26463552",
+   "table": 11,
+   "cells": [
+    "LAT.CL",
+    "11",
+    "17"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#44",
+   "kind": "row",
+   "section": "5.3",
+   "text": "LAT.CWL | 9 | 12",
+   "sha256": "f801b7fc4dfc3384e5fffe3b0eae5cd9b169af7139b288ade2fc7d19e1a58a63",
+   "table": 11,
+   "cells": [
+    "LAT.CWL",
+    "9",
+    "12"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#45",
+   "kind": "row",
+   "section": "5.3",
+   "text": "REFRESH.TREFI | 1560 | 2340",
+   "sha256": "64bf6eaf901865a0ae207a87d0bc01de8f843f3136025463c9fc9d2130ddfe6a",
+   "table": 11,
+   "cells": [
+    "REFRESH.TREFI",
+    "1560",
+    "2340"
+   ],
+   "header": [
+    "Field",
+    "DDR4-1600",
+    "DDR4-2400"
+   ]
+  },
+  {
+   "id": "5.3#46",
+   "kind": "paragraph",
+   "section": "5.3",
+   "text": "TIM3.TRTW is CL - CWL + 6 at least, so that the write data does not meet the read data on the pins.",
+   "sha256": "bbecbe36447b84a344f50c1e1977ccba70bc8b47ed646fcff06a64aab380fe41"
+  },
+  {
+   "id": "5.4#1",
+   "kind": "paragraph",
+   "section": "5.4",
+   "text": "MAP.ROWS gives the size of the memory. The memory has the addresses from 0 to its size minus 1.",
+   "sha256": "ae6800f40e89f85368ef8457b1ec5f4b4eb0d4db7ef605c184e67c59d78e13e1"
+  },
+  {
+   "id": "5.4#2",
+   "kind": "header",
+   "section": "5.4",
+   "text": "MAP.ROWS | Bits of the row | Size",
+   "sha256": "2907cb3e73e1bac93c216b78cfcf0c9bcc87a3a2393775b904de892c618a005b",
+   "table": 12,
+   "cells": [
+    "MAP.ROWS",
+    "Bits of the row",
+    "Size"
+   ]
+  },
+  {
+   "id": "5.4#3",
+   "kind": "row",
+   "section": "5.4",
+   "text": "0 | 14 | 256 MiB",
+   "sha256": "5798f127b3731a2fb06e4e13e4e00d3440ba5dd56365c87f5d23f7fb155a33d5",
+   "table": 12,
+   "cells": [
+    "0",
+    "14",
+    "256 MiB"
+   ],
+   "header": [
+    "MAP.ROWS",
+    "Bits of the row",
+    "Size"
+   ]
+  },
+  {
+   "id": "5.4#4",
+   "kind": "row",
+   "section": "5.4",
+   "text": "1 | 15 | 512 MiB",
+   "sha256": "963146869f1d69c26658fb73b35b6c1418f03b01525efb6d5133e43f26ae6c12",
+   "table": 12,
+   "cells": [
+    "1",
+    "15",
+    "512 MiB"
+   ],
+   "header": [
+    "MAP.ROWS",
+    "Bits of the row",
+    "Size"
+   ]
+  },
+  {
+   "id": "5.4#5",
+   "kind": "row",
+   "section": "5.4",
+   "text": "2 | 16 | 1 GiB",
+   "sha256": "b2254f53917b55fa37d54d3a58c6076fd3fe1c8de63083a15d0602904026e70a",
+   "table": 12,
+   "cells": [
+    "2",
+    "16",
+    "1 GiB"
+   ],
+   "header": [
+    "MAP.ROWS",
+    "Bits of the row",
+    "Size"
+   ]
+  },
+  {
+   "id": "5.4#6",
+   "kind": "paragraph",
+   "section": "5.4",
+   "text": "MAP.MODE chooses where a line lies in the DRAM. In this table A is the address of the line, and ^ is the exclusive or.",
+   "sha256": "8df12d0d85a310236ce074ab2312805cc3a223ed4c11a991f801b5ea54bab52f"
+  },
+  {
+   "id": "5.4#7",
+   "kind": "header",
+   "section": "5.4",
+   "text": "MAP.MODE | Row | Bank address | Bank group | Bits 9 to 3 of the column",
+   "sha256": "2bae643a4967e0fbeb27cdecbfd7d4a4d7ec0f7e9935a9dea3e0d349b038ed5c",
+   "table": 13,
+   "cells": [
+    "MAP.MODE",
+    "Row",
+    "Bank address",
+    "Bank group",
+    "Bits 9 to 3 of the column"
+   ]
+  },
+  {
+   "id": "5.4#8",
+   "kind": "row",
+   "section": "5.4",
+   "text": "0 | A[29:14] | A[13:12] | A[11] | A[10:4]",
+   "sha256": "9a7c2a03f64d7405dcbacc81354e40b89f37e34ab7ba331bb09b2ca7752b9f93",
+   "table": 13,
+   "cells": [
+    "0",
+    "A[29:14]",
+    "A[13:12]",
+    "A[11]",
+    "A[10:4]"
+   ],
+   "header": [
+    "MAP.MODE",
+    "Row",
+    "Bank address",
+    "Bank group",
+    "Bits 9 to 3 of the column"
+   ]
+  },
+  {
+   "id": "5.4#9",
+   "kind": "row",
+   "section": "5.4",
+   "text": "1 | A[29:14] | A[13:12] | A[4] | A[11:5]",
+   "sha256": "838ce4c9db8a0f00d69bf8b8ccca0603f21bdadb34ac388869fd74f77bf2cc05",
+   "table": 13,
+   "cells": [
+    "1",
+    "A[29:14]",
+    "A[13:12]",
+    "A[4]",
+    "A[11:5]"
+   ],
+   "header": [
+    "MAP.MODE",
+    "Row",
+    "Bank address",
+    "Bank group",
+    "Bits 9 to 3 of the column"
+   ]
+  },
+  {
+   "id": "5.4#10",
+   "kind": "row",
+   "section": "5.4",
+   "text": "2 | A[29:14] | A[13:12] ^ A[15:14] | A[4] ^ A[16] | A[11:5]",
+   "sha256": "fcb37c37574964f165132343cf5e3b69aa9fe538a0b317ae688e79754cc6fa9f",
+   "table": 13,
+   "cells": [
+    "2",
+    "A[29:14]",
+    "A[13:12] ^ A[15:14]",
+    "A[4] ^ A[16]",
+    "A[11:5]"
+   ],
+   "header": [
+    "MAP.MODE",
+    "Row",
+    "Bank address",
+    "Bank group",
+    "Bits 9 to 3 of the column"
+   ]
+  },
+  {
+   "id": "5.4#11",
+   "kind": "paragraph",
+   "section": "5.4",
+   "text": "With each map, two different lines never lie in the same place of the DRAM.",
+   "sha256": "52715c1e311625ab63a28c53a689830aba64ff29b0ef5c289c33fe89129c9ea4"
+  },
+  {
+   "id": "5.4#12",
+   "kind": "paragraph",
+   "section": "5.4",
+   "text": "With map 0, 128 consecutive lines lie in one row of one bank. With the maps 1 and 2, consecutive lines alternate between the two bank groups. Map 2 also moves rows that are 16 KiB apart to other banks. This paragraph is informative.",
+   "sha256": "9ba85a075263d93691b2049f4c2ed92a83d0f6cf1f354006b0497d81e69b9352"
+  },
+  {
+   "id": "5.5#1",
+   "kind": "paragraph",
+   "section": "5.5",
+   "text": "The block cuts each burst that it serves into requests, one for each line that has at least one beat of the burst. A burst of 4 beats from the address 0x08 on, for example, has three requests: beat 0 in the line 0x00, the beats 1 and 2 in the line 0x10, and beat 3 in the line 0x20.",
+   "sha256": "69941dee123f75a4e887faf0cd2b959997b9f089abc5308fc1a8e9c8b0bc0260"
+  },
+  {
+   "id": "5.5#2",
+   "kind": "paragraph",
+   "section": "5.5",
+   "text": "The block serves each request with one READ or one WRITE of its own. It sends the WRITE also when every bit of WSTRB in the request is 0.",
+   "sha256": "1418e12b8272cff4eb25c2e743040db0791f122f0b5c8f6f12659bd85b476260"
+  },
+  {
+   "id": "5.5#3",
+   "kind": "paragraph",
+   "section": "5.5",
+   "text": "All requests stand in one order, for which these rules hold:",
+   "sha256": "f0ea1246e9c1d04b3639b3679561db969071096725d03ae11589346f67e8fdce"
+  },
+  {
+   "id": "5.5#4",
+   "kind": "list",
+   "section": "5.5",
+   "text": "The requests of two bursts of the same direction stand in the order of the address handshakes of the bursts, whatever their IDs are",
+   "sha256": "fa573beacf75f2f3d34f74054773d27eaaa711b50e9083309acb131c3de30f1f"
+  },
+  {
+   "id": "5.5#5",
+   "kind": "list",
+   "section": "5.5",
+   "text": "The requests of one burst stand in the order of their addresses",
+   "sha256": "a7008963722cc7a63b4df0880f297d60f7962025286f752158a965f13d33a298"
+  },
+  {
+   "id": "5.5#6",
+   "kind": "list",
+   "section": "5.5",
+   "text": "The requests of a write burst stand before those of a read burst when the handshake of the write response comes at an earlier edge than the address handshake of the read burst",
+   "sha256": "1eab54b0852b2e3a5c774fc572c98eb67ad4b3e24fea1730f7adb2a7fe6343b3"
+  },
+  {
+   "id": "5.5#7",
+   "kind": "list",
+   "section": "5.5",
+   "text": "The requests of a read burst stand before those of a write burst when the handshake of the last read beat comes at an earlier edge than the address handshake of the write burst",
+   "sha256": "5980bfb4550876d74cd2ac08665b7566a822f4fa2fb17458286d7b84b3455717"
+  },
+  {
+   "id": "5.5#8",
+   "kind": "list",
+   "section": "5.5",
+   "text": "In every other case, the place of a read request among the write requests is not specified",
+   "sha256": "36432e67f0ebba6e2ef53b36d1c34862ee718254a590001b9b73a80ac22e294c"
+  },
+  {
+   "id": "5.5#9",
+   "kind": "paragraph",
+   "section": "5.5",
+   "text": "The block serves the requests to the same line in this order. A read therefore returns for each byte the value that the last write before it in the order has written. When there is no such write, it returns the content of the DRAM.",
+   "sha256": "b7207da30334399e3dc97c7409f45f0db1126f54a54212f04a0a6513d1169003"
+  },
+  {
+   "id": "5.5#10",
+   "kind": "paragraph",
+   "section": "5.5",
+   "text": "Requests to different lines may be served in another order (section 5.6).",
+   "sha256": "503cb6dfdb7a5a68d1584e5697db1b4d584767b3cd3c00557e134174243c8af1"
+  },
+  {
+   "id": "5.6#1",
+   "kind": "paragraph",
+   "section": "5.6",
+   "text": "This section says which commands the block may send. Which of them it chooses is left to the design, within the limits of chapter 7.",
+   "sha256": "81a86093eaf52a65d9d529adaf971263dc3e2293dd21c4fcaf9968812abebd59"
+  },
+  {
+   "id": "5.6#2",
+   "kind": "list",
+   "section": "5.6",
+   "text": "READ and WRITE: for a request that waits, when its row is open",
+   "sha256": "d56a107e929d46aa71ff395aab446744d87d5f2eb7fb1e9b2f56650b88d8516d"
+  },
+  {
+   "id": "5.6#3",
+   "kind": "list",
+   "section": "5.6",
+   "text": "ACTIVATE: for a request that waits, when its bank is closed",
+   "sha256": "0df2f77dbdaa519012259042dbfd5f1e09b5c9ad05a7f592d8ea35da0a6b7d7e"
+  },
+  {
+   "id": "5.6#4",
+   "kind": "list",
+   "section": "5.6",
+   "text": "PRECHARGE: when a request waits for another row of an open bank, before a REFRESH, and at the end of the work (section 5.1)",
+   "sha256": "3418b2258d8678793296b7aab4bf3ff56f8c8d5750451ba042eb0bc3bddf63ac"
+  },
+  {
+   "id": "5.6#5",
+   "kind": "list",
+   "section": "5.6",
+   "text": "REFRESH: as section 5.8 says",
+   "sha256": "bbdec2b7f7513cdfc620541e4b4eabb5d3afc02f77f6f3859780b6f90f1c2ee3"
+  },
+  {
+   "id": "5.6#6",
+   "kind": "paragraph",
+   "section": "5.6",
+   "text": "After an ACTIVATE the block sends at least one READ or WRITE to the open row before it closes the bank. A bank that is closed for a REFRESH is the only exception.",
+   "sha256": "2782e6ca5724468b1122f682b07682ee54dff009e3ede30af4123e187507b4e9"
+  },
+  {
+   "id": "5.6#7",
+   "kind": "paragraph",
+   "section": "5.6",
+   "text": "A request is passed when a request that stands behind it in the order of section 5.5 gets its READ or WRITE first. Each request is passed at most SCHED.MAX_PASS times. When SCHED.MAX_PASS is 0, the block serves all requests in their order.",
+   "sha256": "e6bcf52505cce701effd098db2913f8dc29ebdee2f8f0ea400fe9de14bb4745a"
+  },
+  {
+   "id": "5.6#8",
+   "kind": "paragraph",
+   "section": "5.6",
+   "text": "A cycle may have up to four commands, one in each phase. Each command may stand in any phase.",
+   "sha256": "4b1977a33e9217c3979a56d6739dc7576ee9850b9bf8a84a0249f415e2381cd1"
+  },
+  {
+   "id": "5.7#1",
+   "kind": "paragraph",
+   "section": "5.7",
+   "text": "The distance of two commands is the difference of the numbers of their slots. The block never sends a command of its own at a smaller distance than this table allows. When several rows hold for a command, it keeps all of them.",
+   "sha256": "75b35dbe9de7d140006044f64bbc6471131a7ca62bb992da0feb22d0550dc9ea"
+  },
+  {
+   "id": "5.7#2",
+   "kind": "header",
+   "section": "5.7",
+   "text": "From | To | Bank of the second command | Smallest distance",
+   "sha256": "746e3387b8bc7337a004216db6323f5c821e56f0b0d409a043f96748e27d04db",
+   "table": 14,
+   "cells": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#3",
+   "kind": "row",
+   "section": "5.7",
+   "text": "ACTIVATE | READ, WRITE | The same bank | TRCD",
+   "sha256": "ccea71d0d673d65b197584f388d973e0f60774f2ec34bff0adefe0be6d994a70",
+   "table": 14,
+   "cells": [
+    "ACTIVATE",
+    "READ, WRITE",
+    "The same bank",
+    "TRCD"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#4",
+   "kind": "row",
+   "section": "5.7",
+   "text": "ACTIVATE | PRECHARGE | The same bank | TRAS",
+   "sha256": "570290124b06ec6d4e42ceeffe0430aa2a1a39df5bb1557bf6b989111fb56ce5",
+   "table": 14,
+   "cells": [
+    "ACTIVATE",
+    "PRECHARGE",
+    "The same bank",
+    "TRAS"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#5",
+   "kind": "row",
+   "section": "5.7",
+   "text": "ACTIVATE | ACTIVATE | The same bank | TRC",
+   "sha256": "b9a933e4817fc960970eb1237fb73b5db6fc957d1fe480a61f5cabae7e60defd",
+   "table": 14,
+   "cells": [
+    "ACTIVATE",
+    "ACTIVATE",
+    "The same bank",
+    "TRC"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#6",
+   "kind": "row",
+   "section": "5.7",
+   "text": "ACTIVATE | ACTIVATE | Another bank of the same group | TRRD_L",
+   "sha256": "7e54150fc2a7eb2001721c0669efd3469df9b52b540d404d0e481f9729addd16",
+   "table": 14,
+   "cells": [
+    "ACTIVATE",
+    "ACTIVATE",
+    "Another bank of the same group",
+    "TRRD_L"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#7",
+   "kind": "row",
+   "section": "5.7",
+   "text": "ACTIVATE | ACTIVATE | A bank of the other group | TRRD_S",
+   "sha256": "9cbe66a04f406fc47910d7d2d55ab35b4a26f6bb52fa78376a04adb311b861dd",
+   "table": 14,
+   "cells": [
+    "ACTIVATE",
+    "ACTIVATE",
+    "A bank of the other group",
+    "TRRD_S"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#8",
+   "kind": "row",
+   "section": "5.7",
+   "text": "ACTIVATE | The fourth ACTIVATE after it | Any | TFAW",
+   "sha256": "ffcbedae963b0562c55e500a1f1f13336ce42ec534ae98faee60b0c0370b3cef",
+   "table": 14,
+   "cells": [
+    "ACTIVATE",
+    "The fourth ACTIVATE after it",
+    "Any",
+    "TFAW"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#9",
+   "kind": "row",
+   "section": "5.7",
+   "text": "PRECHARGE | ACTIVATE | The same bank | TRP",
+   "sha256": "1bb812def4c85ecc88e012ed5ee5a06bcbeac9fd9fedf1f90f0990ee6b5d8ce8",
+   "table": 14,
+   "cells": [
+    "PRECHARGE",
+    "ACTIVATE",
+    "The same bank",
+    "TRP"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#10",
+   "kind": "row",
+   "section": "5.7",
+   "text": "PRECHARGE | REFRESH | Any | TRP",
+   "sha256": "4f88e7038f56866ae015ded8229e5b8f0ac32ea213392d4aa03c5b4d98624786",
+   "table": 14,
+   "cells": [
+    "PRECHARGE",
+    "REFRESH",
+    "Any",
+    "TRP"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#11",
+   "kind": "row",
+   "section": "5.7",
+   "text": "READ | READ | A bank of the same group | TCCD_L",
+   "sha256": "8d41c1b053ec88b43c83627c5e9bd8c865ccf1412d8900c88042e37f343f8539",
+   "table": 14,
+   "cells": [
+    "READ",
+    "READ",
+    "A bank of the same group",
+    "TCCD_L"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#12",
+   "kind": "row",
+   "section": "5.7",
+   "text": "READ | READ | A bank of the other group | 4",
+   "sha256": "96b91f4d482831d656e3e4b5b828aac8aa18e839a5ea148ba721f7a8c19d00f1",
+   "table": 14,
+   "cells": [
+    "READ",
+    "READ",
+    "A bank of the other group",
+    "4"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#13",
+   "kind": "row",
+   "section": "5.7",
+   "text": "WRITE | WRITE | A bank of the same group | TCCD_L",
+   "sha256": "1c5557f4078b72a379a940d13feea9a1c35087ad74e8f22e9def788e8824b039",
+   "table": 14,
+   "cells": [
+    "WRITE",
+    "WRITE",
+    "A bank of the same group",
+    "TCCD_L"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#14",
+   "kind": "row",
+   "section": "5.7",
+   "text": "WRITE | WRITE | A bank of the other group | 4",
+   "sha256": "36b95ca98647b34f8d34020d783f5168c4796d45b33530b3be4996cd94827252",
+   "table": 14,
+   "cells": [
+    "WRITE",
+    "WRITE",
+    "A bank of the other group",
+    "4"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#15",
+   "kind": "row",
+   "section": "5.7",
+   "text": "READ | WRITE | Any | TRTW",
+   "sha256": "f592203a26d1bea801063dbfe2e7304ea47672641de049984e85066746c42176",
+   "table": 14,
+   "cells": [
+    "READ",
+    "WRITE",
+    "Any",
+    "TRTW"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#16",
+   "kind": "row",
+   "section": "5.7",
+   "text": "WRITE | READ | A bank of the same group | CWL + 4 + TWTR_L",
+   "sha256": "7be01dcb8aaf0590420dba7b2f25e8d23c90df7bce9d943e8a853945284d8f41",
+   "table": 14,
+   "cells": [
+    "WRITE",
+    "READ",
+    "A bank of the same group",
+    "CWL + 4 + TWTR_L"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#17",
+   "kind": "row",
+   "section": "5.7",
+   "text": "WRITE | READ | A bank of the other group | CWL + 4 + TWTR_S",
+   "sha256": "bf5cf08f5f9890e2803e15c6f0ad0643ec36808a3d7a6df427a8ceefd469b39c",
+   "table": 14,
+   "cells": [
+    "WRITE",
+    "READ",
+    "A bank of the other group",
+    "CWL + 4 + TWTR_S"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#18",
+   "kind": "row",
+   "section": "5.7",
+   "text": "READ | PRECHARGE | The same bank | TRTP",
+   "sha256": "51098c6e0aba58f1bebf1953e403af1e2f1057c263b591fc702a334ae3aefe08",
+   "table": 14,
+   "cells": [
+    "READ",
+    "PRECHARGE",
+    "The same bank",
+    "TRTP"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#19",
+   "kind": "row",
+   "section": "5.7",
+   "text": "WRITE | PRECHARGE | The same bank | CWL + 4 + TWR",
+   "sha256": "0de0c043b405b70dbe5c5623cc7823245f623c7dad75c3cef87af83075dde33e",
+   "table": 14,
+   "cells": [
+    "WRITE",
+    "PRECHARGE",
+    "The same bank",
+    "CWL + 4 + TWR"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#20",
+   "kind": "row",
+   "section": "5.7",
+   "text": "REFRESH | Every command | Any | TRFC",
+   "sha256": "abcdb25bb8479c06d81da2c3c93c953dce26fd100c3acd053efd9c80a6e50b74",
+   "table": 14,
+   "cells": [
+    "REFRESH",
+    "Every command",
+    "Any",
+    "TRFC"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#21",
+   "kind": "paragraph",
+   "section": "5.7",
+   "text": "The names in the last column are fields of TIM0 to TIM3 and LAT. A PRECHARGE of all banks counts as one for each open bank.",
+   "sha256": "2fa62ee863828a69e81674380e1e5d64822ada784b0f8a94c95a54bd54a246ed"
+  },
+  {
+   "id": "5.7#22",
+   "kind": "paragraph",
+   "section": "5.7",
+   "text": "The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM.",
+   "sha256": "1b2baede26f863807b1d97ab7b6efca73169efad5ff67c0ffe1b7c7d5a5747dc"
+  },
+  {
+   "id": "5.8#1",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "While the block refreshes the DRAM, intervals of REFRESH.TREFI cycles follow each other. The first one begins at the edge at which the change of CTRL.ENABLE from 0 to 1 takes effect. At the edge that ends an interval, the refresh debt grows by 1.",
+   "sha256": "0cd24e1e4bd5a0fd01a28e4710bce33c88ae45e0d2f62dd657e3d55ef921c88d"
+  },
+  {
+   "id": "5.8#2",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "Each REFRESH that the block sends on its own lowers the debt by 1, at most 3 cycles before the cycle in which the command stands at the PHY interface. When this falls on the end of an interval, the debt does not change.",
+   "sha256": "17afbc31a056e767c23a98bfa2d81429a72227bd95a3cf473616253eefb999d6"
+  },
+  {
+   "id": "5.8#3",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "STATUS.REF_DEBT has the refresh debt.",
+   "sha256": "d9eae3d6f375f6fdd3551f3e487a8c80dabdba1dae283eadc0b52ca389aa85ac"
+  },
+  {
+   "id": "5.8#4",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "The block sends a REFRESH only when all banks are closed.",
+   "sha256": "0a8b6d3a1d060f984dd8a050bcfd785e923d0e08224e77dfa2597e1c861169c6"
+  },
+  {
+   "id": "5.8#5",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "When the debt is not 0 and no request waits, the block sends REFRESH commands until the debt is 0 or a request waits.",
+   "sha256": "0999c8e0f55f704cd5056b6c77b50bbf10c04d0baee91e5c54351f6d78a15969"
+  },
+  {
+   "id": "5.8#6",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "While requests wait, the block may leave a debt of up to REFRESH.POSTPONE. When the debt is greater than that, the refresh is urgent.",
+   "sha256": "42f0a73e629526e551b6d4be9d5e29c9613185efa8d985f5064a6360e718c861"
+  },
+  {
+   "id": "5.8#7",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "While a refresh is urgent, the block sends no ACTIVATE, READ or WRITE. This holds from the third cycle after the edge at which the refresh becomes urgent.",
+   "sha256": "b970541620a04d861dd2fc924ccfaf06ebf88a9797ab3340daef291e7025b173"
+  },
+  {
+   "id": "5.8#8",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "When a refresh is urgent, a REFRESH comes at most 40 cycles after the edge at which it has become urgent. When the debt is not 0 and for 40 cycles no request waits, a REFRESH comes within these 40 cycles. When less than TRFC has passed since the REFRESH before, the 40 cycles begin at the end of this time.",
+   "sha256": "7060e7a1d8c723fd5d118042db1008c69b85b2c7aaae0e25a900ebed0b2fba3e"
+  },
+  {
+   "id": "5.8#9",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "The debt is at most 9. When it becomes 9, the block sets INT_STATUS.REF_LATE to 1. If an interval ends while the debt is 9, the debt stays 9, and this refresh is lost.",
+   "sha256": "b1da948c1e2fc442dfc82cff718a372e01ef4a63d22e61b2297e18a3a8b2a9cf"
+  },
+  {
+   "id": "5.8#10",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "When TRFC / 4 + 40 is less than TREFI, the debt never becomes 9. Two REFRESH commands are then less than 9 intervals apart, as the DRAM asks. With other settings a refresh can stay urgent, and requests wait as long as it does.",
+   "sha256": "be1d2686a4908f9197121a511e8b6e5a80fd6fb9d2f774c2f1a80ad1389e2600"
+  },
+  {
+   "id": "5.9#1",
+   "kind": "paragraph",
+   "section": "5.9",
+   "text": "irq is 1 in each cycle in which a bit of INT_STATUS and the same bit of INT_ENABLE are both 1. It is 0 in every other cycle.",
+   "sha256": "f5e1c8405ca41e7ba93e64e9f5a7d6bed3db079315068a3542a8f2ea652d3510"
+  },
+  {
+   "id": "5.9#2",
+   "kind": "paragraph",
+   "section": "5.9",
+   "text": "The block sets the bits of INT_STATUS whatever the value of INT_ENABLE is.",
+   "sha256": "50195c19828977f15ec5876ef77a024af33668f3514637a0a9ab8b9ee35e034e"
+  },
+  {
+   "id": "5.9#3",
+   "kind": "header",
+   "section": "5.9",
+   "text": "Bit | The block sets it when",
+   "sha256": "d43d40448897e382c5cca192aae56ab05dd958d187ddf524f7aa3f8b8bbf7115",
+   "table": 15,
+   "cells": [
+    "Bit",
+    "The block sets it when"
+   ]
+  },
+  {
+   "id": "5.9#4",
+   "kind": "row",
+   "section": "5.9",
+   "text": "INT_STATUS.AXI_ERR | It takes the address of a burst that it refuses",
+   "sha256": "6cb3d3b2b4e88da63939ea31018869eb4dd4dcd5a767cbfc913ed93d919b3a29",
+   "table": 15,
+   "cells": [
+    "INT_STATUS.AXI_ERR",
+    "It takes the address of a burst that it refuses"
+   ],
+   "header": [
+    "Bit",
+    "The block sets it when"
+   ]
+  },
+  {
+   "id": "5.9#5",
+   "kind": "row",
+   "section": "5.9",
+   "text": "INT_STATUS.REF_LATE | The refresh debt becomes 9",
+   "sha256": "fff4a0bdbe3e80f5e3764a119011ab806ce05195cbdfc74cd8fdfed979bc8e12",
+   "table": 15,
+   "cells": [
+    "INT_STATUS.REF_LATE",
+    "The refresh debt becomes 9"
+   ],
+   "header": [
+    "Bit",
+    "The block sets it when"
+   ]
+  },
+  {
+   "id": "5.9#6",
+   "kind": "row",
+   "section": "5.9",
+   "text": "INT_STATUS.IDLE | STATUS.BUSY changes from 1 to 0 while CTRL.ENABLE is 0",
+   "sha256": "7be984d579e7c4d8649bd3141981c6856115b916998a4a1f7320a1b462389bda",
+   "table": 15,
+   "cells": [
+    "INT_STATUS.IDLE",
+    "STATUS.BUSY changes from 1 to 0 while CTRL.ENABLE is 0"
+   ],
+   "header": [
+    "Bit",
+    "The block sets it when"
+   ]
+  },
+  {
+   "id": "5.9#7",
+   "kind": "paragraph",
+   "section": "5.9",
+   "text": "The bit is 1 at most 2 cycles after the edge of the event.",
+   "sha256": "5ddb2c0f304fd568e8355582d2dbe376c0830b995f341b4ff38322d69254e6e1"
+  },
+  {
+   "id": "5.10#1",
+   "kind": "header",
+   "section": "5.10",
+   "text": "Register | Change",
+   "sha256": "17491b7e9b72210f69682dddcd0a95b304c72f1a69e5c9558395758fc6ae226a",
+   "table": 16,
+   "cells": [
+    "Register",
+    "Change"
+   ]
+  },
+  {
+   "id": "5.10#2",
+   "kind": "row",
+   "section": "5.10",
+   "text": "STAT_RD | Adds 1 for each READ",
+   "sha256": "5b32c15a0d9c507e838fca9eff4f98526a76fabeb5b3bb8da3eb423b13ebd6ac",
+   "table": 16,
+   "cells": [
+    "STAT_RD",
+    "Adds 1 for each READ"
+   ],
+   "header": [
+    "Register",
+    "Change"
+   ]
+  },
+  {
+   "id": "5.10#3",
+   "kind": "row",
+   "section": "5.10",
+   "text": "STAT_WR | Adds 1 for each WRITE",
+   "sha256": "dbb03ace28574691c862f5f4c7a6b0fc322d7831315c07bbae190bb399650fab",
+   "table": 16,
+   "cells": [
+    "STAT_WR",
+    "Adds 1 for each WRITE"
+   ],
+   "header": [
+    "Register",
+    "Change"
+   ]
+  },
+  {
+   "id": "5.10#4",
+   "kind": "row",
+   "section": "5.10",
+   "text": "STAT_ACT | Adds 1 for each ACTIVATE",
+   "sha256": "1e4eb1a2b8f6366a8add0f5e67620ea8368235812abb3d7ffdc6ad871b1518ff",
+   "table": 16,
+   "cells": [
+    "STAT_ACT",
+    "Adds 1 for each ACTIVATE"
+   ],
+   "header": [
+    "Register",
+    "Change"
+   ]
+  },
+  {
+   "id": "5.10#5",
+   "kind": "row",
+   "section": "5.10",
+   "text": "STAT_REF | Adds 1 for each REFRESH, also for one of software",
+   "sha256": "640710a9a56321a4ee10d6c211aba5ea4b6f245117323098f0d68e19e45710e4",
+   "table": 16,
+   "cells": [
+    "STAT_REF",
+    "Adds 1 for each REFRESH, also for one of software"
+   ],
+   "header": [
+    "Register",
+    "Change"
+   ]
+  },
+  {
+   "id": "5.10#6",
+   "kind": "row",
+   "section": "5.10",
+   "text": "STAT_CYCLES | Adds 1 in each cycle in which STATUS.BUSY is 1",
+   "sha256": "14be6854b5c1e6c5e16b09560f4c90202f2fad84e52f7af44b63a38d9d9e1e73",
+   "table": 16,
+   "cells": [
+    "STAT_CYCLES",
+    "Adds 1 in each cycle in which STATUS.BUSY is 1"
+   ],
+   "header": [
+    "Register",
+    "Change"
+   ]
+  },
+  {
+   "id": "5.10#7",
+   "kind": "paragraph",
+   "section": "5.10",
+   "text": "A counter of commands changes at most 3 cycles before or after the cycle in which the command stands at the PHY interface.",
+   "sha256": "ebb5c937faa867dc49b29e924d0f518b3cf909328f9bea99249585d2dd0c9c5c"
+  },
+  {
+   "id": "5.10#8",
+   "kind": "paragraph",
+   "section": "5.10",
+   "text": "The counters have 32 bits and wrap around: they count modulo 2 to the power of 32.",
+   "sha256": "7776b494d0c089ae9c3b43207000803725dc38b58f15b97ed05fdf017bb6e30c"
+  },
+  {
+   "id": "5.10#9",
+   "kind": "paragraph",
+   "section": "5.10",
+   "text": "A write of 1 to STAT_CLEAR.CLEAR sets the five counters to 0. What would be added in the same cycle is lost. A write of 0 changes nothing.",
+   "sha256": "0bc4ee309a0cee7bb97cee0e49bb0381f1f231059bb2e1310df3551c23540ce9"
+  },
+  {
+   "id": "6.1#1",
+   "kind": "header",
+   "section": "6.1",
+   "text": "Error | Detected by | What stops | Reported in | Recovery by software",
+   "sha256": "22f2129df5f83225c4b20ec36275b6d349f4d7fb6e6dc323bc716cf058810fc4",
+   "table": 17,
+   "cells": [
+    "Error",
+    "Detected by",
+    "What stops",
+    "Reported in",
+    "Recovery by software"
+   ]
+  },
+  {
+   "id": "6.1#2",
+   "kind": "row",
+   "section": "6.1",
+   "text": "Refused register access | The rules of section 4.1 | Nothing | PSLVERR | Correct the access",
+   "sha256": "23673085fab5d55f4a4fbeafd9cc1b6695ff22b0c99290f5049a9d4a4ee02209",
+   "table": 17,
+   "cells": [
+    "Refused register access",
+    "The rules of section 4.1",
+    "Nothing",
+    "PSLVERR",
+    "Correct the access"
+   ],
+   "header": [
+    "Error",
+    "Detected by",
+    "What stops",
+    "Reported in",
+    "Recovery by software"
+   ]
+  },
+  {
+   "id": "6.1#3",
+   "kind": "row",
+   "section": "6.1",
+   "text": "Refused burst | The rules of section 2.3 | The burst | RRESP or BRESP, INT_STATUS.AXI_ERR, error log | Correct the burst",
+   "sha256": "19d1bf33bf12d2db139d64201f759513af1032a40d3e26176249bf583d3bcc84",
+   "table": 17,
+   "cells": [
+    "Refused burst",
+    "The rules of section 2.3",
+    "The burst",
+    "RRESP or BRESP, INT_STATUS.AXI_ERR, error log",
+    "Correct the burst"
+   ],
+   "header": [
+    "Error",
+    "Detected by",
+    "What stops",
+    "Reported in",
+    "Recovery by software"
+   ]
+  },
+  {
+   "id": "6.1#4",
+   "kind": "row",
+   "section": "6.1",
+   "text": "Late refresh | A refresh debt of 9 | Nothing | INT_STATUS.REF_LATE | Correct the settings, start the DRAM again and write its content again",
+   "sha256": "c80507ea6ab8356b0bd55098b240f65036d06e4e9dc65c102a491ba74993255f",
+   "table": 17,
+   "cells": [
+    "Late refresh",
+    "A refresh debt of 9",
+    "Nothing",
+    "INT_STATUS.REF_LATE",
+    "Correct the settings, start the DRAM again and write its content again"
+   ],
+   "header": [
+    "Error",
+    "Detected by",
+    "What stops",
+    "Reported in",
+    "Recovery by software"
+   ]
+  },
+  {
+   "id": "6.2#1",
+   "kind": "paragraph",
+   "section": "6.2",
+   "text": "The response of a refused burst is DECERR when its address is outside the memory. In every other case it is SLVERR.",
+   "sha256": "01c56b1ee7820dc53ebbd4a5ab6f8ade0a3a1495236b642902bc80737f080dea"
+  },
+  {
+   "id": "6.2#2",
+   "kind": "paragraph",
+   "section": "6.2",
+   "text": "The block sends no READ and no WRITE for a refused burst.",
+   "sha256": "17e4621bb6b0d4607371bdd15c834c8fe0cc1516c961cc646cb0787cbf2d26da"
+  },
+  {
+   "id": "6.2#3",
+   "kind": "paragraph",
+   "section": "6.2",
+   "text": "For a refused read burst the block returns ARLEN + 1 beats. Each of them has the response, and RDATA is 0. RLAST is 1 in the last beat.",
+   "sha256": "193930ebace5f863de71a0f3539ee8763c0ab38930c2f083e0282c440b4b6052"
+  },
+  {
+   "id": "6.2#4",
+   "kind": "paragraph",
+   "section": "6.2",
+   "text": "For a refused write burst the block takes all data beats, drops them and gives the response after the last one.",
+   "sha256": "74707c310645357d945b43802ac58640ab658592b503994fe605129e7bcaa79a"
+  },
+  {
+   "id": "6.2#5",
+   "kind": "paragraph",
+   "section": "6.2",
+   "text": "A refused burst counts as outstanding, and it keeps the order of the bursts with the same ID, like any other burst.",
+   "sha256": "ea381cfee65980a0bd62e1cad46ad2a36b3075b6aa3ccc8aadd29c3c94fbeb89"
+  },
+  {
+   "id": "6.3#1",
+   "kind": "paragraph",
+   "section": "6.3",
+   "text": "ERR_INFO and ERR_ADDR are the error log. Each refused burst is one error. The block takes the error at the edge of the address handshake of the burst, and the log changes at this edge.",
+   "sha256": "1c06f35345c6051873fbe4e4225febacb410bd45b2e713d1fdaf2cc4c6f59bfd"
+  },
+  {
+   "id": "6.3#2",
+   "kind": "paragraph",
+   "section": "6.3",
+   "text": "When ERR_INFO.VALID is 0, the block writes WRITE, RESP and ID of ERR_INFO and ERR_ADDR for the error, and sets VALID to 1. ERR_ADDR has all bits of the address of the burst.",
+   "sha256": "d620816b8d0d5736b5acba19d4e40f2bd47ee0d36d7719fef8886710321b5691"
+  },
+  {
+   "id": "6.3#3",
+   "kind": "paragraph",
+   "section": "6.3",
+   "text": "When ERR_INFO.VALID is 1, the block sets ERR_INFO.OVERFLOW to 1 and leaves the rest of the log as it is.",
+   "sha256": "223ad6a913a5c44f43a7af6f99ffe80370bd180d4092f4f82a46ef2b37568a3a"
+  },
+  {
+   "id": "6.3#4",
+   "kind": "paragraph",
+   "section": "6.3",
+   "text": "If the write that clears VALID takes effect in the cycle in which the block takes an error, the block logs this error. VALID stays 1, and this error does not set OVERFLOW.",
+   "sha256": "f63948c293cdc5270785d411ea264de1b5f0b7836c6d9185bf3cb9972cd30444"
+  },
+  {
+   "id": "6.3#5",
+   "kind": "paragraph",
+   "section": "6.3",
+   "text": "If the block takes the error of a read burst and the error of a write burst in the same cycle, it takes the read burst first. The error of the write burst then sets OVERFLOW. This also holds when the write that clears VALID takes effect in that cycle.",
+   "sha256": "de2e8b96bcd76ba1480ca8d34bbd1ba25f865e9224631cbf9ad68d2c672f5493"
+  },
+  {
+   "id": "6.3#6",
+   "kind": "paragraph",
+   "section": "6.3",
+   "text": "When software clears VALID, WRITE, RESP and ID of ERR_INFO and ERR_ADDR keep their values until the next error. OVERFLOW stays 1 until software clears it, also when the block logs the next error.",
+   "sha256": "0b89e1fb1e48a75006ff21ff5a93c56e99fe4730f7f0bd467abd885aa62c5921"
+  },
+  {
+   "id": "7.1#1",
+   "kind": "paragraph",
+   "section": "7.1",
+   "text": "The limits of section 7.2 hold under these conditions:",
+   "sha256": "e7304b2e9dcbbd84fa60bd9927d2d0c1d7d03bc0ea577a2a564b8b415b7a2042"
+  },
+  {
+   "id": "7.1#2",
+   "kind": "list",
+   "section": "7.1",
+   "text": "The registers have their reset values, except CTRL.ENABLE, PINS and what the table names",
+   "sha256": "7b77463f11ce16c2b9f82e690b54c97b54dcc6c55cc6260a8ca1596fc9695729"
+  },
+  {
+   "id": "7.1#3",
+   "kind": "list",
+   "section": "7.1",
+   "text": "The parameters have their default values",
+   "sha256": "6616879a4e5c776ad1f1f08d99b754506b8ad3ed73c37c0516d2e7137c5dd78a"
+  },
+  {
+   "id": "7.1#4",
+   "kind": "list",
+   "section": "7.1",
+   "text": "The manager offers each address as early as the limit on outstanding bursts allows, and each data beat as soon as the block takes the one before. RREADY and BREADY are always 1",
+   "sha256": "257053f4b1eaaaf8c5011b19e3ed07b55a2ea75e74bed08c234c5aa28237d201"
+  },
+  {
+   "id": "7.1#5",
+   "kind": "list",
+   "section": "7.1",
+   "text": "The PHY returns the line of a READ in the second cycle after the cycle that has its last slot with phy_rddata_en at 1",
+   "sha256": "04d29eb4e34c9e090049e6e7b9f0b036d12c9fca9530cab41ea5d3cb0acf400a"
+  },
+  {
+   "id": "7.1#6",
+   "kind": "list",
+   "section": "7.1",
+   "text": "The bursts of each direction use the IDs 0 to 7 in turn, and none is refused",
+   "sha256": "bfd1efbbcd0f05eea8b6678a21bc7130c304e36aed78c38c0b9ea41289051c0c"
+  },
+  {
+   "id": "7.1#7",
+   "kind": "list",
+   "section": "7.1",
+   "text": "For all measures but the last one, the measurement ends before the first refresh interval ends",
+   "sha256": "3eee6b59ea72dc20debec430f4f285c56e1b7b1024424011585f9d7277d55807"
+  },
+  {
+   "id": "7.2#1",
+   "kind": "paragraph",
+   "section": "7.2",
+   "text": "The cycles between two events are the rising edges of clk after the first event, up to and including the edge of the second event. Every number of cycles in this document is counted in this way. When an event is that a signal or a bit becomes 1, or that a statement becomes true, its edge is the first rising edge of clk that samples it so. The first cycle after an edge is the cycle that begins at this edge.",
+   "sha256": "c57cbb0ff883b44bb1458315b3f1a3eb2daf40fbb3e58693a9e1e17dde2c5452"
+  },
+  {
+   "id": "7.2#2",
+   "kind": "header",
+   "section": "7.2",
+   "text": "Measure | From | To | Limit",
+   "sha256": "de5a1fcfe73c0061a18877d9d95555874c15bc4c5cc15b1de7b7cfbbe9b56b4d",
+   "table": 18,
+   "cells": [
+    "Measure",
+    "From",
+    "To",
+    "Limit"
+   ]
+  },
+  {
+   "id": "7.2#3",
+   "kind": "row",
+   "section": "7.2",
+   "text": "Latency of a read: one burst of 2 beats at the start of a line, with all banks closed and nothing else under way | The address handshake | The handshake of the first beat | At most 20 cycles",
+   "sha256": "e499175d8417d9d0f69a046696edf7a1ad830174f0ff96caeac592a3cd058d4f",
+   "table": 18,
+   "cells": [
+    "Latency of a read: one burst of 2 beats at the start of a line, with all banks closed and nothing else under way",
+    "The address handshake",
+    "The handshake of the first beat",
+    "At most 20 cycles"
+   ],
+   "header": [
+    "Measure",
+    "From",
+    "To",
+    "Limit"
+   ]
+  },
+  {
+   "id": "7.2#4",
+   "kind": "row",
+   "section": "7.2",
+   "text": "Sequential reads: 64 bursts of 16 beats, one after the other from the address 0 on | The first address handshake | The handshake of the last beat | At most 1120 cycles, which is 7.3 bytes per cycle or more",
+   "sha256": "0a975d53dfdf649941b6d533fcebeaff6c8712915812d4cf5f1fb5d4ea9776ae",
+   "table": 18,
+   "cells": [
+    "Sequential reads: 64 bursts of 16 beats, one after the other from the address 0 on",
+    "The first address handshake",
+    "The handshake of the last beat",
+    "At most 1120 cycles, which is 7.3 bytes per cycle or more"
+   ],
+   "header": [
+    "Measure",
+    "From",
+    "To",
+    "Limit"
+   ]
+  },
+  {
+   "id": "7.2#5",
+   "kind": "row",
+   "section": "7.2",
+   "text": "Sequential writes: the same bursts as writes | The first address handshake | The handshake of the last response | At most 1120 cycles, which is 7.3 bytes per cycle or more",
+   "sha256": "d52f7cc0cc8866c660460d17335aefa76f162c084be4c668393ef1134b5fc11e",
+   "table": 18,
+   "cells": [
+    "Sequential writes: the same bursts as writes",
+    "The first address handshake",
+    "The handshake of the last response",
+    "At most 1120 cycles, which is 7.3 bytes per cycle or more"
+   ],
+   "header": [
+    "Measure",
+    "From",
+    "To",
+    "Limit"
+   ]
+  },
+  {
+   "id": "7.2#6",
+   "kind": "row",
+   "section": "7.2",
+   "text": "Both directions: 48 such read bursts from the address 0 on and 48 such write bursts from the address 0x102000 on, at the same time | The first address handshake | The last handshake of a read beat or a response | At most 1280 cycles, which is 9.6 bytes per cycle or more",
+   "sha256": "bf7ba42071a90be3ec9c778089d381255ac2f83b3a133ec891da89406884b5c6",
+   "table": 18,
+   "cells": [
+    "Both directions: 48 such read bursts from the address 0 on and 48 such write bursts from the address 0x102000 on, at the same time",
+    "The first address handshake",
+    "The last handshake of a read beat or a response",
+    "At most 1280 cycles, which is 9.6 bytes per cycle or more"
+   ],
+   "header": [
+    "Measure",
+    "From",
+    "To",
+    "Limit"
+   ]
+  },
+  {
+   "id": "7.2#7",
+   "kind": "row",
+   "section": "7.2",
+   "text": "Random reads: 256 bursts of 2 beats, each at the start of a line at a random place of the memory | The first address handshake | The handshake of the last beat | At most 900 cycles, which is 4.5 bytes per cycle or more",
+   "sha256": "4b302a50c6277d297431646d9d820e59cb05c9ab04d9af151a12f43294df0438",
+   "table": 18,
+   "cells": [
+    "Random reads: 256 bursts of 2 beats, each at the start of a line at a random place of the memory",
+    "The first address handshake",
+    "The handshake of the last beat",
+    "At most 900 cycles, which is 4.5 bytes per cycle or more"
+   ],
+   "header": [
+    "Measure",
+    "From",
+    "To",
+    "Limit"
+   ]
+  },
+  {
+   "id": "7.2#8",
+   "kind": "row",
+   "section": "7.2",
+   "text": "Longest latency: each burst of a stream of such random reads, with REFRESH.POSTPONE at 0 and while four refresh intervals end | The address handshake of the burst | The handshake of its first beat | At most 250 cycles",
+   "sha256": "d00f1cae8acf2ad8b18a9572e834d1a8d9c6ae09bc9395303e2697296b9a22de",
+   "table": 18,
+   "cells": [
+    "Longest latency: each burst of a stream of such random reads, with REFRESH.POSTPONE at 0 and while four refresh intervals end",
+    "The address handshake of the burst",
+    "The handshake of its first beat",
+    "At most 250 cycles"
+   ],
+   "header": [
+    "Measure",
+    "From",
+    "To",
+    "Limit"
+   ]
+  },
+  {
+   "id": "7.2#9",
+   "kind": "paragraph",
+   "section": "7.2",
+   "text": "For other settings this document sets no limit.",
+   "sha256": "9b0d17842544b1836dec57415af0b3ad343baac89e478ed11f72d3f860fb7c04"
+  },
+  {
+   "id": "8#1",
+   "kind": "header",
+   "section": "8",
+   "text": "Name | Meaning | Range | Default",
+   "sha256": "65c4f8a3914578c6d3d63d60d51fe451993bb956c0f98ac2bcef534d791a48a0",
+   "table": 19,
+   "cells": [
+    "Name",
+    "Meaning",
+    "Range",
+    "Default"
+   ]
+  },
+  {
+   "id": "8#2",
+   "kind": "row",
+   "section": "8",
+   "text": "QDEPTH | Number of requests among which the block chooses | 4 to 16 | 8",
+   "sha256": "8bfd06fd99b0da4fb298cad2f3e4ee62d0fa3d9be7aba57c4bb89ab365af1e31",
+   "table": 19,
+   "cells": [
+    "QDEPTH",
+    "Number of requests among which the block chooses",
+    "4 to 16",
+    "8"
+   ],
+   "header": [
+    "Name",
+    "Meaning",
+    "Range",
+    "Default"
+   ]
+  },
+  {
+   "id": "8#3",
+   "kind": "paragraph",
+   "section": "8",
+   "text": "All other sizes and widths are fixed.",
+   "sha256": "354c67c6fc5530262b0a0cc920e101e50220d76cdc451fc58cd9394479c0bec5"
+  },
+  {
+   "id": "8#4",
+   "kind": "paragraph",
+   "section": "8",
+   "text": "When QDEPTH is outside its range, the elaboration of the block stops with an error.",
+   "sha256": "67e5441a7af98a2fa5dbc0511df3168d94ccb89d0e9ae2be5b4cb7114745bdc6"
+  },
+  {
+   "id": "9#1",
+   "kind": "paragraph",
+   "section": "9",
+   "text": "If the environment breaks an assumption of this chapter, the behaviour of the block is not specified until the next reset.",
+   "sha256": "0c3ff2725c72bc072bcd6b29b5286c06b6de8147c8b159aec5d04778dad9e052"
+  },
+  {
+   "id": "9.1#1",
+   "kind": "list",
+   "section": "9.1",
+   "text": "The APB requester and the AXI manager follow the rules of their protocols",
+   "sha256": "e65d715fd3dea10467b8aac3111d1f770a7292e5e09500101a56befe29a38cb8"
+  },
+  {
+   "id": "9.1#2",
+   "kind": "list",
+   "section": "9.1",
+   "text": "A reset of the block also resets the manager and the PHY. No beat of a burst from before the reset comes after it",
+   "sha256": "8242a1b658c20e49baafc611d750d0f295884ce99bfe1215eaeb7059b5315440"
+  },
+  {
+   "id": "9.1#3",
+   "kind": "list",
+   "section": "9.1",
+   "text": "After rst_n is 1 for the first time, no input is X or Z when the block uses it. Read data of a line that nobody has written is an exception",
+   "sha256": "cae541b02186db9876746da9284128672e108106c2042f0824777b601ac746cb"
+  },
+  {
+   "id": "9.2#1",
+   "kind": "list",
+   "section": "9.2",
+   "text": "Software starts the DRAM as section 5.3 describes before it changes CTRL.ENABLE from 0 to 1",
+   "sha256": "601c73f66d9be5bcb133f0987dadd9b6a71adebc5d3a932d9b4bc430458040f8"
+  },
+  {
+   "id": "9.2#2",
+   "kind": "list",
+   "section": "9.2",
+   "text": "TIM0 to TIM3, LAT, REFRESH.TREFI and MAP.ROWS fit the DRAM, its clock and its mode registers",
+   "sha256": "62fa9f2254d24453099eb5ab097c44e27e699f77233d042b83c19e3019c74142"
+  },
+  {
+   "id": "9.2#3",
+   "kind": "list",
+   "section": "9.2",
+   "text": "Software keeps the limits of the DRAM for its own commands, and the time that they need has passed when it changes CTRL.ENABLE from 0 to 1",
+   "sha256": "d5925576b74719912c5d6baa71b40be2ecba50fcee87ad7ebaa40816c5defd31"
+  },
+  {
+   "id": "9.2#4",
+   "kind": "list",
+   "section": "9.2",
+   "text": "While CTRL.ENABLE is 0 and the content of the DRAM matters, software sends the REFRESH commands that the DRAM needs",
+   "sha256": "2e4b2942f0d3c3c0c8f4eddb5952dd9348b0be4fa9b4505660786f750953f7f1"
+  },
+  {
+   "id": "9.3#1",
+   "kind": "list",
+   "section": "9.3",
+   "text": "The PHY sends the slots to the DRAM as section 2.4 describes, and it holds the pin for the termination, ODT, at 0",
+   "sha256": "e86f460e5184aa526d67ad02695252d80a52b28d2ffe98b3e96f7042fdd580d7"
+  },
+  {
+   "id": "9.3#2",
+   "kind": "list",
+   "section": "9.3",
+   "text": "The PHY returns the line of each READ once, 1 to 16 cycles after the cycle that has the last slot with phy_rddata_en at 1 for this READ",
+   "sha256": "549fa02292186f258d7f778382f43b4e77aa3cfa3b5b563b1cc08e01c1ac6252"
+  },
+  {
+   "id": "9.3#3",
+   "kind": "list",
+   "section": "9.3",
+   "text": "phy_rddata_valid is 0 when no READ is waiting for its line",
+   "sha256": "e698912c5a8aa72434d81d5c66446a13e7bd5da599edd47ba8de5a39e67fd5f0"
+  },
+  {
+   "id": "9.3#4",
+   "kind": "list",
+   "section": "9.3",
+   "text": "The DRAM has 16 data pins, 2 bank groups of 4 banks, 10 bits of column address, and as many bits of row address as MAP.ROWS says",
+   "sha256": "0a12dc4a1702fd16b0531cc7a022547b9a8c9b3439a6161654f7f812facd494e"
+  },
+  {
+   "id": "10.1#1",
+   "kind": "list",
+   "section": "10.1",
+   "text": "The limits of section 7.2 are estimates. The first simulations of the RTL confirm them or change them",
+   "sha256": "daf8489ff90adb8cac5330a3f290a1c2eccd9613098d082a5bd1a97cd4a8f9d7"
+  },
+  {
+   "id": "10.1#2",
+   "kind": "list",
+   "section": "10.1",
+   "text": "The numbers of cycles in the sections 5.1, 5.2, 5.8 and 5.10 that say how late or how early something may happen are estimates in the same way",
+   "sha256": "22a694de161bee55c6c30b4dcd3ddcf50aef8bbfe78421a2c0c3f494f4c73229"
+  },
+  {
+   "id": "10.2#1",
+   "kind": "header",
+   "section": "10.2",
+   "text": "Version | Date | Change",
+   "sha256": "04a8132bdf0f6744a2dc0dcf3809879c7d2e04311a13567ba2467d4bffc5ef5b",
+   "table": 20,
+   "cells": [
+    "Version",
+    "Date",
+    "Change"
+   ]
+  },
+  {
+   "id": "10.2#2",
+   "kind": "row",
+   "section": "10.2",
+   "text": "1.0 | 2026-12-27 | First version",
+   "sha256": "72e14fbcad21378741d9ea809e5233a486d7e62584733851e4ea40dc4ec06c0d",
+   "table": 20,
+   "cells": [
+    "1.0",
+    "2026-12-27",
+    "First version"
+   ],
+   "header": [
+    "Version",
+    "Date",
+    "Change"
+   ]
+  }
+ ],
+ "left_out": {
+  "figures": 2
+ },
+ "comments": 0
+}
