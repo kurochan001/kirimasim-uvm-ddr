@@ -1,0 +1,215 @@
+# Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+# The registers of ddr_mc. scripts/gen_regs.py makes the files of [outputs] from this one.
+# docs/manual/REFERENCE.md explains the keys.
+
+schema = "kirimasim-uvm-template.regs/1"
+
+[block]
+name = "ddr_mc_regs"
+address_width = 12
+
+[outputs]
+rtl = "rtl/regs/ddr_mc_regs.sv"
+uvm = "tb/ral/ddr_mc_reg_pkg.sv"
+header = "rtl/regs/ddr_mc_regs.h"
+document = "docs/dut/registers.md"
+document_ja = "docs/dut/registers.ja.md"
+
+# A condition holds when every field of all_zero is 0.
+[conditions.idle]
+all_zero = ["CTRL.ENABLE", "STATUS.BUSY"]
+text = "while CTRL.ENABLE and STATUS.BUSY are 0"
+text_ja = "CTRL.ENABLE と STATUS.BUSY がどちらも 0 の間"
+
+[[register]]
+name = "ID"
+offset = 0x000
+field = [
+  { name = "DEVICE", bits = "31:16", access = "RO", constant = true, reset = 0xDD40, text = "Identifies the block.", text_ja = "このブロックを表す値。" },
+  { name = "MAJOR", bits = "15:8", access = "RO", constant = true, reset = 1, text = "Major version of the specification.", text_ja = "仕様のメジャー版。" },
+  { name = "MINOR", bits = "7:0", access = "RO", constant = true, reset = 0, text = "Minor version of the specification.", text_ja = "仕様のマイナー版。" },
+]
+
+[[register]]
+name = "CTRL"
+offset = 0x004
+field = [
+  { name = "ENABLE", bits = "0", access = "RW", reset = 0, set_when = "idle", rise = true, text = "1 lets the block take bursts and refresh the DRAM. Software sets it after the start of the DRAM.", text_ja = "1 のとき、ブロックはバーストを受け取り、DRAM をリフレッシュする。ソフトウェアは、DRAM の起動の後に 1 にする。" },
+]
+
+[[register]]
+name = "STATUS"
+offset = 0x008
+field = [
+  { name = "BUSY", bits = "0", access = "RO", reset = 0, text = "1 while the block has work, as section 5.1 defines.", text_ja = "5.1 節の定義で、ブロックに仕事がある間 1。" },
+  { name = "REF_DEBT", bits = "7:4", access = "RO", reset = 0, text = "Number of refreshes that are due and not sent yet, 0 to 9.", text_ja = "期限が来て、まだ送っていないリフレッシュの数。0 から 9。" },
+]
+
+[[register]]
+name = "PINS"
+offset = 0x00C
+field = [
+  { name = "RESET_N", bits = "0", access = "RW", reset = 0, writable = "idle", text = "The value of phy_reset_n. 0 holds the DRAM in reset.", text_ja = "phy_reset_n の値。0 は DRAM をリセットに保つ。" },
+  { name = "CKE", bits = "1", access = "RW", reset = 0, writable = "idle", text = "The value of phy_cke, the clock enable of the DRAM.", text_ja = "phy_cke の値。DRAM のクロックイネーブル。" },
+]
+
+[[register]]
+name = "SW_CMD"
+offset = 0x010
+field = [
+  { name = "A", bits = "13:0", access = "WO", writable = "idle", text = "The bits 13 to 0 of phy_a in the command.", text_ja = "コマンドの phy_a のビット 13 から 0。" },
+  { name = "BA", bits = "15:14", access = "WO", writable = "idle", text = "The bank address in the command.", text_ja = "コマンドのバンクアドレス。" },
+  { name = "BG", bits = "16", access = "WO", writable = "idle", text = "The bank group in the command.", text_ja = "コマンドのバンクグループ。" },
+  { name = "OP", bits = "18:17", access = "WO", writable = "idle", text = "0 is MRS, 1 is REFRESH, 2 is PRECHARGE, 3 is ZQCL.", text_ja = "0 は MRS、1 は REFRESH、2 は PRECHARGE、3 は ZQCL。" },
+  { name = "WAIT", bits = "31:20", access = "WO", writable = "idle", text = "Cycles after the command in which STATUS.BUSY stays 1.", text_ja = "コマンドの後に STATUS.BUSY が 1 のままになるサイクル数。" },
+]
+
+[[register]]
+name = "SCHED"
+offset = 0x014
+field = [
+  { name = "MAX_PASS", bits = "7:0", access = "RW", reset = 16, writable = "idle", text = "How many later requests may go before a request. 0 keeps the order.", text_ja = "ある要求より先に進める、後の要求の数の上限。0 は順番どおり。" },
+]
+
+[[register]]
+name = "MAP"
+offset = 0x018
+field = [
+  { name = "MODE", bits = "1:0", access = "RW", reset = 1, max = 2, writable = "idle", text = "The address map, as section 5.4 defines.", text_ja = "アドレスマップ。5.4 節で定義する。" },
+  { name = "ROWS", bits = "5:4", access = "RW", reset = 2, max = 2, writable = "idle", text = "Row address bits of the DRAM: 0 is 14, 1 is 15, 2 is 16.", text_ja = "DRAM の行アドレスのビット数。0 は 14、1 は 15、2 は 16。" },
+]
+
+[[register]]
+name = "REFRESH"
+offset = 0x01C
+field = [
+  { name = "TREFI", bits = "12:0", access = "RW", reset = 1560, min = 64, max = 8191, writable = "idle", text = "Interval between two refreshes, in cycles of clk.", text_ja = "リフレッシュの間隔。clk のサイクル数。" },
+  { name = "POSTPONE", bits = "18:16", access = "RW", reset = 7, writable = "idle", text = "Refreshes that may stay due while requests wait.", text_ja = "待っている要求がある間、期限が来ても送らずにおけるリフレッシュの数。" },
+]
+
+# The limits between two commands, in clocks of the DRAM. The reset values fit DDR4-1600 (section 5.3).
+[[register]]
+name = "TIM0"
+offset = 0x020
+field = [
+  { name = "TRCD", bits = "4:0", access = "RW", reset = 11, min = 4, max = 31, writable = "idle", text = "ACTIVATE to READ or WRITE, same bank.", text_ja = "ACTIVATE から READ または WRITE まで。同じバンク。" },
+  { name = "TRP", bits = "12:8", access = "RW", reset = 11, min = 4, max = 31, writable = "idle", text = "PRECHARGE to ACTIVATE, same bank, and to REFRESH.", text_ja = "PRECHARGE から、同じバンクの ACTIVATE まで、または REFRESH まで。" },
+  { name = "TRAS", bits = "21:16", access = "RW", reset = 28, min = 16, max = 63, writable = "idle", text = "ACTIVATE to PRECHARGE, same bank.", text_ja = "ACTIVATE から PRECHARGE まで。同じバンク。" },
+  { name = "TRTP", bits = "27:24", access = "RW", reset = 6, min = 4, max = 15, writable = "idle", text = "READ to PRECHARGE, same bank.", text_ja = "READ から PRECHARGE まで。同じバンク。" },
+]
+
+[[register]]
+name = "TIM1"
+offset = 0x024
+field = [
+  { name = "TRC", bits = "6:0", access = "RW", reset = 39, min = 20, max = 127, writable = "idle", text = "ACTIVATE to ACTIVATE, same bank.", text_ja = "ACTIVATE から ACTIVATE まで。同じバンク。" },
+  { name = "TWR", bits = "12:8", access = "RW", reset = 12, min = 8, max = 31, writable = "idle", text = "End of the write data to PRECHARGE, same bank.", text_ja = "書き込みデータの終わりから PRECHARGE まで。同じバンク。" },
+  { name = "TRFC", bits = "25:16", access = "RW", reset = 280, min = 64, max = 1023, writable = "idle", text = "REFRESH to the next command.", text_ja = "REFRESH から次のコマンドまで。" },
+]
+
+[[register]]
+name = "TIM2"
+offset = 0x028
+field = [
+  { name = "TRRD_S", bits = "3:0", access = "RW", reset = 5, min = 4, max = 15, writable = "idle", text = "ACTIVATE to ACTIVATE, other bank group.", text_ja = "ACTIVATE から ACTIVATE まで。別のバンクグループ。" },
+  { name = "TRRD_L", bits = "7:4", access = "RW", reset = 6, min = 4, max = 15, writable = "idle", text = "ACTIVATE to ACTIVATE, other bank of the same group.", text_ja = "ACTIVATE から ACTIVATE まで。同じバンクグループの別のバンク。" },
+  { name = "TFAW", bits = "13:8", access = "RW", reset = 28, min = 16, max = 63, writable = "idle", text = "An ACTIVATE to the fourth one after it.", text_ja = "ある ACTIVATE から、4 つ後の ACTIVATE まで。" },
+  { name = "TCCD_L", bits = "19:16", access = "RW", reset = 5, min = 4, max = 15, writable = "idle", text = "READ to READ and WRITE to WRITE, same bank group.", text_ja = "READ から READ、WRITE から WRITE まで。同じバンクグループ。" },
+]
+
+[[register]]
+name = "TIM3"
+offset = 0x02C
+field = [
+  { name = "TWTR_S", bits = "3:0", access = "RW", reset = 2, min = 1, max = 15, writable = "idle", text = "End of the write data to READ, other bank group.", text_ja = "書き込みデータの終わりから READ まで。別のバンクグループ。" },
+  { name = "TWTR_L", bits = "7:4", access = "RW", reset = 6, min = 1, max = 15, writable = "idle", text = "End of the write data to READ, same bank group.", text_ja = "書き込みデータの終わりから READ まで。同じバンクグループ。" },
+  { name = "TRTW", bits = "12:8", access = "RW", reset = 8, min = 4, max = 31, writable = "idle", text = "READ to WRITE, any bank.", text_ja = "READ から WRITE まで。すべてのバンク。" },
+]
+
+[[register]]
+name = "LAT"
+offset = 0x030
+field = [
+  { name = "CL", bits = "4:0", access = "RW", reset = 11, min = 9, max = 24, writable = "idle", text = "Read latency: READ to its first data, in clocks of the DRAM.", text_ja = "読み出しレイテンシ。READ から最初のデータまで。DRAM のクロック数。" },
+  { name = "CWL", bits = "12:8", access = "RW", reset = 9, min = 9, max = 20, writable = "idle", text = "Write latency: WRITE to its first data, in clocks of the DRAM.", text_ja = "書き込みレイテンシ。WRITE から最初のデータまで。DRAM のクロック数。" },
+]
+
+[[register]]
+name = "INT_STATUS"
+offset = 0x040
+field = [
+  { name = "AXI_ERR", bits = "0", access = "W1C", reset = 0, text = "The block refused an AXI burst.", text_ja = "ブロックが AXI バーストを拒否した。" },
+  { name = "REF_LATE", bits = "1", access = "W1C", reset = 0, text = "Nine refreshes were due at one time.", text_ja = "期限が来たリフレッシュが、一度に 9 つたまった。" },
+  { name = "IDLE", bits = "2", access = "W1C", reset = 0, text = "STATUS.BUSY went from 1 to 0 while CTRL.ENABLE was 0.", text_ja = "CTRL.ENABLE が 0 の間に、STATUS.BUSY が 1 から 0 になった。" },
+]
+
+[[register]]
+name = "INT_ENABLE"
+offset = 0x044
+field = [
+  { name = "AXI_ERR", bits = "0", access = "RW", reset = 0, text = "Lets INT_STATUS.AXI_ERR raise irq.", text_ja = "INT_STATUS.AXI_ERR で irq を 1 にする。" },
+  { name = "REF_LATE", bits = "1", access = "RW", reset = 0, text = "Lets INT_STATUS.REF_LATE raise irq.", text_ja = "INT_STATUS.REF_LATE で irq を 1 にする。" },
+  { name = "IDLE", bits = "2", access = "RW", reset = 0, text = "Lets INT_STATUS.IDLE raise irq.", text_ja = "INT_STATUS.IDLE で irq を 1 にする。" },
+]
+
+[[register]]
+name = "ERR_INFO"
+offset = 0x048
+field = [
+  { name = "VALID", bits = "0", access = "W1C", reset = 0, text = "The error log holds an error.", text_ja = "エラーログにエラーがある。" },
+  { name = "OVERFLOW", bits = "1", access = "W1C", reset = 0, text = "Another error came while VALID was 1.", text_ja = "VALID が 1 の間に、別のエラーが起きた。" },
+  { name = "WRITE", bits = "4", access = "RO", reset = 0, text = "1 is a write burst, 0 a read burst.", text_ja = "1 は書き込みバースト、0 は読み出しバースト。" },
+  { name = "RESP", bits = "9:8", access = "RO", reset = 0, text = "The AXI response: 2 is SLVERR, 3 is DECERR.", text_ja = "AXI の応答。2 は SLVERR、3 は DECERR。" },
+  { name = "ID", bits = "15:12", access = "RO", reset = 0, text = "The AXI ID of the burst.", text_ja = "バーストの AXI ID。" },
+]
+
+[[register]]
+name = "ERR_ADDR"
+offset = 0x04C
+field = [
+  { name = "ADDR", bits = "31:0", access = "RO", reset = 0, text = "Address of the burst that had the error.", text_ja = "エラーになったバーストのアドレス。" },
+]
+
+[[register]]
+name = "STAT_RD"
+offset = 0x050
+field = [
+  { name = "COUNT", bits = "31:0", access = "RO", reset = 0, text = "READ commands sent.", text_ja = "送った READ コマンドの数。" },
+]
+
+[[register]]
+name = "STAT_WR"
+offset = 0x054
+field = [
+  { name = "COUNT", bits = "31:0", access = "RO", reset = 0, text = "WRITE commands sent.", text_ja = "送った WRITE コマンドの数。" },
+]
+
+[[register]]
+name = "STAT_ACT"
+offset = 0x058
+field = [
+  { name = "COUNT", bits = "31:0", access = "RO", reset = 0, text = "ACTIVATE commands sent.", text_ja = "送った ACTIVATE コマンドの数。" },
+]
+
+[[register]]
+name = "STAT_REF"
+offset = 0x05C
+field = [
+  { name = "COUNT", bits = "31:0", access = "RO", reset = 0, text = "REFRESH commands sent, those of software included.", text_ja = "送った REFRESH コマンドの数。ソフトウェアのものも含む。" },
+]
+
+[[register]]
+name = "STAT_CYCLES"
+offset = 0x060
+field = [
+  { name = "COUNT", bits = "31:0", access = "RO", reset = 0, text = "Cycles in which STATUS.BUSY was 1.", text_ja = "STATUS.BUSY が 1 だったサイクル数。" },
+]
+
+[[register]]
+name = "STAT_CLEAR"
+offset = 0x064
+field = [
+  { name = "CLEAR", bits = "0", access = "WO", text = "Writing 1 sets the five statistics registers to 0.", text_ja = "1 を書くと、5 つの統計レジスタが 0 になる。" },
+]

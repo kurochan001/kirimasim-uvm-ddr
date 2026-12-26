@@ -35,3 +35,11 @@ sources = ["rtl/common/sync_fifo.sv"]
 clock = "clk"
 reset = "rst_n"
 formal = 16
+
+# The register block is generated, so it is here before the rest of the design. The other blocks come with their RTL in step D2.
+[[block]]
+name = "ddr_mc_regs"
+top = "ddr_mc_regs"
+sources = ["rtl/regs/ddr_mc_regs.sv"]
+clock = "clk"
+reset = "rst_n"
