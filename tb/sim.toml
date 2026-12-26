@@ -1,0 +1,6 @@
+# Copyright (c) 2026 The kirimasim-uvm-template Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#
+# The testbenches and their tests. `dv.py build`, `dv.py sim` and the runner of the regression read this file, so
+# that no script knows the name of a design. docs/manual/REFERENCE.md describes every key.
+schema = "kirimasim-uvm-template.sim/1"

@@ -1,0 +1,63 @@
+# Copyright (c) 2026 The kirimasim-uvm-template Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+"""The runner that kirimasim-regress starts for each simulation: one test of tb/sim.toml with one seed.
+
+    python3 regress/runners/sim.py --test t_smoke --seed 1 --out work/one
+    python3 regress/runners/sim.py --test t_smoke t_commands --build cmd_dma_1sq --out work/two
+
+With several tests it runs one after the other, each in a directory of its own below --out, and passes when all do.
+This is for a row of the item table that repeats tests on another build.
+
+It builds the testbench when there is no build that fits the sources, runs the test with coverage, and judges the
+run as `dv.py sim` does. Exit codes: 0 the test passed, 1 it failed, 2 the command line is wrong, 3 a tool is missing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+from typing import Sequence
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import junit  # noqa: E402
+import sim  # noqa: E402
+from toolchain import NotRun, ToolError  # noqa: E402
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="sim.py", description="Run one test of tb/sim.toml, or several, with one seed.")
+    parser.add_argument("--test", nargs="+", required=True, metavar="NAME", help="the names of the tests")
+    parser.add_argument("--build", help="run them on this build instead of their own ones")
+    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--out", type=Path, required=True, help="the directory for the log, the results and the coverage")
+    # kirimasim-regress enforces the item table's wall time for the whole job.
+    # A second, shorter limit here stopped t_cq_wrap before its 25 minutes were up.
+    limit = None if os.environ.get("KIRIMASIM_REGRESS_JOB") else 600
+    parser.add_argument("--timeout", type=int, default=limit, help="seconds for the simulator (default: the job limit, or 600 when run alone)")
+    parser.add_argument("--file", type=Path, default=sim.SIM_FILE, help="the list of the testbenches and tests (default: tb/sim.toml)")
+    parser.add_argument("--no-cov", action="store_true", help="measure no coverage")
+    options = parser.parse_args(argv)
+    try:
+        builds, tests = sim.load(options.file)
+        chosen = [sim.named(options.file, tests, name) for name in dict.fromkeys(options.test)]
+        on = [sim.chosen(options.file, builds, test, options.build) for test in chosen]
+        outcomes = []
+        for test, build in zip(chosen, on):
+            out = options.out if len(chosen) == 1 else options.out / test.name
+            outcomes.append(sim.run(build, test, options.seed, out, coverage=not options.no_cov, timeout=options.timeout))
+            print("\n".join(sim.describe(test, options.seed, outcomes[-1], options.file, build.name)), flush=True)
+    except NotRun as error:
+        print(f"sim.py: not run: {error}", file=sys.stderr)
+        return 3
+    except ToolError as error:
+        print(f"sim.py: {error}", file=sys.stderr)
+        return 1
+    junit.write_cases(options.out, on[0].name, {f"{test.name} seed {options.seed}": outcome.reasons for test, outcome in zip(chosen, outcomes)})
+    return 0 if all(outcome.passed for outcome in outcomes) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

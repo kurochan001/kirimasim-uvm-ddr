@@ -1,0 +1,21 @@
+# What this repository is, and which rules its checks enforce. docs/manual/REFERENCE.md explains the keys.
+
+schema = "kirimasim-uvm-template.project/1"
+name = "ddr_mc"
+role = "project"
+authors = "ddr_mc"  # the author that the scripts write into a workbook
+
+[template]
+repository = "https://github.com/kurochan001/kirimasim-uvm-template"
+
+[licence]
+# The first lines of each source file, and of each generated one. The files of the template keep theirs.
+header = ["Copyright (c) 2026 The kirimasim-uvm-ddr Authors"]
+
+[checks]
+licence_lines = true
+office_names = false
+noreply_address = false
+commit_messages = false
+language_pairs = false
+no_bold = false

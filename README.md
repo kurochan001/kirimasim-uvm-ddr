@@ -1,0 +1,32 @@
+# ddr_mc
+
+[日本語](README.ja.md) · This English text is the main version; where the two differ, this text holds.
+
+The verification of ddr_mc, with open-source tools. This repository was made from [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template).
+
+## Start here
+
+1. Set up the tools as the [user manual](docs/manual/USER_MANUAL.md#set-up) describes.
+2. Write the specification, [docs/dut/ddr_mc_spec.docx](docs/dut/ddr_mc_spec.docx). Its green paragraphs tell what each chapter needs.
+3. Follow the [guide to building an environment](docs/guide/building.md), step by step.
+
+`python3 tools/local_ci.py` runs every check. `none` in its summary means that there is nothing of that kind to check yet. It is not a pass.
+
+## What is here
+
+| Place | Content |
+| --- | --- |
+| `project.toml` | The name of the project, and the rules that its checks enforce ([reference](docs/manual/REFERENCE.md#settings-of-the-repository)) |
+| `scripts/dv.py` | The entry point of the commands |
+| `Makefile` | Optional [GNU Make shortcuts](docs/manual/USER_MANUAL.md#gnu-make-shortcuts) for `dv.py`. Run `make help` for the list. |
+| `docs/dut/` | The specification |
+| `rtl/common/`, `tb/agents/` | A FIFO, and the agents for APB, the AXI4 memory and an interrupt, each with its tests |
+| `docs/` | The [map of the documents](docs/README.md) |
+
+The project keeps the shared agents. Build an environment that connects them to your design. The environment and tests specific to the example DMA engine stay in the template.
+
+`docs/PLAN.md` and `docs/notes/` are the plan and the records of the template. They explain why the scripts are as they are. They are not the plan of this project.
+
+## Licence
+
+The files that came from the template are under the Apache License 2.0 with LLVM Exceptions, Copyright (c) 2026 The kirimasim-uvm-template Authors ([LICENSE](LICENSE)). The files written for this project start with `Copyright (c) 2026 The kirimasim-uvm-ddr Authors`.

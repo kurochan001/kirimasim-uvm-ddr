@@ -1,0 +1,107 @@
+{
+  "schema": "kirimasim-uvm-template.tools/1",
+  "checked": "2026-12-22",
+  "tools": {
+    "python": {
+      "role": "runs the scripts",
+      "needed_from": "M0",
+      "version": "3.12",
+      "minimum": "3.11"
+    },
+    "kirimasim": {
+      "role": "simulator",
+      "needed_from": "M0",
+      "version": "0.7.1",
+      "tag": "v0.7.1",
+      "repository": "https://github.com/kurochan001/kirimasim",
+      "commit": "e7a1e0c8ec14e071816d09c5d89eeeda22cd0157",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "archives": {
+        "linux-x86_64": {
+          "file": "kirimasim-0.7.1-linux-x86_64.tar.gz",
+          "sha256": "519766c8ed36c442f60888ff780b67a783336b5c8b47191a53305f7ecc62266b"
+        },
+        "macos-arm64": {
+          "file": "kirimasim-0.7.1-macos-arm64.tar.gz",
+          "sha256": "c24d41842d17dd37e31e8648b81b1d945b7067ec92673bae42bf89ad82633c4f"
+        }
+      },
+      "source_of_values": "SHA256SUMS of the release, computed again from both downloaded archives"
+    },
+    "uvm": {
+      "role": "UVM library",
+      "needed_from": "M0",
+      "version": "2020.3.2",
+      "license": "Apache-2.0",
+      "page": "https://www.accellera.org/downloads/standards/uvm",
+      "archive": "https://www.accellera.org/images/downloads/standards/uvm/1800.2-2020.3.2%20Release.gz",
+      "archive_root": "1800.2-2020.3.2",
+      "archive_sha256": "4664ac015f23c72106dd785906aa874d70932ea63f74b85de1e32fa5339c15eb",
+      "tree_sha256": "19cfda417900a10ebce6ab7d8257227e9e1d8c159282188921274d4b286f2e0d",
+      "source_of_values": "archive_sha256 from third_party/uvm.lock of kirimasim-uvm-tests at e1b1b374, equal to the archive downloaded from accellera.org; tree_sha256 computed by scripts/toolchain.py from that archive"
+    },
+    "openpyxl": {
+      "role": "reads and writes the workbooks",
+      "needed_from": "M1b",
+      "version": "3.1.5",
+      "license": "MIT",
+      "wheel_sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+      "source_of_values": "pypi.org"
+    },
+    "et-xmlfile": {
+      "role": "dependency of openpyxl",
+      "needed_from": "M1b",
+      "version": "2.0.0",
+      "license": "MIT",
+      "wheel_sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+      "source_of_values": "pypi.org"
+    },
+    "kirimasim-unr": {
+      "role": "analysis of missed coverage",
+      "needed_from": "M0",
+      "repository": "https://github.com/kurochan001/kirimasim-unr",
+      "commit": "c29566a78510920cc439b3a1803522062d56a07e",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "built_with": {
+        "aiger": "https://github.com/arminbiere/aiger at 039ec1a2cc37d3093ac35c4b6df65336b346f409, MIT; aigsim, aigsplit and aigtocnf",
+        "certifaiger": "10.4.1, https://github.com/Froleyks/certifaiger at b540f0c595f07fc4e66c2f7e12de9ad97ce56888, MIT",
+        "kissat": "4.0.4, https://github.com/arminbiere/kissat at 8af8e56f174b778aef3aa45af9f739b2a5f492c2, MIT"
+      }
+    },
+    "kirimasim-formal": {
+      "role": "formal checker",
+      "needed_from": "M2",
+      "repository": "https://github.com/kurochan001/kirimasim-formal",
+      "commit": "5cca4536bf33f9ae9902353e4c453a467b581f0f",
+      "license": "Apache-2.0",
+      "built_with": {
+        "rust": "1.100.0, MIT or Apache-2.0, with the crates of the repository's Cargo.lock",
+        "cadical": "3.0.1, https://github.com/arminbiere/cadical at c60730422e758ef1cebe7aeddf2dda31c996bf04, MIT",
+        "tcl": "8.6.18, Tcl licence"
+      }
+    },
+    "kirimasim-formal-native": {
+      "role": "formal checker",
+      "needed_from": "M2",
+      "repository": "https://github.com/kurochan001/kirimasim-formal-native",
+      "commit": "1cecfc1441c5ddbf17314d57e6d51d0dad388bf1",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "built_with": {
+        "slang": "12.2.0, https://github.com/kurochan001/slang at 1340a98f4ff8bf99fbde96724772d7c2caace103, MIT",
+        "z3-solver": "5.3.3.0 from pypi.org, MIT"
+      }
+    },
+    "kirimasim-regress": {
+      "role": "regressions and reports",
+      "needed_from": "M1b",
+      "repository": "https://github.com/kurochan001/kirimasim-regress",
+      "commit": "ee3f6afd4d00bf41ddd6d32b182d6ed1f7880e13"
+    },
+    "kirimasim-vscode": {
+      "role": "viewer of results",
+      "needed_from": "M7",
+      "repository": "https://github.com/kurochan001/kirimasim-vscode",
+      "commit": "19292db81765d0c51d40a5f28ec0f3e3831fe345"
+    }
+  }
+}

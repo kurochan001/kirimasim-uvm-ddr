@@ -1,0 +1,71 @@
+# Copyright (c) 2026 The kirimasim-uvm-template Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+# The checks `formal` and `unr` of tools/local_ci.py with both checkers and the checkers of certificates, which
+# .github/actions/checkers builds.
+# It runs when something that it looks at has changed, and by hand.
+name: Formal
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/actions/checkers/**"
+      - ".github/workflows/formal.yml"
+      - "docs/strategy/blocks.toml"
+      - "mutants/**"
+      - "rtl/**"
+      - "scripts/assess.py"
+      - "scripts/formal.py"
+      - "scripts/gen_*.py"
+      - "scripts/joined.py"
+      - "scripts/mutate.py"
+      - "scripts/replay.py"
+      - "scripts/unr.py"
+      - "tb/formal/**"
+      - "tests/formal/**"
+      - "tools.lock.json"
+      - "unr/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      KIRIMA_TOOLS: ${{ github.workspace }}/work/tools
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the Python packages
+        run: |
+          python3 -m pip install --require-hashes --only-binary :all: -r requirements.txt
+
+      - uses: kurochan001/kirimasim/setup@v0.7.1
+        with:
+          version: 0.7.1
+
+      - name: Build the checkers, or take them from the cache
+        uses: ./.github/actions/checkers
+
+      - name: Run the checks
+        run: python3 tools/local_ci.py --strict --only formal unr
+
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formal-logs
+          path: work/local_ci-*
+          if-no-files-found: ignore

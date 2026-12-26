@@ -1,0 +1,32 @@
+# ddr_mc
+
+[English](README.md) · 英語版が正本です。日英が食い違うときは英語版に従います。
+
+オープンソースのツールで ddr_mc を検証します。このリポジトリは [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) から作りました。
+
+## 最初にすること
+
+1. [ユーザーマニュアル](docs/manual/USER_MANUAL.ja.md#導入)のとおりにツールを用意します。
+2. 仕様書 [docs/dut/ddr_mc_spec.docx](docs/dut/ddr_mc_spec.docx) を書きます。緑色の段落が、各章に必要なことを説明しています。日本語の雛形は [docs/templates/spec_template.ja.docx](docs/templates/spec_template.ja.docx) です。
+3. [環境構築の手引き](docs/guide/building.ja.md)を、順に進めます。
+
+`python3 tools/local_ci.py` が、すべての検査を実行します。要約の `none` は、その種類の検査の対象がまだないという意味で、合格ではありません。
+
+## ここにあるもの
+
+| 場所 | 内容 |
+| --- | --- |
+| `project.toml` | 案件の名前と、検査が守らせる決まり（[リファレンス](docs/manual/REFERENCE.ja.md#リポジトリの設定)） |
+| `scripts/dv.py` | コマンドの入口 |
+| `Makefile` | [GNU Make から `dv.py` を呼ぶ方法](docs/manual/USER_MANUAL.ja.md#makefile-の使い方)。`make help` で一覧を表示できます。 |
+| `docs/dut/` | 仕様書 |
+| `rtl/common/`、`tb/agents/` | FIFO と、APB・AXI4 メモリ・割り込みのエージェント。それぞれにテストがあります |
+| `docs/` | [文書の地図](docs/README.ja.md) |
+
+この案件には共通のエージェントが残ります。自分の設計に合わせて、エージェントを接続する UVM 環境を作ります。題材の DMA 専用の環境とテストはテンプレートにだけあります。
+
+`docs/PLAN.md` と `docs/notes/` は、テンプレートの計画と記録です。スクリプトがなぜそうなっているかを説明するもので、この案件の計画ではありません。
+
+## ライセンス
+
+テンプレートから来たファイルは、Apache License 2.0 with LLVM Exceptions で、著作権表示は Copyright (c) 2026 The kirimasim-uvm-template Authors です（[LICENSE](LICENSE)）。この案件のために書いたファイルの先頭には `Copyright (c) 2026 The kirimasim-uvm-ddr Authors` を書きます。
