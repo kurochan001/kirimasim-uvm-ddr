@@ -3,19 +3,22 @@
 schema = "kirimasim-uvm-template.project/1"
 name = "ddr_mc"
 role = "project"
-authors = "ddr_mc"  # the author that the scripts write into a workbook
+authors = "The kirimasim-uvm-ddr Authors"  # the author that the scripts write into a workbook
 
 [template]
 repository = "https://github.com/kurochan001/kirimasim-uvm-template"
 
 [licence]
 # The first lines of each source file, and of each generated one. The files of the template keep theirs.
-header = ["Copyright (c) 2026 The kirimasim-uvm-ddr Authors"]
+header = [
+  "Copyright (c) 2026 The kirimasim-uvm-ddr Authors",
+  "SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception",
+]
 
 [checks]
 licence_lines = true
-office_names = false
-noreply_address = false
-commit_messages = false
-language_pairs = false
-no_bold = false
+office_names = true
+noreply_address = true
+commit_messages = true
+language_pairs = true
+no_bold = true

@@ -1,32 +1,47 @@
-# ddr_mc
+# kirimasim-uvm-ddr
 
 [日本語](README.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-The verification of ddr_mc, with open-source tools. This repository was made from [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template).
+`ddr_mc` is a small memory controller for one DDR4 SDRAM, with an AXI4 port. This repository verifies it with open-source tools: [kirimasim](https://github.com/kurochan001/kirimasim), UVM and formal checkers. The bench is to reach from the AXI4 port to the pins of the DRAM, with a slot for a foreign model of the DRAM and one C driver for the block and for the chip top. The repository was made from [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template).
+
+There is no RTL yet. The specification, the registers, the item table and the plan are drafts that wait for approval. [HANDOFF.md](HANDOFF.md) says where the work stands.
 
 ## Start here
 
-1. Set up the tools as the [user manual](docs/manual/USER_MANUAL.md#set-up) describes.
-2. Write the specification, [docs/dut/ddr_mc_spec.docx](docs/dut/ddr_mc_spec.docx). Its green paragraphs tell what each chapter needs.
-3. Follow the [guide to building an environment](docs/guide/building.md), step by step.
+| Question | Document |
+| --- | --- |
+| What is planned, in which steps, and what the tools lack | [Project plan](docs/ddr/PLAN.md) |
+| What the controller does | [Specification](docs/dut/ddr_mc_spec.docx) in Word, its [text](vplan/spec.txt), and its [registers](docs/dut/registers.md) |
+| What has to be verified, and how | [Item table](vplan/ddr_mc_items.xlsx) in Excel, and its [copy in text](vplan/ddr_mc_items.sheets.toml) |
+| Which method for which block, when it is complete, the risks and the schedule | [Plan workbook](vplan/ddr_mc_plan.xlsx) in Excel, and its [copy in text](vplan/ddr_mc_plan.toml) |
+| What was tried before the design | [Trials of step D0](docs/notes/d0-trials.md) |
+| How the commands work | [Map of the documents](docs/README.md). Most of them came with the template |
 
-`python3 tools/local_ci.py` runs every check. `none` in its summary means that there is nothing of that kind to check yet. It is not a pass.
+## Run the checks
+
+Set up the tools as the [user manual](docs/manual/USER_MANUAL.md#set-up) describes. Then:
+
+```sh
+python3 tools/local_ci.py
+```
+
+`none` in its summary means that there is nothing of that kind to check yet, and `PART` that something was not run. Neither is a pass.
 
 ## What is here
 
 | Place | Content |
 | --- | --- |
-| `project.toml` | The name of the project, and the rules that its checks enforce ([reference](docs/manual/REFERENCE.md#settings-of-the-repository)) |
+| `docs/ddr/`, `docs/dut/`, `vplan/` | The project plan, the specification with the register table, the item table and the plan workbook |
+| `rtl/regs/`, `tb/ral/` | The [register description](rtl/regs/ddr_mc_regs.toml) and what `scripts/gen_regs.py` makes from it |
+| `rtl/common/`, `tb/agents/` | A FIFO, and the agents for APB, the AXI4 memory and an interrupt, from the template |
+| `tests/` | The tests of the scripts, and small simulations of the parts |
 | `scripts/dv.py` | The entry point of the commands |
-| `Makefile` | Optional [GNU Make shortcuts](docs/manual/USER_MANUAL.md#gnu-make-shortcuts) for `dv.py`. Run `make help` for the list. |
-| `docs/dut/` | The specification |
-| `rtl/common/`, `tb/agents/` | A FIFO, and the agents for APB, the AXI4 memory and an interrupt, each with its tests |
-| `docs/` | The [map of the documents](docs/README.md) |
+| `docs/PLAN.md`, most of `docs/notes/` | The plan and the records of the template. They explain the scripts and are not the plan of this project |
 
-The project keeps the shared agents. Build an environment that connects them to your design. The environment and tests specific to the example DMA engine stay in the template.
+## What this project does not show
 
-`docs/PLAN.md` and `docs/notes/` are the plan and the records of the template. They explain why the scripts are as they are. They are not the plan of this project.
+The PHY and the DRAM are models without delays, training or termination. The specification rests on two public documents of a DRAM manufacturer. Nothing here claims to conform to a standard of JEDEC or to DFI.
 
 ## Licence
 
-The files that came from the template are under the Apache License 2.0 with LLVM Exceptions, Copyright (c) 2026 The kirimasim-uvm-template Authors ([LICENSE](LICENSE)). The files written for this project start with `Copyright (c) 2026 The kirimasim-uvm-ddr Authors`.
+Apache License 2.0 with LLVM Exceptions ([LICENSE](LICENSE)). The files that came from the template start with `Copyright (c) 2026 The kirimasim-uvm-template Authors`, and those of this project with `Copyright (c) 2026 The kirimasim-uvm-ddr Authors`.

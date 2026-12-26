@@ -1,22 +1,80 @@
-# ddr_mc handoff
+# kirimasim-uvm-ddr handoff
 
 [日本語](HANDOFF.ja.md) · This English text is the main version; where the two differ, this text holds.
+
+2026-12-27 · For Claude Code and Codex
 
 What the next person or assistant has to know. Keep it short, and change it when the work moves on.
 
 ## Where the work stands
 
-The repository was made from the template. Nothing of ddr_mc is done yet.
+On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1. The steps D2 to D10 each need a go of their own.
+
+D0 is done:
+
+- this repository, made with `dv.py create` from the template at `4f01bf7`, with every rule of [project.toml](project.toml) switched on;
+- version 2 of the [plan](docs/ddr/PLAN.md), which moved here from the template;
+- three [trials](docs/notes/d0-trials.md): the pins, the content of the DRAM in pages, and assertions with two clocks. The check `sims` runs short forms of them, `d0_pins`, `d0_pages`, `d0_two_clocks` and `d0_gaps`.
+
+D1 is written and waits for the approval of the maintainer. Every row has the status `draft`:
+
+- version 1.0 of the specification in Word, in [English](docs/dut/ddr_mc_spec.docx) and [Japanese](docs/dut/ddr_mc_spec.ja.docx), and its text in `vplan/`;
+- the [sources](docs/notes/d1-sources.md) of its numbers, for the comparison by a person;
+- the [register description](rtl/regs/ddr_mc_regs.toml) with 23 registers, and the four kinds of files that `scripts/gen_regs.py` makes from it. The simulation `regs_limits` writes each field at and beside its limits;
+- the item table [vplan/ddr_mc_items.xlsx](vplan/ddr_mc_items.xlsx): 167 requirements and 112 items, 33 of them with the priority 1. The specification leaves no text without a quote or a note, and there is no open question;
+- the plan workbook [vplan/ddr_mc_plan.xlsx](vplan/ddr_mc_plan.xlsx): 18 rows of strategy, 15 criteria, 12 risks and 37 tasks in 12 weeks.
+
+`dv.py vplan check` has no error and no warning.
+
+### What the specification decides
+
+The plan had left these points open, so look at them first when you approve:
+
+| Point | Decision | Section |
+| --- | --- | --- |
+| Device | One DDR4 SDRAM of 8 Gbit with 16 data pins: 2 bank groups of 4 banks, 1 GiB | 5.3, 5.4 |
+| Bursts | INCR with 8 bytes in each beat, 1 to 256 beats. Every other burst gets SLVERR, and one outside the memory DECERR | 2.3, 6.2 |
+| Writes | The response comes before the data is in the DRAM. Later reads see the data all the same | 2.3, 5.5 |
+| Order | Requests to one line of 16 bytes keep their order. Others may pass, up to a number of times that a register sets. The plan had a limit of time, which the pins cannot show | 5.5, 5.6 |
+| Refresh | Up to 7 refreshes may wait, so that two REFRESH commands stay less than 9 intervals apart | 5.8 |
+| Start | Software sends each command through a register that also holds the wait after it | 5.2, 5.3 |
+| Left out | Auto precharge, burst chop, self-refresh, power-down, short calibration, termination, parity, CRC and data bus inversion | 2.4, 5.3 |
+| Performance | Six limits, all of them estimates until D2 has measured them | 7.2, 10.1 |
 
 ## Next work
 
-1. Write the specification, [docs/dut/ddr_mc_spec.docx](docs/dut/ddr_mc_spec.docx).
-2. Go on with the [guide to building an environment](docs/guide/building.md).
+1. The maintainer compares the numbers of section 5.3 with the two documents that it names, with the [note on the sources](docs/notes/d1-sources.md), and reads the specification. Then come the item table and the plan workbook, with the [checklist](docs/ai/REVIEW.md). A change goes into the Word files of both languages.
+2. After the approval, ask for the go for D2, D3 and D4. They need three sessions of their own ([rules](AGENTS.md#who-may-see-what)). This session, which wrote D0 and D1, may do D3.
+3. When the release after kirimasim 0.7.3 is there, move the pin: `tools.lock.json`, the version and the commit in `.github/workflows/`, and the lines `Checked with` that `tools/check_docs.py` lists. Then look at `d0_two_clocks` and `d0_gaps`.
 
-## Questions
+## After a change of a Word or Excel file
 
-None yet.
+Write to a workbook only while Excel has it closed. Word and Excel put the name of a person into a file that they save, and the check `content` refuses such a file.
+
+| Changed | Run, in this order |
+| --- | --- |
+| The specification | `python3 scripts/dv.py vplan extract docs/dut/ddr_mc_spec.docx`, `python3 scripts/dv.py vplan registers`, then what the next row has |
+| The register description | `python3 scripts/gen_regs.py rtl/regs/ddr_mc_regs.toml`, the register tables of both Word files by hand, then as above |
+| The item table | `python3 scripts/dv.py vplan sources`, `python3 scripts/dv.py vplan check`, `python3 scripts/dv.py vplan export` |
+| The plan workbook | `python3 scripts/dv.py vplan check`, `python3 scripts/dv.py vplan export` |
+
+## Where the tools are
+
+- kirimasim 0.7.1 is pinned, as in the template: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
+- kirimasim-regress at the commit of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The commands `vplan check` and `vplan export` need it.
+- UVM 2020.3.2 comes with `python3 scripts/dv.py fetch-uvm`. The site of Accellera could not be reached from the machine of this session, so nothing with UVM has run there.
+- The formal checkers and kirimasim-unr are needed from D2 on. They have not been built here.
+
+## Questions for the maintainer
+
+- The approval of the specification, the item table and the plan workbook.
+- Whether to file the three [gaps of kirimasim](docs/notes/d0-trials.md#gaps) that D0 has found. Recommended: gaps 1 and 3 now, and gap 2 after somebody has read the clauses of the standard.
 
 ## Not confirmed
 
-Nothing yet.
+The [plan](docs/ddr/PLAN.md#not-confirmed) and the [record of D0](docs/notes/d0-trials.md#not-confirmed) list what is not confirmed about the project. Beyond that:
+
+| What | How to check it |
+| --- | --- |
+| The Word files and the workbooks in Word and Excel. LibreOffice shows them right | Open them once |
+| The half day in each week that the plan workbook takes for the maintainer, and all other estimates of effort | The maintainer corrects the sheet `team` |

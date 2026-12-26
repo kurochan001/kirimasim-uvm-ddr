@@ -1,32 +1,47 @@
-# ddr_mc
+# kirimasim-uvm-ddr
 
 [English](README.md) · 英語版が正本です。日英が食い違うときは英語版に従います。
 
-オープンソースのツールで ddr_mc を検証します。このリポジトリは [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) から作りました。
+`ddr_mc` は、DDR4 SDRAM 1 個のための小さなメモリコントローラで、AXI4 のポートを持ちます。このリポジトリでは、オープンソースのツール（[kirimasim](https://github.com/kurochan001/kirimasim)、UVM、フォーマルのチェッカー）で検証します。検証環境は、AXI4 のポートから DRAM の端子までを含み、外の DRAM のモデルの差し込み口と、ブロックとチップトップで共通の C のドライバーを持つ予定です。リポジトリは [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) から作りました。
 
-## 最初にすること
+RTL はまだありません。仕様書、レジスタ、検証項目表、計画は、承認を待つ下書きです。作業の状況は [HANDOFF.ja.md](HANDOFF.ja.md) にあります。
 
-1. [ユーザーマニュアル](docs/manual/USER_MANUAL.ja.md#導入)のとおりにツールを用意します。
-2. 仕様書 [docs/dut/ddr_mc_spec.docx](docs/dut/ddr_mc_spec.docx) を書きます。緑色の段落が、各章に必要なことを説明しています。日本語の雛形は [docs/templates/spec_template.ja.docx](docs/templates/spec_template.ja.docx) です。
-3. [環境構築の手引き](docs/guide/building.ja.md)を、順に進めます。
+## 最初に読むもの
 
-`python3 tools/local_ci.py` が、すべての検査を実行します。要約の `none` は、その種類の検査の対象がまだないという意味で、合格ではありません。
+| 知りたいこと | 文書 |
+| --- | --- |
+| 何を、どの段階で行うか。ツールに足りないもの | [案件の計画](docs/ddr/PLAN.ja.md) |
+| コントローラの動作 | Word の[仕様書](docs/dut/ddr_mc_spec.ja.docx)、英語版の[テキスト](vplan/spec.txt)、[レジスタ](docs/dut/registers.ja.md) |
+| 何を、どう検証するか | Excel の[検証項目表](vplan/ddr_mc_items.xlsx)と、[テキストの写し](vplan/ddr_mc_items.sheets.toml) |
+| ブロックごとの手段、完了の基準、リスク、日程 | Excel の[計画のワークブック](vplan/ddr_mc_plan.xlsx)と、[テキストの写し](vplan/ddr_mc_plan.toml) |
+| 設計の前に試したこと | [段階 D0 の試行](docs/notes/d0-trials.ja.md) |
+| コマンドの使い方 | [文書の地図](docs/README.ja.md)。多くはテンプレートから来たもの |
+
+## 検査の実行
+
+[ユーザーマニュアル](docs/manual/USER_MANUAL.ja.md#導入)のとおりにツールを用意し、次を実行します。
+
+```sh
+python3 tools/local_ci.py
+```
+
+要約の `none` は、その種類の検査の対象がまだないという意味、`PART` は、実行しなかったものがあるという意味です。どちらも合格ではありません。
 
 ## ここにあるもの
 
 | 場所 | 内容 |
 | --- | --- |
-| `project.toml` | 案件の名前と、検査が守らせる決まり（[リファレンス](docs/manual/REFERENCE.ja.md#リポジトリの設定)） |
+| `docs/ddr/`、`docs/dut/`、`vplan/` | 案件の計画、仕様書とレジスタの表、検証項目表、計画のワークブック |
+| `rtl/regs/`、`tb/ral/` | [レジスタの記述](rtl/regs/ddr_mc_regs.toml)と、`scripts/gen_regs.py` がそこから作るファイル |
+| `rtl/common/`、`tb/agents/` | テンプレートから来た FIFO と、APB・AXI4 メモリ・割り込みのエージェント |
+| `tests/` | スクリプトのテストと、部品の小さなシミュレーション |
 | `scripts/dv.py` | コマンドの入口 |
-| `Makefile` | [GNU Make から `dv.py` を呼ぶ方法](docs/manual/USER_MANUAL.ja.md#makefile-の使い方)。`make help` で一覧を表示できます。 |
-| `docs/dut/` | 仕様書 |
-| `rtl/common/`、`tb/agents/` | FIFO と、APB・AXI4 メモリ・割り込みのエージェント。それぞれにテストがあります |
-| `docs/` | [文書の地図](docs/README.ja.md) |
+| `docs/PLAN.md`、`docs/notes/` の大部分 | テンプレートの計画と記録。スクリプトの理由を説明するもので、この案件の計画ではない |
 
-この案件には共通のエージェントが残ります。自分の設計に合わせて、エージェントを接続する UVM 環境を作ります。題材の DMA 専用の環境とテストはテンプレートにだけあります。
+## この案件で示さないこと
 
-`docs/PLAN.md` と `docs/notes/` は、テンプレートの計画と記録です。スクリプトがなぜそうなっているかを説明するもので、この案件の計画ではありません。
+PHY と DRAM はモデルで、遅延、トレーニング、終端はありません。仕様書は、DRAM のメーカーの公開文書 2 点によります。JEDEC の規格や DFI に適合するとは主張しません。
 
 ## ライセンス
 
-テンプレートから来たファイルは、Apache License 2.0 with LLVM Exceptions で、著作権表示は Copyright (c) 2026 The kirimasim-uvm-template Authors です（[LICENSE](LICENSE)）。この案件のために書いたファイルの先頭には `Copyright (c) 2026 The kirimasim-uvm-ddr Authors` を書きます。
+Apache License 2.0 with LLVM Exceptions（[LICENSE](LICENSE)）です。テンプレートから来たファイルの先頭には `Copyright (c) 2026 The kirimasim-uvm-template Authors`、この案件のファイルの先頭には `Copyright (c) 2026 The kirimasim-uvm-ddr Authors` とあります。

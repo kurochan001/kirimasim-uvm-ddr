@@ -4,6 +4,19 @@
 
 文書の地図です。最初に読むものを、読者別と作業別にまとめます。後のマイルストーンで書く文書は最後に載せます。
 
+## この案件の文書
+
+下の文書の多くはテンプレートから来たもので、その方法とコマンドを説明します。`ddr_mc` についての文書は次のとおりです。
+
+| 知りたいこと | 文書 |
+| --- | --- |
+| 作業の現在地 | [HANDOFF.ja.md](../HANDOFF.ja.md) |
+| 計画と、その理由 | [案件の計画](ddr/PLAN.ja.md) |
+| コントローラの動作 | [日本語版](dut/ddr_mc_spec.ja.docx)と[英語版](dut/ddr_mc_spec.docx)の仕様書、英語版の[テキスト](../vplan/spec.txt)、[レジスタ](dut/registers.ja.md) |
+| 何を、どう、いつまでに検証するか | [検証項目表](../vplan/ddr_mc_items.xlsx)、[計画のワークブック](../vplan/ddr_mc_plan.xlsx) |
+| DRAM の数値の出所 | [数値の出所の記録](notes/d1-sources.ja.md) |
+| 設計の前に試したこと | [段階 D0 の試行](notes/d0-trials.ja.md) |
+
 ## 読者別
 
 | 読者 | 最初に読むもの |
@@ -58,7 +71,6 @@
 | 用語を調べる、似た言葉を区別する | [用語集](GLOSSARY.ja.md)と、その中の[混同しやすい言葉の表](GLOSSARY.ja.md#混同しやすい言葉) |
 | 動かない理由を調べる | [FAQ](FAQ.ja.md)と、その中の[避ける書き方の表](FAQ.ja.md#kirimasim-が-unsupported-や-internal-error-で止まりますどうしますか)、次に[ツールの不足](notes/tool-gaps.ja.md) |
 | kirimasim-vscode との連携の進みを見る、試験する | [計画](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/integration/PLAN.ja.md)、[受け入れ試験](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/integration/acceptance.ja.md) |
-| DDR メモリコントローラの案件の提案を読む | [計画](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/ddr/PLAN.ja.md) |
 | シミュレータの更新手順と再現方法を調べる | [kirimasim 0.7.1 の確認結果](notes/kirimasim-0.7.1.ja.md)、[ツールの制限](notes/tool-gaps.ja.md) |
 | 試したことと結果を見る | [M0 の試行](notes/m0-probes.ja.md)、フォーマルの検査器の実験（[M2](notes/m2-formal.ja.md)、[M6](notes/m6-formal.ja.md)）、[AI アシスタントの試行](ai/TRIALS.ja.md)、[2 つ目の設計](notes/m9-second-design.ja.md)、[読者テスト](notes/m9-reader-test.ja.md)、[計画前の試行](notes/probes-2026-12-19/README.ja.md) |
 | 計画がこうなった理由を見る | [計画0.2のレビュー](notes/review-2026-12-19.ja.md)、[計画0.4のレビュー](notes/review-2026-12-19-plan-0.4.ja.md) |
@@ -90,7 +102,7 @@
 | ブロックの事実から、手段を選ぶまで | [評価の規則](strategy/assessment-rules.ja.md) |
 | サインオフ記録に入るものと、決める人 | [サインオフ記録の手引き](signoff/README.ja.md#記録の内容) |
 | プログラムと `dv.py create` のやり取り | [VS Code から dv.py create を呼ぶ](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/integration/vscode.ja.md#流れ) |
-| DDR メモリコントローラの検証環境と、ブロックとチップトップで 1 つの C のドライバー | [DDR メモリコントローラの案件の計画](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/ddr/PLAN.ja.md#検証環境) |
+| DDR メモリコントローラの検証環境と、ブロックとチップトップで 1 つの C のドライバー | [案件の計画](ddr/PLAN.ja.md#検証環境) |
 | アシスタントの下書きが通る道 | [AI アシスタントの手引き](guide/ai.ja.md#下書きごとの手順) |
 | 題材のブロック、キュー、バースト、割り込み、エラー | [cmd_dma の概要](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/dut/overview.ja.md) |
 | 講座の地図、合否まで、証拠、重み、シード、上限の測り方、書き込みの速さ、フェーズ、レジスタの値、入れたバグ、`\|->` と `\|=>`、届かないビン | [初心者向けの講座](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/learn/README.ja.md) |
