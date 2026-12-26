@@ -1,0 +1,997 @@
+# Exported from vplan/ddr_mc_plan.xlsx by dv.py vplan export. Do not edit:
+# edit the workbook and run dv.py vplan export again.
+
+schema = "kirimasim-uvm-template.sheets/1"
+kind = "plan"
+headings = "en"
+
+[[overview]]
+field = "name"
+value = "ddr_mc"
+
+[[overview]]
+field = "version"
+value = "0.1"
+
+[[overview]]
+field = "source.spec"
+value = "docs/dut/ddr_mc_spec.docx"
+
+[[overview]]
+field = "source.spec_sha256"
+value = "7067eca5ab3b341046ff87aa48d30fe85800dbe9d6978f315f0ecdc855a8ee5c"
+
+[[overview]]
+field = "source.items"
+value = "vplan/ddr_mc_items.xlsx"
+
+[[overview]]
+field = "source.items_sha256"
+value = "6f2ee076c2a6b12ecfd827031889730cb3e0f55e0e605d09dc39351d9417a750"
+
+[[overview]]
+field = "scope.in"
+value = "The RTL of ddr_mc with its registers, against version 1.0 of the specification, together with the project's own models of the PHY and of the DRAM, at DDR4-1600 and DDR4-2400 and with QDEPTH 4, 8 and 16. All 112 items of the item table are in scope."
+
+[[overview]]
+field = "scope.out"
+value = "A real PHY with its delays and its training, signal integrity, termination, temperature and the loss of content over time: the models have none of them. Conformity to the standards of JEDEC and to DFI: nobody has read them. Synthesis, timing, power and netlists. Behaviour after the environment breaks an assumption of chapter 9, and every value that the specification calls not specified. The steps D7 to D9 of the project plan are in the schedule, but no item of the item table rests on them."
+
+[[overview]]
+field = "first_week"
+
+[[overview]]
+field = "signoff_week"
+value = "12"
+
+[[strategy]]
+block_or_feature = "sync_fifo"
+methods = "formal property; simulation"
+candidates = "simulation (S1)"
+open_facts = "accepts.native; accepts.fork; accepts.unr; missed_covers"
+reason = "Goes beyond the candidate. The FIFO comes from the template with its properties, and both checkers have shown them there to a depth of 16 samples. The simulation of the template compares it with a queue."
+limits = "A bounded result shows nothing beyond its depth. No checker has run in this repository yet."
+owner = "formal session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "ddr_mc_regs"
+methods = "simulation; assertion; covergroup"
+candidates = "simulation (S1)"
+open_facts = "accepts.native; accepts.fork; accepts.unr; missed_covers"
+reason = "Follows the candidate. The block is generated from the register description. A simulation without UVM writes each field at and beside its limits while the block is idle, busy and enabled, and the register model of UVM repeats this in the whole bench. A covergroup has the reasons of refusals (ACC-05)."
+limits = "The test takes its values from the same description as the RTL, so an error of the description stays hidden. The item table compares the description with the specification. The assertions that the generator writes into the block run in every simulation."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "ddr_mc"
+methods = "simulation; assertion; covergroup; review"
+reason = "Bursts, commands and data run through all blocks in long sequences, which a simulation with a scoreboard and checkers can follow. Assertions watch the ports in every cycle of every test. Covergroups show what the random tests have reached. Review for the port list and the clock, where no test shows that something is absent."
+limits = "Only the sequences that ran are shown, and a number of seeds is no proof. The PHY and the DRAM are models. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_axi"
+methods = "simulation; assertion; covergroup"
+reason = "The block joins five channels, 16 outstanding bursts and all data. Its rules are those of the ports (AXI-05, AXI-09), and the scoreboard sees each byte. No formal property: the data buffers are large, and a proof of the order would need a model of the queue and of the PHY."
+limits = "Waits and orders that no test had are not shown. If the block gets a small part for the order of the IDs, that part can become a formal target in D2. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_map"
+methods = "formal property; simulation; covergroup"
+reason = "A small function without state. Two free addresses show that no two lines share a place (MAP-02), for every map and size, which tests can only sample. The simulation compares the place at the PHY interface with the table (MAP-01), because data cannot show a wrong map."
+limits = "The property compares the block with a second description of the same table. Both can have the same misreading, so MAP-01 compares with a third one in the scoreboard. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "formal session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_queue"
+methods = "formal property; simulation; covergroup"
+reason = "Small control logic whose rule must hold for every order of requests: none is lost, and none overtakes an older one to the same line (ORD-06). The scoreboard shows the same from outside, with data (ORD-01, ORD-05)."
+limits = "The property takes the queue alone. That the scheduler asks it correctly is shown by CMD-06 and by the simulation. With 16 entries the check may be too slow, so it starts with 4. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "formal session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_sched"
+methods = "formal property; simulation; covergroup"
+reason = "The limit on passes joins reads and writes in one order, which the pins do not show (CMD-06). The simulation counts what the pins show (CMD-04), and the performance is measured there."
+limits = "The property needs the queue inside, so its depth may be small. It does not show that the choice is a good one. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "formal session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_bank"
+methods = "formal property; assertion; simulation; covergroup"
+reason = "Counters of up to 127 slots that have to be right to one slot, for every value of the registers and in every phase. A property shows it for all of them (LIM-07). The checker ddr_rules, which another session writes, shows it at the ports in every test (LIM-01), and a covergroup that the limits were met exactly (LIM-08, LIM-09)."
+limits = "The property holds for the block alone. That the scheduler obeys the answer is shown at the ports. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "formal session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_limits"
+methods = "formal property; assertion; simulation; covergroup"
+reason = "As for mc_bank, for the limits between banks, among them the window of four ACTIVATE commands (LIM-02, LIM-07)."
+limits = "The window of TFAW needs a history of four commands, and the check of it may need a small TFAW. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "formal session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_refresh"
+methods = "formal property; simulation; assertion; covergroup"
+reason = "A small counter, whose rule must hold for every order of intervals and commands (REF-08). The assertion on the distance of two REFRESH commands (REF-07) looks at what the DRAM needs."
+limits = "The property uses a short interval. The long one runs in simulation alone. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "formal session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_init"
+methods = "simulation; assertion"
+reason = "The block sends one command for each write of software. The tests compare it field by field (SW-02), and the C driver uses it at every start."
+limits = "That a sequence of software is right is a question of the driver, which the checker answers (INIT-01). The RTL comes in D2, so nothing about this block is measured yet."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "mc_dfi"
+methods = "assertion; simulation; covergroup"
+reason = "The block places commands and data into phases. An assertion compares the data slots with the commands in every cycle (PHY-03). The model of the DRAM gives wrong data when a slot is wrong, and a covergroup shows that lines began in every phase (PHY-06)."
+limits = "The model of the PHY stands for a real one. Its delays are whole cycles. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "Error log and counters"
+methods = "formal property; simulation; assertion"
+reason = "The error log is small and has rules for events in one cycle, so a property covers every order (LOG-06). The counters are compared with the monitor at the end of every test (STAT-01)."
+limits = "Both need modules of their own in the RTL, so that a checker can take them. The RTL comes in D2, so nothing about this block is measured yet."
+owner = "formal session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "Start of the DRAM"
+methods = "simulation"
+reason = "One C driver starts the DRAM in every test, so its register accesses are the ones that a chip would make. Drivers with a planted mistake show that the checker sees a wrong start (INIT-04)."
+limits = "The power-up times are shortened in most tests. INIT-03 has the full ones once. The values of section 5.3 were read from public documents by a model and need the comparison of T-01."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "Order and data"
+methods = "simulation; formal property; covergroup"
+reason = "Section 5.5 allows more than one result for a read that meets a write. The scoreboard keeps every value that a line may have and accepts those only (ORD-05). Few addresses and many IDs make such meetings frequent."
+limits = "A scoreboard that accepts too much hides errors. The planted bugs of T-24 show whether it can fail."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "Limits of time"
+methods = "assertion; formal property; covergroup; simulation"
+reason = "Every limit is checked in three ways: by the property of the block, by ddr_rules at the PHY interface, and by a second ddr_rules at the pins. The three come from different sessions."
+limits = "All three take the limits from the table of the specification. Whether the table fits a DRAM is a question of its source (R-01)."
+owner = "rules session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "Performance (chapter 7)"
+methods = "simulation"
+reason = "The limits are numbers of cycles between events of the whole design, under conditions that a monitor confirms (PERF-01 to PERF-05)."
+limits = "The limits are estimates. For other settings the specification has none."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[strategy]]
+block_or_feature = "Parameter QDEPTH"
+methods = "simulation"
+reason = "Each depth gives another design, so three depths run the main tests (PAR-01), and depths outside the range must stop the elaboration (PAR-02)."
+limits = "Depths between 4 and 16 other than 8 are not run."
+owner = "bench session"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-01"
+criterion = "Each of the 104 items with the method simulation, assertion or covergroup passes in the final regression: 74, 19 and 11"
+measure = "regression"
+target = "104 items passed"
+source = "dv.py vplan progress: sheet progress, column Items passed"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-02"
+criterion = "The final regression runs on the version of the RTL that is signed off, at DDR4-1600 and at DDR4-2400, without a failure"
+measure = "regression"
+target = "0 failures"
+source = "Report of kirimasim-regress for the final regression (T-28)"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-03"
+criterion = "Three nightly regressions in a row with new seeds, on an unchanged RTL, find no failure. This shows that the rate of failures has gone down, and proves nothing"
+measure = "regression"
+target = "3 runs in a row with 0 failures"
+source = "Reports of the last nightly runs (T-28)"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-04"
+criterion = "Every failure that a regression or a checker found has a known cause and is corrected, and the test passes again"
+measure = "regression"
+target = "0 open"
+source = "dv.py vplan progress: sheet progress, column Open failures"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-05"
+criterion = "The limits of section 7.2 hold, after D2 has confirmed or changed them (PERF-01 to PERF-05)"
+measure = "regression"
+target = "6 of 6 limits met"
+source = "Measurements of the tests of PERF-01 to PERF-05"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-06"
+criterion = "Every bin of the 11 covergroups is hit, or is excluded with a reason that a person has reviewed"
+measure = "functional coverage"
+target = "100 %"
+source = "dv.py vplan progress: sheet progress, column Functional coverage"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-07"
+criterion = "Each limit of section 5.7 was met exactly at both speeds, and with each remainder by 4 (LIM-08, LIM-09)"
+measure = "functional coverage"
+target = "100 %"
+source = "Coverage report, covergroups of LIM-08 and LIM-09"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-08"
+criterion = "Line, branch and toggle coverage of the RTL, after the exclusions that a person has reviewed"
+measure = "code coverage"
+target = "100 %"
+source = "dv.py vplan progress: sheet progress, column Code coverage"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-09"
+criterion = "Each missed cover property of the formal targets is hit, shown as not reachable, or accepted by a person with a reason"
+measure = "UNR"
+target = "0 open points"
+source = "Report of kirimasim-unr (T-26)"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-10"
+criterion = "No property of the 6 items with the method formal property fails, each cover of these targets is reached, and a person has accepted the depth of each result"
+measure = "formal"
+target = "0 failures"
+source = "Reports of kirimasim-formal and kirimasim-formal-native (T-05, T-06)"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-11"
+criterion = "Each planted bug makes the check fail that it is aimed at: the 12 of the project plan and one for each formal target"
+measure = "mutants"
+target = "0 missed"
+source = "scripts/mutate.py (T-07, T-24)"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-12"
+criterion = "The two reviews of the RTL, PORT-01 and CLK-01, are done, and repeated for the files that changed after them"
+measure = "review"
+target = "2 of 2 items passed"
+source = "Records of the reviews (T-14)"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-13"
+criterion = "Every row of the item table and of this plan is approved by a person"
+measure = "review"
+target = "0 rows without a review"
+source = "dv.py vplan check --signoff"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-14"
+criterion = "No question on the specification is open in the item table"
+measure = "questions"
+target = "0 open"
+source = "ddr_mc_items.xlsx, sheet questions"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[criteria]]
+id = "C-15"
+criterion = "No risk with the impact high is open in the sheet risks: each is closed, or accepted by the maintainer. No tool reports this"
+measure = "manual"
+target = "0 open"
+source = "ddr_mc_plan.xlsx, sheet risks"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-01"
+risk = "A value of section 5.3 is wrong. An AI model read them from two PDF files, and no person has compared them. A wrong limit is then wrong in the RTL settings, the models and the checker alike, and every test passes"
+impact = "high"
+likelihood = "medium"
+mitigation = "T-01 compares each table with the two documents before the values go into the models. D7 brings a second model of a DRAM with limits of its own."
+owner = "maintainer"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-02"
+risk = "The model of the DRAM, the checker and the RTL share one misreading of the specification, because one kind of assistant writes all three"
+impact = "high"
+likelihood = "medium"
+mitigation = "Three sessions write them from the specification and do not see each other's work. Where two of them differ, the question goes to the specification. D7 puts a foreign model in the place of ours, and D9 a foreign controller."
+owner = "bench session"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-03"
+risk = "The limits of section 7.2 and the numbers of cycles in chapter 5 are estimates. The first RTL may miss them, and a correction may change its structure"
+impact = "medium"
+likelihood = "high"
+mitigation = "T-03 measures them with the first directed test, before the bench is built. The maintainer then approves the changed numbers in the specification."
+owner = "design session"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-04"
+risk = "The scoreboard accepts too much. Section 5.5 leaves the place of a read among the writes open, and between the directions the pins do not show the order"
+impact = "high"
+likelihood = "medium"
+mitigation = "T-24 plants a read that overtakes an answered write, a lost strobe and a wrong map. CMD-06 and ORD-06 show the exact rules inside the blocks."
+owner = "bench session"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-05"
+risk = "A run takes too long. In the first trial one burst took 44 ms with UVM, half of it in randomize(). The random tests ask for thousands of bursts for each seed"
+impact = "medium"
+likelihood = "high"
+mitigation = "Data and strobes come from $urandom and not from constraints. The bench counts the time of a burst from T-15 on. Long tests get a tag and run only at night. kirimasim #398 has a proposal that would shorten randomize()."
+owner = "bench session"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-06"
+risk = "The project needs a feature that the pinned kirimasim 0.7.1 lacks, above all assertions with two clocks, and the release after 0.7.3 comes late"
+impact = "medium"
+likelihood = "medium"
+mitigation = "Until then ddr_rules uses procedural code at the pins. The three gaps found in D0 have a way around. The pin moves when the release is there, and the checks of the record tell which gaps have gone."
+owner = "rules session"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-07"
+risk = "A formal checker does not take a block, or its depth is too small: counters of up to 127 slots, a queue of 16 entries, a window of four commands"
+impact = "medium"
+likelihood = "high"
+mitigation = "T-04 builds both checkers first. The blocks are written for them: small, one clock, no packed arrays with two dimensions at the ports. Where the depth is too small, the target starts from any sound state, or takes small values."
+owner = "formal session"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-08"
+risk = "Two events meet in one cycle and are handled wrongly, and no test meets them: the end of an interval and a REFRESH, a disable and an address handshake, a clear and a count, a read and a write to one line"
+impact = "high"
+likelihood = "medium"
+mitigation = "ACC-01, EN-04, REF-05, STAT-04, LOG-04 and LOG-05 step one event over the other. REF-08, ORD-06 and LOG-06 prove the small logic for every order."
+owner = "bench session"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-09"
+risk = "A pass is read as more than it is. The PHY and the DRAM are models without delays, training, termination or temperature, and nothing shows conformity to a standard"
+impact = "high"
+likelihood = "medium"
+mitigation = "The specification and the sign-off record say so. The sheet overview has it in scope.out."
+owner = "maintainer"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-10"
+risk = "A dependency of D7 to D9 is not admitted or does not build: a second model of a DRAM, a CPU with a RISC-V compiler, LiteDRAM with its tools"
+impact = "medium"
+likelihood = "medium"
+mitigation = "Each one is proposed just before its step, with its version and licence. D7, D8 and D9 do not wait for each other, and the maintainer can leave one out."
+owner = "maintainer"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-11"
+risk = "The specification or the item table changes after the RTL has begun, and the RTL, the models and the tests do not follow"
+impact = "medium"
+likelihood = "high"
+mitigation = "The sheet overview holds the SHA-256 of both files, and dv.py vplan check reports a difference. After each change go through the items that quote the changed section, and tell each session what has changed."
+owner = "bench session"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[risks]]
+id = "R-12"
+risk = "The estimates are wrong. They rest on the pace of the template alone, whose design was smaller"
+impact = "low"
+likelihood = "high"
+mitigation = "Write down the days used for each task from W1 on, and plan again after W3 and W5."
+owner = "maintainer"
+status = "open"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[environment]]
+name = "python"
+version = "3.12"
+role = "runs the scripts"
+
+[[environment]]
+name = "kirimasim"
+version = "0.7.1"
+role = "simulator"
+
+[[environment]]
+name = "uvm"
+version = "2020.3.2"
+role = "UVM library"
+
+[[environment]]
+name = "openpyxl"
+version = "3.1.5"
+role = "reads and writes the workbooks"
+
+[[environment]]
+name = "et-xmlfile"
+version = "2.0.0"
+role = "dependency of openpyxl"
+
+[[environment]]
+name = "kirimasim-unr"
+version = "c29566a78510920cc439b3a1803522062d56a07e"
+role = "analysis of missed coverage"
+
+[[environment]]
+name = "kirimasim-formal"
+version = "5cca4536bf33f9ae9902353e4c453a467b581f0f"
+role = "formal checker"
+
+[[environment]]
+name = "kirimasim-formal-native"
+version = "1cecfc1441c5ddbf17314d57e6d51d0dad388bf1"
+role = "formal checker"
+
+[[environment]]
+name = "kirimasim-regress"
+version = "ee3f6afd4d00bf41ddd6d32b182d6ed1f7880e13"
+role = "regressions and reports"
+
+[[environment]]
+name = "kirimasim-vscode"
+version = "19292db81765d0c51d40a5f28ec0f3e3831fe345"
+role = "viewer of results"
+
+[[team]]
+owner = "design session"
+notes = "One day is one session of an AI assistant with the answers of the maintainer. Writes the RTL. It has not seen the RTL of another controller, and it does not see the models and the checker."
+days = { W1 = 5, W2 = 5, W3 = 5, W4 = 1, W5 = 1, W6 = 1, W7 = 1, W8 = 1, W9 = 1, W10 = 1, W11 = 1, W12 = 1 }
+
+[[team]]
+owner = "model session"
+notes = "Writes ddr_phy and ddr_dram from the specification. It does not see the RTL."
+days = { W1 = 2, W2 = 2, W3 = 2, W4 = 0.5, W5 = 0.5, W6 = 0.5, W7 = 0.5, W8 = 0.5, W9 = 2, W10 = 2, W11 = 2, W12 = 2 }
+
+[[team]]
+owner = "rules session"
+notes = "Writes dfi_mon and ddr_rules from the specification. It sees neither the RTL nor the models."
+days = { W1 = 2, W2 = 2, W3 = 2, W4 = 1, W5 = 1, W6 = 1, W7 = 1, W8 = 1, W9 = 1, W10 = 1, W11 = 1, W12 = 1 }
+
+[[team]]
+owner = "bench session"
+notes = "Writes the agent, the environment, the tests and the reports. It may see everything."
+days = { W1 = 5, W2 = 5, W3 = 5, W4 = 5, W5 = 5, W6 = 5, W7 = 5, W8 = 5, W9 = 5, W10 = 5, W11 = 5, W12 = 5 }
+
+[[team]]
+owner = "formal session"
+notes = "Builds the checkers and runs the formal targets. It works with the design session and does not see the bench."
+days = { W1 = 3, W2 = 3, W3 = 3, W4 = 1, W5 = 1, W6 = 1, W7 = 1, W8 = 1, W9 = 1, W10 = 1, W11 = 1, W12 = 1 }
+
+[[team]]
+owner = "maintainer"
+notes = "Approves, reviews and decides. Half a day in each week is an assumption, which the maintainer may correct."
+days = { W1 = 0.5, W2 = 0.5, W3 = 0.5, W4 = 0.5, W5 = 0.5, W6 = 0.5, W7 = 0.5, W8 = 0.5, W9 = 0.5, W10 = 0.5, W11 = 0.5, W12 = 0.5 }
+
+[[schedule]]
+id = "T-01"
+task = "Compare the tables of section 5.3 of the specification with the two documents that it names, and correct what differs"
+effort = 0.5
+basis = "Estimate. About 50 numbers"
+owner = "maintainer"
+start_week = 1
+end_week = 1
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-02"
+task = "RTL, part 1: mc_map, mc_bank, mc_limits, mc_refresh and mc_queue, with their properties, and a simulation of each with random inputs"
+effort = 5
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. One day for each of five blocks"
+owner = "design session"
+start_week = 1
+end_week = 2
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-03"
+task = "RTL, part 2: mc_axi, mc_sched, mc_init, mc_dfi, the error log, the counters and ddr_mc, and a directed test of the whole design. Measure the limits of section 7.2 for the first time"
+covers = "ddr_mc_regs"
+depends_on = "T-02"
+effort = 4
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. The two large blocks take one day each, the others half a day"
+owner = "design session"
+start_week = 2
+end_week = 3
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-04"
+task = "Build both formal checkers and the UNR tool at their pinned commits, and run them on sync_fifo and ddr_mc_regs"
+covers = "sync_fifo"
+effort = 1
+basis = "Estimate. The guide of the template names each step"
+owner = "formal session"
+start_week = 1
+end_week = 1
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-05"
+task = "Formal targets of the address map, the queue, the bank and limit logic and the refresh"
+covers = "MAP-02; ORD-06; LIM-07; REF-08"
+depends_on = "T-02; T-04"
+effort = 2.5
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. Half a day for each target, one more for the limits"
+owner = "formal session"
+start_week = 2
+end_week = 3
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-06"
+task = "Formal targets of the scheduler and of the error log"
+covers = "CMD-06; LOG-06"
+depends_on = "T-03; T-04"
+effort = 1
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. Half a day for each target"
+owner = "formal session"
+start_week = 3
+end_week = 3
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-07"
+task = "Plant one bug for each formal target, and see that its property breaks"
+depends_on = "T-05; T-06"
+effort = 0.5
+basis = "Estimate. Six bugs"
+owner = "formal session"
+start_week = 3
+end_week = 3
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-08"
+task = "Milestone: D2 is done"
+depends_on = "T-03; T-05; T-06; T-07"
+effort = 0
+owner = "maintainer"
+start_week = 3
+end_week = 3
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-09"
+task = "The agent axi4_mgr with a self-test, a test that breaks each rule of the interface, and planted faults"
+effort = 3
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. The three agents of the template were one milestone"
+owner = "bench session"
+start_week = 1
+end_week = 2
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-10"
+task = "Milestone: D3 is done"
+depends_on = "T-09"
+effort = 0
+owner = "maintainer"
+start_week = 2
+end_week = 2
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-11"
+task = "The models ddr_phy and ddr_dram, each with tests of its own. The model of the DRAM gives wrong data for a wrong latency, and it holds its content in pages"
+depends_on = "T-01"
+effort = 4
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. The trials of D0 show the form of both, but are not their base"
+owner = "model session"
+start_week = 1
+end_week = 3
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-12"
+task = "dfi_mon and the checker ddr_rules, with two directed streams for each limit: at the limit it is silent, one slot below it names this limit alone"
+covers = "CMD-01; CMD-03; LIM-01; LIM-02; LIM-03; LIM-04; PHY-01; PHY-03; REF-07; EN-07"
+depends_on = "T-01"
+effort = 5
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. 18 limits, the states of the banks, the start and the refresh"
+owner = "rules session"
+start_week = 1
+end_week = 3
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-13"
+task = "Milestone: D4 is done"
+depends_on = "T-11; T-12"
+effort = 0
+owner = "maintainer"
+start_week = 3
+end_week = 3
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-14"
+task = "Review the port list and the clocking of the RTL"
+covers = "PORT-01; CLK-01"
+depends_on = "T-08"
+effort = 0.5
+basis = "Estimate"
+owner = "maintainer"
+start_week = 4
+end_week = 4
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-15"
+task = "The environment: scoreboard with the values that a line may have, register model, the C driver through DPI-C, the monitor for performance, the list of builds and tests"
+depends_on = "T-08; T-10; T-13"
+effort = 4
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. Its environment was one milestone"
+owner = "bench session"
+start_week = 4
+end_week = 4
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-16"
+task = "Tests of priority 1 and the first regression"
+covers = "REG-RESET; REG-ACCESS; REG-LIMITS; REG-REFUSED; RST-01; EN-01; EN-03; SW-02; INIT-01; AXI-01; AXI-02; AXI-03; MAP-01; ORD-01; ORD-02; CMD-04; LIM-05; REF-01; REF-02; INT-02; STAT-01; BAD-01; LOG-01; INIT-02; SW-01"
+depends_on = "T-15"
+effort = 4
+basis = "Estimate. 25 items, most of them in a few shared tests"
+owner = "bench session"
+start_week = 5
+end_week = 5
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-17"
+task = "Milestone: D5 is done"
+depends_on = "T-14; T-16"
+effort = 0
+owner = "maintainer"
+start_week = 5
+end_week = 5
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-18"
+task = "Assertions on the ports and the registers"
+covers = "APB-01; RST-03; RST-04; EN-06; INT-01; STAT-02; AXI-05; AXI-09; REF-04"
+depends_on = "T-16"
+effort = 1.5
+basis = "Estimate. 9 items"
+owner = "bench session"
+start_week = 6
+end_week = 6
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-19"
+task = "Tests of registers, reset, enable, software commands, start, reports and parameters"
+covers = "APB-02; ACC-01; ACC-02; ACC-03; ACC-04; RST-02; EN-02; EN-04; EN-05; EN-08; SW-03; SW-04; INIT-03; INIT-04; INIT-05; INT-03; STAT-03; STAT-04; LOG-02; LOG-03; LOG-04; LOG-05; PAR-01; PAR-02"
+depends_on = "T-16"
+effort = 4
+basis = "Estimate. 24 items at about an eighth of a day"
+owner = "bench session"
+start_week = 6
+end_week = 7
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-20"
+task = "Tests of traffic, order, limits, refresh and refused bursts, and the long random test"
+covers = "AXI-04; AXI-06; AXI-07; AXI-08; AXI-10; AXI-11; PHY-02; PHY-04; PHY-05; ORD-03; ORD-04; ORD-05; CMD-02; CMD-05; LIM-06; REF-03; REF-05; REF-06; BAD-02; RND-01"
+depends_on = "T-16"
+effort = 4
+basis = "Estimate. 20 items at about a sixth of a day"
+owner = "bench session"
+start_week = 7
+end_week = 8
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-21"
+task = "Covergroups"
+covers = "ACC-05; EN-09; AXI-12; PHY-06; MAP-03; ORD-07; CMD-07; LIM-08; LIM-09; REF-09; BAD-03"
+depends_on = "T-16"
+effort = 1.5
+basis = "Estimate. 11 covergroups"
+owner = "bench session"
+start_week = 6
+end_week = 6
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-22"
+task = "Performance: measure and report the limits of section 7.2"
+covers = "PERF-01; PERF-02; PERF-03; PERF-04; PERF-05"
+depends_on = "T-15"
+effort = 1
+basis = "Estimate. 5 items with one monitor"
+owner = "bench session"
+start_week = 7
+end_week = 7
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-23"
+task = "Corrections of the RTL for the failures that the regressions find"
+depends_on = "T-08"
+effort = 4
+basis = "Estimate. The number of errors is not known"
+owner = "design session"
+start_week = 4
+end_week = 8
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-24"
+task = "The 12 planted bugs of the project plan, each in a run of the test that has to find it"
+depends_on = "T-16"
+effort = 1
+basis = "Estimate. scripts/mutate.py runs them"
+owner = "rules session"
+start_week = 7
+end_week = 8
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-25"
+task = "First review of the coverage: sort the missed points into missing test, wrong bin and perhaps not reachable, and close them"
+depends_on = "T-19; T-20; T-21"
+effort = 2
+basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a smaller design. Its review of coverage was one milestone"
+owner = "bench session"
+start_week = 8
+end_week = 8
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-26"
+task = "Ask kirimasim-unr about the missed points of the formal targets"
+depends_on = "T-05; T-06"
+effort = 1
+basis = "Estimate. The tool takes covers of one sample in the formal targets"
+owner = "formal session"
+start_week = 8
+end_week = 8
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-27"
+task = "Exclusions of missed points, with a reason for each"
+depends_on = "T-25; T-26"
+effort = 0.5
+basis = "Estimate"
+owner = "maintainer"
+start_week = 8
+end_week = 8
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-28"
+task = "Final and nightly regressions: three in a row with new seeds"
+depends_on = "T-24; T-25"
+effort = 1
+basis = "Estimate. The runs themselves take the nights"
+owner = "bench session"
+start_week = 8
+end_week = 9
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-29"
+task = "Milestone: D6 is done"
+depends_on = "T-22; T-23; T-27; T-28"
+effort = 0
+owner = "maintainer"
+start_week = 9
+end_week = 9
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-30"
+task = "D7: choose a second open model of a DRAM, put it into the slot, compare the two checkers, and write the guide to the steps"
+depends_on = "T-29"
+effort = 4
+basis = "Estimate. No model has been chosen yet"
+owner = "model session"
+start_week = 9
+end_week = 10
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-31"
+task = "Milestone: D7 is done"
+depends_on = "T-30"
+effort = 0
+owner = "maintainer"
+start_week = 10
+end_week = 10
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-32"
+task = "D8: the chip top with a CPU, a ROM and the bus, and the same C driver"
+depends_on = "T-17"
+effort = 7
+basis = "Estimate. No CPU has been chosen yet"
+owner = "bench session"
+start_week = 9
+end_week = 11
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-33"
+task = "Milestone: D8 is done"
+depends_on = "T-32"
+effort = 0
+owner = "maintainer"
+start_week = 11
+end_week = 11
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-34"
+task = "D9: LiteDRAM as a second design in the same bench"
+depends_on = "T-29"
+effort = 3
+basis = "Estimate. The first trial has connected it to a smaller bench"
+owner = "bench session"
+start_week = 10
+end_week = 11
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-35"
+task = "Milestone: D9 is done"
+depends_on = "T-34"
+effort = 0
+owner = "maintainer"
+start_week = 11
+end_week = 11
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-36"
+task = "D10: the sign-off record, the report, and the proposals of what goes back to the template"
+depends_on = "T-31; T-33; T-35"
+effort = 2
+basis = "Estimate"
+owner = "bench session"
+start_week = 12
+end_week = 12
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[schedule]]
+id = "T-37"
+task = "Milestone: sign-off"
+depends_on = "T-36"
+effort = 0
+owner = "maintainer"
+start_week = 12
+end_week = 12
+status = "planned"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[drafting]]
+date = "2026-12-27"
+assistant = "Claude"
+model_and_version = "claude-opus-5-6"
+sections = "overview, strategy, criteria, risks, team, schedule"
+prompt_version = "plan-2"
+run_by = "maintainer"

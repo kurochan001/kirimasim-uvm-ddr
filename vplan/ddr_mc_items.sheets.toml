@@ -1,0 +1,3347 @@
+# Exported from vplan/ddr_mc_items.xlsx by dv.py vplan export. Do not edit:
+# edit the workbook and run dv.py vplan export again.
+
+schema = "kirimasim-uvm-template.sheets/1"
+kind = "items"
+headings = "en"
+
+[[requirements]]
+req_id = "RQ-REG-ID"
+section = "4.2 Register table"
+quote = """
+0x000 | ID | DEVICE | 31:16 | RO | 0xDD40 | Identifies the block.
+0x000 | ID | MAJOR | 15:8 | RO | 0x1 | Major version of the specification.
+0x000 | ID | MINOR | 7:0 | RO | 0x0 | Minor version of the specification."""
+statement = "ID has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-CTRL"
+section = "4.2 Register table"
+quote = "0x004 | CTRL | ENABLE | 0 | RW | 0x0 | 1 lets the block take bursts and refresh the DRAM. Software sets it after the start of the DRAM."
+statement = "CTRL has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-STATUS"
+section = "4.2 Register table"
+quote = """
+0x008 | STATUS | BUSY | 0 | RO | 0x0 | 1 while the block has work, as section 5.1 defines.
+0x008 | STATUS | REF_DEBT | 7:4 | RO | 0x0 | Number of refreshes that are due and not sent yet, 0 to 9."""
+statement = "STATUS has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-PINS"
+section = "4.2 Register table"
+quote = """
+0x00C | PINS | RESET_N | 0 | RW | 0x0 | The value of phy_reset_n. 0 holds the DRAM in reset.
+0x00C | PINS | CKE | 1 | RW | 0x0 | The value of phy_cke, the clock enable of the DRAM."""
+statement = "PINS has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-SW_CMD"
+section = "4.2 Register table"
+quote = """
+0x010 | SW_CMD | A | 13:0 | WO | - | The bits 13 to 0 of phy_a in the command.
+0x010 | SW_CMD | BA | 15:14 | WO | - | The bank address in the command.
+0x010 | SW_CMD | BG | 16 | WO | - | The bank group in the command.
+0x010 | SW_CMD | OP | 18:17 | WO | - | 0 is MRS, 1 is REFRESH, 2 is PRECHARGE, 3 is ZQCL.
+0x010 | SW_CMD | WAIT | 31:20 | WO | - | Cycles after the command in which STATUS.BUSY stays 1."""
+statement = "SW_CMD has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-SCHED"
+section = "4.2 Register table"
+quote = "0x014 | SCHED | MAX_PASS | 7:0 | RW | 0x10 | How many later requests may go before a request. 0 keeps the order."
+statement = "SCHED has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-MAP"
+section = "4.2 Register table"
+quote = """
+0x018 | MAP | MODE | 1:0 | RW | 0x1 | The address map, as section 5.4 defines.
+0x018 | MAP | ROWS | 5:4 | RW | 0x2 | Row address bits of the DRAM: 0 is 14, 1 is 15, 2 is 16."""
+statement = "MAP has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-REFRESH"
+section = "4.2 Register table"
+quote = """
+0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | Interval between two refreshes, in cycles of clk.
+0x01C | REFRESH | POSTPONE | 18:16 | RW | 0x7 | Refreshes that may stay due while requests wait."""
+statement = "REFRESH has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-TIM0"
+section = "4.2 Register table"
+quote = """
+0x020 | TIM0 | TRCD | 4:0 | RW | 0xB | ACTIVATE to READ or WRITE, same bank.
+0x020 | TIM0 | TRP | 12:8 | RW | 0xB | PRECHARGE to ACTIVATE, same bank, and to REFRESH.
+0x020 | TIM0 | TRAS | 21:16 | RW | 0x1C | ACTIVATE to PRECHARGE, same bank.
+0x020 | TIM0 | TRTP | 27:24 | RW | 0x6 | READ to PRECHARGE, same bank."""
+statement = "TIM0 has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-TIM1"
+section = "4.2 Register table"
+quote = """
+0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE to ACTIVATE, same bank.
+0x024 | TIM1 | TWR | 12:8 | RW | 0xC | End of the write data to PRECHARGE, same bank.
+0x024 | TIM1 | TRFC | 25:16 | RW | 0x118 | REFRESH to the next command."""
+statement = "TIM1 has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-TIM2"
+section = "4.2 Register table"
+quote = """
+0x028 | TIM2 | TRRD_S | 3:0 | RW | 0x5 | ACTIVATE to ACTIVATE, other bank group.
+0x028 | TIM2 | TRRD_L | 7:4 | RW | 0x6 | ACTIVATE to ACTIVATE, other bank of the same group.
+0x028 | TIM2 | TFAW | 13:8 | RW | 0x1C | An ACTIVATE to the fourth one after it.
+0x028 | TIM2 | TCCD_L | 19:16 | RW | 0x5 | READ to READ and WRITE to WRITE, same bank group."""
+statement = "TIM2 has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-TIM3"
+section = "4.2 Register table"
+quote = """
+0x02C | TIM3 | TWTR_S | 3:0 | RW | 0x2 | End of the write data to READ, other bank group.
+0x02C | TIM3 | TWTR_L | 7:4 | RW | 0x6 | End of the write data to READ, same bank group.
+0x02C | TIM3 | TRTW | 12:8 | RW | 0x8 | READ to WRITE, any bank."""
+statement = "TIM3 has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-LAT"
+section = "4.2 Register table"
+quote = """
+0x030 | LAT | CL | 4:0 | RW | 0xB | Read latency: READ to its first data, in clocks of the DRAM.
+0x030 | LAT | CWL | 12:8 | RW | 0x9 | Write latency: WRITE to its first data, in clocks of the DRAM."""
+statement = "LAT has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-INT_STATUS"
+section = "4.2 Register table"
+quote = """
+0x040 | INT_STATUS | AXI_ERR | 0 | W1C | 0x0 | The block refused an AXI burst.
+0x040 | INT_STATUS | REF_LATE | 1 | W1C | 0x0 | Nine refreshes were due at one time.
+0x040 | INT_STATUS | IDLE | 2 | W1C | 0x0 | STATUS.BUSY went from 1 to 0 while CTRL.ENABLE was 0."""
+statement = "INT_STATUS has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-INT_ENABLE"
+section = "4.2 Register table"
+quote = """
+0x044 | INT_ENABLE | AXI_ERR | 0 | RW | 0x0 | Lets INT_STATUS.AXI_ERR raise irq.
+0x044 | INT_ENABLE | REF_LATE | 1 | RW | 0x0 | Lets INT_STATUS.REF_LATE raise irq.
+0x044 | INT_ENABLE | IDLE | 2 | RW | 0x0 | Lets INT_STATUS.IDLE raise irq."""
+statement = "INT_ENABLE has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-ERR_INFO"
+section = "4.2 Register table"
+quote = """
+0x048 | ERR_INFO | VALID | 0 | W1C | 0x0 | The error log holds an error.
+0x048 | ERR_INFO | OVERFLOW | 1 | W1C | 0x0 | Another error came while VALID was 1.
+0x048 | ERR_INFO | WRITE | 4 | RO | 0x0 | 1 is a write burst, 0 a read burst.
+0x048 | ERR_INFO | RESP | 9:8 | RO | 0x0 | The AXI response: 2 is SLVERR, 3 is DECERR.
+0x048 | ERR_INFO | ID | 15:12 | RO | 0x0 | The AXI ID of the burst."""
+statement = "ERR_INFO has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-ERR_ADDR"
+section = "4.2 Register table"
+quote = "0x04C | ERR_ADDR | ADDR | 31:0 | RO | 0x0 | Address of the burst that had the error."
+statement = "ERR_ADDR has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-STAT_RD"
+section = "4.2 Register table"
+quote = "0x050 | STAT_RD | COUNT | 31:0 | RO | 0x0 | READ commands sent."
+statement = "STAT_RD has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-STAT_WR"
+section = "4.2 Register table"
+quote = "0x054 | STAT_WR | COUNT | 31:0 | RO | 0x0 | WRITE commands sent."
+statement = "STAT_WR has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-STAT_ACT"
+section = "4.2 Register table"
+quote = "0x058 | STAT_ACT | COUNT | 31:0 | RO | 0x0 | ACTIVATE commands sent."
+statement = "STAT_ACT has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-STAT_REF"
+section = "4.2 Register table"
+quote = "0x05C | STAT_REF | COUNT | 31:0 | RO | 0x0 | REFRESH commands sent, those of software included."
+statement = "STAT_REF has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-STAT_CYCLES"
+section = "4.2 Register table"
+quote = "0x060 | STAT_CYCLES | COUNT | 31:0 | RO | 0x0 | Cycles in which STATUS.BUSY was 1."
+statement = "STAT_CYCLES has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-STAT_CLEAR"
+section = "4.2 Register table"
+quote = "0x064 | STAT_CLEAR | CLEAR | 0 | WO | - | Writing 1 sets the five statistics registers to 0."
+statement = "STAT_CLEAR has the offset, the fields, the access types and the reset values of these rows."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-REG-LIMITS"
+section = "4.3 Limits on writes"
+quote = """
+CTRL.ENABLE | Any | A change from 0 to 1: while CTRL.ENABLE and STATUS.BUSY are 0
+PINS.RESET_N | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+PINS.CKE | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+SW_CMD.A | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+SW_CMD.BA | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+SW_CMD.BG | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+SW_CMD.OP | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+SW_CMD.WAIT | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+SCHED.MAX_PASS | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+MAP.MODE | 0 to 2 | While CTRL.ENABLE and STATUS.BUSY are 0
+MAP.ROWS | 0 to 2 | While CTRL.ENABLE and STATUS.BUSY are 0
+REFRESH.TREFI | 64 to 8191 | While CTRL.ENABLE and STATUS.BUSY are 0
+REFRESH.POSTPONE | Any | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM0.TRCD | 4 to 31 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM0.TRP | 4 to 31 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM0.TRAS | 16 to 63 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM0.TRTP | 4 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM1.TRC | 20 to 127 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM1.TWR | 8 to 31 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM1.TRFC | 64 to 1023 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM2.TRRD_S | 4 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM2.TRRD_L | 4 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM2.TFAW | 16 to 63 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM2.TCCD_L | 4 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM3.TWTR_S | 1 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM3.TWTR_L | 1 to 15 | While CTRL.ENABLE and STATUS.BUSY are 0
+TIM3.TRTW | 4 to 31 | While CTRL.ENABLE and STATUS.BUSY are 0
+LAT.CL | 9 to 24 | While CTRL.ENABLE and STATUS.BUSY are 0
+LAT.CWL | 9 to 20 | While CTRL.ENABLE and STATUS.BUSY are 0"""
+statement = "A write outside these values and times ends with PSLVERR and changes nothing."
+kind = "register"
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[requirements]]
+req_id = "RQ-PORT-01"
+section = "2.1 Ports"
+quote = """
+clk | Input | 1 | - | Clock
+rst_n | Input | 1 | clk | Synchronous reset, active low
+paddr | Input | 12 | clk | APB address, in bytes
+psel | Input | 1 | clk | APB select
+penable | Input | 1 | clk | APB enable
+pwrite | Input | 1 | clk | 1 is a write, 0 a read
+pwdata | Input | 32 | clk | APB write data
+pstrb | Input | 4 | clk | APB write strobes
+pready | Output | 1 | clk | APB ready
+prdata | Output | 32 | clk | APB read data
+pslverr | Output | 1 | clk | APB error
+s_axi_arid | Input | 4 | clk | Read address: ID
+s_axi_araddr | Input | 32 | clk | Read address: address
+s_axi_arlen | Input | 8 | clk | Read address: beats minus 1
+s_axi_arsize | Input | 3 | clk | Read address: size
+s_axi_arburst | Input | 2 | clk | Read address: burst type
+s_axi_arvalid | Input | 1 | clk | Read address: valid
+s_axi_arready | Output | 1 | clk | Read address: ready
+s_axi_rid | Output | 4 | clk | Read data: ID
+s_axi_rdata | Output | 64 | clk | Read data: data
+s_axi_rresp | Output | 2 | clk | Read data: response
+s_axi_rlast | Output | 1 | clk | Read data: last beat
+s_axi_rvalid | Output | 1 | clk | Read data: valid
+s_axi_rready | Input | 1 | clk | Read data: ready
+s_axi_awid | Input | 4 | clk | Write address: ID
+s_axi_awaddr | Input | 32 | clk | Write address: address
+s_axi_awlen | Input | 8 | clk | Write address: beats minus 1
+s_axi_awsize | Input | 3 | clk | Write address: size
+s_axi_awburst | Input | 2 | clk | Write address: burst type
+s_axi_awvalid | Input | 1 | clk | Write address: valid
+s_axi_awready | Output | 1 | clk | Write address: ready
+s_axi_wdata | Input | 64 | clk | Write data: data
+s_axi_wstrb | Input | 8 | clk | Write data: strobes
+s_axi_wlast | Input | 1 | clk | Write data: last beat
+s_axi_wvalid | Input | 1 | clk | Write data: valid
+s_axi_wready | Output | 1 | clk | Write data: ready
+s_axi_bid | Output | 4 | clk | Write response: ID
+s_axi_bresp | Output | 2 | clk | Write response: response
+s_axi_bvalid | Output | 1 | clk | Write response: valid
+s_axi_bready | Input | 1 | clk | Write response: ready
+phy_reset_n | Output | 1 | clk | Reset of the DRAM, active low
+phy_cke | Output | 1 | clk | Clock enable of the DRAM
+phy_cs_n | Output | 4 | clk | Chip select, active low, 1 bit for each phase
+phy_act_n | Output | 4 | clk | 0 for an ACTIVATE, 1 bit for each phase
+phy_bg | Output | 4 | clk | Bank group, 1 bit for each phase
+phy_ba | Output | 8 | clk | Bank address, 2 bits for each phase
+phy_a | Output | 68 | clk | Address pins, 17 bits for each phase
+phy_wrdata_en | Output | 4 | clk | Slots with write data, 1 bit for each phase
+phy_wrdata | Output | 128 | clk | Write data, 32 bits for each phase
+phy_wrdata_mask | Output | 16 | clk | Bytes that stay as they are, 4 bits for each phase
+phy_rddata_en | Output | 4 | clk | Slots with read data, 1 bit for each phase
+phy_rddata | Input | 128 | clk | Read data, one line
+phy_rddata_valid | Input | 1 | clk | phy_rddata has a line
+irq | Output | 1 | clk | Interrupt, active high, level"""
+statement = "The block has exactly these ports, with these directions and widths."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PORT-02"
+section = "2.1 Ports"
+quote = "The block has no ports for PPROT of APB, or for the lock, cache, protection, QoS, region and user signals of AXI4."
+statement = "The block has no port for PPROT of APB, or for the lock, cache, protection, QoS, region and user signals of AXI4."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-APB-01"
+section = "2.2 APB4"
+quote = "PREADY is always 1. Each access therefore takes two cycles, the setup phase and the access phase."
+statement = "PREADY is always 1, and each access takes two cycles."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-APB-02"
+section = "2.2 APB4"
+quote = "A read returns the value that the register has during the access phase."
+statement = "A read returns the value that the register has during the access phase."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-APB-03"
+section = "2.2 APB4"
+quote = "A write takes effect at the rising edge of clk that ends the access phase. If rst_n is 0 at that edge, the block is reset (section 3) and the write has no effect."
+statement = "A write takes effect at the rising edge that ends the access phase, and has no effect when rst_n is 0 at that edge."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-APB-04"
+section = "2.2 APB4"
+quote = "PSLVERR is 1 in the access phase of a refused access and 0 at every other time. Section 4.1 says which accesses are refused."
+statement = "PSLVERR is 1 in the access phase of a refused access and 0 at every other time."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-APB-05"
+section = "2.2 APB4"
+quote = "PRDATA is 0 except in the access phase of a read that is not refused."
+statement = "PRDATA is 0 except in the access phase of a read that is not refused."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-01"
+section = "2.3 AXI4"
+quote = """
+The block serves a burst when all of these statements are true. It refuses every other burst, as section 6.2 describes.
+ARBURST or AWBURST is 1, which is INCR
+ARSIZE or AWSIZE is 3, which is 8 bytes in each beat
+The address is inside the memory (section 5.4)"""
+statement = "The block serves a burst that is INCR, has 8 bytes in each beat and has its address inside the memory, and refuses every other burst."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-02"
+section = "2.3 AXI4"
+quote = "A burst has 1 to 256 beats."
+statement = "A burst may have any length from 1 to 256 beats."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-03"
+section = "2.3 AXI4"
+quote = "The block ignores the bits 2 to 0 of ARADDR and AWADDR. Beat k of a burst has the 8 bytes from the address A + 8 × k on. A is the address of the burst with these three bits at 0, and the first beat is beat 0."
+statement = "The block ignores the bits 2 to 0 of the address, and beat k has the 8 bytes from A + 8 × k on."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-04"
+section = "2.3 AXI4"
+quote = "A write changes the bytes whose bit of WSTRB is 1, and no other byte. Each beat may have any WSTRB, also 0x00."
+statement = "A write changes exactly the bytes whose bit of WSTRB is 1, for any WSTRB in each beat."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-05"
+section = "2.3 AXI4"
+quote = "RDATA has all 8 bytes of a beat."
+statement = "RDATA has all 8 bytes of a beat, whatever the bits 2 to 0 of the address are."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-06"
+section = "2.3 AXI4"
+quote = "The response is OKAY for each burst that the block serves. The block never answers EXOKAY."
+statement = "The response of each burst that the block serves is OKAY, and no response is ever EXOKAY."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-07"
+section = "2.3 AXI4"
+quote = "The beats of read bursts with the same ID come in the order of the address handshakes of the bursts. Between read bursts with different IDs the block keeps no order, and their beats may be interleaved."
+statement = "The beats of read bursts with the same ID come in the order of the address handshakes."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The second sentence permits another order between different IDs. The scoreboard has to accept any."
+
+[[requirements]]
+req_id = "RQ-AXI-08"
+section = "2.3 AXI4"
+quote = "The block takes the write data in the order of the address handshakes. WREADY is 0 while the block has not taken the address to which the next beat belongs."
+statement = "The block takes write data in the order of the address handshakes, and WREADY is 0 while the address of the next beat has not been taken."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-09"
+section = "2.3 AXI4"
+quote = "The block sets BVALID for a write burst after the handshake of the last data beat of this burst. It does not wait until the data is in the DRAM."
+statement = "BVALID for a write burst comes after the handshake of its last data beat, and does not wait for the DRAM."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-10"
+section = "2.3 AXI4"
+quote = "The responses of write bursts with the same ID come in the order of their address handshakes."
+statement = "The responses of write bursts with the same ID come in the order of their address handshakes."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-11"
+section = "2.3 AXI4"
+quote = "When the block sets RVALID or BVALID to 1, it keeps the signal at 1 and the signals of that channel unchanged until the handshake."
+statement = "RVALID and BVALID stay 1, and the signals of their channel stay unchanged, until the handshake."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-12"
+section = "2.3 AXI4"
+quote = "At most 8 read bursts and 8 write bursts are outstanding. A read burst is outstanding from the first cycle after its address handshake to the cycle of the handshake of its last beat, both included. A write burst is outstanding from the first cycle after its address handshake to the cycle of the handshake of its response, both included. In a cycle in which 8 read bursts are outstanding ARREADY is 0, and in a cycle in which 8 write bursts are outstanding AWREADY is 0."
+statement = "At most 8 read bursts and 8 write bursts are outstanding, and the ready signal of a direction is 0 in each cycle with 8 of them."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-AXI-13"
+section = "2.3 AXI4"
+quote = "ARREADY, AWREADY and WREADY may be 0 in any cycle. The block takes each address and each data beat after a finite time while CTRL.ENABLE is 1, the manager takes the read data and the responses, and TRFC / 4 + 40 is less than TREFI (section 5.8)."
+statement = "Under the conditions of the paragraph the block takes each address and each data beat after a finite time."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The first sentence permits a ready signal of 0. No number of cycles is named, so a test needs a limit of its own."
+
+[[requirements]]
+req_id = "RQ-AXI-14"
+section = "2.3 AXI4"
+quote = "RREADY and BREADY may be 0 in any cycle and for any time. The block refreshes the DRAM all the same."
+statement = "RREADY and BREADY may be 0 for any time, and the block refreshes the DRAM all the same."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-01"
+section = "2.4 PHY interface"
+quote = "The slots are numbered. Cycle k has the slots 4 × k to 4 × k + 3. The phase of a slot is its number modulo 4. A signal with a part for each phase has the part of phase 0 in its lowest bits."
+statement = "Cycle k has the slots 4 × k to 4 × k + 3, and the part of phase 0 is in the lowest bits of each signal."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-02"
+section = "2.4 PHY interface"
+quote = "In a slot with a command phy_cs_n is 0. In every other slot phy_cs_n is 1, and phy_act_n, phy_bg, phy_ba and phy_a are not specified."
+statement = "phy_cs_n is 0 exactly in the slots with a command."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-03"
+section = "2.4 PHY interface"
+quote = """
+This table gives the code of each command. In the column for the bits 16 to 14, the number is the value of these three bits of phy_a.
+ACTIVATE | 0 | Bit 16: 0. Bits 15 and 14: those of the row | The bank | Bits 13 to 0 of the row
+READ | 1 | 5 | The bank | Bits 9 to 0: the column. Bit 12: 1. Bits 13, 11 and 10: 0
+WRITE | 1 | 4 | The bank | As for READ
+PRECHARGE, one bank | 1 | 2 | The bank | Bit 10: 0. The others are not specified
+PRECHARGE, all banks | 1 | 2 | Not specified | Bit 10: 1. The others are not specified
+REFRESH | 1 | 1 | Not specified | Not specified"""
+statement = "ACTIVATE, READ, WRITE, PRECHARGE and REFRESH have the codes of the table."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-04"
+section = "2.4 PHY interface"
+quote = """
+This table gives the code of each command. In the column for the bits 16 to 14, the number is the value of these three bits of phy_a.
+MRS | 1 | 0 | The number of the mode register: phy_bg has bit 2 | The value of the mode register
+ZQCL | 1 | 6 | Not specified | Bit 10: 1. The others are not specified"""
+statement = "MRS and ZQCL have the codes of the table."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-05"
+section = "2.4 PHY interface"
+quote = "Each READ and each WRITE moves a whole line, and the bits 2 to 0 of its column are 0. The block uses neither auto precharge nor burst chop."
+statement = "Each READ and WRITE moves a whole line from a column whose bits 2 to 0 are 0, without auto precharge and without burst chop."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-06"
+section = "2.4 PHY interface"
+quote = "The DRAM keeps a line in 8 columns of 16 bits. The column C + i holds the bytes 2 × i and 2 × i + 1 of the line, with byte 2 × i in the low 8 bits. C is the column of the command, and i is 0 to 7."
+statement = "The column C + i holds the bytes 2 × i and 2 × i + 1 of the line, byte 2 × i in the low 8 bits."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-07"
+section = "2.4 PHY interface"
+quote = "For a WRITE in slot s, phy_wrdata_en is 1 in the slots s + CWL to s + CWL + 3, where CWL is the value of LAT.CWL. The first of these slots has the bytes 0 to 3 of the line in phy_wrdata, the next one the bytes 4 to 7, and so on. The byte with the lowest address is in the lowest bits. Figure 2 shows an example."
+statement = "The data of a WRITE in slot s stands in the slots s + CWL to s + CWL + 3, in increasing order of the addresses, with phy_wrdata_en at 1."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-08"
+section = "2.4 PHY interface"
+quote = "In a slot with write data, each bit of phy_wrdata_mask stands for one byte of phy_wrdata, the lowest bit for the lowest byte. It is 1 for each byte that the request does not write."
+statement = "A bit of phy_wrdata_mask is 1 exactly for a byte that the request does not write."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-09"
+section = "2.4 PHY interface"
+quote = "For a READ in slot s, phy_rddata_en is 1 in the slots s + CL to s + CL + 3, where CL is the value of LAT.CL. The DRAM sends the line in these slots."
+statement = "For a READ in slot s phy_rddata_en is 1 in the slots s + CL to s + CL + 3."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-10"
+section = "2.4 PHY interface"
+quote = "phy_wrdata_en and phy_rddata_en are 0 in every other slot. While phy_wrdata_en of a slot is 0, phy_wrdata and phy_wrdata_mask of this slot are not specified."
+statement = "phy_wrdata_en and phy_rddata_en are 0 in every slot that belongs to no WRITE or READ."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PHY-11"
+section = "2.4 PHY interface"
+quote = "The PHY returns the line of each READ in one cycle, in the order of the READ commands. In this cycle phy_rddata_valid is 1, and phy_rddata has the line with byte 0 in the lowest bits. The block takes the line in this cycle and cannot delay it."
+statement = "The block takes the line of each READ in the cycle in which phy_rddata_valid is 1, in the order of the READ commands."
+kind = "interface"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The first two sentences say what the PHY does."
+
+[[requirements]]
+req_id = "RQ-PHY-12"
+section = "2.4 PHY interface"
+quote = "The block sends a READ only when it has room for the line."
+statement = "The block sends a READ only when it has room for the line, so that no line is lost."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-CLK-01"
+section = "3 Clocks and reset"
+quote = "The block has one clock, clk. All of its state changes at the rising edge of clk only. The PHY makes the clock of the DRAM from the same source, with four periods in each cycle."
+statement = "The block has the one clock clk, and all of its state changes at its rising edge only."
+kind = "configuration"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The last sentence says what the PHY does."
+
+[[requirements]]
+req_id = "RQ-RST-01"
+section = "3 Clocks and reset"
+quote = "The reset is synchronous. The block is reset at each rising edge of clk at which rst_n is 0. One such edge is enough."
+statement = "The block is reset at each rising edge of clk at which rst_n is 0, and one such edge is enough."
+kind = "reset"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-RST-02"
+section = "3 Clocks and reset"
+quote = "A reset drops every AXI burst, every request and every command of software."
+statement = "A reset drops every AXI burst, every request and every command of software."
+kind = "reset"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-RST-03"
+section = "3 Clocks and reset"
+quote = """
+After a reset the block is in this state:
+Registers | The reset values of section 4.2
+ARREADY, AWREADY, WREADY, RVALID, BVALID | 0
+irq, PSLVERR, PRDATA | 0
+PREADY | 1
+phy_reset_n, phy_cke | 0
+phy_cs_n | 1 in each phase
+phy_wrdata_en, phy_rddata_en | 0 in each phase
+Outstanding bursts, requests that wait | None
+Refresh debt | 0"""
+statement = "After a reset the registers, the outputs, the bursts, the requests and the refresh debt have the values of the table."
+kind = "reset"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-RST-04"
+section = "3 Clocks and reset"
+quote = "From the first reset on, these outputs are always 0 or 1, never X or Z: every ready signal, every valid signal, irq, PSLVERR, phy_reset_n, phy_cke, phy_cs_n, phy_wrdata_en and phy_rddata_en."
+statement = "From the first reset on the named outputs are never X or Z."
+kind = "reset"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-01"
+section = "4.1 Access rules"
+quote = "Every register has 32 bits. Its offset is a multiple of 4."
+statement = "Every register has 32 bits and an offset that is a multiple of 4."
+kind = "register"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-02"
+section = "4.1 Access rules"
+quote = "RO | A read returns the value. A write is ignored, without an error"
+statement = "A read of an RO field returns its value, and a write to it is ignored without an error."
+kind = "register"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-03"
+section = "4.1 Access rules"
+quote = "RW | A read returns the value. A write changes it"
+statement = "A read of an RW field returns its value, and a write changes it."
+kind = "register"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-04"
+section = "4.1 Access rules"
+quote = "W1C | A read returns the value. The block sets the bit to 1. A write of 1 sets it to 0, and a write of 0 changes nothing"
+statement = "The block sets a W1C bit, a write of 1 clears it, and a write of 0 changes nothing."
+kind = "register"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-05"
+section = "4.1 Access rules"
+quote = "WO | A write starts an action and stores nothing. A read returns 0"
+statement = "A write to a WO field starts an action and stores nothing, and a read returns 0."
+kind = "register"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-06"
+section = "4.1 Access rules"
+quote = "If the block sets a W1C bit in the same cycle in which a write of 1 takes effect, the bit is 1."
+statement = "A W1C bit is 1 when the block sets it in the cycle in which a write of 1 takes effect."
+kind = "register"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-07"
+section = "4.1 Access rules"
+quote = "Bits that the table of section 4.2 does not list are reserved. They read as 0, and a write to them is ignored."
+statement = "Reserved bits read as 0, and a write to them is ignored."
+kind = "register"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-08"
+section = "4.1 Access rules"
+quote = """
+The block refuses these accesses:
+A read or a write at an offset that the table of section 4.2 does not list. This includes an offset that is not a multiple of 4"""
+statement = "The block refuses a read or a write at an offset that the register table does not list."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-09"
+section = "4.1 Access rules"
+quote = """
+The block refuses these accesses:
+A write with PSTRB other than 0xF. This includes a write to an RO register"""
+statement = "The block refuses a write with PSTRB other than 0xF."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-10"
+section = "4.1 Access rules"
+quote = """
+The block refuses these accesses:
+A write outside the limits of section 4.3"""
+statement = "The block refuses a write outside the limits of section 4.3."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-11"
+section = "4.1 Access rules"
+quote = "A refused access ends with PSLVERR and changes nothing. A refused read returns 0."
+statement = "A refused access ends with PSLVERR and changes nothing, and a refused read returns 0."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-12"
+section = "4.3 Limits on writes"
+quote = "If one field of a register is outside its limits, the block refuses the whole write."
+statement = "If one field of a register is outside its limits, the block refuses the whole write."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ACC-13"
+section = "4.3 Limits on writes"
+quote = "The block judges the column When in the access phase, with the values that CTRL.ENABLE and STATUS.BUSY have in that cycle."
+statement = "The values of CTRL.ENABLE and STATUS.BUSY in the access phase decide whether a write comes at a legal time."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-EN-01"
+section = "5.1 Enable, disable and busy"
+quote = "When CTRL.ENABLE changes from 0 to 1, the block takes every bank as closed, and the refresh debt is 0."
+statement = "When CTRL.ENABLE changes from 0 to 1, the block takes every bank as closed, and the refresh debt is 0."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-EN-02"
+section = "5.1 Enable, disable and busy"
+quote = "The change leaves INT_STATUS, the error log and the statistics as they are."
+statement = "A change of CTRL.ENABLE from 0 to 1 does not change INT_STATUS, the error log or the statistics."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-EN-03"
+section = "5.1 Enable, disable and busy"
+quote = "While CTRL.ENABLE is 1, the block takes bursts and refreshes the DRAM."
+statement = "While CTRL.ENABLE is 1, the block takes bursts and refreshes the DRAM."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-EN-04"
+section = "5.1 Enable, disable and busy"
+quote = "After CTRL.ENABLE has changed from 1 to 0, ARREADY and AWREADY are 0 from the second cycle after the edge at which the change takes effect. A burst whose address the block takes in the first cycle after this edge is served like one that was outstanding at the change."
+statement = "ARREADY and AWREADY are 0 from the second cycle after a change of CTRL.ENABLE from 1 to 0, and a burst taken in the first cycle is still served."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-EN-05"
+section = "5.1 Enable, disable and busy"
+quote = """
+The block then ends its work in this order:
+It serves all outstanding bursts and all requests that wait. The refresh of section 5.8 goes on meanwhile"""
+statement = "After a disable the block first serves all outstanding bursts and all requests that wait, and goes on with the refresh meanwhile."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-EN-06"
+section = "5.1 Enable, disable and busy"
+quote = """
+The block then ends its work in this order:
+It closes all banks that are open, and the refresh debt grows no more
+It sends one REFRESH for each refresh of the debt, so that the debt is 0
+It waits until TRP has passed after the last PRECHARGE and TRFC after the last REFRESH"""
+statement = "Then it closes the open banks, sends one REFRESH for each refresh of the debt, and waits for TRP and TRFC. The debt does not grow after the banks are closed."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-EN-07"
+section = "5.1 Enable, disable and busy"
+quote = """
+STATUS.BUSY is 1 in each cycle in which at least one of these statements is true:
+A command of software is under way (section 5.2)
+An AXI burst is outstanding
+A request waits
+CTRL.ENABLE has changed from 1 to 0, and the block has not ended its work. This is so for at least one cycle after each such change"""
+statement = "STATUS.BUSY is 1 in each cycle with a command of software under way, an outstanding burst, a request that waits, or work that is left after a disable."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "After each disable it is 1 for at least one cycle."
+
+[[requirements]]
+req_id = "RQ-EN-08"
+section = "5.1 Enable, disable and busy"
+quote = "When all of these statements have become false, STATUS.BUSY becomes 0 within 4 cycles. A refresh alone does not set STATUS.BUSY while CTRL.ENABLE is 1."
+statement = "STATUS.BUSY becomes 0 within 4 cycles after its reasons have gone, and a refresh alone does not set it while CTRL.ENABLE is 1."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-EN-09"
+section = "5.1 Enable, disable and busy"
+quote = "While CTRL.ENABLE and STATUS.BUSY are 0, the block sends no command on its own."
+statement = "While CTRL.ENABLE and STATUS.BUSY are 0, the block sends no command on its own."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-SW-01"
+section = "5.2 Commands of software"
+quote = "phy_reset_n has the value of PINS.RESET_N, and phy_cke that of PINS.CKE. They have the new values at the latest from the second cycle after the edge at which a write to PINS takes effect."
+statement = "phy_reset_n and phy_cke have the values of PINS.RESET_N and PINS.CKE, at the latest from the second cycle after a write takes effect."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-SW-02"
+section = "5.2 Commands of software"
+quote = "Each write to SW_CMD makes the block send one command. SW_CMD.OP chooses the command. phy_bg, phy_ba and the bits 13 to 0 of phy_a have the values of SW_CMD.BG, SW_CMD.BA and SW_CMD.A, whatever the command is."
+statement = "Each write to SW_CMD makes one command, which SW_CMD.OP chooses, with the values of BG, BA and A on the pins of the same name."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-SW-03"
+section = "5.2 Commands of software"
+quote = "The command stands in phase 0 of one of the first 4 cycles after the edge at which the write takes effect. The other slots of these cycles have no command."
+statement = "The command stands in phase 0 of one of the first 4 cycles after the write takes effect, and no other slot of these cycles has a command."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-SW-04"
+section = "5.2 Commands of software"
+quote = "The command is under way from the first cycle after this edge to the cycle that comes SW_CMD.WAIT cycles after the one in which the command stands at the PHY interface, both included. STATUS.BUSY is 1 during this time, so the next command of software comes at least WAIT + 1 cycles later."
+statement = "STATUS.BUSY is 1 from the first cycle after the write until WAIT cycles after the command, so the next command comes at least WAIT + 1 cycles later."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-SW-05"
+section = "5.2 Commands of software"
+quote = "The block does not check the commands of software against the limits of section 5.7. Software keeps the limits with SW_CMD.WAIT."
+statement = "The block sends the commands of software also when they break a limit of section 5.7."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The second sentence says what software does."
+
+[[requirements]]
+req_id = "RQ-INIT-01"
+section = "5.3 Start of the DRAM and its settings"
+quote = """
+After each reset of the block, software starts the DRAM with these steps:
+1 | Leaves PINS.RESET_N and PINS.CKE at 0, with stable power | 200 µs
+2 | Writes 1 to PINS.RESET_N | 500 µs
+3 | Writes 1 to PINS.CKE, with PINS.RESET_N still 1 | TXPR
+4 | Sends MRS to MR3, MR6, MR5, MR4, MR2 and MR1, in this order | TMRD after each one
+5 | Sends MRS to MR0 | TMOD
+6 | Sends ZQCL, with bit 10 of SW_CMD.A at 1 | TZQINIT, and TDLLK after step 5
+7 | Writes the settings of this section, SCHED, MAP and REFRESH, and then 1 to CTRL.ENABLE | -"""
+statement = "The steps of software start the DRAM: each step reaches the PHY interface, in this order."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-INIT-02"
+section = "5.3 Start of the DRAM and its settings"
+quote = """
+TXPR | 288 | 433 | From CKE at 1 to the first command
+TMRD | 8 | 8 | MRS to MRS
+TMOD | 24 | 24 | MRS to another command
+TZQINIT | 1024 | 1024 | ZQCL to the next command
+TDLLK | 597 | 768 | MRS of MR0 to the first READ"""
+statement = "The waits between the steps are at least those of the table, for both speeds."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "What the driver has to keep. The checker at the PHY interface measures it."
+
+[[requirements]]
+req_id = "RQ-INIT-03"
+section = "5.3 Start of the DRAM and its settings"
+quote = """
+The block needs a DRAM with these settings: bursts of 8 with a fixed length and in sequential order, no additive latency, the read latency LAT.CL and the write latency LAT.CWL, the data mask on, no data bus inversion, no CRC, no parity, preambles of one DRAM clock, no gear-down mode, and refreshes at the normal rate. These values of the mode registers set them:
+MR0 | 0x0310 | 0x0964 | CL 11 or 17, the reset of the DLL, write recovery 12 or 18
+MR1 | 0x0001 | 0x0001 | The DLL on
+MR2 | 0x0000 | 0x0018 | CWL 9 or 12
+MR3 | 0x0000 | 0x0000 | Normal operation
+MR4 | 0x0000 | 0x0000 | Preambles of one DRAM clock
+MR5 | 0x0400 | 0x0400 | The data mask on
+MR6 | 0x0400 | 0x0800 | TCCD_L 5 or 6"""
+statement = "With the values of the table the mode registers give the DRAM the settings that the block needs."
+kind = "configuration"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-INIT-04"
+section = "5.3 Start of the DRAM and its settings"
+quote = """
+These values of the registers fit the DRAM of [1] with its two bank groups, for CL 11 at DDR4-1600 and CL 17 at DDR4-2400. A limit in nanoseconds is rounded up to whole DRAM clocks, and TREFI is rounded down to whole cycles. The values for DDR4-1600 are the reset values.
+TIM0.TRCD | 11 | 17
+TIM0.TRP | 11 | 17
+TIM0.TRAS | 28 | 39
+TIM0.TRTP | 6 | 9
+TIM1.TRC | 39 | 56
+TIM1.TWR | 12 | 18
+TIM1.TRFC | 280 | 421
+TIM2.TRRD_S | 5 | 7
+TIM2.TRRD_L | 6 | 8
+TIM2.TFAW | 28 | 36
+TIM2.TCCD_L | 5 | 6
+TIM3.TWTR_S | 2 | 3
+TIM3.TWTR_L | 6 | 9
+TIM3.TRTW | 8 | 11
+LAT.CL | 11 | 17
+LAT.CWL | 9 | 12
+REFRESH.TREFI | 1560 | 2340
+TIM3.TRTW is CL - CWL + 6 at least, so that the write data does not meet the read data on the pins."""
+statement = "With the values of the table the block works with the DRAM at both speeds."
+kind = "configuration"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-MAP-01"
+section = "5.4 Address maps"
+quote = """
+MAP.ROWS gives the size of the memory. The memory has the addresses from 0 to its size minus 1.
+0 | 14 | 256 MiB
+1 | 15 | 512 MiB
+2 | 16 | 1 GiB"""
+statement = "MAP.ROWS sets the size of the memory to 256 MiB, 512 MiB or 1 GiB."
+kind = "configuration"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-MAP-02"
+section = "5.4 Address maps"
+quote = """
+MAP.MODE chooses where a line lies in the DRAM. In this table A is the address of the line, and ^ is the exclusive or.
+0 | A[29:14] | A[13:12] | A[11] | A[10:4]"""
+statement = "With MAP.MODE at 0 a line lies at the row, bank and column of the first row of the table."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-MAP-03"
+section = "5.4 Address maps"
+quote = """
+MAP.MODE chooses where a line lies in the DRAM. In this table A is the address of the line, and ^ is the exclusive or.
+1 | A[29:14] | A[13:12] | A[4] | A[11:5]"""
+statement = "With MAP.MODE at 1 a line lies at the row, bank and column of the second row of the table."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-MAP-04"
+section = "5.4 Address maps"
+quote = """
+MAP.MODE chooses where a line lies in the DRAM. In this table A is the address of the line, and ^ is the exclusive or.
+2 | A[29:14] | A[13:12] ^ A[15:14] | A[4] ^ A[16] | A[11:5]"""
+statement = "With MAP.MODE at 2 a line lies at the row, bank and column of the third row of the table."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-MAP-05"
+section = "5.4 Address maps"
+quote = "With each map, two different lines never lie in the same place of the DRAM."
+statement = "With each map two different lines never lie in the same place of the DRAM."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ORD-01"
+section = "5.5 Requests and their order"
+quote = "The block cuts each burst that it serves into requests, one for each line that has at least one beat of the burst. A burst of 4 beats from the address 0x08 on, for example, has three requests: beat 0 in the line 0x00, the beats 1 and 2 in the line 0x10, and beat 3 in the line 0x20."
+statement = "A burst makes one request for each line that has at least one of its beats."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ORD-02"
+section = "5.5 Requests and their order"
+quote = "The block serves each request with one READ or one WRITE of its own. It sends the WRITE also when every bit of WSTRB in the request is 0."
+statement = "Each request has one READ or one WRITE of its own, also when every bit of WSTRB in it is 0."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ORD-03"
+section = "5.5 Requests and their order"
+quote = """
+All requests stand in one order, for which these rules hold:
+The requests of two bursts of the same direction stand in the order of the address handshakes of the bursts, whatever their IDs are
+The requests of one burst stand in the order of their addresses"""
+statement = "The requests of one direction stand in the order of the address handshakes of their bursts, and those of one burst in the order of their addresses."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ORD-04"
+section = "5.5 Requests and their order"
+quote = """
+All requests stand in one order, for which these rules hold:
+The requests of a write burst stand before those of a read burst when the handshake of the write response comes at an earlier edge than the address handshake of the read burst"""
+statement = "The requests of a write burst stand before those of a read burst whose address handshake comes at a later edge than the handshake of the write response."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ORD-05"
+section = "5.5 Requests and their order"
+quote = """
+All requests stand in one order, for which these rules hold:
+The requests of a read burst stand before those of a write burst when the handshake of the last read beat comes at an earlier edge than the address handshake of the write burst"""
+statement = "The requests of a read burst stand before those of a write burst whose address handshake comes at a later edge than the handshake of the last read beat."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-ORD-06"
+section = "5.5 Requests and their order"
+quote = "The block serves the requests to the same line in this order. A read therefore returns for each byte the value that the last write before it in the order has written. When there is no such write, it returns the content of the DRAM."
+statement = "The requests to one line are served in this order, so a read returns for each byte the value of the last write before it, or else the content of the DRAM."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-CMD-01"
+section = "5.6 Choice of commands"
+quote = "READ and WRITE: for a request that waits, when its row is open"
+statement = "The block sends READ and WRITE only for a request that waits, to the open row of its bank."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-CMD-02"
+section = "5.6 Choice of commands"
+quote = "ACTIVATE: for a request that waits, when its bank is closed"
+statement = "The block sends ACTIVATE only for a request that waits, to a closed bank."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-CMD-03"
+section = "5.6 Choice of commands"
+quote = "PRECHARGE: when a request waits for another row of an open bank, before a REFRESH, and at the end of the work (section 5.1)"
+statement = "The block sends PRECHARGE only when a request waits for another row of an open bank, before a REFRESH, or at the end of the work."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-CMD-04"
+section = "5.6 Choice of commands"
+quote = "After an ACTIVATE the block sends at least one READ or WRITE to the open row before it closes the bank. A bank that is closed for a REFRESH is the only exception."
+statement = "After an ACTIVATE at least one READ or WRITE goes to the open row before the bank is closed, except for a REFRESH."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-CMD-05"
+section = "5.6 Choice of commands"
+quote = "A request is passed when a request that stands behind it in the order of section 5.5 gets its READ or WRITE first. Each request is passed at most SCHED.MAX_PASS times. When SCHED.MAX_PASS is 0, the block serves all requests in their order."
+statement = "Each request is passed at most SCHED.MAX_PASS times by requests behind it, and with 0 the order is kept."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-01"
+section = "5.7 Limits between commands"
+quote = """
+The distance of two commands is the difference of the numbers of their slots. The block never sends a command of its own at a smaller distance than this table allows. When several rows hold for a command, it keeps all of them.
+ACTIVATE | READ, WRITE | The same bank | TRCD"""
+statement = "ACTIVATE to READ or WRITE of the same bank is at least TRCD slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-02"
+section = "5.7 Limits between commands"
+quote = "ACTIVATE | PRECHARGE | The same bank | TRAS"
+statement = "ACTIVATE to PRECHARGE of the same bank is at least TRAS slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-03"
+section = "5.7 Limits between commands"
+quote = "ACTIVATE | ACTIVATE | The same bank | TRC"
+statement = "ACTIVATE to ACTIVATE of the same bank is at least TRC slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-04"
+section = "5.7 Limits between commands"
+quote = "ACTIVATE | ACTIVATE | Another bank of the same group | TRRD_L"
+statement = "ACTIVATE to ACTIVATE of another bank of the same group is at least TRRD_L slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-05"
+section = "5.7 Limits between commands"
+quote = "ACTIVATE | ACTIVATE | A bank of the other group | TRRD_S"
+statement = "ACTIVATE to ACTIVATE of a bank of the other group is at least TRRD_S slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-06"
+section = "5.7 Limits between commands"
+quote = "ACTIVATE | The fourth ACTIVATE after it | Any | TFAW"
+statement = "An ACTIVATE and the fourth one after it are at least TFAW slots apart."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-07"
+section = "5.7 Limits between commands"
+quote = """
+PRECHARGE | ACTIVATE | The same bank | TRP
+PRECHARGE | REFRESH | Any | TRP"""
+statement = "PRECHARGE to ACTIVATE of the same bank, and PRECHARGE to REFRESH, is at least TRP slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-08"
+section = "5.7 Limits between commands"
+quote = """
+READ | READ | A bank of the same group | TCCD_L
+WRITE | WRITE | A bank of the same group | TCCD_L"""
+statement = "READ to READ and WRITE to WRITE in the same group is at least TCCD_L slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-09"
+section = "5.7 Limits between commands"
+quote = """
+READ | READ | A bank of the other group | 4
+WRITE | WRITE | A bank of the other group | 4"""
+statement = "READ to READ and WRITE to WRITE in different groups is at least 4 slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-10"
+section = "5.7 Limits between commands"
+quote = "READ | WRITE | Any | TRTW"
+statement = "READ to WRITE is at least TRTW slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-11"
+section = "5.7 Limits between commands"
+quote = "WRITE | READ | A bank of the same group | CWL + 4 + TWTR_L"
+statement = "WRITE to READ in the same group is at least CWL + 4 + TWTR_L slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-12"
+section = "5.7 Limits between commands"
+quote = "WRITE | READ | A bank of the other group | CWL + 4 + TWTR_S"
+statement = "WRITE to READ in different groups is at least CWL + 4 + TWTR_S slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-13"
+section = "5.7 Limits between commands"
+quote = "READ | PRECHARGE | The same bank | TRTP"
+statement = "READ to PRECHARGE of the same bank is at least TRTP slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-14"
+section = "5.7 Limits between commands"
+quote = "WRITE | PRECHARGE | The same bank | CWL + 4 + TWR"
+statement = "WRITE to PRECHARGE of the same bank is at least CWL + 4 + TWR slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-15"
+section = "5.7 Limits between commands"
+quote = "REFRESH | Every command | Any | TRFC"
+statement = "REFRESH to the next command is at least TRFC slots."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-16"
+section = "5.7 Limits between commands"
+quote = "The names in the last column are fields of TIM0 to TIM3 and LAT. A PRECHARGE of all banks counts as one for each open bank."
+statement = "A PRECHARGE of all banks counts as one for each open bank."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LIM-17"
+section = "5.7 Limits between commands"
+quote = "The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM."
+statement = "The block uses the values of the registers as they are, also when they do not fit each other."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-01"
+section = "5.8 Refresh"
+quote = "While the block refreshes the DRAM, intervals of REFRESH.TREFI cycles follow each other. The first one begins at the edge at which the change of CTRL.ENABLE from 0 to 1 takes effect. At the edge that ends an interval, the refresh debt grows by 1."
+statement = "While the block refreshes, the debt grows by 1 at the end of each interval of TREFI cycles, the first of which begins when CTRL.ENABLE becomes 1."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-02"
+section = "5.8 Refresh"
+quote = "Each REFRESH that the block sends on its own lowers the debt by 1, at most 3 cycles before the cycle in which the command stands at the PHY interface. When this falls on the end of an interval, the debt does not change."
+statement = "Each REFRESH of the block lowers the debt by 1, at most 3 cycles before it stands at the PHY interface, and the debt does not change when this falls on the end of an interval."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-03"
+section = "5.8 Refresh"
+quote = "STATUS.REF_DEBT has the refresh debt."
+statement = "STATUS.REF_DEBT has the refresh debt."
+kind = "register"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-04"
+section = "5.8 Refresh"
+quote = "The block sends a REFRESH only when all banks are closed."
+statement = "The block sends a REFRESH only when all banks are closed."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-05"
+section = "5.8 Refresh"
+quote = "When the debt is not 0 and no request waits, the block sends REFRESH commands until the debt is 0 or a request waits."
+statement = "When no request waits, the block sends REFRESH commands until the debt is 0 or a request waits."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-06"
+section = "5.8 Refresh"
+quote = "While requests wait, the block may leave a debt of up to REFRESH.POSTPONE. When the debt is greater than that, the refresh is urgent."
+statement = "While requests wait, the debt may be up to REFRESH.POSTPONE, and the refresh is urgent above it."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-07"
+section = "5.8 Refresh"
+quote = "While a refresh is urgent, the block sends no ACTIVATE, READ or WRITE. This holds from the third cycle after the edge at which the refresh becomes urgent."
+statement = "From the third cycle after a refresh becomes urgent, the block sends no ACTIVATE, READ or WRITE while it is urgent."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-08"
+section = "5.8 Refresh"
+quote = "When a refresh is urgent, a REFRESH comes at most 40 cycles after the edge at which it has become urgent. When the debt is not 0 and for 40 cycles no request waits, a REFRESH comes within these 40 cycles. When less than TRFC has passed since the REFRESH before, the 40 cycles begin at the end of this time."
+statement = "A REFRESH comes at most 40 cycles after it becomes urgent, and within 40 cycles in which no request waits, or after TRFC when that is later."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-09"
+section = "5.8 Refresh"
+quote = "The debt is at most 9. When it becomes 9, the block sets INT_STATUS.REF_LATE to 1. If an interval ends while the debt is 9, the debt stays 9, and this refresh is lost."
+statement = "The debt is at most 9. INT_STATUS.REF_LATE is set when it becomes 9, and a further interval is lost."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-REF-10"
+section = "5.8 Refresh"
+quote = "When TRFC / 4 + 40 is less than TREFI, the debt never becomes 9. Two REFRESH commands are then less than 9 intervals apart, as the DRAM asks. With other settings a refresh can stay urgent, and requests wait as long as it does."
+statement = "When TRFC / 4 + 40 is less than TREFI, the debt never becomes 9, and two REFRESH commands are less than 9 intervals apart."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The last sentence permits requests to wait with other settings."
+
+[[requirements]]
+req_id = "RQ-INT-01"
+section = "5.9 Interrupt"
+quote = "irq is 1 in each cycle in which a bit of INT_STATUS and the same bit of INT_ENABLE are both 1. It is 0 in every other cycle."
+statement = "irq is 1 in exactly those cycles in which a bit of INT_STATUS and the same bit of INT_ENABLE are both 1."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-INT-02"
+section = "5.9 Interrupt"
+quote = "The block sets the bits of INT_STATUS whatever the value of INT_ENABLE is."
+statement = "The block sets the bits of INT_STATUS whatever the value of INT_ENABLE is."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-INT-03"
+section = "5.9 Interrupt"
+quote = "INT_STATUS.AXI_ERR | It takes the address of a burst that it refuses"
+statement = "INT_STATUS.AXI_ERR is set when the block takes the address of a burst that it refuses."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-INT-04"
+section = "5.9 Interrupt"
+quote = "INT_STATUS.REF_LATE | The refresh debt becomes 9"
+statement = "INT_STATUS.REF_LATE is set when the refresh debt becomes 9."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-INT-05"
+section = "5.9 Interrupt"
+quote = "INT_STATUS.IDLE | STATUS.BUSY changes from 1 to 0 while CTRL.ENABLE is 0"
+statement = "INT_STATUS.IDLE is set when STATUS.BUSY changes from 1 to 0 while CTRL.ENABLE is 0."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-INT-06"
+section = "5.9 Interrupt"
+quote = "The bit is 1 at most 2 cycles after the edge of the event."
+statement = "A bit of INT_STATUS is 1 at most 2 cycles after the edge of its event."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-STAT-01"
+section = "5.10 Statistics"
+quote = """
+STAT_RD | Adds 1 for each READ
+STAT_WR | Adds 1 for each WRITE
+STAT_ACT | Adds 1 for each ACTIVATE
+STAT_REF | Adds 1 for each REFRESH, also for one of software"""
+statement = "STAT_RD, STAT_WR, STAT_ACT and STAT_REF count the commands of their kind, those of software included."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-STAT-02"
+section = "5.10 Statistics"
+quote = "STAT_CYCLES | Adds 1 in each cycle in which STATUS.BUSY is 1"
+statement = "STAT_CYCLES counts the cycles in which STATUS.BUSY is 1."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-STAT-03"
+section = "5.10 Statistics"
+quote = "A counter of commands changes at most 3 cycles before or after the cycle in which the command stands at the PHY interface."
+statement = "A counter of commands changes at most 3 cycles before or after the cycle of the command."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-STAT-04"
+section = "5.10 Statistics"
+quote = "The counters have 32 bits and wrap around: they count modulo 2 to the power of 32."
+statement = "The counters have 32 bits and wrap around."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-STAT-05"
+section = "5.10 Statistics"
+quote = "A write of 1 to STAT_CLEAR.CLEAR sets the five counters to 0. What would be added in the same cycle is lost. A write of 0 changes nothing."
+statement = "A write of 1 to STAT_CLEAR.CLEAR sets the five counters to 0, and what would be added in that cycle is lost."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-BAD-01"
+section = "6.2 Refused bursts"
+quote = "The response of a refused burst is DECERR when its address is outside the memory. In every other case it is SLVERR."
+statement = "A refused burst gets DECERR when its address is outside the memory, and SLVERR in every other case."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-BAD-02"
+section = "6.2 Refused bursts"
+quote = "The block sends no READ and no WRITE for a refused burst."
+statement = "The block sends no READ and no WRITE for a refused burst."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-BAD-03"
+section = "6.2 Refused bursts"
+quote = "For a refused read burst the block returns ARLEN + 1 beats. Each of them has the response, and RDATA is 0. RLAST is 1 in the last beat."
+statement = "A refused read burst returns ARLEN + 1 beats with the response and RDATA 0, and RLAST in the last one."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-BAD-04"
+section = "6.2 Refused bursts"
+quote = "For a refused write burst the block takes all data beats, drops them and gives the response after the last one."
+statement = "The block takes and drops all data beats of a refused write burst, and answers after the last one."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-BAD-05"
+section = "6.2 Refused bursts"
+quote = "A refused burst counts as outstanding, and it keeps the order of the bursts with the same ID, like any other burst."
+statement = "A refused burst counts as outstanding and keeps the order of its ID."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LOG-01"
+section = "6.3 Error log"
+quote = "ERR_INFO and ERR_ADDR are the error log. Each refused burst is one error. The block takes the error at the edge of the address handshake of the burst, and the log changes at this edge."
+statement = "Each refused burst is one error, which the log takes at the edge of its address handshake."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LOG-02"
+section = "6.3 Error log"
+quote = "When ERR_INFO.VALID is 0, the block writes WRITE, RESP and ID of ERR_INFO and ERR_ADDR for the error, and sets VALID to 1. ERR_ADDR has all bits of the address of the burst."
+statement = "With VALID at 0 an error writes WRITE, RESP, ID and all bits of the address, and sets VALID."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LOG-03"
+section = "6.3 Error log"
+quote = "When ERR_INFO.VALID is 1, the block sets ERR_INFO.OVERFLOW to 1 and leaves the rest of the log as it is."
+statement = "With VALID at 1 an error sets OVERFLOW and leaves the rest of the log as it is."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LOG-04"
+section = "6.3 Error log"
+quote = "If the write that clears VALID takes effect in the cycle in which the block takes an error, the block logs this error. VALID stays 1, and this error does not set OVERFLOW."
+statement = "An error in the cycle in which VALID is cleared is logged, VALID stays 1, and OVERFLOW is not set by it."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LOG-05"
+section = "6.3 Error log"
+quote = "If the block takes the error of a read burst and the error of a write burst in the same cycle, it takes the read burst first. The error of the write burst then sets OVERFLOW. This also holds when the write that clears VALID takes effect in that cycle."
+statement = "Of two errors in one cycle the read burst comes first, and the write burst sets OVERFLOW, also when VALID is cleared in that cycle."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-LOG-06"
+section = "6.3 Error log"
+quote = "When software clears VALID, WRITE, RESP and ID of ERR_INFO and ERR_ADDR keep their values until the next error. OVERFLOW stays 1 until software clears it, also when the block logs the next error."
+statement = "The other fields keep their values after VALID is cleared, and OVERFLOW stays 1 until software clears it."
+kind = "error"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PERF-01"
+section = "7.1 Conditions"
+quote = """
+The limits of section 7.2 hold under these conditions:
+The registers have their reset values, except CTRL.ENABLE, PINS and what the table names
+The parameters have their default values
+The manager offers each address as early as the limit on outstanding bursts allows, and each data beat as soon as the block takes the one before. RREADY and BREADY are always 1
+The PHY returns the line of a READ in the second cycle after the cycle that has its last slot with phy_rddata_en at 1
+The bursts of each direction use the IDs 0 to 7 in turn, and none is refused
+For all measures but the last one, the measurement ends before the first refresh interval ends"""
+statement = "The limits of section 7.2 hold under these conditions."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PERF-02"
+section = "7.2 Limits"
+quote = "Latency of a read: one burst of 2 beats at the start of a line, with all banks closed and nothing else under way | The address handshake | The handshake of the first beat | At most 20 cycles"
+statement = "A read of 2 beats to a closed bank has its first beat at most 20 cycles after its address."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "An estimate until D2 (section 10.1)."
+
+[[requirements]]
+req_id = "RQ-PERF-03"
+section = "7.2 Limits"
+quote = "Sequential reads: 64 bursts of 16 beats, one after the other from the address 0 on | The first address handshake | The handshake of the last beat | At most 1120 cycles, which is 7.3 bytes per cycle or more"
+statement = "64 sequential read bursts of 16 beats take at most 1120 cycles."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "An estimate until D2 (section 10.1)."
+
+[[requirements]]
+req_id = "RQ-PERF-04"
+section = "7.2 Limits"
+quote = "Sequential writes: the same bursts as writes | The first address handshake | The handshake of the last response | At most 1120 cycles, which is 7.3 bytes per cycle or more"
+statement = "64 sequential write bursts of 16 beats take at most 1120 cycles."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "An estimate until D2 (section 10.1)."
+
+[[requirements]]
+req_id = "RQ-PERF-05"
+section = "7.2 Limits"
+quote = "Both directions: 48 such read bursts from the address 0 on and 48 such write bursts from the address 0x102000 on, at the same time | The first address handshake | The last handshake of a read beat or a response | At most 1280 cycles, which is 9.6 bytes per cycle or more"
+statement = "48 read bursts and 48 write bursts at the same time take at most 1280 cycles."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "An estimate until D2 (section 10.1)."
+
+[[requirements]]
+req_id = "RQ-PERF-06"
+section = "7.2 Limits"
+quote = "Random reads: 256 bursts of 2 beats, each at the start of a line at a random place of the memory | The first address handshake | The handshake of the last beat | At most 900 cycles, which is 4.5 bytes per cycle or more"
+statement = "256 random read bursts of 2 beats take at most 900 cycles."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "An estimate until D2 (section 10.1)."
+
+[[requirements]]
+req_id = "RQ-PERF-07"
+section = "7.2 Limits"
+quote = "Longest latency: each burst of a stream of such random reads, with REFRESH.POSTPONE at 0 and while four refresh intervals end | The address handshake of the burst | The handshake of its first beat | At most 250 cycles"
+statement = "With POSTPONE at 0 each random read has its first beat at most 250 cycles after its address."
+kind = "performance"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "An estimate until D2 (section 10.1)."
+
+[[requirements]]
+req_id = "RQ-PAR-01"
+section = "8 Parameters"
+quote = """
+QDEPTH | Number of requests among which the block chooses | 4 to 16 | 8
+All other sizes and widths are fixed."""
+statement = "QDEPTH may be 4 to 16, its default is 8, and nothing else can be changed."
+kind = "configuration"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-PAR-02"
+section = "8 Parameters"
+quote = "When QDEPTH is outside its range, the elaboration of the block stops with an error."
+statement = "The elaboration of the block stops with an error when QDEPTH is outside its range."
+kind = "configuration"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "REG-RESET"
+title = "Reset value of every field"
+priority = 1
+refs = "RQ-REG-ID; RQ-REG-CTRL; RQ-REG-STATUS; RQ-REG-PINS; RQ-REG-SW_CMD; RQ-REG-SCHED; RQ-REG-MAP; RQ-REG-REFRESH; RQ-REG-TIM0; RQ-REG-TIM1; RQ-REG-TIM2; RQ-REG-TIM3; RQ-REG-LAT; RQ-REG-INT_STATUS; RQ-REG-INT_ENABLE; RQ-REG-ERR_INFO; RQ-REG-ERR_ADDR; RQ-REG-STAT_RD; RQ-REG-STAT_WR; RQ-REG-STAT_ACT; RQ-REG-STAT_REF; RQ-REG-STAT_CYCLES; RQ-REG-STAT_CLEAR; RQ-RST-03"
+method = "simulation"
+scenario = "Read every register after a reset, and again after a reset that follows writes."
+check = "Each field reads its reset value, and each reserved bit reads 0."
+to_cover = "Every register is read after both resets."
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[plan]]
+id = "REG-ACCESS"
+title = "Access type of every field"
+priority = 1
+refs = "RQ-REG-ID; RQ-REG-CTRL; RQ-REG-STATUS; RQ-REG-PINS; RQ-REG-SW_CMD; RQ-REG-SCHED; RQ-REG-MAP; RQ-REG-REFRESH; RQ-REG-TIM0; RQ-REG-TIM1; RQ-REG-TIM2; RQ-REG-TIM3; RQ-REG-LAT; RQ-REG-INT_STATUS; RQ-REG-INT_ENABLE; RQ-REG-ERR_INFO; RQ-REG-ERR_ADDR; RQ-REG-STAT_RD; RQ-REG-STAT_WR; RQ-REG-STAT_ACT; RQ-REG-STAT_REF; RQ-REG-STAT_CYCLES; RQ-REG-STAT_CLEAR; RQ-ACC-01; RQ-ACC-02; RQ-ACC-03; RQ-ACC-04; RQ-ACC-05"
+method = "simulation"
+scenario = "Write and read every register with both values of each bit, within its limits."
+check = "The values read and the PSLVERR of each access are those of the register model."
+to_cover = "Each writable bit is written with 0 and with 1. Each W1C bit is cleared while it is 1."
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[plan]]
+id = "REG-LIMITS"
+title = "Limits on writes"
+priority = 1
+refs = "RQ-REG-LIMITS; RQ-ACC-10"
+method = "simulation"
+scenario = "Write the first and the last legal value and the values just outside them, in and out of the time in which a write is accepted."
+check = "A legal write changes the field. Any other ends with PSLVERR and changes nothing."
+to_cover = "Each limit is met from both sides."
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[plan]]
+id = "REG-REFUSED"
+title = "Refused accesses"
+priority = 1
+refs = "RQ-REG-ID; RQ-REG-CTRL; RQ-REG-STATUS; RQ-REG-PINS; RQ-REG-SW_CMD; RQ-REG-SCHED; RQ-REG-MAP; RQ-REG-REFRESH; RQ-REG-TIM0; RQ-REG-TIM1; RQ-REG-TIM2; RQ-REG-TIM3; RQ-REG-LAT; RQ-REG-INT_STATUS; RQ-REG-INT_ENABLE; RQ-REG-ERR_INFO; RQ-REG-ERR_ADDR; RQ-REG-STAT_RD; RQ-REG-STAT_WR; RQ-REG-STAT_ACT; RQ-REG-STAT_REF; RQ-REG-STAT_CYCLES; RQ-REG-STAT_CLEAR; RQ-ACC-08; RQ-ACC-09; RQ-ACC-11"
+method = "simulation"
+scenario = "Read and write offsets without a register, and write with each PSTRB other than 0xF."
+check = "The access ends with PSLVERR, a read returns 0, and no register changes."
+to_cover = "Offsets between the registers and after the last one."
+status = "draft"
+drafted_by = "dv.py vplan registers"
+
+[[plan]]
+id = "PORT-01"
+title = "Ports of the block"
+priority = 2
+refs = "RQ-PORT-01; RQ-PORT-02"
+method = "review"
+check = "A reviewer compares the port list of the module with the table of section 2.1: names, directions and widths, and no other port."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Review: a list against a list. The bench connects every port by name, so a missing one or a wrong width also stops the elaboration."
+
+[[plan]]
+id = "APB-01"
+title = "Ready, error and read data of APB"
+priority = 1
+refs = "RQ-APB-01; RQ-APB-04; RQ-APB-05"
+method = "assertion"
+scenario = "Runs in every test."
+check = "PREADY is always 1. PSLVERR is 1 exactly in the access phase of a refused access. PRDATA is 0 outside the access phase of a read that is not refused."
+to_cover = "A refused read, a refused write, and accesses that follow each other without a gap."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: a rule of signals that must hold in every test."
+
+[[plan]]
+id = "APB-02"
+title = "Cycle in which an access sees and changes a register"
+priority = 2
+refs = "RQ-APB-02; RQ-APB-03"
+method = "simulation"
+scenario = "Read STATUS.REF_DEBT in each cycle around the end of a refresh interval. Write a register and read it in the next access. End the access phase of a write to SCHED and to CTRL at an edge with rst_n at 0."
+check = "A read has the value of the cycle of its access phase. A write is visible in the next access. After the reset edge every register has its reset value."
+to_cover = "A read in the cycle before and in the cycle after a change of the debt. A write whose last edge is a reset edge."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "ACC-01"
+title = "Set and clear of a W1C bit in one cycle"
+priority = 2
+refs = "RQ-ACC-04; RQ-ACC-06"
+method = "simulation"
+scenario = "Let the write of 1 to INT_STATUS.AXI_ERR take effect in each cycle from 3 before to 3 after the address handshake of a refused burst. Do the same for IDLE around the end of a command of software. Write 0 to a bit that is 1."
+check = "The bit is 1 at the end, except where the write comes after the cycle in which the block has set it. A write of 0 changes nothing."
+to_cover = "The set and the clear in the same cycle, for both bits."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "ACC-02"
+title = "Reserved bits written with 1"
+priority = 2
+refs = "RQ-ACC-07"
+method = "simulation"
+scenario = "Write every writable register with a legal value in its fields and 1 in all reserved bits, then with 0 in them. Read back after each."
+check = "No PSLVERR. The fields have the value written, and the reserved bits read 0."
+to_cover = "Every writable register with reserved bits was written with them at 1."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "ACC-03"
+title = "One illegal field refuses the whole write"
+priority = 2
+refs = "RQ-ACC-10; RQ-ACC-11; RQ-ACC-12; RQ-ACC-13"
+method = "simulation"
+scenario = "Write TIM0 with a legal new TRCD and TRP 3, then with TRP 4 and 31. Write LAT with CL 8, 9, 24 and 25 and a new CWL. Write MAP with MODE 3. Repeat legal writes while CTRL.ENABLE is 1, and while it is 0 and STATUS.BUSY is still 1. Let STATUS.BUSY become 0 in the setup phase, in the access phase and in the cycle after it."
+check = "Each write with an illegal field or at an illegal time ends with PSLVERR, and no field changes. Each other write changes all fields. The values of CTRL.ENABLE and STATUS.BUSY in the access phase decide."
+to_cover = "A refused write had another field with a legal new value. A write was refused only because of STATUS.BUSY."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "ACC-04"
+title = "Refused accesses start no action"
+priority = 2
+refs = "RQ-ACC-05; RQ-ACC-08; RQ-ACC-09; RQ-ACC-11"
+method = "simulation"
+scenario = "Read and write 0x001, 0x002, 0x034, 0x03C, 0x068, 0x0FC and 0xFFC. Write SW_CMD, STAT_CLEAR and CTRL with each of the 15 values of PSTRB other than 0xF. Write SW_CMD while CTRL.ENABLE is 1 and while a command of software is under way."
+check = "PSLVERR is 1 in the access phase, a read returns 0, no register changes, no command appears at the PHY interface, and no counter is cleared."
+to_cover = "Each reason of a refusal occurred for a write of SW_CMD and of STAT_CLEAR where it can occur."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "ACC-05"
+title = "Reasons of refusals that the tests have seen"
+priority = 2
+refs = "RQ-ACC-08; RQ-ACC-09; RQ-ACC-10; RQ-ACC-12"
+method = "covergroup"
+scenario = "Sampled at each APB access phase of every test."
+check = "Every bin is hit, with no wrong PSLVERR in the tests that hit it."
+to_cover = "Read or write, crossed with the access type of the register and the reason: none, offset not listed, offset not a multiple of 4, PSTRB, value below the range, value above the range, wrong time."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: combinations that the random tests must have seen."
+
+[[plan]]
+id = "CLK-01"
+title = "One clock and one edge"
+priority = 2
+refs = "RQ-CLK-01"
+method = "review"
+check = "A reviewer sees that every flip-flop of the RTL has the rising edge of clk and that no logic uses clk as a value."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Review: a property of the source text. No tool of the project decides it."
+
+[[plan]]
+id = "RST-01"
+title = "State after a reset of one clock edge"
+priority = 1
+refs = "RQ-RST-01; RQ-RST-03; RQ-CLK-01"
+method = "simulation"
+scenario = "Start the DRAM, change every RW register, cause an error for the log and count some commands. Then hold rst_n at 0 for exactly one rising edge of clk. Repeat with 2 and 10 edges. Also pulse rst_n to 0 between two rising edges without covering one."
+check = "In the cycle after the edge the outputs have the values of the table of section 3, and every register reads its reset value. The pulse without an edge changes nothing."
+to_cover = "Every register and every output of the table had another value before the reset, where it can have one."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "RST-02"
+title = "Reset in the middle of the work"
+priority = 2
+refs = "RQ-RST-02; RQ-RST-03"
+method = "simulation"
+scenario = "Reset the block and its environment between an ACTIVATE and its READ, during the data of a WRITE, before the line of a READ comes back, while a beat waits for RREADY, while a response waits for BREADY, during TRFC, with a debt of 3, and while a command of software is under way. Start the DRAM again and run 20 bursts."
+check = "No command, no beat and no response of the time before the reset appears after it. The new start passes, and the 20 bursts read back what they wrote."
+to_cover = "The reset hit each of the named states."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The content of the DRAM is not compared across the reset, because phy_reset_n becomes 0."
+
+[[plan]]
+id = "RST-03"
+title = "Outputs after each reset edge"
+priority = 2
+refs = "RQ-RST-01; RQ-RST-03"
+method = "assertion"
+scenario = "Runs in every test."
+check = "In the cycle after each rising edge of clk with rst_n at 0, the outputs have the values of the table of section 3."
+to_cover = "A reset came while each of these outputs, except PREADY, had another value."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: a rule of signals that must hold at every reset."
+
+[[plan]]
+id = "RST-04"
+title = "No X or Z on the control outputs"
+priority = 2
+refs = "RQ-RST-04"
+method = "assertion"
+scenario = "Runs in every test."
+check = "From the first reset on ARREADY, AWREADY, WREADY, RVALID, BVALID, PREADY, irq, PSLVERR, phy_reset_n, phy_cke, phy_cs_n, phy_wrdata_en and phy_rddata_en are 0 or 1 in every bit."
+to_cover = "A line that nobody has written was read, so that X stood on the read data."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: a rule of signals that must hold in every test."
+
+[[plan]]
+id = "EN-01"
+title = "First traffic after the start"
+priority = 1
+refs = "RQ-EN-01; RQ-EN-03"
+method = "simulation"
+scenario = "Start the DRAM, write 1 to CTRL.ENABLE, send 20 write bursts to all eight banks and read them back, and stay idle for 3 refresh intervals."
+check = "The first command of each bank is an ACTIVATE. The data is right. STATUS.REF_DEBT is 0 at first, and one REFRESH follows each interval."
+to_cover = "Each bank was used. A REFRESH came."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "EN-02"
+title = "Enable leaves the reports as they are"
+priority = 2
+refs = "RQ-EN-02"
+method = "simulation"
+scenario = "With an error in the log, OVERFLOW at 1, two bits of INT_STATUS at 1 and all counters other than 0, write 0 to CTRL.ENABLE, wait until STATUS.BUSY is 0, clear nothing, and write 1 to it."
+check = "INT_STATUS, ERR_INFO, ERR_ADDR and the counters have the same values before and after the write of 1."
+to_cover = "Each of these registers was other than 0."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "EN-03"
+title = "Disable under load"
+priority = 1
+refs = "RQ-EN-04; RQ-EN-05; RQ-EN-06; RQ-EN-07"
+method = "simulation"
+scenario = "Write 0 to CTRL.ENABLE while 8 read bursts and 8 write bursts are outstanding, some of them without their write data. Go on with the data and with RREADY and BREADY."
+check = "Every burst that was taken gets its beats and its response. Then all banks are closed, the debt is paid, and STATUS.BUSY becomes 0. After the next enable the written data is read back."
+to_cover = "Bursts of both directions were outstanding at the change. A write burst had data left."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "EN-04"
+title = "Address in the first cycle after a disable"
+priority = 2
+refs = "RQ-EN-04"
+method = "simulation"
+scenario = "Hold ARVALID and AWVALID at 1 with new bursts around the edge at which the write of 0 to CTRL.ENABLE takes effect, in every distance from 3 cycles before to 3 cycles after it."
+check = "No address handshake comes from the second cycle after the edge on. Each burst with a handshake is served."
+to_cover = "An address handshake in the first cycle after the edge, if the block allows one there."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Whether the block takes an address in that cycle is left open, so the last bin can be unreachable."
+
+[[plan]]
+id = "EN-05"
+title = "End of the work after a disable"
+priority = 2
+refs = "RQ-EN-06; RQ-EN-07; RQ-EN-08"
+method = "simulation"
+scenario = "Disable the block with a debt of 0, 1, 4 and 7, with all banks open, with one open and with none, and when it has been idle for a long time."
+check = "The open banks are closed, one REFRESH comes for each refresh of the debt, the debt is 0, TRP and TRFC pass, and STATUS.BUSY falls within 4 cycles after that. It is 1 for at least one cycle after each disable."
+to_cover = "Each debt. A disable without an open bank and without a debt."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "EN-06"
+title = "Busy in every cycle"
+priority = 2
+refs = "RQ-EN-07; RQ-EN-08"
+method = "assertion"
+scenario = "Runs in every test."
+check = "STATUS.BUSY is 1 while a burst is outstanding, while a write burst has a WRITE left to send, while a command of software is under way, and until the end of the work after a disable. It is 0 at most 4 cycles after the last reason has gone."
+to_cover = "Each reason alone kept STATUS.BUSY at 1. A refresh with CTRL.ENABLE at 1 and no burst left it at 0."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: it looks at the register inside the block, because software cannot read it in every cycle."
+
+[[plan]]
+id = "EN-07"
+title = "No command of its own while disabled"
+priority = 2
+refs = "RQ-EN-09"
+method = "assertion"
+scenario = "Runs in every test."
+check = "While CTRL.ENABLE and STATUS.BUSY are 0, phy_cs_n is 1 in every phase."
+to_cover = "The block was disabled and idle for longer than 10 refresh intervals."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: a rule of signals that must hold in every test."
+
+[[plan]]
+id = "EN-08"
+title = "Slow manager during a disable"
+priority = 2
+refs = "RQ-EN-05; RQ-AXI-14"
+method = "simulation"
+scenario = "Disable the block while a write burst of 256 beats has given only its first beat. Give the others after 10 refresh intervals. Do the same with a read burst and RREADY at 0."
+check = "The refresh goes on until the last request is served, and no two REFRESH commands are 9 intervals or more apart. Then the work ends as in EN-05."
+to_cover = "At least 8 REFRESH commands came between the disable and the last beat."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "EN-09"
+title = "States at a disable that the tests have seen"
+priority = 3
+refs = "RQ-EN-05; RQ-EN-06"
+method = "covergroup"
+scenario = "Sampled at each change of CTRL.ENABLE from 1 to 0."
+check = "Every bin is hit."
+to_cover = "Outstanding read bursts (0, 1 to 7, 8), crossed with outstanding write bursts (0, 1 to 7, 8). Debt (0, 1 to 6, 7 and more). Open banks (0, 1 to 7, 8)."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: combinations that the random tests must have seen."
+
+[[plan]]
+id = "SW-01"
+title = "Reset and clock enable follow PINS"
+priority = 2
+refs = "RQ-SW-01"
+method = "simulation"
+scenario = "Write each of the four values to PINS, each after each other one."
+check = "phy_reset_n and phy_cke have the new values from the second cycle after the edge of the write at the latest, and change once."
+to_cover = "All 12 changes of the two bits."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "SW-02"
+title = "Commands of software at the PHY interface"
+priority = 1
+refs = "RQ-SW-02; RQ-SW-03; RQ-PHY-04"
+method = "simulation"
+scenario = "Write SW_CMD with each OP and with random values of A, BA and BG, 100 times."
+check = "Exactly one command follows each write, in phase 0 of one of the first 4 cycles. Its code is that of the table, and phy_bg, phy_ba and the bits 13 to 0 of phy_a have the written values. The other slots are empty."
+to_cover = "Each OP. Each bit of A, BA and BG with 0 and with 1. PRECHARGE of one bank and of all banks."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "SW-03"
+title = "Wait after a command of software"
+priority = 2
+refs = "RQ-SW-04"
+method = "simulation"
+scenario = "Write SW_CMD with WAIT 0, 1, 2, 255, 256 and 4095. Read STATUS in a loop, and write the next command as soon as STATUS.BUSY is 0. Write it once before that."
+check = "STATUS.BUSY is 1 from the first cycle after the write to WAIT cycles after the cycle of the command, and 0 at most 4 cycles later. The next command comes at least WAIT + 1 cycles after the one before. The early write is refused."
+to_cover = "Each value of WAIT. A refused write while a command was under way."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "SW-04"
+title = "Commands of software are not held back"
+priority = 3
+refs = "RQ-SW-05"
+method = "simulation"
+scenario = "With the checkers told to expect it, send two REFRESH commands with WAIT 0, which is less than TRFC."
+check = "Both commands appear at the PHY interface."
+to_cover = "The distance of the two was below TRFC."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "INIT-01"
+title = "Start with the C driver at DDR4-1600"
+priority = 1
+refs = "RQ-INIT-01; RQ-INIT-02; RQ-INIT-03; RQ-INIT-04"
+method = "simulation"
+scenario = "Run the driver after a reset, with the power-up times shortened to 1 us in the model and in the driver. Then write and read 20 lines."
+check = "The checker sees the steps in the order of section 5.3 with at least the waits of the table. The model of the DRAM has the mode registers of the table, and the data is right."
+to_cover = "Every step was seen at the PHY interface."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "INIT-02"
+title = "Start and traffic at DDR4-2400"
+priority = 2
+refs = "RQ-INIT-02; RQ-INIT-03; RQ-INIT-04"
+method = "simulation"
+scenario = "The same with the values for DDR4-2400, and with 200 random bursts after the start."
+check = "As in INIT-01. No limit of DDR4-2400 is broken, and the data is right."
+to_cover = "Commands stood in each of the four phases."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "INIT-03"
+title = "Start with the full power-up times"
+priority = 2
+refs = "RQ-INIT-01; RQ-INIT-02"
+method = "simulation"
+scenario = "Run the driver once with 200 us and 500 us, then write and read 4 lines."
+check = "The checker measures at least 200 us with phy_reset_n at 0 and at least 500 us from there to phy_cke at 1."
+to_cover = "Both waits had their full length."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "INIT-04"
+title = "Drivers with a planted mistake"
+priority = 2
+refs = "RQ-INIT-01; RQ-INIT-03"
+method = "simulation"
+scenario = "Run drivers that leave out one MRS, change the order of two, leave out ZQCL, wait too short after the clock enable, after an MRS and after ZQCL, write a wrong read latency, or enable the block before the last wait."
+check = "The checker or the model of the DRAM names the mistake in each run, and no correct step."
+to_cover = "Each of the mistakes was made in a run of its own."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "A check of the bench: a start that is wrong has to be seen."
+
+[[plan]]
+id = "INIT-05"
+title = "Every pair of latencies"
+priority = 2
+refs = "RQ-INIT-03; RQ-PHY-07; RQ-PHY-09"
+method = "simulation"
+scenario = "Start the DRAM with each CL that MR0 can set from 9 to 24, crossed with each CWL that MR2 can set and that is not greater than CL, with TRTW at CL - CWL + 6. Run 50 bursts after each start."
+check = "The data is right, and no limit is broken."
+to_cover = "Each CL and each CWL. Each remainder of CL and of CWL by 4."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "CWL has the values 9, 10, 11, 12, 14, 16, 18 and 20."
+
+[[plan]]
+id = "AXI-01"
+title = "Write and read back"
+priority = 1
+refs = "RQ-AXI-01; RQ-AXI-03; RQ-AXI-04; RQ-AXI-05; RQ-AXI-06; RQ-ORD-06"
+method = "simulation"
+scenario = "Write 100 lines at random addresses with bursts of 1 and 2 beats, and read them back with bursts of 1, 2 and 16 beats."
+check = "Every byte read is the one last written. Each response is OKAY, and each beat has the ID of its burst."
+to_cover = "Each bank. Both halves of a line alone and together."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "AXI-02"
+title = "Lengths and starts of bursts"
+priority = 1
+refs = "RQ-AXI-02; RQ-AXI-03; RQ-AXI-05; RQ-ORD-01"
+method = "simulation"
+scenario = "Send read and write bursts of 1, 2, 3, 4, 15, 16, 17, 128, 255 and 256 beats that start at each of the 16 bytes of a line, within a block of 4 KiB."
+check = "The number of beats is right, RLAST is 1 in the last one alone, and each beat has the 8 bytes of its place. The number of READ and WRITE commands is the number of lines touched."
+to_cover = "The first and the last length with each start. A burst that ends at the last byte of a block of 4 KiB."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "AXI-03"
+title = "Strobes"
+priority = 1
+refs = "RQ-AXI-04; RQ-PHY-08; RQ-ORD-02"
+method = "simulation"
+scenario = "Write lines with every pattern of one byte, with random patterns, with 0x00 in one beat, in both beats of a line and in a whole burst, over known data. Read them back."
+check = "Exactly the bytes with WSTRB 1 change. phy_wrdata_mask is 1 for all others. A request without a strobe has its WRITE all the same."
+to_cover = "Each bit of WSTRB alone. A line whose strobes are all 0. A line of which the burst has only one beat."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "AXI-04"
+title = "Order of beats and responses for each ID"
+priority = 2
+refs = "RQ-AXI-07; RQ-AXI-10"
+method = "simulation"
+scenario = "Send 200 read bursts and 200 write bursts of 1 to 8 beats with IDs from a small and from the whole range, to rows that are open and closed."
+check = "The beats of one ID come in the order of its addresses, and so do the responses. Any order between different IDs is accepted."
+to_cover = "Two bursts of the same ID and 8 bursts of different IDs were outstanding."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "AXI-05"
+title = "Rules of the read and response channels"
+priority = 1
+refs = "RQ-AXI-06; RQ-AXI-07; RQ-AXI-10; RQ-AXI-11"
+method = "assertion"
+scenario = "Runs in every test."
+check = "RVALID and BVALID stay 1 and their channel unchanged until the handshake. RLAST comes with the last beat. No beat and no response comes without a burst of its ID. No response is EXOKAY."
+to_cover = "RREADY and BREADY were 0 while RVALID and BVALID were 1."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: rules of signals that must hold in every test."
+
+[[plan]]
+id = "AXI-06"
+title = "Write data and its address"
+priority = 2
+refs = "RQ-AXI-08"
+method = "simulation"
+scenario = "Offer write data 0, 1, 10 and 100 cycles before its address, and the address of the next burst during the data of the one before. Offer data without a gap over the end of a burst."
+check = "WREADY is 0 until the address of the beat has been taken. Each beat goes to the burst of its address."
+to_cover = "Data came first. The data of two bursts followed without a gap."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "AXI-07"
+title = "Response before the data is in the DRAM"
+priority = 2
+refs = "RQ-AXI-09"
+method = "simulation"
+scenario = "Write one burst to a closed row with BREADY at 1, and one while a refresh is urgent."
+check = "BVALID comes after the handshake of the last data beat, and at least once before the WRITE of this burst stands at the PHY interface."
+to_cover = "A response came before the WRITE of its burst."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The second half shows that the block does not wait. The first half also holds in every test (AXI-05)."
+
+[[plan]]
+id = "AXI-08"
+title = "Eight outstanding bursts in each direction"
+priority = 2
+refs = "RQ-AXI-12; RQ-BAD-05"
+method = "simulation"
+scenario = "Offer 12 read bursts and 12 write bursts at once, with RREADY and BREADY at 0 at first. Repeat with refused bursts among them."
+check = "The ready signal of the address is 0 in each cycle in which 8 bursts of its direction are outstanding, and goes on when one has ended."
+to_cover = "8 bursts were outstanding in each direction, and in both at the same time."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "AXI-09"
+title = "Never more than eight"
+priority = 2
+refs = "RQ-AXI-12"
+method = "assertion"
+scenario = "Runs in every test."
+check = "The number of outstanding bursts of each direction is never above 8."
+to_cover = "The number was 8 in each direction."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: a rule that must hold in every test."
+
+[[plan]]
+id = "AXI-10"
+title = "Long back-pressure"
+priority = 2
+refs = "RQ-AXI-14; RQ-PHY-12"
+method = "simulation"
+scenario = "Under a load of reads and writes hold RREADY at 0 for 10 refresh intervals, then BREADY, then both."
+check = "No beat is lost or repeated. The refresh keeps its rules. The work goes on when the signals become 1."
+to_cover = "The read buffer was full, seen by READ commands that stop. At least 8 REFRESH commands came meanwhile."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "AXI-11"
+title = "Every address and every beat is taken"
+priority = 2
+refs = "RQ-AXI-13"
+method = "simulation"
+scenario = "Random traffic with random gaps in every test. A counter runs for each valid signal of the manager."
+check = "No valid signal of the manager waits longer than 4,000 cycles while the conditions of section 2.3 hold."
+to_cover = "A wait during an urgent refresh."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The limit of 4,000 cycles is one of the bench. The specification only says that the time is finite."
+
+[[plan]]
+id = "AXI-12"
+title = "Bursts that the tests have seen"
+priority = 2
+refs = "RQ-AXI-02; RQ-AXI-03; RQ-AXI-04; RQ-ORD-01"
+method = "covergroup"
+scenario = "Sampled at each address handshake."
+check = "Every bin is hit."
+to_cover = "Direction crossed with the length (1, 2, 3 to 15, 16, 17 to 255, 256), with the start in the line (first or second half, unaligned) and with the rows that the burst touches (1, 2). Strobes of a write burst (all 1, first beat partial, last beat partial, a gap inside, all 0)."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: combinations that the random tests must have seen."
+
+[[plan]]
+id = "PHY-01"
+title = "Codes and slots of the commands"
+priority = 1
+refs = "RQ-PHY-01; RQ-PHY-02; RQ-PHY-03; RQ-PHY-05"
+method = "assertion"
+scenario = "Runs in every test."
+check = "Each slot with phy_cs_n at 0 has one of the codes of section 2.4, with no X in a bit that the table specifies. READ and WRITE have the bits 2 to 0 and 10 of phy_a at 0 and bit 12 at 1. Only software sends MRS and ZQCL."
+to_cover = "Each command of the table occurred in phase 0, and ACTIVATE, READ, WRITE and PRECHARGE in each phase."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: rules of signals that must hold in every test."
+
+[[plan]]
+id = "PHY-02"
+title = "Place of each byte in the DRAM"
+priority = 2
+refs = "RQ-PHY-01; RQ-PHY-06; RQ-PHY-07"
+method = "simulation"
+scenario = "Write lines whose bytes are all different, with WRITE commands in each phase. Then look into the model of the DRAM without using the block."
+check = "The byte 2 × i of the line is in the low half of the column C + i and the byte 2 × i + 1 in the high half, for the bank, row and column of the map."
+to_cover = "A WRITE in each phase. Lines in both bank groups."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The look into the model finds a swap that writes and reads have in common."
+
+[[plan]]
+id = "PHY-03"
+title = "Slots with data"
+priority = 1
+refs = "RQ-PHY-07; RQ-PHY-09; RQ-PHY-10"
+method = "assertion"
+scenario = "Runs in every test."
+check = "phy_wrdata_en is 1 exactly in the slots s + CWL to s + CWL + 3 of each WRITE in slot s, and phy_rddata_en exactly in the slots s + CL to s + CL + 3 of each READ."
+to_cover = "Data slots of two commands without a gap between them, and a line whose slots lie in two cycles."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: a rule of signals that must hold in every test."
+
+[[plan]]
+id = "PHY-04"
+title = "Any delay of the PHY"
+priority = 2
+refs = "RQ-PHY-11; RQ-PHY-12"
+method = "simulation"
+scenario = "Run the same random traffic with a PHY that returns a line 1, 2, 7 and 16 cycles after its last data slot, and with a delay that changes from line to line without changing the order."
+check = "The data is right for each delay, and no line is lost."
+to_cover = "The delays 1 and 16. Lines in cycles that follow each other."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "PHY-05"
+title = "Room for the lines under way"
+priority = 2
+refs = "RQ-PHY-12"
+method = "simulation"
+scenario = "Send reads without a gap, with a PHY delay of 16 cycles, and set RREADY to 0 at each distance from 1 to 40 cycles after the first READ."
+check = "No line is lost, and the block stops sending READ in time."
+to_cover = "READ commands were under way when the buffer had no more room for others."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "PHY-06"
+title = "Phases of commands and data that the tests have seen"
+priority = 2
+refs = "RQ-PHY-01; RQ-PHY-07; RQ-PHY-09"
+method = "covergroup"
+scenario = "Sampled at each command and at each data slot."
+check = "Every bin is hit."
+to_cover = "Phase of a WRITE crossed with CWL modulo 4. Phase of a READ crossed with CL modulo 4."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: it shows that lines began in every phase and crossed the border of a cycle in every way."
+
+[[plan]]
+id = "MAP-01"
+title = "Place of each address bit"
+priority = 1
+refs = "RQ-MAP-01; RQ-MAP-02; RQ-MAP-03; RQ-MAP-04"
+method = "simulation"
+scenario = "For each map and each size send a write burst of 2 beats to the address 0, to each address with one bit set, to the last line and to 100 random lines."
+check = "The bank, the row and the column of the WRITE are those that the table of section 5.4 gives for the address."
+to_cover = "Each address bit was the only one set, for each map and each size."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The data alone cannot show a wrong map, because writes and reads use the same one."
+
+[[plan]]
+id = "MAP-02"
+title = "No two lines in one place"
+priority = 2
+refs = "RQ-MAP-02; RQ-MAP-03; RQ-MAP-04; RQ-MAP-05"
+method = "formal property"
+scenario = "mc_map alone, with two free addresses inside the memory, a free map and a free size."
+check = "Two different lines never have the same bank, row and column. The place is that of a short description of the table."
+to_cover = "Two lines that differ only in the bits 16 to 14 of the address are reachable with each map."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Formal property: small logic with more values than tests can try."
+
+[[plan]]
+id = "MAP-03"
+title = "Maps that the tests have seen"
+priority = 2
+refs = "RQ-MAP-01; RQ-MAP-02; RQ-MAP-03; RQ-MAP-04"
+method = "covergroup"
+scenario = "Sampled at each READ and WRITE."
+check = "Every bin is hit."
+to_cover = "Map crossed with the size and with the bank. Each bit of the row and of the column with 0 and with 1, for each map."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: combinations that the random tests must have seen."
+
+[[plan]]
+id = "ORD-01"
+title = "One command for each request"
+priority = 1
+refs = "RQ-ORD-01; RQ-ORD-02; RQ-CMD-01; RQ-BAD-02"
+method = "simulation"
+scenario = "Runs with the scoreboard in every test."
+check = "Each READ and WRITE at the PHY interface serves one request of a burst that was taken. At the end of a test, when STATUS.BUSY is 0, no request is without its command, and there was no other command."
+to_cover = "Bursts that begin and end in the middle of a line. Two bursts to the same line."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The scoreboard gives a command to the oldest request with its line and its direction."
+
+[[plan]]
+id = "ORD-02"
+title = "Read after a write to the same line"
+priority = 1
+refs = "RQ-ORD-04; RQ-ORD-06"
+method = "simulation"
+scenario = "Write a line, and send the read of the same line 0, 1, 2, 5 and 20 cycles after the handshake of the response, while other requests wait. Repeat with partial strobes over old data."
+check = "The read returns the bytes of the write, and the old bytes where the strobe was 0."
+to_cover = "The WRITE had not been sent when the block took the address of the read."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "ORD-03"
+title = "Write after a read of the same line"
+priority = 2
+refs = "RQ-ORD-05; RQ-ORD-06"
+method = "simulation"
+scenario = "Read a line, and send a write to it 0, 1 and 5 cycles after the handshake of the last beat. Also send the write while the read is still under way."
+check = "In the first case the read has the old value. In the second it has the old or the new value of the whole line, and never a mixture."
+to_cover = "Both cases, with the row open and closed."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The second case is not specified (section 5.5), but the line has one READ, so it cannot be a mixture."
+
+[[plan]]
+id = "ORD-04"
+title = "Writes to one line from several IDs"
+priority = 2
+refs = "RQ-ORD-03; RQ-ORD-06"
+method = "simulation"
+scenario = "Send up to 8 write bursts with different IDs and overlapping strobes to the same two lines without waiting for a response. Read the lines after the last response."
+check = "Each byte has the value of the last burst, in the order of the address handshakes, that wrote it."
+to_cover = "8 bursts to one line were outstanding."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "ORD-05"
+title = "Few addresses and many bursts"
+priority = 2
+refs = "RQ-ORD-03; RQ-ORD-04; RQ-ORD-05; RQ-ORD-06"
+method = "simulation"
+scenario = "Random read and write bursts of 1 to 8 beats with all IDs to 8 lines in 2 rows of 2 banks, 2,000 bursts for each seed."
+check = "Each line that is read has one of the values that the order of section 5.5 allows: at least as new as the last write that was answered before the address of the read, and never older than a line that an earlier read has returned."
+to_cover = "A read was taken while a write to its line was waiting, and the other way round."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The scoreboard keeps every value of a line since the oldest one that may still be read."
+
+[[plan]]
+id = "ORD-06"
+title = "Queue in every order of events"
+priority = 2
+refs = "RQ-ORD-02; RQ-ORD-03; RQ-ORD-06"
+method = "formal property"
+scenario = "mc_queue alone, with free requests and a free choice of the request to serve."
+check = "No request is lost or served twice, and none goes before an older one to the same line."
+to_cover = "A full queue, and two requests to one line in it, are reachable."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Formal property: a small block with control logic, whose rule must hold in every case."
+
+[[plan]]
+id = "ORD-07"
+title = "Pairs of accesses to one line that the tests have seen"
+priority = 2
+refs = "RQ-ORD-04; RQ-ORD-05; RQ-ORD-06"
+method = "covergroup"
+scenario = "Sampled at each request whose line was used by one of the 16 requests before it."
+check = "Every bin is hit."
+to_cover = "Direction of the first crossed with that of the second, with their distance (1, 2 to 4, 5 to 16) and with whether the first still waits."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: combinations that the random tests must have seen."
+
+[[plan]]
+id = "CMD-01"
+title = "State of the banks at every command"
+priority = 1
+refs = "RQ-CMD-01; RQ-CMD-02; RQ-PHY-05"
+method = "assertion"
+scenario = "Runs in every test."
+check = "ACTIVATE goes to a closed bank, READ and WRITE go to an open one, and the row and the column are never X."
+to_cover = "Each bank was opened and closed. All eight banks were open at once."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: in the checker ddr_rules at the PHY interface and again at the pins of the DRAM."
+
+[[plan]]
+id = "CMD-02"
+title = "A reason for every ACTIVATE and PRECHARGE"
+priority = 2
+refs = "RQ-CMD-02; RQ-CMD-03"
+method = "simulation"
+scenario = "Runs with the scoreboard in every test."
+check = "At each ACTIVATE a request to this row waits. At each PRECHARGE outside a refresh and the end of the work a request to another row of this bank waits."
+to_cover = "A bank stayed open for longer than 1,000 cycles because nobody needed another row."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The scoreboard knows the requests that wait from the bursts and the commands before."
+
+[[plan]]
+id = "CMD-03"
+title = "No row is opened in vain"
+priority = 2
+refs = "RQ-CMD-04"
+method = "assertion"
+scenario = "Runs in every test."
+check = "Between an ACTIVATE and the next PRECHARGE of the bank there is a READ or a WRITE to it, except when a REFRESH is the next command after the PRECHARGE commands."
+to_cover = "A bank was closed for a refresh before its first READ or WRITE."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: a rule of commands that must hold in every test."
+
+[[plan]]
+id = "CMD-04"
+title = "Limit on passes"
+priority = 1
+refs = "RQ-CMD-05"
+method = "simulation"
+scenario = "Keep one stream of reads on an open row, and send one read to another row of the same bank. Repeat with the stream on another bank, with writes, and with MAX_PASS 0, 1, 4, 16 and 255."
+check = "The scoreboard counts for each request how many later ones of the same direction got their command first. The count is never above MAX_PASS."
+to_cover = "The count reached MAX_PASS for 1, 4 and 16."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Between the directions the order is not visible, so the count has only requests of one direction. CMD-06 has the whole rule."
+
+[[plan]]
+id = "CMD-05"
+title = "Order kept with MAX_PASS 0"
+priority = 2
+refs = "RQ-CMD-05; RQ-ORD-03"
+method = "simulation"
+scenario = "Random traffic to all banks with MAX_PASS 0."
+check = "The READ commands come in the order of the read requests, and the WRITE commands in that of the write requests."
+to_cover = "A request to an open row stood behind one to a closed row."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "CMD-06"
+title = "Scheduler in every order of events"
+priority = 2
+refs = "RQ-CMD-05"
+method = "formal property"
+scenario = "mc_sched and mc_queue together, with free requests, free limits and a free MAX_PASS up to 7."
+check = "The number of later requests that go before a request is never above MAX_PASS."
+to_cover = "A request that is passed MAX_PASS times is reachable."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Formal property: the pins do not show the order between reads and writes, so this property looks inside."
+
+[[plan]]
+id = "CMD-07"
+title = "Commands in one cycle that the tests have seen"
+priority = 2
+refs = "RQ-PHY-01; RQ-CMD-01"
+method = "covergroup"
+scenario = "Sampled at each cycle with a command."
+check = "Every bin is hit that the design can reach."
+to_cover = "Number of commands in the cycle (1 to 4). Kind of command crossed with the phase. State of the bank at each request (right row open, closed, other row open) crossed with the direction."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: section 5.6 permits up to four commands. How many the design uses is known in D2."
+
+[[plan]]
+id = "LIM-01"
+title = "Limits of one bank"
+priority = 1
+refs = "RQ-LIM-01; RQ-LIM-02; RQ-LIM-03; RQ-LIM-07; RQ-LIM-13; RQ-LIM-14; RQ-LIM-16"
+method = "assertion"
+scenario = "Runs in every test."
+check = "TRCD, TRAS, TRC, TRP, TRTP and CWL + 4 + TWR are kept for each bank, with the values of the registers."
+to_cover = "Each limit was met exactly."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: in the checker ddr_rules at the PHY interface."
+
+[[plan]]
+id = "LIM-02"
+title = "Limits between banks"
+priority = 1
+refs = "RQ-LIM-04; RQ-LIM-05; RQ-LIM-06; RQ-LIM-08; RQ-LIM-09; RQ-LIM-10; RQ-LIM-11; RQ-LIM-12"
+method = "assertion"
+scenario = "Runs in every test."
+check = "TRRD_S, TRRD_L, TFAW, 4 and TCCD_L, TRTW, and CWL + 4 + TWTR_S and TWTR_L are kept."
+to_cover = "Each limit was met exactly."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: in the checker ddr_rules at the PHY interface."
+
+[[plan]]
+id = "LIM-03"
+title = "Limits around a REFRESH"
+priority = 1
+refs = "RQ-LIM-07; RQ-LIM-15; RQ-REF-04"
+method = "assertion"
+scenario = "Runs in every test."
+check = "A REFRESH comes with all banks closed, at least TRP after the last PRECHARGE, and no command comes for TRFC after it."
+to_cover = "Both limits were met exactly."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: in the checker ddr_rules at the PHY interface."
+
+[[plan]]
+id = "LIM-04"
+title = "The same limits at the pins"
+priority = 2
+refs = "RQ-LIM-01; RQ-LIM-02; RQ-LIM-03; RQ-LIM-04; RQ-LIM-05; RQ-LIM-06; RQ-LIM-07; RQ-LIM-08; RQ-LIM-09; RQ-LIM-10; RQ-LIM-11; RQ-LIM-12; RQ-LIM-13; RQ-LIM-14; RQ-LIM-15; RQ-LIM-16"
+method = "assertion"
+scenario = "Runs in every test with pins."
+check = "A second checker at the pins of the DRAM finds no broken limit, with the limits of the device in DRAM clocks."
+to_cover = "As in LIM-01 to LIM-03."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: an error of the PHY model or of its connection shows here and not at the PHY interface."
+
+[[plan]]
+id = "LIM-05"
+title = "Traffic that presses on every limit"
+priority = 1
+refs = "RQ-LIM-01; RQ-LIM-02; RQ-LIM-03; RQ-LIM-04; RQ-LIM-05; RQ-LIM-06; RQ-LIM-07; RQ-LIM-08; RQ-LIM-09; RQ-LIM-10; RQ-LIM-11; RQ-LIM-12; RQ-LIM-13; RQ-LIM-14; RQ-LIM-15; RQ-LIM-16"
+method = "simulation"
+scenario = "Random bursts of 1 to 4 beats to 2 rows of each bank, with the directions mixed 1 to 1, 1 to 8 and 8 to 1, at DDR4-1600 and at DDR4-2400, 1,000 bursts for each seed."
+check = "The checkers find no broken limit, and the data is right."
+to_cover = "Every bin of LIM-08 at the limit."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "LIM-06"
+title = "Limits other than those of a real speed"
+priority = 2
+refs = "RQ-LIM-17; RQ-LIM-01; RQ-LIM-08; RQ-LIM-10"
+method = "simulation"
+scenario = "Before each start draw every limit at random from its whole legal range, TRTW at least CL - CWL + 6, and tell the checkers the same values. Run 200 bursts after each of 20 starts for a seed."
+check = "No limit is broken, and the data is right."
+to_cover = "The first and the last legal value of each field. TRC greater and smaller than TRAS + TRP. TRRD_L smaller than TRRD_S."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "LIM-07"
+title = "Bank and limit logic in every case"
+priority = 2
+refs = "RQ-LIM-01; RQ-LIM-02; RQ-LIM-03; RQ-LIM-04; RQ-LIM-05; RQ-LIM-06; RQ-LIM-07; RQ-LIM-08; RQ-LIM-09; RQ-LIM-10; RQ-LIM-11; RQ-LIM-12; RQ-LIM-13; RQ-LIM-14; RQ-LIM-15; RQ-LIM-16"
+method = "formal property"
+scenario = "mc_bank and mc_limits, each alone, with free commands and with free values of the registers inside their ranges."
+check = "The block says that a command may go in a phase only when each limit of the table allows it."
+to_cover = "Each limit is the only one that holds a command back, in each phase."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Formal property: small counters, whose rule must hold for every value and every order of commands."
+
+[[plan]]
+id = "LIM-08"
+title = "Pairs of commands that the tests have seen"
+priority = 2
+refs = "RQ-LIM-01; RQ-LIM-02; RQ-LIM-03; RQ-LIM-04; RQ-LIM-05; RQ-LIM-06; RQ-LIM-07; RQ-LIM-08; RQ-LIM-09; RQ-LIM-10; RQ-LIM-11; RQ-LIM-12; RQ-LIM-13; RQ-LIM-14; RQ-LIM-15; RQ-LIM-16"
+method = "covergroup"
+scenario = "Sampled at each command, for each row of the table of section 5.7."
+check = "Every bin is hit."
+to_cover = "Row of the table crossed with the distance: at the limit, one slot above, two or three above, more. For DDR4-1600 and for DDR4-2400."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: at the limit an error of one slot shows, far from it nothing does."
+
+[[plan]]
+id = "LIM-09"
+title = "Limits with every remainder by four"
+priority = 2
+refs = "RQ-LIM-01; RQ-LIM-02; RQ-LIM-03; RQ-LIM-04; RQ-LIM-05; RQ-LIM-06; RQ-LIM-07; RQ-LIM-08; RQ-LIM-09; RQ-LIM-10; RQ-LIM-11; RQ-LIM-12; RQ-LIM-13; RQ-LIM-14; RQ-LIM-15; RQ-LIM-16"
+method = "covergroup"
+scenario = "Sampled at each command that stands exactly at a limit."
+check = "Every bin is hit."
+to_cover = "Row of the table with a register, crossed with the remainder of the limit by 4 and with the phase of the first command."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: a limit that is not a multiple of 4 moves the command to another phase, and there the errors of one slot arise."
+
+[[plan]]
+id = "REF-01"
+title = "Refresh under full load"
+priority = 1
+refs = "RQ-REF-01; RQ-REF-02; RQ-REF-03; RQ-REF-06; RQ-REF-08"
+method = "simulation"
+scenario = "Send bursts without a gap for 12 refresh intervals with TREFI at 200 cycles and POSTPONE at 7."
+check = "The debt grows by 1 at the end of each interval and falls with each REFRESH. The first REFRESH comes when the debt is 8, at most 40 cycles after the end of that interval, and then one follows each interval. The data is right."
+to_cover = "The debt was 8. A REFRESH came while requests waited."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "REF-02"
+title = "Refresh in idle times"
+priority = 1
+refs = "RQ-REF-05; RQ-REF-08; RQ-REF-03"
+method = "simulation"
+scenario = "Let the block be idle for 5 intervals. Then build up a debt of 5 with traffic and stop the traffic. Send a burst during TRFC of the second REFRESH that follows."
+check = "In idle times one REFRESH follows the end of each interval within 40 cycles. After the traffic the REFRESH commands follow each other at TRFC until the burst comes, and go on after it."
+to_cover = "A debt of 5 was paid in one go, and paying was interrupted by a request."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "REF-03"
+title = "Every value of POSTPONE"
+priority = 2
+refs = "RQ-REF-06; RQ-REF-07; RQ-REF-08"
+method = "simulation"
+scenario = "Repeat REF-01 with POSTPONE from 0 to 7."
+check = "The highest debt is POSTPONE + 1."
+to_cover = "Each value of POSTPONE."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "REF-04"
+title = "No other command while a refresh is urgent"
+priority = 2
+refs = "RQ-REF-07"
+method = "assertion"
+scenario = "Runs in every test."
+check = "From the third cycle after the edge at which the debt becomes greater than POSTPONE until it is not greater any more, there is no ACTIVATE, READ or WRITE."
+to_cover = "Requests waited while a refresh was urgent."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: it looks at the debt inside the block, because the pins do not show it."
+
+[[plan]]
+id = "REF-05"
+title = "End of an interval and a REFRESH in one cycle"
+priority = 2
+refs = "RQ-REF-02"
+method = "simulation"
+scenario = "With TRFC at 64, TREFI from 64 to 127 cycles and idle times, let the block lower the debt in each cycle around the end of an interval."
+check = "When both fall in one cycle, the debt does not change. No refresh is lost or added: at the end the number of REFRESH commands is the number of intervals."
+to_cover = "Both in the same cycle."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "REF-06"
+title = "Late refresh"
+priority = 2
+refs = "RQ-REF-09; RQ-INT-04"
+method = "simulation"
+scenario = "Set TREFI to 64 cycles and TRFC to 1023, and let the block run for 40 intervals. Clear INT_STATUS.REF_LATE while the debt is 9."
+check = "The debt grows to 9 and no further. REF_LATE is set when it becomes 9, stays 0 after the clear while the debt stays 9, and is set again when the debt falls and becomes 9 again."
+to_cover = "An interval ended while the debt was 9."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "These settings refresh the DRAM more often than it needs, so no assumption is broken."
+
+[[plan]]
+id = "REF-07"
+title = "Distance of two REFRESH commands"
+priority = 1
+refs = "RQ-REF-10"
+method = "assertion"
+scenario = "Runs in every test."
+check = "While CTRL.ENABLE is 1 and TRFC / 4 + 40 is less than TREFI, two REFRESH commands, and the enable and the first one, are less than 9 intervals apart, and the debt is at most 8."
+to_cover = "The distance was more than 8 intervals."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: the rule that keeps the content of the DRAM."
+
+[[plan]]
+id = "REF-08"
+title = "Refresh debt in every order of events"
+priority = 2
+refs = "RQ-REF-01; RQ-REF-02; RQ-REF-06; RQ-REF-09"
+method = "formal property"
+scenario = "mc_refresh alone, with free requests, a free POSTPONE, a TREFI of up to 15 and free answers of the scheduler."
+check = "The debt equals the intervals that have ended minus the REFRESH commands, up to 9. Urgent is 1 exactly when it is greater than POSTPONE."
+to_cover = "A debt of 9, and an interval that ends in the cycle of a REFRESH, are reachable."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Formal property: a small counter, whose rule must hold in every order. A short TREFI keeps the states few."
+
+[[plan]]
+id = "REF-09"
+title = "Refresh and the state around it that the tests have seen"
+priority = 2
+refs = "RQ-REF-05; RQ-REF-06"
+method = "covergroup"
+scenario = "Sampled at each REFRESH."
+check = "Every bin is hit."
+to_cover = "Debt before the REFRESH (1, 2 to 6, 7, 8) crossed with what waits (nothing, reads, writes, both). Number of banks that had to be closed (0, 1 to 7, 8). Last command before the refresh (READ, WRITE, ACTIVATE, PRECHARGE)."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: combinations that the random tests must have seen."
+
+[[plan]]
+id = "INT-01"
+title = "irq follows the two registers"
+priority = 1
+refs = "RQ-INT-01"
+method = "assertion"
+scenario = "Runs in every test."
+check = "irq is 1 exactly when a bit of INT_STATUS and the same bit of INT_ENABLE are both 1."
+to_cover = "Each bit alone raised irq, and each was 1 without raising it."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: it looks at the registers inside the block."
+
+[[plan]]
+id = "INT-02"
+title = "Each event sets its bit"
+priority = 1
+refs = "RQ-INT-02; RQ-INT-03; RQ-INT-05; RQ-INT-06"
+method = "simulation"
+scenario = "Cause a refused read burst, a refused write burst, the end of a command of software and the end of the work after a disable, each with INT_ENABLE at 0 and at 7."
+check = "The bit of the event is 1 at most 2 cycles after its edge, no other bit changes, and irq follows INT_ENABLE."
+to_cover = "Each event with both values of INT_ENABLE."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "INT-03"
+title = "Idle only while the block is disabled"
+priority = 2
+refs = "RQ-INT-05"
+method = "simulation"
+scenario = "Send 10 bursts one after the other with STATUS.BUSY at 0 between them while CTRL.ENABLE is 1. Then disable the block when it has nothing to do."
+check = "INT_STATUS.IDLE stays 0 while CTRL.ENABLE is 1, and is set once after the disable."
+to_cover = "STATUS.BUSY fell while CTRL.ENABLE was 1."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "STAT-01"
+title = "Counters against the commands"
+priority = 1
+refs = "RQ-STAT-01; RQ-STAT-02"
+method = "simulation"
+scenario = "At the end of every test, when STATUS.BUSY is 0, read the five counters."
+check = "They equal the counts of the monitor at the PHY interface, and STAT_CYCLES the number of cycles with STATUS.BUSY at 1, since the last reset or clear."
+to_cover = "Each counter was above 0. A REFRESH of software was counted."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "STAT-02"
+title = "Time of a count"
+priority = 2
+refs = "RQ-STAT-03"
+method = "assertion"
+scenario = "Runs in every test."
+check = "The number of commands counted differs from the number sent only within 3 cycles before or after a command."
+to_cover = "Commands of each kind in cycles that follow each other."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Assertion: it looks at the counters inside the block."
+
+[[plan]]
+id = "STAT-03"
+title = "Counters wrap around"
+priority = 2
+refs = "RQ-STAT-04"
+method = "simulation"
+scenario = "Set the counters to 0xFFFF_FFFE from the bench, and cause 5 commands of each kind and 5 cycles with STATUS.BUSY at 1."
+check = "Each counter goes on from 0xFFFF_FFFF to 0."
+to_cover = "Each of the five counters wrapped."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The bench writes the counters inside the block, because 2 to the power of 32 commands take too long."
+
+[[plan]]
+id = "STAT-04"
+title = "Clear in the cycle of a count"
+priority = 2
+refs = "RQ-STAT-05"
+method = "simulation"
+scenario = "Write 1 to STAT_CLEAR.CLEAR in each cycle around a READ, a WRITE, an ACTIVATE and a REFRESH, and write 0 to it."
+check = "The counters are 0 after the clear, and count on from there. A count in the same cycle is lost. A write of 0 changes nothing."
+to_cover = "The clear and a count of each counter in the same cycle."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "BAD-01"
+title = "Refused bursts"
+priority = 1
+refs = "RQ-AXI-01; RQ-MAP-01; RQ-BAD-01; RQ-BAD-02; RQ-BAD-03; RQ-BAD-04; RQ-INT-03"
+method = "simulation"
+scenario = "Send read and write bursts: FIXED with 1, 2 and 16 beats, WRAP with 2, 4, 8 and 16 beats, INCR with ARSIZE or AWSIZE 0, 1 and 2 and with 1, 2 and 256 beats, and correct ones at the last address inside the memory, at the first one outside it and at 0xFFFF_FFF8, for each size of the memory."
+check = "DECERR outside the memory, otherwise SLVERR for the burst type or the size, and OKAY for a correct burst inside. A refused read has all its beats with RDATA 0. A refused write takes all its data and changes nothing in the DRAM. No READ and no WRITE appears."
+to_cover = "Each reason in each direction, alone and together with an address outside. The last served and the first refused address of each size."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Sizes above 3 and the burst type 3 break the rules of AXI, so no test sends them."
+
+[[plan]]
+id = "BAD-02"
+title = "Refused bursts among others"
+priority = 2
+refs = "RQ-BAD-04; RQ-BAD-05; RQ-AXI-07; RQ-AXI-10"
+method = "simulation"
+scenario = "Mix refused bursts into random traffic, one in four, with few IDs."
+check = "The beats and the responses of each ID keep the order of the addresses, the refused bursts included. The data of the others is right."
+to_cover = "A refused burst stood before and behind a served one of the same ID, in both directions."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "BAD-03"
+title = "Refused bursts that the tests have seen"
+priority = 2
+refs = "RQ-BAD-01; RQ-BAD-03; RQ-BAD-04"
+method = "covergroup"
+scenario = "Sampled at each address handshake of a refused burst."
+check = "Every bin is hit."
+to_cover = "Reason (FIXED, WRAP, size 0, size 1, size 2, address, address and another) crossed with the direction. Length (1, 2 to 16, 17 to 256) crossed with the direction."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Covergroup: combinations that the random tests must have seen."
+
+[[plan]]
+id = "LOG-01"
+title = "First error in the log"
+priority = 1
+refs = "RQ-LOG-01; RQ-LOG-02"
+method = "simulation"
+scenario = "With VALID at 0 cause a refused read and a refused write, with SLVERR and with DECERR, with each ID and with an unaligned address."
+check = "VALID is 1 and OVERFLOW 0. WRITE, RESP, ID and ERR_ADDR name the burst, with all 32 bits of its address. The log changes at the edge of the address handshake."
+to_cover = "Both values of WRITE and RESP, each ID, and each value of the bits 2 to 0 of the address."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "LOG-02"
+title = "Error while the log is full"
+priority = 2
+refs = "RQ-LOG-03"
+method = "simulation"
+scenario = "Cause a second and a third error with other values while VALID is 1. Then clear OVERFLOW alone and cause a fourth."
+check = "OVERFLOW becomes 1 at the second error, and the other fields stay those of the first. After the clear OVERFLOW becomes 1 again at the fourth."
+to_cover = "The second error had other values for WRITE, RESP, ID and ERR_ADDR."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "LOG-03"
+title = "Log after VALID is cleared"
+priority = 2
+refs = "RQ-LOG-06; RQ-LOG-02"
+method = "simulation"
+scenario = "After an error write 1 to VALID, read the log, wait 100 cycles and read it again. Then cause another error. Repeat with OVERFLOW at 1, clearing VALID alone."
+check = "WRITE, RESP, ID and ERR_ADDR keep their values until the next error, which replaces them and sets VALID. OVERFLOW stays 1 until it is cleared."
+to_cover = "The next error had other values in every field. OVERFLOW was 1 when VALID alone was cleared."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "LOG-04"
+title = "Error in the cycle in which VALID is cleared"
+priority = 2
+refs = "RQ-LOG-04; RQ-LOG-05"
+method = "simulation"
+scenario = "Let the write of 1 to VALID take effect in each cycle from 2 before to 2 after the address handshake of a refused burst, for a read, for a write and for both in the same cycle."
+check = "In the same cycle the log has the new error, or the read when there are both. VALID is 1. OVERFLOW is 1 only when there are both."
+to_cover = "The clear in the same cycle as one error and as two."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "LOG-05"
+title = "Read and write refused in one cycle"
+priority = 2
+refs = "RQ-LOG-03; RQ-LOG-05"
+method = "simulation"
+scenario = "Let the address handshakes of a refused read and of a refused write fall in one cycle, with VALID at 0 and at 1."
+check = "With VALID at 0 the log has the read, and OVERFLOW is 1. With VALID at 1 the log keeps its values, and OVERFLOW is 1."
+to_cover = "Both handshakes in the same cycle, with each value of VALID."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "LOG-06"
+title = "Log in every order of events"
+priority = 2
+refs = "RQ-LOG-02; RQ-LOG-03; RQ-LOG-04; RQ-LOG-05; RQ-LOG-06"
+method = "formal property"
+scenario = "The logic of the error log alone, with free errors of reads and writes and free writes of ERR_INFO."
+check = "After every cycle the log equals that of a model with the rules of section 6.3."
+to_cover = "An error of a read, an error of a write and a clear of VALID in the same cycle are reachable together."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "Formal property: a small block, whose rule must hold for every order of events."
+
+[[plan]]
+id = "PERF-01"
+title = "Latency of a read"
+priority = 2
+refs = "RQ-PERF-01; RQ-PERF-02"
+method = "simulation"
+scenario = "With the PHY and the manager of section 7.1 send one read of 2 beats to each closed bank, one after the other."
+check = "At most 20 cycles from the address handshake to the first beat."
+to_cover = "The monitor confirms the conditions of section 7.1 in each measured run."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "PERF-02"
+title = "Sequential reads and writes"
+priority = 2
+refs = "RQ-PERF-01; RQ-PERF-03; RQ-PERF-04"
+method = "simulation"
+scenario = "With the conditions of section 7.1 send 64 read bursts of 16 beats from the address 0 on, and in another run the same bursts as writes."
+check = "At most 1120 cycles for each run."
+to_cover = "The monitor confirms the conditions. No refresh interval ended during the measurement."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "PERF-03"
+title = "Both directions at once"
+priority = 2
+refs = "RQ-PERF-01; RQ-PERF-05"
+method = "simulation"
+scenario = "With the conditions of section 7.1 send 48 read bursts from the address 0 on and 48 write bursts from 0x102000 on at the same time."
+check = "At most 1280 cycles."
+to_cover = "The monitor confirms the conditions. The report has the changes of direction and the clocks that they cost."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "PERF-04"
+title = "Random reads"
+priority = 2
+refs = "RQ-PERF-01; RQ-PERF-06"
+method = "simulation"
+scenario = "With the conditions of section 7.1 send 256 read bursts of 2 beats to random lines of the memory, with 5 seeds."
+check = "At most 900 cycles for each seed."
+to_cover = "The monitor confirms the conditions. All banks were used."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "PERF-05"
+title = "Longest latency around a refresh"
+priority = 2
+refs = "RQ-PERF-01; RQ-PERF-07"
+method = "simulation"
+scenario = "With POSTPONE at 0 send random reads of 2 beats until four refresh intervals have ended, with 3 seeds."
+check = "Each burst has its first beat at most 250 cycles after its address handshake."
+to_cover = "A read was taken in the last cycles before a refresh became urgent."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "PAR-01"
+title = "Every depth of the queue"
+priority = 2
+refs = "RQ-PAR-01"
+method = "simulation"
+scenario = "Build the block with QDEPTH 4, 8 and 16, and run AXI-01, ORD-05 and REF-01 with each."
+check = "All pass."
+to_cover = "The queue was full with each depth."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[plan]]
+id = "PAR-02"
+title = "Illegal depths"
+priority = 2
+refs = "RQ-PAR-02"
+method = "simulation"
+scenario = "Elaborate the block with QDEPTH 0, 3 and 17."
+check = "The elaboration stops with an error that names QDEPTH."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The builds have to fail. Such a build is listed with the text that its error contains."
+
+[[plan]]
+id = "RND-01"
+title = "Random traffic with random settings"
+priority = 2
+refs = "RQ-AXI-13; RQ-ORD-06; RQ-CMD-05; RQ-REF-10; RQ-EN-05; RQ-LIM-17"
+method = "simulation"
+scenario = "For each seed draw a speed, a map, a size, MAX_PASS, POSTPONE and a TREFI from 200 cycles on, start the DRAM, and run 1,000 bursts with random gaps, back-pressure, refused bursts and one disable in the middle."
+check = "All checkers and the scoreboard are silent, and no request is left at the end."
+to_cover = "The covergroups of the other items take their bins from here."
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+notes = "The long test of the nightly regression, with new seeds each time."
+
+[[spec_notes]]
+section = "0"
+paragraph = "Version 1.0,"
+reason = "The version of the document. It stands before chapter 1, so that no section can be named."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "0"
+paragraph = "This document defines the block ddr_mc completely. The English"
+reason = "About the document and its two languages."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "1.1 Purpose"
+paragraph = "ddr_mc is a memory controller. It connects a manager with an AXI4"
+reason = "An introduction. The sections 2 and 5 state what the block does."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "1.1 Purpose"
+paragraph = "The block uses a part of the functions of DDR4. This document does"
+reason = "A remark for readers. It asks for nothing."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "1.2 Block diagram"
+reason = "A figure and its introduction. The text calls the division into parts informative."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "1.3 Features"
+reason = "A summary. The sections 2 to 6 state each feature again in full."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "1.4 Terms"
+reason = "Definitions of terms and of the notation. The sections 2 and 5 use them."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "2.1 Ports"
+paragraph = "In this document, signal names in capitals, such as ARVALID, stand"
+reason = "A convention of notation."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "2.4 PHY interface"
+paragraph = "The PHY interface works in the manner of DFI. In each cycle the block"
+reason = "An introduction to the interface."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "2.4 PHY interface"
+paragraph = "The PHY sends the slots to the DRAM in their order, one in each DRAM"
+reason = "What the PHY does. The distance of the slots is the distance at the DRAM because of it. Section 9.3 has the assumption."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "3 Clocks and reset"
+paragraph = "Before the first reset, the state and the outputs of the block are"
+reason = "It says that something is not specified."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "3 Clocks and reset"
+paragraph = "phy_reset_n is 0 after a reset, so the DRAM loses its content."
+reason = "A consequence of the table before it, and what software has to do. Section 9.2 has the assumption."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.3 Start of the DRAM and its settings"
+paragraph = "The values of this section come from two public documents of a"
+reason = "The sources of the values."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.3 Start of the DRAM and its settings"
+paragraph = "Steps 1 to 6 follow section 1.3.1 of [2]. The waits are given here in"
+reason = "The source of the steps, and the units of the next table."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.4 Address maps"
+paragraph = "With map 0, 128 consecutive lines lie in one row of one bank. With"
+reason = "The paragraph calls itself informative."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.5 Requests and their order"
+paragraph = "In every other case, the place of a read request among the write"
+reason = "It says that something is not specified."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.5 Requests and their order"
+paragraph = "Requests to different lines may be served in another order (section"
+reason = "It permits another order. Section 5.6 has the limit."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.6 Choice of commands"
+paragraph = "This section says which commands the block may send. Which of them it"
+reason = "An introduction. It leaves the choice to the design."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.6 Choice of commands"
+paragraph = "REFRESH: as section 5.8 says"
+reason = "A reference to section 5.8, which states the rules."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.6 Choice of commands"
+paragraph = "A cycle may have up to four commands, one in each phase. Each command"
+reason = "It permits up to four commands in a cycle and any phase. CMD-07 covers what is permitted."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "6.1 Summary"
+reason = "A summary. The sections 4.1, 5.8, 6.2 and 6.3 state each error in full."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "7.2 Limits"
+paragraph = "The cycles between two events are the rising edges of clk after the"
+reason = "The rule by which the document counts cycles. The checks of every number of cycles use it."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "7.2 Limits"
+paragraph = "For other settings this document sets no limit."
+reason = "It sets no limit."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "9 Assumptions about the environment"
+reason = "Assumptions about the environment. The bench keeps them, and the tests of its agents and models check that it does."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "10 Open points and revision history"
+reason = "Open points and the history of the document."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[drafting]]
+date = "2026-12-27"
+assistant = "Claude"
+model_and_version = "claude-opus-5-6"
+sections = "1 to 10"
+prompt_version = "items-2"
+run_by = "maintainer"
+
+[[defaults]]
+field = "timeout"
+value = "25m"
+
+[[defaults]]
+field = "out_arg"
+value = "--out"
+
+[[defaults]]
+field = "junit"
+value = "junit.xml"
+
+[[defaults]]
+field = "seed_arg"
+value = "--seed={seed}"
+
+[[about]]
+field = "name"
+value = "ddr_mc"
+
+[[about]]
+field = "source.spec"
+value = "docs/dut/ddr_mc_spec.docx"
+
+[[about]]
+field = "source.spec_sha256"
+value = "7067eca5ab3b341046ff87aa48d30fe85800dbe9d6978f315f0ecdc855a8ee5c"
+
+[[about]]
+field = "source.registers"
+value = "rtl/regs/ddr_mc_regs.toml"
