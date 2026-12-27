@@ -63,3 +63,8 @@ kind = "scoreboard"
 name = "t_both_directions"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_refused"
+build = "ddr_mc"
+kind = "scoreboard"

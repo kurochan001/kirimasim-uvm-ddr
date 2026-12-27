@@ -9,6 +9,7 @@ package ddr_mc_test_pkg;
   import axi4_mgr_agent_pkg::*;
   import irq_agent_pkg::*;
   import ddr_mc_reg_pkg::*;
+  import ddr_mc_ports_pkg::*;
   import ddr_mc_sw_pkg::*;
   import ddr_mc_env_pkg::*;
   import tb_util_pkg::*;
@@ -18,5 +19,6 @@ package ddr_mc_test_pkg;
   `include "ddr_mc_start_tests.svh"
   `include "ddr_mc_register_tests.svh"
   `include "ddr_mc_traffic_tests.svh"
+  `include "ddr_mc_refused_tests.svh"
   `include "ddr_mc_perf_tests.svh"
 endpackage

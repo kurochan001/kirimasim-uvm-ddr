@@ -46,11 +46,17 @@ class ddr_mc_base_test extends uvm_test;
         !uvm_config_db#(virtual ddr_mc_probe_if)::get(this, "", "probe", cfg.probe) || !uvm_config_db#(ddr_mc_memory)::get(this, "", "memory", memory))
       `uvm_fatal("CFG", "the top module did not give every interface")
     cfg.clk_rst = clk_rst;
+    cfg.axi.max_silence = 5000;                        // nine refreshes of the longest TRFC take about 2400 cycles
     choose();
     // Four clocks of the DRAM, of 1.25 ns or 0.833 ns (section 5.3)
     clk_rst.half = settings.speed == DDR4_2400 ? 1.666ns : 2.5ns;
     uvm_config_db#(ddr_mc_env_cfg)::set(this, "env", "cfg", cfg);
     env = ddr_mc_env::type_id::create("env", this);
+  endfunction
+
+  // A block that hangs ends the test. Otherwise the software would go on, up to the limit of simulated time.
+  virtual function void end_of_elaboration_phase(uvm_phase phase);
+    if (env.axi.driver != null) env.axi.driver.set_report_id_action("AXI4_MGR_STUCK", UVM_DISPLAY | UVM_COUNT | UVM_EXIT);
   endfunction
 
   virtual task run_phase(uvm_phase phase);
