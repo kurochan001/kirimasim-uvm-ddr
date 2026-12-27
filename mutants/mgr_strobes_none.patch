@@ -1,0 +1,15 @@
+What: Random write data has no strobe at all
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: strobes of an item: strobes of a burst
+--- a/tb/agents/axi4_mgr/axi4_mgr_item.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_item.svh
+@@ -39,7 +39,7 @@
+     data = new[beats()]; strb = new[beats()];
+     foreach (data[n]) begin
+       data[n] = {$urandom, $urandom};
+-      strb[n] = beat_lanes(at, n);
++      strb[n] = '0;
+       for (int k = 0; k < BYTES; k++) if (holes != 0 && $urandom_range(99) < holes) strb[n][k] = 1'b0;
+     end
+   endfunction

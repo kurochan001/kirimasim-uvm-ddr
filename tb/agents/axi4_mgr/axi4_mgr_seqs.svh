@@ -37,7 +37,7 @@ class axi4_mgr_random_seq extends axi4_mgr_base_seq;
   int unsigned  count = 100;
   addr_t        first_addr = 0, last_addr = '1;       // the first byte of each burst lies there
   bit [2**ID_W-1:0] ids = '1;                         // the IDs in use, one bit for each
-  int unsigned  longest = 256;                        // beats
+  int unsigned  longest = 256;                        // beats. With 1 there is no WRAP
   // Percent of the bursts
   int unsigned  reads = 50, singles = 20, longs = 15; // longs: more than 16 beats
   int unsigned  narrow = 0, fixed = 0, wrap = 0, unaligned = 10;
@@ -79,7 +79,7 @@ class axi4_mgr_random_seq extends axi4_mgr_base_seq;
     if (beats > longest) beats = $urandom_range(longest, 1);
     if (burst == WRAP) begin
       beats = beats > 8 ? 16 : beats > 4 ? 8 : beats > 2 ? 4 : 2;
-      if (beats > longest) burst = INCR;
+      if (beats > longest) begin burst = INCR; beats = longest; end
     end
     if (burst == INCR) begin
       room = (4096 - (int'(addr[11:0]) & ~(bytes - 1))) / bytes;
@@ -91,8 +91,8 @@ class axi4_mgr_random_seq extends axi4_mgr_base_seq;
     t.set(!chance(reads), id, addr, beats, size, burst);
     t.cache = $urandom_range(1) ? 4'($urandom) | 4'h2 : 4'($urandom) & 4'h1;        // no allocate bit without the modifiable bit
     t.prot = 3'($urandom);
-    t.address_wait = chance(late_address) ? $urandom_range(max_wait, 1) : 0;
-    t.data_wait = chance(late_data) ? $urandom_range(max_wait, 1) : 0;
+    t.address_wait = max_wait != 0 && chance(late_address) ? $urandom_range(max_wait, 1) : 0;
+    t.data_wait = max_wait != 0 && chance(late_data) ? $urandom_range(max_wait, 1) : 0;
     if (t.write) t.choose_data(chance(with_holes) ? $urandom_range(100, 1) : 0);
   endfunction
 endclass

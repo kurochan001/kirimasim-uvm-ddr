@@ -174,6 +174,17 @@ module tb;
       if (got < low || got > high) `uvm_error("CHECK", $sformatf("%s: %s: got %0d, expected %0d to %0d", name, what, got, low, high))
     endfunction
 
+    // The lanes that a beat covers, from a walk through the burst byte by byte
+    function bit [7:0] walk(burst_t at, int beat);
+      bit [31:0] size = 32'd1 << at.size, total = size * (32'(at.len) + 1), position = at.addr, bottom = at.addr / total * total;
+      for (int n = 0; n <= beat; n++) begin
+        if (at.burst == 2'd0) position = at.addr;
+        walk = 8'h0;
+        do begin walk[position % 8] = 1'b1; position++; end while (position % size != 0);
+        if (at.burst == 2'd2 && position == bottom + total) position = bottom;
+      end
+    endfunction
+
     // Is the burst legal? Its bytes one after the other: the lanes that a strobe may use, the page and the shape
     function void legal(got_t x);
       bit [31:0] size = 32'd1 << x.at.size, total = size * (32'(x.at.len) + 1), position = x.at.addr, bottom = x.at.addr / total * total;
@@ -265,7 +276,7 @@ module tb;
     task run_phase(uvm_phase phase);
       axi4_mgr_random_seq s = axi4_mgr_random_seq::type_id::create("s");
       axi4_mgr_item t, u;
-      int kinds[string];
+      int kinds[string], limits[$] = '{1, 2, 3, 7, 16}, wraps = 0, noted;
       string wanted[$] = '{"type 0", "type 1", "type 2", "size 0", "size 1", "size 2", "size 3", "one beat", "long", "unaligned", "to the end of the page", "overtaken"};
       phase.raise_objection(this);
       repeat (3) @(posedge clk);
@@ -302,8 +313,48 @@ module tb;
       foreach (wanted[n]) in_range({"bursts of the kind: ", wanted[n]}, kinds.exists(wanted[n]) ? kinds[wanted[n]] : 0, 1, 249);
       compare();
 
-      start_part("settings of the sequence");
+      start_part("strobes of an item");           // without a bus: each shape and each first lane
+      for (int kind = 0; kind < 3; kind++) for (int size = 0; size < 4; size++) for (int offset = 0; offset < 8; offset++) begin
+        int count = kind == 2 ? 4 : 3, ones = 0;
+        if (kind == 2 && offset % (1 << size) != 0) continue;
+        t = burst(1'b1, 0, 32'h1000 + offset, count, size, 2'(kind));
+        foreach (t.strb[n]) same($sformatf("strobes of a burst of the type %0d, size %0d, from the lane %0d, beat %0d", kind, size, offset, n), t.strb[n], walk(t.at, n));
+        t.choose_data(100);
+        foreach (t.strb[n]) same("only holes", t.strb[n], 0);
+        t.choose_data(50);
+        foreach (t.strb[n]) same("a strobe outside the beat", t.strb[n] & ~walk(t.at, n), 0);
+      end
+      t = burst(1'b1, 0, 32'h1000, 256); t.choose_data(50);
+      kinds.delete(); foreach (t.strb[n]) kinds["ones"] += $countones(t.strb[n]);
+      in_range("strobes that are left with 50 percent of holes", kinds["ones"], 900, 1150);
+      for (int place = 0; place < 5; place++) for (int code = 0; code < 4; code++) begin
+        t = burst(1'b0, 0, 32'h1000, 5); t.resp = new[5]; t.resp[place] = 2'(code);
+        same($sformatf("the worst response, %0d in the place %0d", code, place), t.worst(), code);
+        t.resp[4 - place] = DECERR; same("DECERR is worse than SLVERR", t.worst(), DECERR);
+      end
+      t = burst(1'b1, 4, 32'h5000, 4); t.strb = '{8'ha5, 8'h00, 8'h18, 8'h81}; send(t); t.wait_end();
+      foreach (t.strb[n]) same("the strobes that the bus had", all_writes[0].strb[n], n == 0 ? 8'ha5 : n == 1 ? 8'h00 : n == 2 ? 8'h18 : 8'h81);
+      compare();
+
+      start_part("limits of the sequence");       // the smallest settings, and all waits late
       bus(0, 0, 0, 1'b0);
+      cfg.w_stall = 0; cfg.r_stall = 0; cfg.b_stall = 0;
+      foreach (limits[n]) for (int wait_most = 0; wait_most < 3; wait_most++) for (int kind = 0; kind < 3; kind++) begin
+        s = axi4_mgr_random_seq::type_id::create("s");
+        s.count = 24; s.first_addr = 32'h2000; s.last_addr = 32'h2fff; s.longest = limits[n]; s.max_wait = wait_most; s.narrow = 50; s.singles = 0;
+        s.late_address = 100; s.late_data = 100; s.fixed = kind == 1 ? 100 : 0; s.wrap = kind == 2 ? 100 : 0;
+        run_random(s);
+        foreach (sent[k]) begin
+          in_range("beats", sent[k].beats(), 1, limits[n]);
+          in_range("wait before an address", sent[k].address_wait, wait_most != 0, wait_most); in_range("wait before data", sent[k].data_wait, wait_most != 0, wait_most);
+          if (kind == 2 && sent[k].at.burst == WRAP) wraps++;
+        end
+        if (kind == 2) same("some bursts of the type WRAP", wraps != 0, limits[n] > 1);
+        wraps = 0;
+        compare();
+      end
+
+      start_part("settings of the sequence");
       cfg.w_stall = 0; cfg.r_stall = 0; cfg.b_stall = 0;
       s = axi4_mgr_random_seq::type_id::create("s");
       s.count = 120; s.first_addr = 32'h7003; s.last_addr = 32'h7204; s.ids = 16'h0204; s.longest = 5; s.reads = 25;
@@ -417,7 +468,52 @@ module tb;
       compare();
       delay = 45;                                // slow, but not still
       repeat (5) begin send(burst(1'b0, 1, 32'h1000, 1)); compare(); end
-      delay = 0; cfg.max_silence = 2000;
+      delay = 0;
+
+      start_part("taken after giving up", "AXI4_MGR_STUCK");
+      for (int beats = 1; beats < 5; beats += 3) begin           // nothing is taken at first, or the write stops in its middle
+        bus(beats == 1 ? 100 : 0, beats == 1 ? 100 : 0, 0, 1'b0); mute = 1'b1; cfg.max_silence = 10;
+        repeat (3) @(posedge clk);
+        send(burst(1'b1, 1, 32'h7000, beats)); send(burst(1'b0, 1, 32'h7100, 2));
+        if (beats > 1) begin
+          while (!(vif.wvalid && vif.wready)) @(posedge clk);
+          stall_w = 100;
+        end
+        foreach (sent[n]) begin sent[n].wait_end(); same("given up", sent[n].timed_out, 1); end
+        noted = beats == 1 ? 0 : all_writes[0].data.size();
+        if (beats > 1) in_range("beats before the end", noted, 1, 3);
+        else same("requests before the end", all_writes.size() + all_reads.size(), 0);
+        bus(0, 0, 0, 1'b0);
+        repeat (20) @(posedge clk);
+        same("writes that were taken", all_writes.size(), 1); same("reads that were taken", all_reads.size(), 1);
+        same("beats that were taken", all_writes[0].data.size() + early.size(), noted + 1);
+        same("nothing is offered any more", {vif.arvalid, vif.awvalid, vif.wvalid}, 0);
+        reset(); mute = 1'b0; forget();
+        cfg.max_silence = 50;
+        for (int n = 0; n < 4; n++) send(burst(n[0], 2, 32'h1000 * n, 3));
+        compare();
+      end
+      cfg.max_silence = 2000;
+
+      start_part("room that a reset makes");      // a burst that waits for room comes after the reset, and once
+      for (int edges = 1; edges < 4; edges++) for (int write = 0; write < 2; write++) begin
+        cfg.max_reads = 1; cfg.max_writes = 1; mute = 1'b1;
+        send(burst(1'(write), 1, 32'h5000, 2));
+        repeat (5) @(posedge clk);
+        send(burst(1'(write), 1, 32'h6000, 2));
+        repeat (5) @(posedge clk);
+        same("only the first burst is out", all_reads.size() + all_writes.size(), 1);
+        reset(edges); mute = 1'b0;
+        noted = vif.cycle;
+        foreach (sent[n]) sent[n].wait_end();
+        same("the first burst ends with the reset", {sent[0].was_reset, sent[0].completed()}, 2'b10);
+        same("the second one is served", {sent[1].was_reset, sent[1].completed()}, 2'b01);
+        in_range("its address comes after the reset", sent[1].valid_cycle, noted, noted + 5);
+        repeat (10) @(posedge clk);
+        same("addresses that were taken", all_reads.size() + all_writes.size(), 2);
+        forget();
+      end
+      cfg.max_reads = 16; cfg.max_writes = 16;
 
       // Bursts that the protocol forbids go out as they are, and the interface reports them
       start_part("write over a page", "ap_aw_4k"); send(burst(1'b1, 0, 32'h1ff8, 2)); compare(1'b0);

@@ -1,0 +1,15 @@
+What: The worst response of a burst is always OKAY
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: strobes of an item: the worst response
+--- a/tb/agents/axi4_mgr/axi4_mgr_item.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_item.svh
+@@ -55,7 +55,7 @@
+ 
+   function bit [1:0] worst();
+     worst = OKAY;
+-    foreach (resp[n]) if (resp[n] > worst) worst = resp[n];
++    foreach (resp[n]) if (resp[n] > worst) worst = OKAY;
+   endfunction
+ 
+   task wait_end();

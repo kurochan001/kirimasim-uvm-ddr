@@ -26,8 +26,8 @@ To connect it, put an `axi4_mgr_cfg` with its virtual interface into `uvm_config
 - A burst costs no call of the constraint solver. A trial with constraints for the shape of a burst and its 4 KiB page took about 20 ms for each one, as much as half of the time that the whole bench of the first trial needed for a burst. The random sequence chooses legal values itself, with weights that a test sets.
 - `set()` takes every value. A test can so send what the protocol forbids, and the interface reports it.
 - `address_wait` and `data_wait` count cycles. No channel waits for the READY of another one, because a design may wait for the VALID of both.
-- A reset ends every open burst with `was_reset`. A burst that a sequence offers during a reset waits for its end.
-- When the bus stands still for `max_silence` cycles, the driver reports it, ends every burst with `timed_out` and keeps its signals until the next reset. To take back a VALID would break the protocol.
+- A reset ends every open burst with `was_reset`. A burst that a sequence offers during a reset, or that still waits for room when a reset comes, starts after the reset.
+- When the bus stands still for `max_silence` cycles, the driver reports it and ends every burst with `timed_out`. What it offers stays until it is taken, since to take back a VALID would break the protocol. Nothing new follows until the next reset.
 
 ## What was run
 
@@ -35,14 +35,29 @@ On a Mac with Apple silicon, on 2026-12-28. The simulations also run in the chec
 
 | What | Result |
 | --- | --- |
-| The self-test `axi4_mgr`, seeds 1 and 2 | Pass, about 35,000 comparisons for each seed. The test compares what the sequence asked and got, what a small subordinate saw and sent, and what the monitor reports |
+| The self-test `axi4_mgr`, seeds 1 and 2 | Pass, about 72,000 comparisons for each seed. The test compares what the sequence asked and got, what a small subordinate saw and sent, and what the monitor reports |
 | The same with the seeds 1 to 24 | Pass |
 | Forbidden bursts, sent on purpose | Six kinds, each reported by its assertion: over a page as a write and as a read, a wrong length of WRAP and FIXED, AxCACHE, strobes outside the beat |
 | Faults of the subordinate while the agent drives | Seven kinds, each reported |
 | `axi4_rules`, which breaks each of the assertions of the interface without an agent | Pass. It is as in the template |
-| 12 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
+| 18 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
 
 The first form of the self-test had two weak places. A burst that a reset ended could look as if it had its answer, and nobody would have seen it. And two of the planted faults counted as found by a report that the self-test provokes itself. `scripts/mutate.py` now also takes the reports of UVM and the name of the part.
+
+## After the review
+
+Codex [reviewed](review-d3.md) the agent on 2026-12-28 and had six findings about the bench. This is what became of them.
+
+| # | What was changed |
+| --- | --- |
+| 1 | After giving up, the driver offers an address or a beat only until it is taken. Before, it went out again in each cycle once READY came back. The self-test releases the bus after the end, for a single beat and in the middle of a write |
+| 2 | `scripts/mutate.py` counts for a self-test only what a part did not announce, with the seed and the part. A report that did not come is `missing`, and it counts only when the patch says so. The two examples of the review are unit tests. The lines `Expects` of 14 patches name the report exactly now, and all planted faults of the self-tests with parts were run again |
+| 3 | A burst that waits for room goes out after the reset, and once. The driver looks at the room and at the reset in one condition. The self-test has resets of 1 to 3 edges, for reads and writes |
+| 4 | `longest` holds for a WRAP burst that becomes INCR, and `max_wait` 0 means no wait. The self-test checks both limits for 45 combinations of settings |
+| 5 | The strobes of `choose_data()` are compared with a walk through the bytes, for each type, size and first lane, and one write has fixed strobes. `worst()` is tried with each response in each place |
+| 6 | No change of the agent. An unknown bit of the bus is a 0 in the item, which says so now. The interface and the monitor report it, so the checks have to stay on. Step D5 tracks the written bytes and the lanes in use |
+
+The last part of the review has advice for the bench of D5, which its session has.
 
 ## Not confirmed
 
@@ -50,5 +65,5 @@ The first form of the self-test had two weak places. A burst that a reset ended 
 | --- | --- |
 | The agent with a real design | The bench of step D5 |
 | The rules against the text of the AXI4 specification. They come from knowledge of the protocol, as those of the template | Somebody reads the clauses |
-| The agent in the eyes of others. The session that wrote it also wrote its self-test | A review with the [checklist](../ai/REVIEW.md) |
+| The corrections after the review, by somebody who did not write them | Codex looks at them |
 | Other widths than 4 bits of ID, 32 of address and 64 of data | Change `axi4_pkg.sv` and run the self-tests |

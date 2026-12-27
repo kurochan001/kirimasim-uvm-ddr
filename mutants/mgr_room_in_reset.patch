@@ -1,0 +1,16 @@
+What: A burst that waits for room goes out into the reset that made the room
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: room that a reset makes: 
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -44,7 +44,8 @@
+   protected task take_items();
+     forever begin
+       seq_item_port.get_next_item(req);
+-      wait (!in_reset && (halted || (req.write ? open_writes < cfg.max_writes : open_reads < cfg.max_reads)));
++      while (cfg.vif.rst_n !== 1'b1) @(cfg.vif.cb);
++      wait ((halted || (req.write ? open_writes < cfg.max_writes : open_reads < cfg.max_reads)));
+       if (req.write && (req.data.size() != req.beats() || req.strb.size() != req.beats()))
+         `uvm_fatal("AXI4_MGR_DATA", {"a write without data and strobes for each beat: ", req.convert2string()})
+       begin_burst(req);

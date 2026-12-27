@@ -12,7 +12,7 @@ class axi4_mgr_driver extends uvm_driver #(axi4_mgr_item);
   protected axi4_mgr_item open[$];                                       // all that this driver has taken and not ended
   protected int           open_reads, open_writes, w_beat;
   protected int unsigned  ar_waited, aw_waited, w_waited, silence;
-  protected bit           halted;
+  protected bit           halted, in_reset = 1'b1;
 
   `uvm_component_utils(axi4_mgr_driver)
 
@@ -26,8 +26,10 @@ class axi4_mgr_driver extends uvm_driver #(axi4_mgr_item);
       take_items();
       forever begin
         @(cfg.vif.cb);
-        if (cfg.vif.cb.rst_n !== 1'b1) begin give_up(1'b1); idle(); end
-        else if (!halted) begin
+        in_reset = cfg.vif.cb.rst_n !== 1'b1;
+        if (in_reset) begin give_up(1'b1); idle(); end
+        else if (halted) let_go();
+        else begin
           answers(cfg.vif.cb.cycle);
           requests(cfg.vif.cb.cycle);
           drive();
@@ -37,12 +39,12 @@ class axi4_mgr_driver extends uvm_driver #(axi4_mgr_item);
     join
   endtask
 
-  // A burst waits here for room, and for the end of a reset.
+  // A burst waits here for room, and for the end of a reset. Both have to hold at once: a reset ends the open bursts, and
+  // the room that this makes must not let the next burst into the reset.
   protected task take_items();
     forever begin
       seq_item_port.get_next_item(req);
-      while (cfg.vif.rst_n !== 1'b1) @(cfg.vif.cb);
-      wait (halted || (req.write ? open_writes < cfg.max_writes : open_reads < cfg.max_reads));
+      wait (!in_reset && (halted || (req.write ? open_writes < cfg.max_writes : open_reads < cfg.max_reads)));
       if (req.write && (req.data.size() != req.beats() || req.strb.size() != req.beats()))
         `uvm_fatal("AXI4_MGR_DATA", {"a write without data and strobes for each beat: ", req.convert2string()})
       begin_burst(req);
@@ -166,6 +168,15 @@ class axi4_mgr_driver extends uvm_driver #(axi4_mgr_item);
     end
     cfg.vif.rready <= go(cfg.r_stall) && (!cfg.ready_after_valid || waits(cfg.vif.cb.rvalid, cfg.vif.cb.rready));
     cfg.vif.bready <= go(cfg.b_stall) && (!cfg.ready_after_valid || waits(cfg.vif.cb.bvalid, cfg.vif.cb.bready));
+  endfunction
+
+  // After the driver has given up: what it offers stays until it is taken, once, and nothing new follows. READY is 1, so that
+  // the other side can end its answers. A write that lacks beats stays open there until the reset.
+  protected function void let_go();
+    if (!waits(cfg.vif.cb.arvalid, cfg.vif.cb.arready)) cfg.vif.arvalid <= 1'b0;
+    if (!waits(cfg.vif.cb.awvalid, cfg.vif.cb.awready)) cfg.vif.awvalid <= 1'b0;
+    if (!waits(cfg.vif.cb.wvalid, cfg.vif.cb.wready)) cfg.vif.wvalid <= 1'b0;
+    cfg.vif.rready <= 1'b1; cfg.vif.bready <= 1'b1;
   endfunction
 
   protected function void watch();

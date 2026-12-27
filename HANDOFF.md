@@ -18,7 +18,7 @@ D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session
 - a simulation of each small block and of the whole design with random inputs, `mc_*` and `ddr_mc_*`. They are no UVM bench;
 - the first measurement of section 7.2: every limit holds.
 
-D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 12 planted faults are found. Codex has [reviewed](docs/notes/review-d3.md) it, with six findings about the bench. They are not corrected yet.
+D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 18 planted faults are found. Codex has [reviewed](docs/notes/review-d3.md) it, with six findings about the bench, which are corrected. Nobody has looked at the corrections yet.
 
 D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions are correcting what it found, each with its own part of the findings. The session of D2 has read neither the files nor this review.
 
@@ -58,7 +58,7 @@ The plan had left these points open:
 ## Next work
 
 1. Codex looks at the last corrections of D2 ([request](docs/notes/d2-review-request.md#the-third-look)). The maintainer then decides about D2 and the rows of the plan workbook.
-2. Correct what the reviews of D3 and D4 found. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
+2. Correct what the review of D4 found. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
 3. Go on with D5, the UVM bench of the whole design. The go for it is given. D6 needs one of its own.
 4. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 

@@ -8,7 +8,8 @@ class axi4_mgr_item extends uvm_sequence_item;
   burst_t      at;                    // ID, address, length, size and type
   bit [3:0]    cache;
   bit [2:0]    prot;
-  data_t       data[];                // one for each beat: of a write from the sequence, of a read from the bus
+  data_t       data[];                // one for each beat: of a write from the sequence, of a read from the bus. An unknown bit
+                                      //   of the bus is a 0 here: the interface and the monitor report it
   strb_t       strb[];                // of a write, one for each beat
   // Cycles before the VALID of the address and of the first write data, once the bursts before it have sent theirs. Both
   // count alone: a manager must not make one channel wait for the READY of another.

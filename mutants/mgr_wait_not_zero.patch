@@ -1,0 +1,17 @@
+What: A sequence without waits still waits for a cycle now and then
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: limits of the sequence: wait before
+--- a/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
+@@ -91,8 +91,8 @@
+     t.set(!chance(reads), id, addr, beats, size, burst);
+     t.cache = $urandom_range(1) ? 4'($urandom) | 4'h2 : 4'($urandom) & 4'h1;        // no allocate bit without the modifiable bit
+     t.prot = 3'($urandom);
+-    t.address_wait = max_wait != 0 && chance(late_address) ? $urandom_range(max_wait, 1) : 0;
+-    t.data_wait = max_wait != 0 && chance(late_data) ? $urandom_range(max_wait, 1) : 0;
++    t.address_wait = chance(late_address) ? $urandom_range(max_wait, 1) : 0;
++    t.data_wait = chance(late_data) ? $urandom_range(max_wait, 1) : 0;
+     if (t.write) t.choose_data(chance(with_holes) ? $urandom_range(100, 1) : 0);
+   endfunction
+ endclass

@@ -16,7 +16,8 @@ class axi4_mgr_cfg extends uvm_object;
   // RREADY and BREADY wait for the VALID of their channel
   rand bit          ready_after_valid;
   // So many cycles without a handshake on any channel, while a burst is open, are an error. The driver then gives up
-  // every burst and holds its signals until the next reset, because a manager must not take back a VALID. 0 waits for ever
+  // every burst. What it offers stays until it is taken, because a manager must not take back a VALID, and nothing new
+  // follows until the next reset. 0 waits for ever
   int unsigned      max_silence = 20000;
 
   constraint c_open  { max_reads inside {[1:32]}; max_writes inside {[1:32]}; }
