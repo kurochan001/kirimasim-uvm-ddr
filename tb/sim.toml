@@ -4,3 +4,62 @@
 # The testbenches and their tests. `dv.py build`, `dv.py sim` and the runner of the regression read this file, so
 # that no script knows the name of a design. docs/manual/REFERENCE.md describes every key.
 schema = "kirimasim-uvm-template.sim/1"
+
+# The block with the bus agents, the models of the PHY and the DRAM, and the scoreboard
+[[build]]
+name = "ddr_mc"
+top = "tb_ddr_mc"
+design = "ddr_mc"
+include = ["tb/agents/apb", "tb/agents/axi4_mem", "tb/agents/axi4_mgr", "tb/env", "tb/tests", "rtl/regs"]
+files = [
+  "tb/common/clk_rst_if.sv", "tb/common/tb_util_pkg.sv",
+  "tb/agents/apb/apb_if.sv", "tb/agents/apb/apb_agent_pkg.sv",
+  "tb/agents/axi4_mem/axi4_pkg.sv", "tb/agents/axi4_mem/axi4_if.sv", "tb/agents/axi4_mem/axi4_mem_agent_pkg.sv", "tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv",
+  "tb/agents/irq/irq_if.sv", "tb/agents/irq/irq_agent_pkg.sv",
+  "tb/ddr/ddr_pkg.sv", "tb/ddr/ddr4_if.sv", "tb/ddr/dfi_if.sv", "tb/ddr/ddr_phy.sv", "tb/ddr/ddr_dram.sv",
+  "tb/ral/ddr_mc_reg_pkg.sv", "tb/sw/ddr_mc_sw_pkg.sv",
+  "tb/env/ddr_mc_ports_pkg.sv", "tb/env/ddr_mc_probe.sv", "tb/env/ddr_mc_env_pkg.sv",
+  "tb/tests/ddr_mc_test_pkg.sv", "tb/top/tb_ddr_mc.sv",
+]
+dpi = ["sw/ddr_mc_driver.c", "tb/sw/ddr_mc_dpi.c"]
+scope = "tb_ddr_mc.u_dut"
+
+[[test]]
+name = "t_start_1600"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_start_2400"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_registers"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_random"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_reset"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_software"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_read_latency"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_both_directions"
+build = "ddr_mc"
+kind = "scoreboard"

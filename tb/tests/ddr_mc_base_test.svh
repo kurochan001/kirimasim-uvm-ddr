@@ -1,0 +1,137 @@
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// What a test may ask or change of the models behind the block. The top module has the class that does it, because a class
+// cannot name an instance.
+virtual class ddr_mc_memory;
+  pure virtual function logic [127:0] line(bit group, bit [1:0] bank, bit [15:0] row, bit [9:0] column);
+  pure virtual function void set_phy_delay(int least, int most);      // cycles from the last slot of a line to its return
+  pure virtual function void set_row_bits(int bits);                  // while the DRAM is in reset
+  pure virtual function int reports();
+  pure virtual function int seen(ddr_pkg::command_e command);         // since the last reset of the DRAM
+  pure virtual function bit busy();
+endclass
+
+// The frame of every test: a reset, the steps of the test, and an end that waits for the last command and reads the counters.
+// A test has its steps in body(). The settings of choose() hold before the environment is built.
+class ddr_mc_base_test extends uvm_test;
+  ddr_mc_env_cfg      cfg;
+  ddr_mc_env          env;
+  ddr_mc_sw_settings  settings;                        // for the C driver, the speed among them
+  ddr_mc_memory       memory;
+  virtual clk_rst_if  clk_rst;
+  tb_reg_ops          ops;
+  tb_goals            goals;
+  int                 longest_wait = 20000;            // cycles that a wait of this class takes before the test is stuck
+
+  `uvm_component_utils(ddr_mc_base_test)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+  endfunction
+
+  virtual task body();
+  endtask
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    cfg = ddr_mc_env_cfg::type_id::create("cfg");
+    settings = ddr_mc_sw_settings::type_id::create("settings");
+    ops = tb_reg_ops::type_id::create("ops");
+    goals = tb_goals::type_id::create("goals");
+    if (!uvm_config_db#(virtual clk_rst_if)::get(this, "", "clk_rst", clk_rst) || !uvm_config_db#(virtual apb_if)::get(this, "", "apb", cfg.apb.vif) ||
+        !uvm_config_db#(virtual axi4_if)::get(this, "", "axi", cfg.axi.vif) || !uvm_config_db#(virtual irq_if)::get(this, "", "irq", cfg.irq.vif) ||
+        !uvm_config_db#(virtual ddr_mc_probe_if)::get(this, "", "probe", cfg.probe) || !uvm_config_db#(ddr_mc_memory)::get(this, "", "memory", memory))
+      `uvm_fatal("CFG", "the top module did not give every interface")
+    cfg.clk_rst = clk_rst;
+    choose();
+    // Four clocks of the DRAM, of 1.25 ns or 0.833 ns (section 5.3)
+    clk_rst.half = settings.speed == DDR4_2400 ? 1.666ns : 2.5ns;
+    uvm_config_db#(ddr_mc_env_cfg)::set(this, "env", "cfg", cfg);
+    env = ddr_mc_env::type_id::create("env", this);
+  endfunction
+
+  virtual task run_phase(uvm_phase phase);
+    phase.raise_objection(this);
+    reset_block(4);
+    body();
+    finish();
+    phase.drop_objection(this);
+  endtask
+
+  virtual function void report_phase(uvm_phase phase);
+    ops.report();
+    goals.report();
+  endfunction
+
+  // Steps --------------------------------------------------------------------------------------------------------------------
+
+  // The reset of the block, which also resets the manager and the PHY (section 9.1)
+  task reset_block(int edges = 1);
+    clk_rst.reset(edges);
+    env.regs.reset();
+  endtask
+
+  // The start of the DRAM with the C driver
+  task start_dram();
+    int error;
+    memory.set_row_bits(settings.map_rows < 0 ? 16 : 14 + settings.map_rows);
+    env.sw.start(settings, error);
+    if (error != 0) `uvm_error("SW_START", $sformatf("the C driver ended with the error %h", error))
+  endtask
+
+  // Runs a sequence of the manager
+  task run_axi(axi4_mgr_base_seq sequence_);
+    sequence_.start(env.axi.sequencer);
+  endtask
+
+  // One transfer as it is given, with any offset and any strobes. The scoreboard says whether the block may refuse it, so the
+  // agent is told to say nothing: a test that refuses on purpose sets cfg.apb.err_mode to APB_ERR_TO_SEQ.
+  task raw_access(bit write, bit [11:0] offset, bit [31:0] data, bit [3:0] strb, output bit refused, output bit [31:0] value);
+    ddr_mc_sw_access access = ddr_mc_sw_access::type_id::create("access");
+    access.set(write, offset, data, strb, $urandom_range(3) == 0 ? $urandom_range(6) : 0);
+    access.start(env.apb.sequencer);
+    refused = access.tr.slverr; value = access.tr.rdata;
+  endtask
+
+  // The software enables or disables the block, and a disable waits until STATUS.BUSY is 0
+  task enable_block();
+    int error;
+    env.sw.enable(error);
+    if (error != 0) `uvm_error("SW_ENABLE", $sformatf("the C driver ended with the error %h", error))
+  endtask
+
+  task disable_block();
+    int error;
+    env.sw.disable_block(error);
+    if (error != 0) `uvm_error("SW_DISABLE", $sformatf("the C driver ended with the error %h", error))
+  endtask
+
+  // Until each burst has its answer and each request its command
+  task wait_served();
+    repeat (longest_wait) begin
+      if (env.axi.monitor.open_bursts() == 0 && env.scoreboard.all_served()) return;
+      clk_rst.wait_cycles(1);
+    end
+    `uvm_error("HANG", $sformatf("bursts or requests are open after %0d cycles", longest_wait))
+  endtask
+
+  // The end of every test. The counters are compared by the scoreboard when they are read (STAT-01).
+  virtual task finish();
+    bit [31:0] value;
+    wait_served();
+    clk_rst.wait_cycles(10);
+    ops.read(env.regs.STATUS, value);
+    ops.read(env.regs.STAT_RD, value);
+    ops.read(env.regs.STAT_WR, value);
+    ops.read(env.regs.STAT_ACT, value);
+    ops.read(env.regs.STAT_REF, value);
+    ops.read(env.regs.STAT_CYCLES, value);
+    ops.read(env.regs.INT_STATUS, value);
+    ops.read(env.regs.ERR_INFO, value);
+    ops.read(env.regs.ERR_ADDR, value);
+    clk_rst.wait_cycles(ddr_mc_scoreboard::AHEAD + 4);
+  endtask
+endclass
