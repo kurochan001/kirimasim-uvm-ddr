@@ -1,0 +1,15 @@
+What: a reset keeps the data slots that are still to come
+Block: ddr_rules
+Check: ddr_rules_start
+Expects: WRONG 1600_block_reset_0: WRDATA_EN reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -137,7 +137,6 @@
+     ref_at = NEVER; mrs_at = NEVER; mr0_at = NEVER; zq_at = NEVER; cke_at = NEVER; sw_pre_at = NEVER;
+     step = 0; missed = '0; to_judge = '0; dll_reset = 1'b0;
+     draining = 1'b0; owed = 0; owed_sure = 0;
+-    want_wr = '0; want_rd = '0; lines.delete(); lines_lost = 0;
+     kept = 1'b0; row_due = NEVER; row_told = '0; ref_n = 0;
+   endfunction
+ 

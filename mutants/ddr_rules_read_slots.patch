@@ -1,0 +1,16 @@
+What: the data slots of a READ are expected after CWL
+Block: ddr_rules
+Check: ddr_rules_state
+Expects: WRONG read_phase_0: RDDATA_EN reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -264,7 +264,7 @@
+       minimum(TWTR_L, wr_group[g], lim.cwl + 4 + lim.twtr_l, "a WRITE in the same group");
+       minimum(TWTR_S, wr_group[1-g], lim.cwl + 4 + lim.twtr_s, "a WRITE in the other group");
+       rd_at[b] = now; rd_group[g] = now;
+-      want_rd |= 64'hf << lim.cl;
++      want_rd |= 64'hf << lim.cwl;
+       if (cfg.on[LINE_LATE]) lines.push_back((now + lim.cl + 3) / 4);
+     end
+   endfunction

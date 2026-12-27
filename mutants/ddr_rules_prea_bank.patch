@@ -1,0 +1,16 @@
+What: PRECHARGE of all banks forgets bank 7
+Block: ddr_rules
+Check: ddr_rules_limits
+Expects: WRONG 1600_TRC_1_phase_2_below: ACT_OPEN reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -324,7 +324,7 @@
+       READ:          column(b, 1'b0);
+       WRITE:         column(b, 1'b1);
+       PRECHARGE:     begin if (open[b]) close(b); else pre_at[b] = now; if (!running) sw_pre_at = now; end
+-      PRECHARGE_ALL: for (int k = 0; k < 8; k++) if (open[k]) close(k);
++      PRECHARGE_ALL: for (int k = 0; k < 7; k++) if (open[k]) close(k);
+       REFRESH:       refresh();
+       MRS: begin
+         look(MRS_OPEN);

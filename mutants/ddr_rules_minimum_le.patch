@@ -1,0 +1,16 @@
+What: a distance that meets its limit exactly is reported
+Block: ddr_rules
+Check: ddr_rules_random
+Expects: WRONG legal_1600: TRCD reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -80,7 +80,7 @@
+     automatic longint d = now - from;
+     if (from == NEVER) return;
+     look(r, d == limit);
+-    if (d < limit) report(r, $sformatf("%s comes %0d clocks after %s of slot %0d, the limit is %0d", named(), d, first, from, limit), b);
++    if (d <= limit) report(r, $sformatf("%s comes %0d clocks after %s of slot %0d, the limit is %0d", named(), d, first, from, limit), b);
+   endfunction
+ 
+   // A smallest time in ps. It is met exactly when one sample less would break it

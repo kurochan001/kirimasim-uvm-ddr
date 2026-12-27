@@ -1,0 +1,16 @@
+What: a block that sends no REFRESH at all is not reported for the gap
+Block: ddr_rules
+Check: ddr_rules_refresh
+Expects: WRONG limit: REF_GAP reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -540,7 +540,7 @@
+     if (s.reset_n === 1'b0) begin if (!clean) forget(); clean = 1'b1; end else clean = 1'b0;
+     start_pins();
+     if (!AT_PINS && s.slot[1:0] == 2'd0) cycle_begin();
+-    if (!AT_PINS && was_enabled) gap_due();
++    
+     if (AT_PINS) device_ticks(at - 1);
+     if (s.cs_n === 1'b0) begin
+       look(PIN_X, 1'b0, pin_looks); if (AT_PINS) look(ODT, 1'b0, pin_looks);  // counted here, because a slot without a command has to cost little

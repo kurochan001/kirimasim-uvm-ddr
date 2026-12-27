@@ -1,0 +1,16 @@
+What: any command after the PRECHARGE of an unused row excuses it, not a REFRESH alone
+Block: ddr_rules
+Check: ddr_rules_state
+Expects: WRONG bank_0_vain: ROW_UNUSED reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -316,7 +316,7 @@
+     waits();
+     if (s.cmd != MRS) modes_hold();
+     if (vain != '0 && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
+-      if (s.cmd == REFRESH) vain = '0; else rows_in_vain($sformatf("%s follows, not a REFRESH", s.cmd.name()));
++      if (s.cmd != MRS) vain = '0; else rows_in_vain($sformatf("%s follows, not a REFRESH", s.cmd.name()));
+     end
+     if (draining && s.cmd inside {ACTIVATE, READ, WRITE}) still_running();
+     case (s.cmd)

@@ -1,0 +1,16 @@
+What: the monitor of the pins decodes commands while CKE is 0
+Block: pin_mon
+Check: ddr_mon
+Expects: command: 0x0000000000000001, wanted 0x0000000000000000
+
+--- a/tb/ddr/pin_mon.sv
++++ b/tb/ddr/pin_mon.sv
+@@ -30,7 +30,7 @@
+     edge_ps = now;
+     if (cb.reset_n === 1'b0 || cb.reset_n === 1'b1) started = 1'b1;
+     if (started) begin
+-      s = decode(cb.cke, cb.cs_n, cb.act_n, cb.bg, cb.ba, cb.a);
++      s = decode(1'b1, cb.cs_n, cb.act_n, cb.bg, cb.ba, cb.a);
+       s.slot = 64'(slot); s.at_ps = 64'(now);
+       s.reset_n = cb.reset_n; s.cke = cb.cke; s.odt = cb.odt;
+       out.put(s);

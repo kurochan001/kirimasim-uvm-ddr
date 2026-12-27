@@ -1,0 +1,16 @@
+What: 17 refreshes in two intervals are accepted
+Block: ddr_rules
+Check: ddr_rules_refresh
+Expects: device_window_2: DEV_WINDOW reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -482,7 +482,7 @@
+     if (ref_n >= 16) begin
+       d = at - ref_ps[ref_n % 16];
+       look(DEV_WINDOW, d >= 2 * cfg.trefi_ps && d - step_ps < 2 * cfg.trefi_ps);
+-      if (d < 2 * cfg.trefi_ps) report(DEV_WINDOW, $sformatf("17 REFRESH commands in %0d ps, at most 16 may come in %0d ps", d, 2 * cfg.trefi_ps));
++      if (d < cfg.trefi_ps) report(DEV_WINDOW, $sformatf("17 REFRESH commands in %0d ps, at most 16 may come in %0d ps", d, 2 * cfg.trefi_ps));
+     end
+     ref_ps[ref_n % 16] = at; ref_n++;
+   endfunction

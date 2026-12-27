@@ -1,0 +1,16 @@
+What: the monitor of the pins samples at the falling edge of CK_t
+Block: pin_mon
+Check: ddr_mon
+Expects: WRONG pins slot 7 number
+
+--- a/tb/ddr/pin_mon.sv
++++ b/tb/ddr/pin_mon.sv
+@@ -9,7 +9,7 @@
+   timeunit 1ns; timeprecision 1ps;
+   import ddr_rules_pkg::*;
+ 
+-  clocking cb @(posedge pins.ck_t);
++  clocking cb @(negedge pins.ck_t);
+     default input #1step;
+     input ck_c = pins.ck_c, reset_n = pins.reset_n, cke = pins.cke, cs_n = pins.cs_n, act_n = pins.act_n;
+     input bg = pins.bg, ba = pins.ba, a = pins.a, odt = pins.odt;

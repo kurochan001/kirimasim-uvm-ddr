@@ -1,0 +1,16 @@
+What: TRFC is taken when the next command comes, so a register written meanwhile changes it
+Block: ddr_rules
+Check: ddr_rules_limits
+Expects: WRONG trfc_100_then_50_after_99: TRFC reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -283,7 +283,7 @@
+ 
+   // Waits that end with the first command that they concern
+   function automatic void waits();
+-    minimum(TRFC, ref_at, trfc_then, "a REFRESH");
++    minimum(TRFC, ref_at, lim.trfc, "a REFRESH");
+     minimum(TXPR, cke_at, lim.txpr, "the rise of CKE");
+     minimum(TZQINIT, zq_at, lim.tzqinit, "ZQCL");
+     cke_at = NEVER; zq_at = NEVER;

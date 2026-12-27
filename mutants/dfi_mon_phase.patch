@@ -1,0 +1,16 @@
+What: the slot number of a command at the PHY interface has no phase
+Block: dfi_mon
+Check: ddr_mon
+Expects: WRONG phy slot 25 number
+
+--- a/tb/ddr/dfi_mon.sv
++++ b/tb/ddr/dfi_mon.sv
+@@ -19,7 +19,7 @@
+       out.pins_are(dfi.phy_reset_n, dfi.phy_cke, now);
+       for (int p = 0; p < 4; p++) begin
+         s = decode(1'b1, dfi.phy_cs_n[p], dfi.phy_act_n[p], dfi.phy_bg[p], dfi.phy_ba[2*p +: 2], dfi.phy_a[17*p +: 17]);
+-        s.slot = 64'(4 * cycle + p); s.at_ps = 64'(now);
++        s.slot = 64'(4 * cycle); s.at_ps = 64'(now);
+         s.reset_n = dfi.phy_reset_n; s.cke = dfi.phy_cke;
+         s.wrdata_en = dfi.phy_wrdata_en[p]; s.rddata_en = dfi.phy_rddata_en[p]; s.mask = dfi.phy_wrdata_mask[4*p +: 4];
+         s.line = p == 0 ? dfi.phy_rddata_valid : 1'b0;

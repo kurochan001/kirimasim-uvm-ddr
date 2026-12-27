@@ -1,0 +1,16 @@
+What: the wait from an ACTIVATE to a REFRESH looks at bank 0 alone
+Block: ddr_rules
+Check: ddr_rules_limits
+Expects: WRONG 1600_TRC_REF_0_phase_0_below: TRC_REF reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -273,7 +273,7 @@
+     automatic longint act = NEVER, pre = NEVER;
+     look(REF_OPEN);
+     if (open != '0) report(REF_OPEN, $sformatf("REFRESH with the banks %b open", open));
+-    foreach (act_at[b]) begin act = later(act, act_at[b]); pre = later(pre, pre_at[b]); end
++    foreach (act_at[b]) begin act = act_at[0]; pre = later(pre, pre_at[b]); end
+     minimum(TRC_REF, act, lim.trc, "the last ACTIVATE");
+     minimum(TRP_REF, pre, lim.trp, "the last PRECHARGE");
+     ref_at = now; trfc_then = lim.trfc;

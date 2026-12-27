@@ -1,0 +1,16 @@
+What: ZQCL is decoded without A10
+Block: ddr_rules_pkg
+Check: ddr_mon
+Expects: command: 0x0000000000000008, wanted 0x0000000000000009
+
+--- a/tb/ddr/ddr_rules_pkg.sv
++++ b/tb/ddr/ddr_rules_pkg.sv
+@@ -108,7 +108,7 @@
+           3'd2: if (a[10] === 1'b1) s.cmd = PRECHARGE_ALL; else if (a[10] === 1'b0) s.cmd = PRECHARGE;
+           3'd1: s.cmd = REFRESH;
+           3'd0: s.cmd = MRS;
+-          3'd6: if (a[10] === 1'b1) s.cmd = ZQCL;   // with 0 it is the short calibration, which the block does not use
++          3'd6: s.cmd = ZQCL;   // with 0 it is the short calibration, which the block does not use
+           default: s.cmd = NONE;
+         endcase
+     end

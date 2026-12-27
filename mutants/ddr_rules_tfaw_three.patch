@@ -1,0 +1,16 @@
+What: TFAW is measured from the third ACTIVATE before, not from the fourth
+Block: ddr_rules
+Check: ddr_rules_limits
+Expects: WRONG 1600_TFAW_0_phase_0_at: TFAW reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -237,7 +237,7 @@
+       else if (k != b) same = later(same, act_at[k]);
+     minimum(TRRD_L, same, lim.trrd_l, "an ACTIVATE in the same group");
+     minimum(TRRD_S, other, lim.trrd_s, "an ACTIVATE in the other group");
+-    minimum(TFAW, last_acts[3], lim.tfaw, "the fourth ACTIVATE before it");
++    minimum(TFAW, last_acts[2], lim.tfaw, "the fourth ACTIVATE before it");
+     for (int k = 3; k > 0; k--) last_acts[k] = last_acts[k-1];
+     last_acts[0] = now;
+     act_at[b] = now; act_ps[b] = at; rd_at[b] = NEVER; wr_at[b] = NEVER;

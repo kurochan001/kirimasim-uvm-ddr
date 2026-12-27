@@ -1,0 +1,16 @@
+What: the wait from a WRITE to a READ begins at the first data slot, not after the last
+Block: ddr_rules
+Check: ddr_rules_limits
+Expects: WRONG 1600_TWTR_L_0_phase_0_below: TWTR_L reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -261,7 +261,7 @@
+     end else begin
+       minimum(TCCD_L_RD, rd_group[g], lim.tccd_l, "a READ in the same group");
+       minimum(TCCD_S_RD, rd_group[1-g], 4, "a READ in the other group");
+-      minimum(TWTR_L, wr_group[g], lim.cwl + 4 + lim.twtr_l, "a WRITE in the same group");
++      minimum(TWTR_L, wr_group[g], lim.cwl + lim.twtr_l, "a WRITE in the same group");
+       minimum(TWTR_S, wr_group[1-g], lim.cwl + 4 + lim.twtr_s, "a WRITE in the other group");
+       rd_at[b] = now; rd_group[g] = now;
+       want_rd |= 64'hf << lim.cl;
