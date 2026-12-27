@@ -19,7 +19,7 @@
 | RTL の組み立てと、レビューの依頼と結果 | [段階 D2 の記録](notes/d2-rtl.ja.md)、[レビューの依頼](notes/d2-review-request.ja.md)、[レビューの記録](notes/review-d2.ja.md) |
 | 保守者の回答と承認を待っているもの | [質問の一覧](notes/questions.ja.md) |
 | エージェント `axi4_mgr` の動きと、テストのしかた | [段階 D3 の記録](notes/d3-axi4-mgr.ja.md)、[レビューの依頼](notes/d3-d4-review-request.ja.md) |
-| PHY と DRAM のモデルの動き | [モデルの記録](notes/d4-model.ja.md) |
+| PHY と DRAM のモデルと、コマンドのチェッカーの動き | [モデルの記録](notes/d4-model.ja.md)、[`ddr_rules` の記録](notes/d4-rules.ja.md) |
 
 ## 読者別
 

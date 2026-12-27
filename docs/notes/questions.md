@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Q-01 to Q-10 were answered as recommended. A-01 to A-04 still await the maintainer's review.
+2026-12-28 · Q-01 to Q-10 were answered as recommended. Q-11 to Q-24 are open. A-01 to A-04 still await the maintainer's review.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -16,6 +16,27 @@ These questions came up while the models of the PHY and of the DRAM were written
 | Q-02 | 9.1 | A reset of the block also resets the PHY. Do commands that are still on their way reach the pins? | No, they are dropped, and the pins have their reset values at once. The DRAM loses its content in any case | Up to 3 more slots reach the DRAM before its reset falls. A checker at the pins then has to allow for them | Drop pending commands at the reset edge |
 | Q-03 | 9.3 | The PHY may return a line 1 cycle after its last data slot. With pins in between, it then has to use the outputs of the block before their cycle ends. May it? | Yes, from the middle of the cycle on. All these outputs come from registers in the RTL. In a real circuit this leaves them half a cycle | No. A delay of 1 cycle is then possible only for a PHY without pins, and the bench with pins starts at 2 | Yes, from mid-cycle |
 | Q-04 | 5.3 | Software sends the mode registers "in this order". May it write one of them twice during the start? | Yes, when the waits hold. TDLLK counts from the last write to MR0 that resets the DLL. A register that is missing or comes too early stays an error | No. The checker then reports a second write, and a driver that repeats a step is wrong | Yes, with the waits. Count TDLLK from the last DLL reset by MR0 |
+
+### From the checker ddr_rules
+
+These came up while the checker was written ([record](d4-rules.md#questions-to-the-specification)). None of the recommended answers changes the RTL. Q-11 and Q-13 change the checker, and the others keep its reading. The specification gets the words that the column Recommended marks with "text".
+
+| ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
+| --- | --- | --- | --- | --- | --- |
+| Q-11 | 5.7#22, 5.1#8 | A limit other than TRFC changes while the block is idle. Which value holds between a command from before and one from after the change? | The value at the time of the first of the two commands, as for TRFC. The RTL counts this way, and one rule then covers the whole table. Text | The new value. The checker does so now. The RTL would have to remember the time of each command, and not only what is left of its limit | Open |
+| Q-12 | 5.7#9, 5.7#21 | Does a PRECHARGE of one bank that is closed already start TRP? | Yes. It is the safer reading, and the block never sends one. A PRECHARGE of all banks counts for the open ones alone, as 5.7#21 says | It counts for nothing. Only commands of software would show the difference | Open |
+| Q-13 | 5.7 | The table has no distance from PRECHARGE to MRS or ZQCL. Is one missing? | Yes: TRP, from any bank. The block waits for it before it hands over control (5.1#8), but software that sends its own PRECHARGE finds no rule. Text: the row PRECHARGE to REFRESH also names MRS and ZQCL. Nobody has compared this with [2] yet | None is missing. The checker then stays silent about an MRS right after a PRECHARGE of software | Open |
+| Q-14 | 5.8#2 | When does the REFRESH for an interval stand at the PHY interface at the earliest? | In the cycle that begins with the edge that ends the interval. In the RTL it comes later | In the cycle before, since a unit may retire on this edge | Open |
+| Q-15 | 5.8#10 | From when on do the refresh limits of the device count? | From the first ACTIVATE after a reset of the DRAM. Nothing is stored before it | From the end of the start. A test that waits long before the enable would then have to refresh by software | Open |
+| Q-16 | 5.8#10 | At most 16 REFRESH in any 2 × tREFI: may the 17th come exactly 2 × tREFI after the first? | Yes. The window does not include its end | No. The difference is one DRAM clock | Open |
+| Q-17 | 5.8#10 | How many refreshes sent ahead of time count for later ones? | 8, as a setting of the checker, and no number in the specification. The block never sends one ahead, only software can. Nobody has compared the 8 with [2] yet | Another number, or none. It only matters for a test in which software refreshes ahead | Open |
+| Q-18 | 5.8#10, 5.8#2 | The gap of less than 9 intervals is a few cycles stricter than a debt below 9. Do both hold? | Yes, each as it is written. The RTL sends a REFRESH at most 40 cycles after the debt has reached 8, so it keeps both | Only the debt. The checker would allow a slightly longer gap | Open |
+| Q-19 | 5.6#6 | A row that had no READ or WRITE is closed for a REFRESH. May a READ to another bank come before this REFRESH? | No. The REFRESH is the next command, as the item CMD-03 says. The RTL does it this way | Yes. The exception of 5.6#6 would then be hard to check | Open |
+| Q-20 | 5.1#6 | When does the debt stop growing after a disable? | The checker keeps its bounds and accepts every moment until the block is idle. The pins do not show it. In the RTL the debt stops when no burst is outstanding and no request waits | An exact moment in the text, which only STATUS.REF_DEBT could show | Open |
+| Q-21 | 5.3#2 | Does CK have to be stable up to the edge of CK that sees CKE at 1, or up to the change of CKE? | Up to the edge. The DRAM takes CKE at an edge of CK | Up to the change, which is less than one DRAM clock stricter. Software waits far longer in either case | Open |
+| Q-22 | 5.3#18 | May a later write to MR0 leave out the reset of the DLL? | Yes. The clause counts TDLLK from the last write that resets the DLL, so there may be writes that do not. All other bits have to be those of the table | No. A repeated write to MR0 then always starts TDLLK again | Open |
+| Q-23 | 5.3#18 | May software write a mode register after step 6, before or between the times when the block is enabled? | The document does not describe it, so the tests do not do it, and the checker stays silent | Allow it with its waits. TDLLK, the banks and a change of CL would then need rules of their own | Open |
+| Q-24 | 5.3#17 | Does TDLLK hold for every command but MRS and ZQCL and for the enable, or for READ alone? | For all of them. Step 6 has TDLLK as the wait before step 7 | For READ alone. Software could then enable the block earlier | Open |
 
 ## Decisions
 
