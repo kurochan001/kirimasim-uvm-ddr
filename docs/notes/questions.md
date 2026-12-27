@@ -8,7 +8,7 @@ The maintainer authorized Codex to record the recommended answer to each questio
 
 ## How to read the specification
 
-These questions came up while the models of the PHY and of the DRAM were written ([record](d4-model.md)). None of the recommended answers changes the RTL. Q-01 to Q-03 add one sentence each to the specification, and Q-04 half a sentence.
+These questions came up while the models of the PHY and of the DRAM were written ([record](d4-model.md)). None of the recommended answers changes the RTL. The specification has them now, in the sections 2.4, 5.3, 9.1 and 9.3, with the requirements RQ-PHY-13 and RQ-INIT-05 and changes of the items PHY-01 and INIT-04.
 
 | ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ These questions came up while the models of the PHY and of the DRAM were written
 
 ### From the checker ddr_rules
 
-These came up while the checker was written ([record](d4-rules.md#questions-to-the-specification)). None of the recommended answers changes the RTL. Q-11 and Q-13 change the checker, and the others keep its reading. The specification gets the words that the column Recommended marks with "text".
+These came up while the checker was written ([record](d4-rules.md#questions-to-the-specification)). None of the recommended answers changes the RTL. Q-11 and Q-13 change the checker, and the others keep its reading. The section 5.7 of the specification has the texts for Q-11 and Q-13 now, with RQ-LIM-18 in new words, the new RQ-LIM-19, and changes of the items LIM-03, LIM-04 and LIM-06.
 
 | ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ No recommendation can stand in for these. Each row keeps the status `draft` unti
 
 | ID | What | Where |
 | --- | --- | --- |
-| A-01 | The texts of the specification that `9a5051e` has changed, and those for the points 19 and 20 of the review of D2: the row "A request waits" and the last two sentences on TRFC | Sections 1.4 and 5.7 of the [specification](../dut/ddr_mc_spec.docx), and `git show 9a5051e` |
-| A-02 | 19 requirements and 35 items | [Item table](../../vplan/ddr_mc_items.xlsx), status `draft` |
+| A-01 | The texts of the specification that `9a5051e` has changed, and those for the points 19 and 20 of the review of D2: the row "A request waits". Also those for Q-01 to Q-04, Q-11 and Q-13 | Sections 1.4, 2.4, 5.3, 5.7, 9.1 and 9.3 of the [specification](../dut/ddr_mc_spec.docx), and `git show 9a5051e` |
+| A-02 | 22 requirements and 35 items | [Item table](../../vplan/ddr_mc_items.xlsx), status `draft` |
 | A-03 | 19 rows of strategy, and the tasks T-02 to T-07, T-09 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx) |
 | A-04 | Whether D2, D3 and D4 are done. For D2, Codex first looks at the corrections ([request](d2-review-request.md#the-second-look)) | Tasks T-08, T-10 and T-13 of the plan workbook |
