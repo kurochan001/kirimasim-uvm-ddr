@@ -102,7 +102,7 @@ module tb;
   } wait_t;
   wait_t waits [$];
   bit    trusting = 1'b1;                          // 0 while the controller has a mistake: lines are counted, not compared
-  int    right = 0, wrong = 0;
+  int    right = 0, wrong = 0, unwritten = 0;       // lines, and those with bytes that nobody has written
   int    delay_seen [18], in_a_row = 0, returned = 0, last_return = 0;
 
   function automatic void take_line();
@@ -115,6 +115,7 @@ module tb;
     w = waits.pop_front();
     delay = cycle - w.last;
     returned++;
+    unwritten += int'($isunknown(w.line));
     if (dfi.phy_rddata === w.line) right++;
     else wrong++;
     if (trusting) check(dfi.phy_rddata === w.line, $sformatf("a line is %h, and %h was written", dfi.phy_rddata, w.line));
@@ -319,18 +320,36 @@ module tb;
     return {$urandom, $urandom, $urandom, $urandom};
   endfunction
 
-  // Few rows and lines, so that most READs find written bytes, and rows change
+  // Few rows and lines, so that rows change and lines are written again. Most READs go to one of the last lines that were
+  // written, and a line that is new gets all its bytes most of the time: an unknown byte says less than a known one
   bit [15:0] some_rows [3];
-  task automatic traffic(input int number, input bit full = 1'b0);
+  bit [25:0] recent [8];
+  task automatic traffic(input int number);
     automatic bit [2:0] bank = 3'($urandom);
-    automatic bit write = 1'b1;
+    automatic bit [15:0] row;
+    automatic bit [6:0] line;
+    automatic bit write = 1'b1, whole;
+    automatic int writes = 0;
     foreach (some_rows[i]) some_rows[i] = 16'($urandom);
     for (int n = 0; n < number; n++) begin
       if ($urandom_range(3) != 0) bank ^= 3'd4;    // mostly the other group, where the distances are the smallest
       if ($urandom_range(3) == 0) bank = 3'($urandom);
       if ($urandom_range(2) == 0) write = !write;
-      access(write, bank, some_rows[$urandom_range(9) == 0 ? $urandom_range(2) : 0], 7'($urandom_range(3) * 37), random_line(),
-             full || $urandom_range(1) == 0 ? '0 : 16'($urandom), $urandom_range(4) == 0 ? $urandom_range(7) : 0);
+      row = some_rows[$urandom_range(9) == 0 ? $urandom_range(2) : 0];
+      line = 7'($urandom_range(3) * 37);
+      if (!write && writes > 0 && $urandom_range(9) != 0) begin
+        automatic bit group = !bank[2];
+        for (int i = 0; i < 6; i++) begin          // rather one in the other group
+          {bank, row, line} = recent[$urandom_range(writes > 8 ? 7 : writes - 1)];
+          if (bank[2] == group) break;
+        end
+      end
+      whole = content.exists(32'({bank, row, line})) ? $urandom_range(1) == 0 : $urandom_range(9) != 0;
+      access(write, bank, row, line, random_line(), whole ? '0 : 16'($urandom), $urandom_range(4) == 0 ? $urandom_range(7) : 0);
+      if (write) begin
+        recent[writes % 8] = {bank, row, line};
+        writes++;
+      end
     end
   endtask
 
@@ -463,8 +482,9 @@ module tb;
     check(tight_reads > 0 && tight_writes > 0 && tight_turns > 0 && tight_returns > 0, "cover: no bursts at their smallest distance");
     check(shared_cycles > 0, "cover: no two commands in one cycle");
     check(resets_with_lines > 0 && resets_with_writes > 0 && short_resets > 0, "cover: no reset with lines or write data under way");
+    check(unwritten > 0 && unwritten < returned / 2, "cover: no unwritten bytes, or hardly anything else");
     check(returned > 1000 && compared > 100, "cover: hardly any traffic");
-    $display("lines %0d, compared through the back door %0d, clocks at the pins %0d", returned, compared, pin_checks);
+    $display("lines %0d, %0d with unwritten bytes, compared through the back door %0d, clocks at the pins %0d", returned, unwritten, compared, pin_checks);
   endtask
 
   // The mistakes -----------------------------------------------------------------------------------------
