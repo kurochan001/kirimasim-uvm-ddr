@@ -4,7 +4,7 @@ Check: ddr_dram
 Expects: was expected
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -224,7 +224,7 @@
+@@ -228,7 +228,7 @@
        unsure[bank] = 1'b1;
      end
      open[bank] = 1'b1;

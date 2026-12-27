@@ -1,0 +1,15 @@
+What: A second write to MR0 does not change CL
+Block: ddr_dram
+Check: ddr_dram
+Expects: the last value of a mode register does not hold
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -169,7 +169,7 @@
+     bad = |(value & FOREIGN[number]);
+     case (number)
+       0: begin
+-        cl = cl_of({value[12], value[6:4], value[2]});
++        if (cl == 0) cl = cl_of({value[12], value[6:4], value[2]});
+         wr = wr_of({value[13], value[11:9]});
+         burst = value[1:0] == 2'd0 ? 8 : value[1:0] == 2'd2 ? 4 : 0;
+         dll_reset |= value[8];                                            // once is enough, in any write of MR0

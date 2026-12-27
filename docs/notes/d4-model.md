@@ -54,7 +54,7 @@ Each report is an `$error` whose text begins with a label.
 | `DRAM_MRS` | A mode register is left out, comes too early, or does not exist |
 | `DRAM_START` | An access before the start is complete, no ZQCL, or no RESET_n at 0 |
 | `DRAM_CKE` | CKE is 1 when RESET_n rises, CKE falls, a command stands at the edge at which CKE rises or while it is 0 |
-| `DRAM_MODE` | A setting that the model does not have |
+| `DRAM_MODE` | A setting that the model does not have, or a start in which no MR0 resets the DLL |
 | `DRAM_CMD` | A code outside the table of section 2.4, such as ZQCL with bit 10 at 0 |
 | `DRAM_BANK` | A command to a bank in the wrong state |
 | `DRAM_ADDR` | A row with too many bits, or a column in the middle of a line |
@@ -74,7 +74,7 @@ A wrong latency shows as wrong data and, at the ends of a row of bursts, as `PHY
 - The DRAM answers a READ only after all seven mode registers, the reset of the DLL and ZQCL. Before that READ and WRITE have no effect. After a wrong order alone it works.
 - X comes on DQ, with strobes, where the model cannot know: a closed bank, a bank with two ACTIVATEs, a line whose WRITE is still under way, two lines at one time.
 - The model also has what it needs to obey the registers beyond section 5.3: bursts of 4, the choice by A12, additive latency, the mask off, the outputs off. Everything else that changes what happens at the pins is a `DRAM_MODE`. Electrical settings, such as the termination, have no effect and no report.
-- A second MRS to the same register is no mistake.
+- A mode register may be written again, and its last value holds. The order counts for the first writes, and one write of MR0 has to reset the DLL. A setting that the model does not have is reported when it is written, also when a later write takes it back. After that write the model works.
 - The PHY reads the interface in the middle of a cycle. A line could not go back after one cycle otherwise, because its last data is then still in the DRAM. So the outputs of the block have to be stable in the second half of the cycle.
 - CK rises for a slot 3 DRAM clocks after the slot begins. Commands, write data, RESET_n and CKE have this same delay.
 - All edges of the pins are counted from the last edge of clk, so rounding to 1 ps does not add up.
@@ -87,9 +87,9 @@ On macOS arm64, on a machine with much other work, so the CPU time counts and no
 
 | Simulation | Content | Result |
 | --- | --- | --- |
-| `ddr_dram` | All 128 pairs of CL 9 to 24 and the 8 values of CWL, each address bit, masks, the back door, bursts of 4, resets | Pass, 308,811 checks |
-| `ddr_dram_2400` | The same with a clock of 0.833 ns | Pass, 308,703 checks |
-| `ddr_dram_reports` | 95 parts, nearly all with one mistake each | Pass: the announced labels alone, and in the right number |
+| `ddr_dram` | All 128 pairs of CL 9 to 24 and the 8 values of CWL, each address bit, masks, the back door, bursts of 4, 24 starts that write each mode register twice, resets | Pass, 346,911 checks |
+| `ddr_dram_2400` | The same with a clock of 0.833 ns | Pass, 346,659 checks |
+| `ddr_dram_reports` | 98 parts, nearly all with one mistake each | Pass: the announced labels alone, and in the right number |
 | `ddr_phy` | All 90 pairs with CWL up to CL and 50 bursts for each, the delays 1, 2, 7, 16 and a changing one, 40 resets with traffic under way | Pass, 1,836,037 checks, 2,993 lines |
 | `ddr_phy_2400` | The same with clk at 3.332 ns, and 20 pairs at 3.333 ns, where a DRAM clock is no whole number of ps | Pass, 2,112,387 and 725,312 checks |
 | `ddr_phy_reports` | 85 parts at each speed: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass |
@@ -102,16 +102,59 @@ Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. T
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/<new directory>` finds all 15: 5 in the PHY and 10 in the DRAM. The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
+`python3 scripts/mutate.py --out work/<new directory>` finds all 16: 5 in the PHY and 11 in the DRAM. The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
 
-## Questions to the specification
+## Answers to the questions
 
-| Clause | Question | Reading of the models |
+The maintainer answered the four questions of this record on 2026-12-28, each in the way in which the models had read the text.
+
+| Clause | Answer | In the models |
 | --- | --- | --- |
-| 2.4#3 | The PHY gives commands and write data the same delay. Does this hold for phy_reset_n and phy_cke, which have no phases? | Yes. They change with phase 0 of their cycle. The other reading is a delay of their own, and then the waits at the pins differ from those at the interface |
-| 9.1#2 | A reset of the block resets the PHY. Do slots on their way still reach the pins? | No. The pins have their reset values from the edge on. The other reading lets up to 3 slots pass before RESET_n falls |
-| 9.3#2 | May the PHY use the outputs of the block before the end of their cycle? A delay of 1 cycle needs it with data that comes over pins | Yes, from the middle of the cycle on. The other reading leaves a delay of 1 to a PHY without pins |
-| 5.3#7 | Does "in this order" forbid a second MRS to a register during the start? | No. The model reports only a register that is missing or early |
+| 2.4#3 | phy_reset_n and phy_cke take the same delay as commands and write data, with phase 0 of their cycle | No change |
+| 9.1#2 | Slots on their way are dropped at a reset of the block, and the pins take the values of section 3 at once | No change |
+| 2.4, 9.3#2 | The outputs of the PHY interface have their values at the latest in the middle of the cycle, and the PHY may use them from there on | No change |
+| 5.3#7 | Before step 6 software may write a mode register again. The first writes keep the order of the table, TMRD and TMOD hold after each write, TDLLK counts from the last write to MR0 that resets the DLL, and the last value holds | Corrected in two places, see below |
+
+A second write already changed CL and CWL. Two other cases were wrong: the model reported an MR0 without the reset of the DLL at once, although a second one could still bring it, and a setting that it does not have kept it silent after a second write had taken the setting back. `ddr_dram` now writes each register twice in 24 starts, and the model of before fails there. The waits of this answer are the work of `ddr_rules`.
+
+## What this session has seen
+
+The maintainer accepts D4 as the work of separate sessions on the condition that this is recorded. The list comes from the conversation as the session still has it. The session wrote it about itself, and nobody has compared it with a log.
+
+What the start-up context showed without a request:
+
+- The user's own instructions, about a proxy for shell commands, and `CLAUDE.md`, `AGENTS.md` and `HANDOFF.md` of the original repository.
+- The state of git in the original repository: the branch, the untracked directory `tb/ddr/`, and the first lines of five commits about the review of D2. Two of them say something about its content: that formal properties now aim at the outputs and the payload, and that benches find the faults that the review names.
+- Lists of tools and skills. A tool for memory was among them. No content of a memory was shown, and the session asked for none.
+
+About the RTL, this context had the summary of D2 in `HANDOFF.md`: 12 files, 10 formal targets with a planted bug for each block that has one, the names of the simulations, and that every limit of section 7.2 holds. It had no code, no signal, no state and no timing of the RTL. A newer `HANDOFF.md` came with the request for this addition, when the models were already on `main`. It adds one fault that could keep read bursts waiting for ever, 17 weak checks, and the number of the planted bugs. The correction of the mode registers above was made after it.
+
+What the session opened in its copy:
+
+| Group | Files |
+| --- | --- |
+| Specification and plan | `vplan/spec.txt` in full, `docs/ddr/PLAN.md` in full, the rows of `vplan/ddr_mc_items.sheets.toml` about PHY, INIT, MAP and ORD |
+| Shared parts | `ddr_pkg.sv`, `ddr4_if.sv` and `dfi_if.sv` in `tb/ddr/` |
+| Notes | `d0-trials.md` in full, and the beginnings of `d0-trials.ja.md`, `tool-gaps.md`, `d1-sources.md`, `d1-sources.ja.md` and `m9-second-design.md` |
+| Style | Parts of `tb/agents/axi4_mem/axi4_if.sv` and `tests/sims/agents/tb_axi4_mem.sv` |
+| Scripts and tests | `harness.py`, `run.py`, `sims_common.py` and `sims_ddr_mc.py` in `tests/sims/`, `scripts/mutate.py`, and parts of `tests/test_sims.py`, `tests/test_mutate.py` and `tools/local_ci.py`. A search for tool calls showed single lines of `scripts/assess.py`, `scripts/dv.py`, `scripts/toolchain.py` and the unit tests |
+| Lists and settings | `docs/strategy/blocks.toml`, `.gitignore`, the head of `tb/sim.toml`, single lines of the two `docs/README` files and of `README.md`, the names of files in several directories |
+
+- `project.toml` was asked for too, but the output ended before it.
+- The copy has no RTL of the controller. In `rtl/` it has a FIFO and the generated registers, whose names the session listed and whose content it did not open. The checks of the repository read them.
+- The sources of the trials of D0 are not in the copy. The record of the trials says how their PHY and DRAM worked in outline, and that their session had read the RTL that LiteDRAM generates. From this record comes the form of the pages, one packed vector for each row.
+- The plan names the blocks of the RTL with their roles, and the check `items` printed names of blocks from the plan workbook. The revision history of the specification says that two definitions came after the review of the RTL.
+
+Outside the copy:
+
+- The session opened the file with the working rules for the two sessions of D4, and the saved output of its own commands.
+- It ran kirimasim 0.7.4 and the Python environment of the original repository, both named by `env.sh`, and the tools of the system, such as git and patch. The scripts of the repository started kirimasim-regress. Whether they started another tool from the same directory was not followed, nor whether the proxy of the user's instructions stood between the session and its commands.
+- It opened no other file of the original repository, nothing of the session that writes `ddr_rules`, nothing on the web, and no source of another controller, model or checker. It started no other agent.
+
+What the session cannot be sure of:
+
+- What the language model learnt before. Its general knowledge of DDR4 comes from there, and public controllers and models of a DRAM can be a part of it. The session copied none knowingly, and cannot rule out an influence.
+- Whether a misreading is independent. The item table names the same language model, `claude-opus-5-6`, as the author of its drafts. Sessions of one model can misread a text in the same way without seeing each other's work.
 
 ## Not confirmed
 

@@ -43,8 +43,9 @@ module ddr_dram #(
   bit [5:0]     now;
   bit [7:0]     open, unsure;             // for each bank: a row is open, and after a mistake nobody knows which one
   bit [15:0]    row_of [8];
-  bit           was_reset, cke_was, cke_unknown, dll_reset, calibrated, foreign_mode;
-  bit           no_zqcl_told, deaf_told;
+  bit           was_reset, cke_was, cke_unknown, dll_reset, calibrated;
+  bit           no_zqcl_told, no_dll_told, deaf_told;
+  bit [6:0]     foreign_mode;             // mode registers whose last value sets something that this model does not have
   bit [6:0]     late_told, never_told;    // mode registers whose absence was reported
   bit [63:0]    rd_on, wr_on;             // clocks in which data of a READ or of a WRITE is on the pins
   logic [31:0]  rd_data [64];             // both transfers of such a clock, the first one in the low half
@@ -70,8 +71,8 @@ module ddr_dram #(
     foreach (seen[i]) seen[i] = 0;
     foreach (mode[i]) mode[i] = 'x;
     foreach (wb_left[i]) wb_left[i] = 0;
-    {mode_set, late_told, never_told, open, unsure, rd_on, wr_on} = '0;
-    {cke_was, cke_unknown, dll_reset, calibrated, foreign_mode, no_zqcl_told, deaf_told, dm_on} = '0;
+    {mode_set, late_told, never_told, foreign_mode, open, unsure, rd_on, wr_on} = '0;
+    {cke_was, cke_unknown, dll_reset, calibrated, no_zqcl_told, no_dll_told, deaf_told, dm_on} = '0;
     cl = 0; cwl = 0; al = 0; wr = 0; tccd_l = 0; burst = 8; out_on = 1'b1;
     {dq_on, dqs_on} = '0;
   endfunction
@@ -151,6 +152,7 @@ module ddr_dram #(
     return text;
   endfunction
 
+  // A register may be written again, and its last value holds. The order counts for the first writes alone
   function automatic void set_mode(input int number, input bit [13:0] value);
     automatic bit [6:0] skipped = '0;
     automatic bit bad;
@@ -170,8 +172,8 @@ module ddr_dram #(
         cl = cl_of({value[12], value[6:4], value[2]});
         wr = wr_of({value[13], value[11:9]});
         burst = value[1:0] == 2'd0 ? 8 : value[1:0] == 2'd2 ? 4 : 0;
-        dll_reset |= value[8];
-        bad |= cl == 0 || wr == 0 || value[1:0] == 2'd3 || !dll_reset;    // the DLL needs its reset once
+        dll_reset |= value[8];                                            // once is enough, in any write of MR0
+        bad |= cl == 0 || wr == 0 || value[1:0] == 2'd3;
       end
       1: begin
         out_on = !value[12];
@@ -186,10 +188,8 @@ module ddr_dram #(
       default: ;
     endcase
     if (mode_set[1] && mode_set[0]) al = mode[1][4:3] == 2'd0 ? 0 : cl - int'(mode[1][4:3]);    // none, CL - 1 or CL - 2
-    if (bad) begin
-      foreign_mode = 1'b1;
-      report("DRAM_MODE", $sformatf("the model does not have the setting %h of MR%0d", value, number));
-    end
+    foreign_mode[number] = bad;
+    if (bad) report("DRAM_MODE", $sformatf("the model does not have the setting %h of MR%0d", value, number));
   endfunction
 
   // The end of the start: ZQCL or the first command that belongs after it. Each thing that is missing is reported once
@@ -197,6 +197,10 @@ module ddr_dram #(
     automatic bit [6:0] never = ~mode_set & ~never_told;
     if (|never) report("DRAM_MRS", $sformatf("%s comes, and the start has left out%s", command, names(never)));
     never_told |= never;
+    if (mode_set[0] && !dll_reset && !no_dll_told) begin
+      report("DRAM_MODE", $sformatf("%s comes, and no MR0 has reset the DLL", command));
+      no_dll_told = 1'b1;
+    end
     if (command == "ZQCL" || calibrated || no_zqcl_told) return;
     report("DRAM_START", $sformatf("%s comes before ZQCL", command));
     no_zqcl_told = 1'b1;
@@ -204,7 +208,7 @@ module ddr_dram #(
 
   // Without the whole start the latencies and the content would be a guess, so READ and WRITE have no effect
   function automatic bit started(input string command);
-    if (&mode_set && calibrated && !foreign_mode) return 1'b1;
+    if (&mode_set && calibrated && dll_reset && foreign_mode == 0) return 1'b1;
     if (!deaf_told) report("DRAM_START", $sformatf("this %s and all later READs and WRITEs have no effect, because the start is not complete", command));
     deaf_told = 1'b1;
     return 1'b0;

@@ -386,6 +386,34 @@ module tb;
     precharge(3'd2);
   endtask
 
+  // Before ZQCL a register may be written again. The first writes keep the order, and the last value of each register holds
+  task automatic written_again();
+    automatic bit [13:0] last [7];
+    for (int n = 0; n < 24; n++) begin
+      settings(9 + n % 16, (n * 3) % 8);
+      last = mr;
+      settings(24 - n % 16, (n * 3 + 1 + n % 7) % 8);              // other latencies come first
+      mr[1][4:3] = 2'(n % 3);
+      mr[5] = 14'h0000;
+      mr[6] = 14'h0800;
+      if (n % 2 == 0) mr[0][8] = 1'b0;                             // one of the two writes to MR0 resets the DLL
+      else last[0][8] = 1'b0;
+      power_up();
+      foreach (ORDER[i]) begin
+        mrs(ORDER[i], mr[ORDER[i]]);
+        if (n % 4 == 3) mrs(ORDER[i], last[ORDER[i]]);             // at once, or after the first write of all
+      end
+      if (n % 4 != 3) for (int i = 0; i < 7; i++) mrs((i + n) % 7, last[(i + n) % 7]);
+      settings(9 + n % 16, (n * 3) % 8);
+      zqcl();
+      bursts(8);
+      settle();
+      check(dram.cl == cl && dram.cwl == cwl && dram.al == 0 && dram.dm_on && dram.tccd_l == 5 && dram.mode[0] === last[0],
+            "the last value of a mode register does not hold");
+      check(dram.seen[MRS] == 14, "the writes to the mode registers");
+    end
+  endtask
+
   // RESET_n in the middle of bursts: the pins are free at once, the content and the settings are gone
   task automatic resets();
     for (int after = 0; after < 20; after++) begin
@@ -435,6 +463,7 @@ module tb;
     settle();
     check(dram.cl == 17 && dram.cwl == 12 && dram.wr == 18 && dram.tccd_l == 6, "the settings for DDR4-2400");
     other_modes();
+    written_again();
     resets();
     settle();
     check(dram.reports == 0, "a report without a mistake");
@@ -509,6 +538,25 @@ module tb;
       zqcl();
       sound(1);
     end
+    part("a setting that the model does not have, and a second write that takes it back", "DRAM_MODE");
+    power_up();
+    foreach (ORDER[i]) mrs(ORDER[i], ORDER[i] == 4 ? 14'h1000 : mr[ORDER[i]]);
+    mrs(4, mr[4]);
+    zqcl();
+    sound(1);
+    part("a second write that brings such a setting", "DRAM_MODE DRAM_START");
+    power_up();
+    foreach (ORDER[i]) mrs(ORDER[i], mr[ORDER[i]]);
+    mrs(4, 14'h1000);
+    zqcl();
+    deaf_read(2);
+    part("a second write that does not make up for the order", "DRAM_MRS");
+    power_up();
+    mrs(3, mr[3]);
+    mrs(5, mr[5]);
+    foreach (ORDER[i]) if (i > 0) mrs(ORDER[i], mr[ORDER[i]]);
+    zqcl();
+    sound(1);
     part("MR7", "DRAM_MRS");
     mrs(7, 14'h0000);
     sound(1);

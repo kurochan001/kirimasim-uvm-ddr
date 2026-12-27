@@ -11,5 +11,5 @@ Expects: a start without MR3: 2 reports in the place of 3
 -    if (|never) report("DRAM_MRS", $sformatf("%s comes, and the start has left out%s", command, names(never)));
 +    if (&never) report("DRAM_MRS", $sformatf("%s comes, and the start has left out%s", command, names(never)));
      never_told |= never;
-     if (command == "ZQCL" || calibrated || no_zqcl_told) return;
-     report("DRAM_START", $sformatf("%s comes before ZQCL", command));
+     if (mode_set[0] && !dll_reset && !no_dll_told) begin
+       report("DRAM_MODE", $sformatf("%s comes, and no MR0 has reset the DLL", command));
