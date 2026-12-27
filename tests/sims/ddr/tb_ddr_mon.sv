@@ -160,6 +160,7 @@ module tb;
   longint number = 0;  // of the rising edges of CK so far
   slot_t  held;        // what stands at the pins
   rows_t  pin_rows = '{default: 'x};
+  int     dropped = 0; // commands at an edge at which RESET_n falls
   bit     held_known = 1'b0;
 
   function automatic void pin_edge();
@@ -177,8 +178,15 @@ module tb;
       automatic logic [20:0] code = random_slot(s);
       automatic bit   with_edge = k % 7 == 3;
       automatic logic known_reset = number > 6;           // RESET_n is X for the first six slots
-      if (with_edge) begin #((period / 2) * 1ps); pins.ck_t = 1'b1; pins.ck_c = 1'b0; pin_edge(); end
-      pins.reset_n = known_reset ? $urandom_range(9) > 0 : 1'bx; pins.cke = $urandom_range(9) > 0; pins.odt = 1'($urandom);
+      s.reset_n = known_reset ? $urandom_range(9) > 0 : 1'bx;
+      if (with_edge) begin
+        #((period / 2) * 1ps); pins.ck_t = 1'b1; pins.ck_c = 1'b0;
+        if (held.reset_n === 1'b1 && s.reset_n === 1'b0) begin   // the reset comes first (Q-25)
+          dropped += int'(held.cs_n === 1'b0); held = '0; held.cs_n = 1'b1; held.cmd = DES;
+        end
+        pin_edge();
+      end
+      pins.reset_n = s.reset_n; pins.cke = $urandom_range(9) > 0; pins.odt = 1'($urandom);
       pins.cs_n = s.cs_n; {pins.act_n, pins.bg, pins.ba, pins.a} = code;
       if (with_edge) begin #((period - period / 2) * 1ps); pins.ck_t = 1'b0; pins.ck_c = 1'b1; end
       #((period / 2) * 1ps);
@@ -189,6 +197,36 @@ module tb;
       pins.ck_t = 1'b1; pins.ck_c = 1'b0;
       #((period - period / 2) * 1ps);
       pins.ck_t = 1'b0; pins.ck_c = 1'b1;
+    end
+  endtask
+
+  // The reset of the block takes the pins with it at once (9.1). An ACTIVATE stands before a rising edge of CK, and one edge of a
+  // clock with rst_n at 0 comes 1 ps before this edge, with it, or 1 ps after it. Only the last of the three counts (Q-25)
+  logic drop_clk = 1'b0, drop_rst_n = 1'b1, drop_1 = 1'b0, drop_2 = 1'b0;
+  always @(posedge drop_clk) if (!drop_rst_n) drop_1 <= 1'b1;
+  always @(posedge drop_1) drop_2 <= 1'b1;         // a few steps later in the same time, as behind the logic of a PHY
+  always @(posedge drop_2) begin pins.reset_n <= 1'b0; pins.cke <= 1'b0; pins.cs_n <= 1'b1; pins.odt <= 1'b0; end
+
+  task automatic reset_at_edge();
+    for (int k = 0; k < 6; k++) begin
+      automatic int          offset = k % 3 - 1;
+      automatic bit          counts = offset > 0;
+      automatic int unsigned slots, commands;
+      automatic slot_t       last;
+      pins.reset_n = 1'b1; pins.cke = 1'b1; pins.cs_n = 1'b1; pins.odt = 1'b0; ck(3, 1250);
+      slots = pin_cmds.slot_count; commands = pin_cmds.command_count;
+      drop_rst_n = 1'b0; drop_1 = 1'b0; drop_2 = 1'b0;
+      pins.cs_n = 1'b0; {pins.act_n, pins.bg, pins.ba, pins.a} = {1'b0, 3'd5, 17'h01234};
+      fork
+        begin #((625 + offset) * 1ps); drop_clk = 1'b1; #1; drop_rst_n = 1'b1; drop_clk = 1'b0; end
+        ck(1, 1250);
+      join
+      last = pin_cmds.slots[slots % pin_cmds.DEPTH];
+      same($sformatf("reset %0d ps from the edge: slots", offset), 64'(pin_cmds.slot_count - slots), 64'd1);
+      same($sformatf("reset %0d ps from the edge: commands", offset), 64'(pin_cmds.command_count - commands), 64'(counts));
+      same($sformatf("reset %0d ps from the edge: slot", offset), 64'({last.reset_n, last.cke, last.cs_n, last.cmd == ACTIVATE}), counts ? 64'b1101 : 64'b0010);
+      ck(k < 3 ? 1 : 4, 1250);                     // one more command after it would count again, but the pins have none
+      same($sformatf("reset %0d ps from the edge: commands after it", offset), 64'(pin_cmds.command_count - commands), 64'(counts));
     end
   endtask
 
@@ -245,11 +283,12 @@ module tb;
     $display("%0d and %0d commands", phy_commands.size(), pin_commands.size());
     disable fork;
     times_only = 1'b1;
+    reset_at_edge();
     numbers();
     times();
     // The random parts have met what they are for
-    if (checks_of_rows < 20) $error("WRONG only %0d open rows", checks_of_rows);
-    $display("%0d open rows", checks_of_rows);
+    if (checks_of_rows < 20 || dropped < 10) $error("WRONG only %0d open rows and %0d commands at a reset", checks_of_rows, dropped);
+    $display("%0d open rows, %0d commands at a reset", checks_of_rows, dropped);
     $display("CHECKS %0d", checks);
     $finish;
   end

@@ -5,6 +5,9 @@
 // The values are those just before the edge, so it does not matter whether a PHY changes the pins with the edge or between
 // two edges. RESET_n and CKE are also followed without the clock, because it may stand still during the start. The first slot
 // is that of the first edge at which RESET_n is known: before that the pins have no driver that has seen a reset.
+//
+// RESET_n works without the clock. When it falls at the edge itself, the reset comes first, and the command of this slot does not
+// count (Q-25). The fall may come later in the same time step than the edge, so the monitor gives each slot 1 ps after its edge.
 module pin_mon (ddr4_if pins, ddr_cmd_if out);
   timeunit 1ns; timeprecision 1ps;
   import ddr_rules_pkg::*;
@@ -31,8 +34,10 @@ module pin_mon (ddr4_if pins, ddr_cmd_if out);
     if (cb.reset_n === 1'b0 || cb.reset_n === 1'b1) started = 1'b1;
     if (started) begin
       s = decode(cb.cke, cb.cs_n, cb.act_n, cb.bg, cb.ba, cb.a);
-      s.slot = 64'(slot); s.at_ps = 64'(now);
       s.reset_n = cb.reset_n; s.cke = cb.cke; s.odt = cb.odt;
+      #1ps;
+      if (out.reset_fell == now) begin s = decode(1'b0, 1'b1, 1'b1, 1'b0, 2'd0, 17'd0); s.reset_n = 1'b0; s.cke = 1'b0; s.odt = 1'b0; end
+      s.slot = 64'(slot); s.at_ps = 64'(now);
       out.put(s);
     end
     slot++;
