@@ -1,7 +1,7 @@
 {
  "schema": "kirimasim-uvm-template.spec/1",
  "source": "docs/dut/ddr_mc_spec.docx",
- "source_sha256": "ed1ffc9ba3e8f380501a94fac347d28979c17402bcadb5b75bc495df0407bcf0",
+ "source_sha256": "1e90773923dda145e1336ce171497c111916b7c5a28e77326f9c62b5a9ce1789",
  "sections": [
   {
    "number": "1",
@@ -2083,25 +2083,32 @@
    "id": "2.4#3",
    "kind": "paragraph",
    "section": "2.4",
-   "text": "The PHY sends the slots to the DRAM in their order, one in each DRAM clock, with the same delay for commands and write data. The distance of two commands at the DRAM is therefore the distance of their slots.",
-   "sha256": "dba051752eb3642d2829027940e142356b443a64fb5d0348ef2f519c51e74760"
+   "text": "The PHY sends the slots to the DRAM in their order, one in each DRAM clock, with the same delay for commands and write data. The distance of two commands at the DRAM is therefore the distance of their slots. phy_reset_n and phy_cke take the same delay: a new value reaches the pins together with phase 0 of its cycle.",
+   "sha256": "8abcd09e2ca4d75dcaca694565924025c5d0a0435578a5573a631bb3c1469906"
   },
   {
    "id": "2.4#4",
+   "kind": "paragraph",
+   "section": "2.4",
+   "text": "Each output of this interface is stable from the middle of the cycle to its end, and the PHY may use it from the middle on. A circuit therefore has half a period of clk from the edge to these outputs.",
+   "sha256": "942806d66592d6ed081ea8a2794c884ab1f31702913420ba2637794f05f027ab"
+  },
+  {
+   "id": "2.4#5",
    "kind": "paragraph",
    "section": "2.4",
    "text": "With a command, phy_cs_n is 0. Every bit of phy_act_n, phy_bg, phy_ba and phy_a is 0 or 1, even where the table leaves the choice open. Without a command, phy_cs_n is 1 (deselect, DES) and these other signals are unspecified.",
    "sha256": "74d5f14869d8901ccaccf07f5824481cfba77fdac23674ae73622b8801fde9bd"
   },
   {
-   "id": "2.4#5",
+   "id": "2.4#6",
    "kind": "paragraph",
    "section": "2.4",
    "text": "This table gives the code of each command. In the column for the bits 16 to 14, the number is the value of these three bits of phy_a.",
    "sha256": "b58d540ae90a5854df0d5cb3f5885751ce99f2775814171fa6371a473c8776b3"
   },
   {
-   "id": "2.4#6",
+   "id": "2.4#7",
    "kind": "header",
    "section": "2.4",
    "text": "Command | phy_act_n | phy_a, bits 16 to 14 | phy_bg, phy_ba | phy_a, bits 13 to 0",
@@ -2116,7 +2123,7 @@
    ]
   },
   {
-   "id": "2.4#7",
+   "id": "2.4#8",
    "kind": "row",
    "section": "2.4",
    "text": "ACTIVATE | 0 | Bit 16 is 0. Bits 15 and 14 come from the zero-extended row | The bank | Bits 13 to 0 of the row",
@@ -2138,7 +2145,7 @@
    ]
   },
   {
-   "id": "2.4#8",
+   "id": "2.4#9",
    "kind": "row",
    "section": "2.4",
    "text": "READ | 1 | 5 | The bank | Bits 9 to 0: the column. Bit 12: 1. Bits 13, 11 and 10: 0",
@@ -2160,7 +2167,7 @@
    ]
   },
   {
-   "id": "2.4#9",
+   "id": "2.4#10",
    "kind": "row",
    "section": "2.4",
    "text": "WRITE | 1 | 4 | The bank | As for READ",
@@ -2182,7 +2189,7 @@
    ]
   },
   {
-   "id": "2.4#10",
+   "id": "2.4#11",
    "kind": "row",
    "section": "2.4",
    "text": "PRECHARGE, one bank | 1 | 2 | The bank | Bit 10: 0. The others are not specified",
@@ -2204,7 +2211,7 @@
    ]
   },
   {
-   "id": "2.4#11",
+   "id": "2.4#12",
    "kind": "row",
    "section": "2.4",
    "text": "PRECHARGE, all banks | 1 | 2 | Not specified | Bit 10: 1. The others are not specified",
@@ -2226,7 +2233,7 @@
    ]
   },
   {
-   "id": "2.4#12",
+   "id": "2.4#13",
    "kind": "row",
    "section": "2.4",
    "text": "REFRESH | 1 | 1 | Not specified | Not specified",
@@ -2248,7 +2255,7 @@
    ]
   },
   {
-   "id": "2.4#13",
+   "id": "2.4#14",
    "kind": "row",
    "section": "2.4",
    "text": "MRS | 1 | 0 | The number of the mode register: phy_bg has bit 2 | The value of the mode register",
@@ -2270,7 +2277,7 @@
    ]
   },
   {
-   "id": "2.4#14",
+   "id": "2.4#15",
    "kind": "row",
    "section": "2.4",
    "text": "ZQCL | 1 | 6 | Not specified | Bit 10: 1. The others are not specified",
@@ -2292,63 +2299,63 @@
    ]
   },
   {
-   "id": "2.4#15",
+   "id": "2.4#16",
    "kind": "paragraph",
    "section": "2.4",
    "text": "Each READ and each WRITE moves a whole line, and the bits 2 to 0 of its column are 0. The block uses neither auto precharge nor burst chop.",
    "sha256": "3d12916165f94867b225403f66e4e0fdbe8985c816014077253b1a3b17b274db"
   },
   {
-   "id": "2.4#16",
+   "id": "2.4#17",
    "kind": "paragraph",
    "section": "2.4",
    "text": "The DRAM keeps a line in 8 columns of 16 bits. The column C + i holds the bytes 2 × i and 2 × i + 1 of the line, with byte 2 × i in the low 8 bits. C is the column of the command, and i is 0 to 7.",
    "sha256": "8065c9f7a93c90f549c176bf56bf74495b49e31de886d0eefa25e7855216f89e"
   },
   {
-   "id": "2.4#17",
+   "id": "2.4#18",
    "kind": "paragraph",
    "section": "2.4",
    "text": "For a WRITE in slot s, phy_wrdata_en is 1 in the slots s + CWL to s + CWL + 3, where CWL is the value of LAT.CWL. The first of these slots has the bytes 0 to 3 of the line in phy_wrdata, the next one the bytes 4 to 7, and so on. The byte with the lowest address is in the lowest bits. Figure 2 shows an example.",
    "sha256": "8e5daed825f7e624eb9e88a28f2e04ead197f53ad104dfc5004d41ec70d241cd"
   },
   {
-   "id": "2.4#18",
+   "id": "2.4#19",
    "kind": "caption",
    "section": "2.4",
    "text": "Figure 2. A WRITE in phase 2 of cycle k with CWL 9, and the bytes of its line",
    "sha256": "e98ed6efae25c6954ecee9019c67b7e34caa0b13942433a23ca1c65d8e6e2cfc"
   },
   {
-   "id": "2.4#19",
+   "id": "2.4#20",
    "kind": "paragraph",
    "section": "2.4",
    "text": "In each write data slot, a bit of phy_wrdata_mask is 1 for a byte to preserve and 0 for a byte to write. In phase p the PHY inverts bits 4p and 4p + 1 onto DML_n and DMU_n for the first transfer (rising DQS), then bits 4p + 2 and 4p + 3 for the second (falling DQS). The lower and upper bytes use DQSL and DQSU, respectively.",
    "sha256": "3d9f4be07c85aa6b9278c217de5b0edd2cc3da3d3961f182744ffae4c1b0fed1"
   },
   {
-   "id": "2.4#20",
+   "id": "2.4#21",
    "kind": "paragraph",
    "section": "2.4",
    "text": "For a READ in slot s, phy_rddata_en is 1 in the slots s + CL to s + CL + 3, where CL is the value of LAT.CL. The DRAM sends the line in these slots.",
    "sha256": "82b8122e7b81c66ed66bba60a5f710611af91af5090dfb1c7bb37a95f9b4d1e4"
   },
   {
-   "id": "2.4#21",
+   "id": "2.4#22",
    "kind": "paragraph",
    "section": "2.4",
    "text": "phy_wrdata_en and phy_rddata_en are 0 in every other slot. While phy_wrdata_en of a slot is 0, phy_wrdata and phy_wrdata_mask of this slot are not specified.",
    "sha256": "c17f94d3a6ebb3bffc83684716faac30b41e7146a111f00b1cd9bcf359bf3a2f"
   },
   {
-   "id": "2.4#22",
+   "id": "2.4#23",
    "kind": "paragraph",
    "section": "2.4",
    "text": "The PHY returns the line of each READ in one cycle, in the order of the READ commands. In this cycle phy_rddata_valid is 1, and phy_rddata has the line with byte 0 in the lowest bits. The block takes the line in this cycle and cannot delay it.",
    "sha256": "12db469287ef8081de47af8f0a526f519ce98764dd4a0b88a09a84d9a7561137"
   },
   {
-   "id": "2.4#23",
+   "id": "2.4#24",
    "kind": "paragraph",
    "section": "2.4",
    "text": "The block sends a READ only when it has room for the line.",
@@ -5027,11 +5034,18 @@
    "id": "5.3#18",
    "kind": "paragraph",
    "section": "5.3",
+   "text": "Before step 6, software may write a mode register again. The first writes to the registers keep the order of the steps. After each write, also a repeated one, TMRD holds before the next MRS and TMOD before the first other command. TDLLK counts from the last write to MR0 that resets the DLL, and the last value written to a register holds.",
+   "sha256": "d320a66f89b2e89a28bb00305e6e5a999a778d9476b81484cf39e34359d40ebd"
+  },
+  {
+   "id": "5.3#19",
+   "kind": "paragraph",
+   "section": "5.3",
    "text": "The block needs a DRAM with these settings: bursts of 8 with a fixed length and in sequential order, no additive latency, the read latency LAT.CL and the write latency LAT.CWL, the data mask on, no data bus inversion, no CRC, no parity, preambles of one DRAM clock, no gear-down mode, and refreshes at the normal rate. These values of the mode registers set them:",
    "sha256": "a04cff0f3271281992c2a28caf54ad31e4fec6059672790eb0e3fd9d7eeeb8df"
   },
   {
-   "id": "5.3#19",
+   "id": "5.3#20",
    "kind": "header",
    "section": "5.3",
    "text": "Mode register | DDR4-1600 | DDR4-2400 | What the value sets",
@@ -5045,7 +5059,7 @@
    ]
   },
   {
-   "id": "5.3#20",
+   "id": "5.3#21",
    "kind": "row",
    "section": "5.3",
    "text": "MR0 | 0x0310 | 0x0964 | CL 11 or 17, the reset of the DLL, write recovery 12 or 18",
@@ -5065,7 +5079,7 @@
    ]
   },
   {
-   "id": "5.3#21",
+   "id": "5.3#22",
    "kind": "row",
    "section": "5.3",
    "text": "MR1 | 0x0001 | 0x0001 | The DLL on",
@@ -5085,7 +5099,7 @@
    ]
   },
   {
-   "id": "5.3#22",
+   "id": "5.3#23",
    "kind": "row",
    "section": "5.3",
    "text": "MR2 | 0x0000 | 0x0018 | CWL 9 or 12",
@@ -5105,7 +5119,7 @@
    ]
   },
   {
-   "id": "5.3#23",
+   "id": "5.3#24",
    "kind": "row",
    "section": "5.3",
    "text": "MR3 | 0x0000 | 0x0000 | Normal operation",
@@ -5125,7 +5139,7 @@
    ]
   },
   {
-   "id": "5.3#24",
+   "id": "5.3#25",
    "kind": "row",
    "section": "5.3",
    "text": "MR4 | 0x0000 | 0x0000 | Preambles of one DRAM clock",
@@ -5145,7 +5159,7 @@
    ]
   },
   {
-   "id": "5.3#25",
+   "id": "5.3#26",
    "kind": "row",
    "section": "5.3",
    "text": "MR5 | 0x0400 | 0x0400 | The data mask on",
@@ -5165,7 +5179,7 @@
    ]
   },
   {
-   "id": "5.3#26",
+   "id": "5.3#27",
    "kind": "row",
    "section": "5.3",
    "text": "MR6 | 0x0400 | 0x0800 | TCCD_L 5 or 6",
@@ -5185,14 +5199,14 @@
    ]
   },
   {
-   "id": "5.3#27",
+   "id": "5.3#28",
    "kind": "paragraph",
    "section": "5.3",
    "text": "These settings are for [1] at 0 to 85 °C case temperature, 1× refresh, CL 11 at DDR4-1600 (reset values) and CL 17 at DDR4-2400. For a minimum time t use ceil(t / tCK − 0.025) DRAM clocks or the specified minimum clock count, whichever is greater ([1], section 14.5). For REFRESH.TREFI use floor(7.8 µs / (4 × tCK)) cycles of clk.",
    "sha256": "90a0643fb7ff9e4388d091d8d33af3a9a1a64f6dcf214c6e838fabf4805b5521"
   },
   {
-   "id": "5.3#28",
+   "id": "5.3#29",
    "kind": "header",
    "section": "5.3",
    "text": "Field | DDR4-1600 | DDR4-2400",
@@ -5205,7 +5219,7 @@
    ]
   },
   {
-   "id": "5.3#29",
+   "id": "5.3#30",
    "kind": "row",
    "section": "5.3",
    "text": "TIM0.TRCD | 11 | 17",
@@ -5223,7 +5237,7 @@
    ]
   },
   {
-   "id": "5.3#30",
+   "id": "5.3#31",
    "kind": "row",
    "section": "5.3",
    "text": "TIM0.TRP | 11 | 17",
@@ -5241,7 +5255,7 @@
    ]
   },
   {
-   "id": "5.3#31",
+   "id": "5.3#32",
    "kind": "row",
    "section": "5.3",
    "text": "TIM0.TRAS | 28 | 39",
@@ -5259,7 +5273,7 @@
    ]
   },
   {
-   "id": "5.3#32",
+   "id": "5.3#33",
    "kind": "row",
    "section": "5.3",
    "text": "TIM0.TRTP | 6 | 9",
@@ -5277,7 +5291,7 @@
    ]
   },
   {
-   "id": "5.3#33",
+   "id": "5.3#34",
    "kind": "row",
    "section": "5.3",
    "text": "TIM1.TRC | 39 | 56",
@@ -5295,7 +5309,7 @@
    ]
   },
   {
-   "id": "5.3#34",
+   "id": "5.3#35",
    "kind": "row",
    "section": "5.3",
    "text": "TIM1.TWR | 12 | 18",
@@ -5313,7 +5327,7 @@
    ]
   },
   {
-   "id": "5.3#35",
+   "id": "5.3#36",
    "kind": "row",
    "section": "5.3",
    "text": "TIM1.TRFC | 280 | 421",
@@ -5331,7 +5345,7 @@
    ]
   },
   {
-   "id": "5.3#36",
+   "id": "5.3#37",
    "kind": "row",
    "section": "5.3",
    "text": "TIM2.TRRD_S | 5 | 7",
@@ -5349,7 +5363,7 @@
    ]
   },
   {
-   "id": "5.3#37",
+   "id": "5.3#38",
    "kind": "row",
    "section": "5.3",
    "text": "TIM2.TRRD_L | 6 | 8",
@@ -5367,7 +5381,7 @@
    ]
   },
   {
-   "id": "5.3#38",
+   "id": "5.3#39",
    "kind": "row",
    "section": "5.3",
    "text": "TIM2.TFAW | 28 | 36",
@@ -5385,7 +5399,7 @@
    ]
   },
   {
-   "id": "5.3#39",
+   "id": "5.3#40",
    "kind": "row",
    "section": "5.3",
    "text": "TIM2.TCCD_L | 5 | 6",
@@ -5403,7 +5417,7 @@
    ]
   },
   {
-   "id": "5.3#40",
+   "id": "5.3#41",
    "kind": "row",
    "section": "5.3",
    "text": "TIM3.TWTR_S | 2 | 3",
@@ -5421,7 +5435,7 @@
    ]
   },
   {
-   "id": "5.3#41",
+   "id": "5.3#42",
    "kind": "row",
    "section": "5.3",
    "text": "TIM3.TWTR_L | 6 | 9",
@@ -5439,7 +5453,7 @@
    ]
   },
   {
-   "id": "5.3#42",
+   "id": "5.3#43",
    "kind": "row",
    "section": "5.3",
    "text": "TIM3.TRTW | 8 | 11",
@@ -5457,7 +5471,7 @@
    ]
   },
   {
-   "id": "5.3#43",
+   "id": "5.3#44",
    "kind": "row",
    "section": "5.3",
    "text": "LAT.CL | 11 | 17",
@@ -5475,7 +5489,7 @@
    ]
   },
   {
-   "id": "5.3#44",
+   "id": "5.3#45",
    "kind": "row",
    "section": "5.3",
    "text": "LAT.CWL | 9 | 12",
@@ -5493,7 +5507,7 @@
    ]
   },
   {
-   "id": "5.3#45",
+   "id": "5.3#46",
    "kind": "row",
    "section": "5.3",
    "text": "REFRESH.TREFI | 1560 | 2340",
@@ -5511,7 +5525,7 @@
    ]
   },
   {
-   "id": "5.3#46",
+   "id": "5.3#47",
    "kind": "paragraph",
    "section": "5.3",
    "text": "TIM3.TRTW is CL - CWL + 6 at least, so that the write data does not meet the read data on the pins.",
@@ -6899,8 +6913,8 @@
    "id": "9.1#2",
    "kind": "list",
    "section": "9.1",
-   "text": "A reset of the block also resets the manager and the PHY. No beat of a burst from before the reset comes after it",
-   "sha256": "8242a1b658c20e49baafc611d750d0f295884ce99bfe1215eaeb7059b5315440"
+   "text": "A reset of the block also resets the manager and the PHY. No beat of a burst from before the reset comes after it. Slots that are on their way to the pins at this moment are dropped, and the pins take at once the values that section 3 gives these outputs after a reset",
+   "sha256": "5d72f31d56aa7c6d04c8a29549b61c5dfbec28f29020eb379fadca4f21164336"
   },
   {
    "id": "9.1#3",
@@ -6948,8 +6962,8 @@
    "id": "9.3#2",
    "kind": "list",
    "section": "9.3",
-   "text": "The PHY returns the line of each READ once, 1 to 16 cycles after the cycle that has the last slot with phy_rddata_en at 1 for this READ",
-   "sha256": "549fa02292186f258d7f778382f43b4e77aa3cfa3b5b563b1cc08e01c1ac6252"
+   "text": "The PHY returns the line of each READ once, 1 to 16 cycles after the cycle that has the last slot with phy_rddata_en at 1 for this READ. It may use the outputs of the block from the middle of their cycle on (section 2.4)",
+   "sha256": "1b0f6859fda62b8c6ee58a9be07ff99fb8c88b8c84c78bb52f3867cbdc53a458"
   },
   {
    "id": "9.3#3",
@@ -6996,13 +7010,13 @@
    "id": "10.2#2",
    "kind": "row",
    "section": "10.2",
-   "text": "1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds",
-   "sha256": "356dca73ab5ea28502d52bd35a4dc8adadd5c484bd732f32a4c0484bfc564af1",
+   "text": "1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register",
+   "sha256": "1e4a6e75ea38667fd18fdd8fc5c23549a70c72b135bf3cf5b93b3901e92f0404",
    "table": 20,
    "cells": [
     "1.0",
     "2026-12-28",
-    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds"
+    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register"
    ],
    "header": [
     "Version",

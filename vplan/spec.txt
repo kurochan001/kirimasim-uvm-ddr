@@ -1,5 +1,5 @@
 Extracted from docs/dut/ddr_mc_spec.docx by dv.py vplan extract. Do not edit.
-SHA-256 ed1ffc9ba3e8f380501a94fac347d28979c17402bcadb5b75bc495df0407bcf0
+SHA-256 1e90773923dda145e1336ce171497c111916b7c5a28e77326f9c62b5a9ce1789
 Left out: 2 figures
   [0#1] (title) ddr_mc specification
   [0#2] Version 1.0, 2026-12-28
@@ -133,27 +133,28 @@ Left out: 2 figures
 2.4 PHY interface
   [2.4#1] The PHY interface works in the manner of DFI. In each cycle the block sends the commands and the write data of four DRAM clocks.
   [2.4#2] The slots are numbered. Cycle k has the slots 4 × k to 4 × k + 3. The phase of a slot is its number modulo 4. A signal with a part for each phase has the part of phase 0 in its lowest bits.
-  [2.4#3] The PHY sends the slots to the DRAM in their order, one in each DRAM clock, with the same delay for commands and write data. The distance of two commands at the DRAM is therefore the distance of their slots.
-  [2.4#4] With a command, phy_cs_n is 0. Every bit of phy_act_n, phy_bg, phy_ba and phy_a is 0 or 1, even where the table leaves the choice open. Without a command, phy_cs_n is 1 (deselect, DES) and these other signals are unspecified.
-  [2.4#5] This table gives the code of each command. In the column for the bits 16 to 14, the number is the value of these three bits of phy_a.
-  [2.4#6] (header) Command | phy_act_n | phy_a, bits 16 to 14 | phy_bg, phy_ba | phy_a, bits 13 to 0
-  [2.4#7] (row) ACTIVATE | 0 | Bit 16 is 0. Bits 15 and 14 come from the zero-extended row | The bank | Bits 13 to 0 of the row
-  [2.4#8] (row) READ | 1 | 5 | The bank | Bits 9 to 0: the column. Bit 12: 1. Bits 13, 11 and 10: 0
-  [2.4#9] (row) WRITE | 1 | 4 | The bank | As for READ
-  [2.4#10] (row) PRECHARGE, one bank | 1 | 2 | The bank | Bit 10: 0. The others are not specified
-  [2.4#11] (row) PRECHARGE, all banks | 1 | 2 | Not specified | Bit 10: 1. The others are not specified
-  [2.4#12] (row) REFRESH | 1 | 1 | Not specified | Not specified
-  [2.4#13] (row) MRS | 1 | 0 | The number of the mode register: phy_bg has bit 2 | The value of the mode register
-  [2.4#14] (row) ZQCL | 1 | 6 | Not specified | Bit 10: 1. The others are not specified
-  [2.4#15] Each READ and each WRITE moves a whole line, and the bits 2 to 0 of its column are 0. The block uses neither auto precharge nor burst chop.
-  [2.4#16] The DRAM keeps a line in 8 columns of 16 bits. The column C + i holds the bytes 2 × i and 2 × i + 1 of the line, with byte 2 × i in the low 8 bits. C is the column of the command, and i is 0 to 7.
-  [2.4#17] For a WRITE in slot s, phy_wrdata_en is 1 in the slots s + CWL to s + CWL + 3, where CWL is the value of LAT.CWL. The first of these slots has the bytes 0 to 3 of the line in phy_wrdata, the next one the bytes 4 to 7, and so on. The byte with the lowest address is in the lowest bits. Figure 2 shows an example.
-  [2.4#18] (caption) Figure 2. A WRITE in phase 2 of cycle k with CWL 9, and the bytes of its line
-  [2.4#19] In each write data slot, a bit of phy_wrdata_mask is 1 for a byte to preserve and 0 for a byte to write. In phase p the PHY inverts bits 4p and 4p + 1 onto DML_n and DMU_n for the first transfer (rising DQS), then bits 4p + 2 and 4p + 3 for the second (falling DQS). The lower and upper bytes use DQSL and DQSU, respectively.
-  [2.4#20] For a READ in slot s, phy_rddata_en is 1 in the slots s + CL to s + CL + 3, where CL is the value of LAT.CL. The DRAM sends the line in these slots.
-  [2.4#21] phy_wrdata_en and phy_rddata_en are 0 in every other slot. While phy_wrdata_en of a slot is 0, phy_wrdata and phy_wrdata_mask of this slot are not specified.
-  [2.4#22] The PHY returns the line of each READ in one cycle, in the order of the READ commands. In this cycle phy_rddata_valid is 1, and phy_rddata has the line with byte 0 in the lowest bits. The block takes the line in this cycle and cannot delay it.
-  [2.4#23] The block sends a READ only when it has room for the line.
+  [2.4#3] The PHY sends the slots to the DRAM in their order, one in each DRAM clock, with the same delay for commands and write data. The distance of two commands at the DRAM is therefore the distance of their slots. phy_reset_n and phy_cke take the same delay: a new value reaches the pins together with phase 0 of its cycle.
+  [2.4#4] Each output of this interface is stable from the middle of the cycle to its end, and the PHY may use it from the middle on. A circuit therefore has half a period of clk from the edge to these outputs.
+  [2.4#5] With a command, phy_cs_n is 0. Every bit of phy_act_n, phy_bg, phy_ba and phy_a is 0 or 1, even where the table leaves the choice open. Without a command, phy_cs_n is 1 (deselect, DES) and these other signals are unspecified.
+  [2.4#6] This table gives the code of each command. In the column for the bits 16 to 14, the number is the value of these three bits of phy_a.
+  [2.4#7] (header) Command | phy_act_n | phy_a, bits 16 to 14 | phy_bg, phy_ba | phy_a, bits 13 to 0
+  [2.4#8] (row) ACTIVATE | 0 | Bit 16 is 0. Bits 15 and 14 come from the zero-extended row | The bank | Bits 13 to 0 of the row
+  [2.4#9] (row) READ | 1 | 5 | The bank | Bits 9 to 0: the column. Bit 12: 1. Bits 13, 11 and 10: 0
+  [2.4#10] (row) WRITE | 1 | 4 | The bank | As for READ
+  [2.4#11] (row) PRECHARGE, one bank | 1 | 2 | The bank | Bit 10: 0. The others are not specified
+  [2.4#12] (row) PRECHARGE, all banks | 1 | 2 | Not specified | Bit 10: 1. The others are not specified
+  [2.4#13] (row) REFRESH | 1 | 1 | Not specified | Not specified
+  [2.4#14] (row) MRS | 1 | 0 | The number of the mode register: phy_bg has bit 2 | The value of the mode register
+  [2.4#15] (row) ZQCL | 1 | 6 | Not specified | Bit 10: 1. The others are not specified
+  [2.4#16] Each READ and each WRITE moves a whole line, and the bits 2 to 0 of its column are 0. The block uses neither auto precharge nor burst chop.
+  [2.4#17] The DRAM keeps a line in 8 columns of 16 bits. The column C + i holds the bytes 2 × i and 2 × i + 1 of the line, with byte 2 × i in the low 8 bits. C is the column of the command, and i is 0 to 7.
+  [2.4#18] For a WRITE in slot s, phy_wrdata_en is 1 in the slots s + CWL to s + CWL + 3, where CWL is the value of LAT.CWL. The first of these slots has the bytes 0 to 3 of the line in phy_wrdata, the next one the bytes 4 to 7, and so on. The byte with the lowest address is in the lowest bits. Figure 2 shows an example.
+  [2.4#19] (caption) Figure 2. A WRITE in phase 2 of cycle k with CWL 9, and the bytes of its line
+  [2.4#20] In each write data slot, a bit of phy_wrdata_mask is 1 for a byte to preserve and 0 for a byte to write. In phase p the PHY inverts bits 4p and 4p + 1 onto DML_n and DMU_n for the first transfer (rising DQS), then bits 4p + 2 and 4p + 3 for the second (falling DQS). The lower and upper bytes use DQSL and DQSU, respectively.
+  [2.4#21] For a READ in slot s, phy_rddata_en is 1 in the slots s + CL to s + CL + 3, where CL is the value of LAT.CL. The DRAM sends the line in these slots.
+  [2.4#22] phy_wrdata_en and phy_rddata_en are 0 in every other slot. While phy_wrdata_en of a slot is 0, phy_wrdata and phy_wrdata_mask of this slot are not specified.
+  [2.4#23] The PHY returns the line of each READ in one cycle, in the order of the READ commands. In this cycle phy_rddata_valid is 1, and phy_rddata has the line with byte 0 in the lowest bits. The block takes the line in this cycle and cannot delay it.
+  [2.4#24] The block sends a READ only when it has room for the line.
 
 3 Clocks and reset
   [3#1] The block has one clock, clk. All of its state changes at the rising edge of clk only. The PHY makes the clock of the DRAM from the same source, with four periods in each cycle.
@@ -324,35 +325,36 @@ Left out: 2 figures
   [5.3#15] (row) TMOD | 24 | 24 | MRS to the first command other than MRS or DES
   [5.3#16] (row) TZQINIT | 1024 | 1024 | ZQCL to the next command
   [5.3#17] (row) TDLLK | 597 | 768 | DLL lock time from the MR0 write that resets the DLL
-  [5.3#18] The block needs a DRAM with these settings: bursts of 8 with a fixed length and in sequential order, no additive latency, the read latency LAT.CL and the write latency LAT.CWL, the data mask on, no data bus inversion, no CRC, no parity, preambles of one DRAM clock, no gear-down mode, and refreshes at the normal rate. These values of the mode registers set them:
-  [5.3#19] (header) Mode register | DDR4-1600 | DDR4-2400 | What the value sets
-  [5.3#20] (row) MR0 | 0x0310 | 0x0964 | CL 11 or 17, the reset of the DLL, write recovery 12 or 18
-  [5.3#21] (row) MR1 | 0x0001 | 0x0001 | The DLL on
-  [5.3#22] (row) MR2 | 0x0000 | 0x0018 | CWL 9 or 12
-  [5.3#23] (row) MR3 | 0x0000 | 0x0000 | Normal operation
-  [5.3#24] (row) MR4 | 0x0000 | 0x0000 | Preambles of one DRAM clock
-  [5.3#25] (row) MR5 | 0x0400 | 0x0400 | The data mask on
-  [5.3#26] (row) MR6 | 0x0400 | 0x0800 | TCCD_L 5 or 6
-  [5.3#27] These settings are for [1] at 0 to 85 °C case temperature, 1× refresh, CL 11 at DDR4-1600 (reset values) and CL 17 at DDR4-2400. For a minimum time t use ceil(t / tCK − 0.025) DRAM clocks or the specified minimum clock count, whichever is greater ([1], section 14.5). For REFRESH.TREFI use floor(7.8 µs / (4 × tCK)) cycles of clk.
-  [5.3#28] (header) Field | DDR4-1600 | DDR4-2400
-  [5.3#29] (row) TIM0.TRCD | 11 | 17
-  [5.3#30] (row) TIM0.TRP | 11 | 17
-  [5.3#31] (row) TIM0.TRAS | 28 | 39
-  [5.3#32] (row) TIM0.TRTP | 6 | 9
-  [5.3#33] (row) TIM1.TRC | 39 | 56
-  [5.3#34] (row) TIM1.TWR | 12 | 18
-  [5.3#35] (row) TIM1.TRFC | 280 | 421
-  [5.3#36] (row) TIM2.TRRD_S | 5 | 7
-  [5.3#37] (row) TIM2.TRRD_L | 6 | 8
-  [5.3#38] (row) TIM2.TFAW | 28 | 36
-  [5.3#39] (row) TIM2.TCCD_L | 5 | 6
-  [5.3#40] (row) TIM3.TWTR_S | 2 | 3
-  [5.3#41] (row) TIM3.TWTR_L | 6 | 9
-  [5.3#42] (row) TIM3.TRTW | 8 | 11
-  [5.3#43] (row) LAT.CL | 11 | 17
-  [5.3#44] (row) LAT.CWL | 9 | 12
-  [5.3#45] (row) REFRESH.TREFI | 1560 | 2340
-  [5.3#46] TIM3.TRTW is CL - CWL + 6 at least, so that the write data does not meet the read data on the pins.
+  [5.3#18] Before step 6, software may write a mode register again. The first writes to the registers keep the order of the steps. After each write, also a repeated one, TMRD holds before the next MRS and TMOD before the first other command. TDLLK counts from the last write to MR0 that resets the DLL, and the last value written to a register holds.
+  [5.3#19] The block needs a DRAM with these settings: bursts of 8 with a fixed length and in sequential order, no additive latency, the read latency LAT.CL and the write latency LAT.CWL, the data mask on, no data bus inversion, no CRC, no parity, preambles of one DRAM clock, no gear-down mode, and refreshes at the normal rate. These values of the mode registers set them:
+  [5.3#20] (header) Mode register | DDR4-1600 | DDR4-2400 | What the value sets
+  [5.3#21] (row) MR0 | 0x0310 | 0x0964 | CL 11 or 17, the reset of the DLL, write recovery 12 or 18
+  [5.3#22] (row) MR1 | 0x0001 | 0x0001 | The DLL on
+  [5.3#23] (row) MR2 | 0x0000 | 0x0018 | CWL 9 or 12
+  [5.3#24] (row) MR3 | 0x0000 | 0x0000 | Normal operation
+  [5.3#25] (row) MR4 | 0x0000 | 0x0000 | Preambles of one DRAM clock
+  [5.3#26] (row) MR5 | 0x0400 | 0x0400 | The data mask on
+  [5.3#27] (row) MR6 | 0x0400 | 0x0800 | TCCD_L 5 or 6
+  [5.3#28] These settings are for [1] at 0 to 85 °C case temperature, 1× refresh, CL 11 at DDR4-1600 (reset values) and CL 17 at DDR4-2400. For a minimum time t use ceil(t / tCK − 0.025) DRAM clocks or the specified minimum clock count, whichever is greater ([1], section 14.5). For REFRESH.TREFI use floor(7.8 µs / (4 × tCK)) cycles of clk.
+  [5.3#29] (header) Field | DDR4-1600 | DDR4-2400
+  [5.3#30] (row) TIM0.TRCD | 11 | 17
+  [5.3#31] (row) TIM0.TRP | 11 | 17
+  [5.3#32] (row) TIM0.TRAS | 28 | 39
+  [5.3#33] (row) TIM0.TRTP | 6 | 9
+  [5.3#34] (row) TIM1.TRC | 39 | 56
+  [5.3#35] (row) TIM1.TWR | 12 | 18
+  [5.3#36] (row) TIM1.TRFC | 280 | 421
+  [5.3#37] (row) TIM2.TRRD_S | 5 | 7
+  [5.3#38] (row) TIM2.TRRD_L | 6 | 8
+  [5.3#39] (row) TIM2.TFAW | 28 | 36
+  [5.3#40] (row) TIM2.TCCD_L | 5 | 6
+  [5.3#41] (row) TIM3.TWTR_S | 2 | 3
+  [5.3#42] (row) TIM3.TWTR_L | 6 | 9
+  [5.3#43] (row) TIM3.TRTW | 8 | 11
+  [5.3#44] (row) LAT.CL | 11 | 17
+  [5.3#45] (row) LAT.CWL | 9 | 12
+  [5.3#46] (row) REFRESH.TREFI | 1560 | 2340
+  [5.3#47] TIM3.TRTW is CL - CWL + 6 at least, so that the write data does not meet the read data on the pins.
 
 5.4 Address maps
   [5.4#1] MAP.ROWS gives the size of the memory. The memory has the addresses from 0 to its size minus 1.
@@ -502,7 +504,7 @@ Left out: 2 figures
 
 9.1 APB and AXI
   [9.1#1] (list) The APB requester and the AXI manager follow the rules of their protocols
-  [9.1#2] (list) A reset of the block also resets the manager and the PHY. No beat of a burst from before the reset comes after it
+  [9.1#2] (list) A reset of the block also resets the manager and the PHY. No beat of a burst from before the reset comes after it. Slots that are on their way to the pins at this moment are dropped, and the pins take at once the values that section 3 gives these outputs after a reset
   [9.1#3] (list) After rst_n first goes high, inputs are known when used, except for read data bytes that have not been written since reset
 
 9.2 Software
@@ -513,7 +515,7 @@ Left out: 2 figures
 
 9.3 PHY and DRAM
   [9.3#1] (list) The PHY sends the slots to the DRAM as section 2.4 describes, and it holds the pin for the termination, ODT, at 0
-  [9.3#2] (list) The PHY returns the line of each READ once, 1 to 16 cycles after the cycle that has the last slot with phy_rddata_en at 1 for this READ
+  [9.3#2] (list) The PHY returns the line of each READ once, 1 to 16 cycles after the cycle that has the last slot with phy_rddata_en at 1 for this READ. It may use the outputs of the block from the middle of their cycle on (section 2.4)
   [9.3#3] (list) phy_rddata_valid is 0 when no READ is waiting for its line
   [9.3#4] (list) The DRAM has 16 data pins, 2 bank groups of 4 banks, 10 bits of column address, and as many bits of row address as MAP.ROWS says
 
@@ -525,4 +527,4 @@ Left out: 2 figures
 
 10.2 Revision history
   [10.2#1] (header) Version | Date | Change
-  [10.2#2] (row) 1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds
+  [10.2#2] (row) 1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register

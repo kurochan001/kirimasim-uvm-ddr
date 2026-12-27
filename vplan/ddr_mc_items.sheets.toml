@@ -760,6 +760,15 @@ reviewed_by = "maintainer"
 review_date = "2026-12-27"
 
 [[requirements]]
+req_id = "RQ-PHY-13"
+section = "2.4 PHY interface"
+quote = "Each output of this interface is stable from the middle of the cycle to its end, and the PHY may use it from the middle on. A circuit therefore has half a period of clk from the edge to these outputs."
+statement = "Each output of the PHY interface is stable from the middle of the cycle to its end."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
 req_id = "RQ-CLK-01"
 section = "3 Clocks and reset"
 quote = "The block has one clock, clk. All of its state changes at the rising edge of clk only. The PHY makes the clock of the DRAM from the same source, with four periods in each cycle."
@@ -1211,6 +1220,15 @@ REFRESH.TREFI | 1560 | 2340
 TIM3.TRTW is CL - CWL + 6 at least, so that the write data does not meet the read data on the pins."""
 statement = "Use the two profiles at 0 to 85 °C with 1× refresh. Apply the corrected minimum-time conversion and round TREFI down to controller cycles."
 kind = "configuration"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
+req_id = "RQ-INIT-05"
+section = "5.3 Start of the DRAM and its settings"
+quote = "Before step 6, software may write a mode register again. The first writes to the registers keep the order of the steps. After each write, also a repeated one, TMRD holds before the next MRS and TMOD before the first other command. TDLLK counts from the last write to MR0 that resets the DLL, and the last value written to a register holds."
+statement = "Before step 6 a mode register may be written again. The first writes keep their order, TMRD and TMOD hold after each write, TDLLK counts from the last reset of the DLL, and the last value holds."
+kind = "function"
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
 
@@ -2531,9 +2549,9 @@ drafted_by = "Claude, claude-opus-5-6"
 id = "INIT-04"
 title = "Drivers with a planted mistake"
 priority = 2
-refs = "RQ-INIT-01; RQ-INIT-02; RQ-INIT-03"
+refs = "RQ-INIT-01; RQ-INIT-02; RQ-INIT-03; RQ-INIT-05"
 method = "simulation"
-scenario = "Inject one fault per run. Omit or reorder MRS, omit ZQCL, clear its A10, shorten CK stability or a wait by one clock, violate DES at CKE rise, drop CKE early, set the wrong CL or enable early."
+scenario = "Inject one fault per run. Omit or reorder MRS, omit ZQCL, clear its A10, shorten CK stability or a wait by one clock, violate DES at CKE rise, drop CKE early, set the wrong CL or enable early. Also repeat MRS to MR0, MR2 and MR6 with every wait kept, once with the same value and once with a wrong value first, and once with a repeated MRS one clock too early."
 check = "The checker or the model of the DRAM names the mistake in each run, and no correct step."
 to_cover = "Each of the mistakes was made in a run of its own."
 status = "draft"
@@ -2718,10 +2736,10 @@ notes = "Covergroup: combinations that the random tests must have seen."
 id = "PHY-01"
 title = "Codes and slots of the commands"
 priority = 1
-refs = "RQ-PHY-01; RQ-PHY-02; RQ-PHY-03; RQ-PHY-04; RQ-PHY-05"
+refs = "RQ-PHY-01; RQ-PHY-02; RQ-PHY-03; RQ-PHY-04; RQ-PHY-05; RQ-PHY-13"
 method = "assertion"
 scenario = "Runs in every test."
-check = "At every selected slot check all codes in section 2.4, including zero extension on ACTIVATE, A12 high and A10 and A[2:0] low for READ and WRITE. Reject X or Z even on unused selected fields. Only software sends MRS and ZQCL."
+check = "At every selected slot check all codes in section 2.4, including zero extension on ACTIVATE, A12 high and A10 and A[2:0] low for READ and WRITE. Reject X or Z even on unused selected fields. Only software sends MRS and ZQCL. Each output of the PHY interface keeps its value from the middle of the cycle to its end."
 to_cover = "Each command of the table occurred in phase 0, and ACTIVATE, READ, WRITE and PRECHARGE in each phase."
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
@@ -3806,6 +3824,13 @@ model_and_version = "claude-opus-5-6"
 sections = "1.4, 5.7 (points 19 and 20 of the review of D2)"
 run_by = "maintainer"
 
+[[drafting]]
+date = "2026-12-28"
+assistant = "Claude"
+model_and_version = "claude-opus-5-6"
+sections = "2.4, 5.3 (Q-01 to Q-04 of docs/notes/questions.md)"
+run_by = "maintainer"
+
 [[defaults]]
 field = "timeout"
 value = "25m"
@@ -3832,7 +3857,7 @@ value = "docs/dut/ddr_mc_spec.docx"
 
 [[about]]
 field = "source.spec_sha256"
-value = "ed1ffc9ba3e8f380501a94fac347d28979c17402bcadb5b75bc495df0407bcf0"
+value = "1e90773923dda145e1336ce171497c111916b7c5a28e77326f9c62b5a9ce1789"
 
 [[about]]
 field = "source.registers"
