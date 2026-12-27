@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Q-01 to Q-24 were answered as recommended. A-01 to A-04 still await the maintainer's review.
+2026-12-28 · Q-01 to Q-25 were answered as recommended. A-01 to A-04 still await the maintainer's review.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -39,6 +39,12 @@ For Q-13 and Q-17 I read the [public copy of Device Operations, Rev. 1.1](https:
 | Q-22 | 5.3#18 | May a later write to MR0 leave out the reset of the DLL? | Yes. The clause counts TDLLK from the last write that resets the DLL, so there may be writes that do not. All other bits have to be those of the table | No. A repeated write to MR0 then always starts TDLLK again | Yes. Keep the other bits as specified and count TDLLK from the last DLL reset |
 | Q-23 | 5.3#18 | May software write a mode register after step 6, before or between the times when the block is enabled? | The document does not describe it, so the tests do not do it, and the checker stays silent | Allow it with its waits. TDLLK, the banks and a change of CL would then need rules of their own | Out of scope. Omit from tests and leave the checker silent |
 | Q-24 | 5.3#17 | Does TDLLK hold for every command but MRS and ZQCL and for the enable, or for READ alone? | For all of them. Step 6 has TDLLK as the wait before step 7 | For READ alone. Software could then enable the block earlier | Apply to enable and all commands except MRS and ZQCL |
+
+### Reset at a DRAM clock edge
+
+| ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
+| --- | --- | --- | --- | --- | --- |
+| Q-25 | 3#2, 9.1#2, Q-02 | A rising edge of CK for a slot coincides with the rising edge of clk that samples rst_n low. Does the DRAM accept the command that was on the pins just before that instant? | No. Reset takes effect at that instant. Count a command from before reset only if the DRAM sampled it strictly earlier. Drop the coincident slot and all slots still in flight | Count the coincident command before applying reset. This would allow one more command whenever the two edges coincide | Apply Q-02 to the coincident slot. Reset takes priority |
 
 ## Decisions
 
