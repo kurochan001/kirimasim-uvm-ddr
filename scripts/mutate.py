@@ -56,7 +56,7 @@ import sim
 import toolchain
 
 ROOT = Path(__file__).resolve().parent.parent
-COPIED = ("docs/strategy", "project.toml", "regress/runners", "rtl", "scripts", "tb", "tests/sims", "tools.lock.json", "vplan")
+COPIED = ("docs/strategy", "project.toml", "regress/runners", "rtl", "scripts", "sw", "tb", "tests/sims", "tools.lock.json", "vplan")
 SCHEMA = "kirimasim-uvm-template.mutants/1"
 KEYS = ("What", "Block", "Check", "Expects")
 FORMAL = "Formal"                                     # the assertion that a formal checker breaks. Only a formal target has one
