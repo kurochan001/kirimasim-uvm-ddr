@@ -2,7 +2,7 @@
 
 [日本語](HANDOFF.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-27 · For Claude Code and Codex
+2026-12-28 · For Claude Code and Codex
 
 What the next person or assistant has to know. Keep it short, and change it when the work moves on.
 
@@ -10,10 +10,11 @@ What the next person or assistant has to know. Keep it short, and change it when
 
 On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. The steps D5 to D10 each need a go of their own.
 
-D2 is written, and it waits for a review. Nobody but its session has read it. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results and what is not confirmed. In short:
+D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session has corrected what the review found: one fault of the design, which could keep read bursts waiting for ever, and 17 weak checks. Nobody has looked at the corrections yet. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results, the corrections and what is not confirmed. In short:
 
 - 12 files of RTL in [rtl/](rtl/), beside the registers;
-- 10 formal targets, which pass, and a planted bug for each block that has one, which breaks them;
+- 11 formal targets, which pass;
+- 24 planted bugs, which the simulations find. 14 of them also break a property;
 - a simulation of each small block and of the whole design with random inputs, `mc_*` and `ddr_mc_*`. They are no UVM bench;
 - the first measurement of section 7.2: every limit holds.
 
@@ -52,7 +53,7 @@ The plan had left these points open:
 
 ## Next work
 
-1. Codex reviews D2, as the maintainer decided on 2026-12-27. The [request](docs/notes/d2-review-request.md) has the commit, the order of the work and the form of the record. It needs a session that will not write the model of the DRAM or `ddr_rules`. The session of D2 then corrects what the review finds.
+1. Codex looks at the corrections of D2 ([request](docs/notes/d2-review-request.md#the-second-look)). The maintainer then decides about D2 and the rows of the plan workbook. The [questions](#questions-for-the-maintainer) 19 and 20 of the review are best answered before D4 begins, since the sessions of D4 have only the specification.
 2. Do D3 and D4, which do not wait for each other. The model of the DRAM and `ddr_rules` of D4 each need another session of their own ([rules](AGENTS.md#who-may-see-what)). These two sessions read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2. The session of D0 and D1 may do only D3.
 3. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
@@ -76,10 +77,12 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
+- Point 19 of the [review of D2](docs/notes/review-d2.md#findings): when does a request begin to wait? Section 1.4 says from when the block takes it, which can mean the handshake at the port or the place in the queue inside. A bench can only see the first. Section 5.8 counts the 40 cycles until a REFRESH from it. Recommended: a read request waits from the handshake of its address, a write request from the handshake of the last beat of its line. The RTL keeps section 5.8 in both readings and stays as it is. The specification needs one row changed.
+- Point 20 of the review: software may change `TRFC` while the block is idle. Which value holds for the last REFRESH before that? Recommended: the value at the time of that REFRESH, as in the RTL, since the block has waited for it before it became idle. The specification needs one more sentence, and the RTL stays as it is. The other choice, the new value from the next enable on, needs a change of `mc_limits`.
 - The approval of what `9a5051e` has changed in the specification, the item table and the plan workbook.
-- The approval of the rows of the plan workbook that D2 has changed: 13 rows of strategy, which now say what was measured, 3 new ones for `mc_errlog`, `mc_stats` and `mc_sched_reset`, and the tasks T-02 to T-07.
+- The approval of the rows of the plan workbook that D2 has changed: 13 rows of strategy, which now say what was measured, 3 new ones for `mc_errlog`, `mc_stats` and `mc_sched_reset`, and the tasks T-02 to T-07. After the review 12 of the 16 rows of strategy have changed once more.
 - The limits of section 7.2: leave them, or make them tighter now that they are measured. Recommended: leave them. The specification needs no change then, and the checks of D6 can still show a design that has become slower.
-- The risks R-03 and R-07 of the plan workbook, which D2 has answered: close them, or leave them open until the review of D2.
+- The risks R-03 and R-07 of the plan workbook, which D2 has answered: close them, or leave them open. Recommended: leave them open until Codex has looked at the corrections.
 - Of the three [gaps of kirimasim](docs/notes/d0-trials.md#gaps) that D0 has found, kirimasim has an issue for gaps 1 and 3. Gap 2 is not filed. Recommended: only after somebody has read the clauses of the standard.
 
 ## Not confirmed

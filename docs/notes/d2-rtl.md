@@ -2,7 +2,7 @@
 
 [日本語](d2-rtl.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-27 · Written by the session that wrote the RTL. No other session and no person has reviewed the RTL, its properties or its benches yet. Codex is [asked to](d2-review-request.md).
+2026-12-28 · Written by the session that wrote the RTL. Codex has [reviewed](review-d2.md) the state of `fb188c9`. This page describes the state after the [corrections](#after-the-review), which nobody but their author has read.
 
 The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read this page, `rtl/` or `tests/sims/mc/` ([rules](../../AGENTS.md#who-may-see-what)).
 
@@ -10,18 +10,18 @@ The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read 
 
 | Block | What it does | Shown by |
 | --- | --- | --- |
-| [mc_axi](../../rtl/mc_axi.sv) | Takes the bursts, cuts them into one request for each line, holds the data, gives the responses | Simulation of the whole design |
+| [mc_axi](../../rtl/mc_axi.sv) | Takes the bursts, cuts them into one request for each line, holds the data, gives the responses | Simulations of the whole design |
 | [mc_map](../../rtl/mc_map.sv) | The place of a line in the DRAM | Formal target, `mc_map` |
 | [mc_queue](../../rtl/mc_queue.sv) | The requests in their order, with the number of times that each was passed | Formal target, `mc_queue` |
-| [mc_sched](../../rtl/mc_sched.sv) | Chooses the commands of a cycle. Holds `mc_queue` | Two formal targets, simulation of the whole design |
+| [mc_sched](../../rtl/mc_sched.sv) | Chooses the commands of a cycle. Holds `mc_queue` | Two formal targets, simulations of the whole design |
 | [mc_bank](../../rtl/mc_bank.sv), eight times | The state and the limits of one bank | Formal target, `mc_waits` |
 | [mc_limits](../../rtl/mc_limits.sv) | The limits between banks | Formal target, `mc_waits` |
 | [mc_refresh](../../rtl/mc_refresh.sv) | The refresh debt, and the end of the work | Formal target, `mc_refresh` |
-| [mc_init](../../rtl/mc_init.sv) | The commands of software | Simulation of the whole design |
-| [mc_dfi](../../rtl/mc_dfi.sv) | Puts commands and data into phases | Simulation of the whole design |
-| [mc_errlog](../../rtl/mc_errlog.sv), [mc_stats](../../rtl/mc_stats.sv) | The error log and the five counters | Formal target and `mc_errlog`; simulation of the whole design |
+| [mc_init](../../rtl/mc_init.sv) | The commands of software | Simulations of the whole design |
+| [mc_dfi](../../rtl/mc_dfi.sv) | Puts commands and data into phases | Simulations of the whole design |
+| [mc_errlog](../../rtl/mc_errlog.sv), [mc_stats](../../rtl/mc_stats.sv) | The error log and the five counters | A formal target each, `mc_errlog`, and simulations of the whole design |
 
-The names in the last column that are no blocks are simulations of [tests/sims/sims_ddr_mc.py](../../tests/sims/sims_ddr_mc.py). `python3 tests/sims/run.py --out work/sims` runs them.
+The names in the last column that are no blocks are simulations of [tests/sims/sims_ddr_mc.py](../../tests/sims/sims_ddr_mc.py). `python3 tests/sims/run.py --out work/sims` runs them. The whole design has two benches: `tb_ddr_mc.sv` sends random traffic (`ddr_mc_rand`, `ddr_mc_shapes`, `ddr_mc_perf`), and `tb_ddr_mc_edges.sv` takes one case after the other: commands of software, counters, interrupts, the turn of the read bursts, late write data, and 40 resets during work.
 
 ## What the specification leaves to the design
 
@@ -33,6 +33,7 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 | MAX_PASS | A request passes all older ones at once, so the oldest one has always been passed most often. When it has reached the limit, nobody else gets a READ or WRITE |
 | Refresh | The block uses a time without requests. Once it has closed the banks for a REFRESH, it sends it, even when a request comes meanwhile |
 | Buffers | 16 lines and 8 bursts in each direction. A read request enters the queue only when it has a place for its line |
+| Read data | The bursts of different IDs take turns by the burst, not by the beat. Once the last beat of a burst is on its way, the next place comes first |
 | Write response | It follows the last request of the burst into the queue. This keeps the order of section 5.5 for a read after the response |
 
 ## Performance
@@ -45,29 +46,32 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 | Sequential reads | 1120 | 1037 |
 | Sequential writes | 1120 | 1027 |
 | Both directions | 1280 | 957 |
-| Random reads | 900 | 707 to 759 |
-| Longest latency | 250 | 111 to 114 |
+| Random reads | 900 | 719 to 745 |
+| Longest latency | 250 | 104 to 132 |
 
 All numbers are cycles. The specification calls its limits estimates (section 10.1). They hold, and nothing in the RTL asks for another value.
 
-With the settings of DDR4-2400, for which the specification has no limit, the random reads took 890 to 970 cycles with the same six seeds.
+With the settings of DDR4-2400, for which the specification has no limit, the random reads took 925 to 968 cycles with the same six seeds.
+
+The ranges of the last two rows differ from those before the review because the bench now draws other addresses. With the RTL from before the review, the new bench gives the same values, tried with two of the seeds.
 
 ## Formal targets
 
-`python3 scripts/dv.py formal --out <directory>` gave this on a Mac with arm64, in 3 minutes and 31 seconds:
+`python3 scripts/dv.py formal --out <directory>` gave this on a Mac with arm64, in 2 minutes and 40 seconds:
 
 | Target | Samples | Assertions | Covers | Checkers |
 | --- | --- | --- | --- | --- |
-| `sync_fifo` | 16 | 3 of 3 | 2 of 2 | Both. For `ap_order`, kirimasim-formal alone answered in time |
+| `sync_fifo` | 16 | 3 of 3 | 2 of 2 | Both |
 | `ddr_mc_regs` | 8 | 15 of 15 | 5 of 5 | kirimasim-formal |
 | `mc_map` | 4 | 4 of 4 | 2 of 2 | Both |
 | `mc_bank` | 2, from any sound state | 11 of 11 | 5 of 5 | Both |
 | `mc_limits` | 2, from any sound state | 8 of 8 | 5 of 5 | Both |
-| `mc_refresh` | 2, from any sound state | 10 of 10 | 3 of 3 | Both |
+| `mc_refresh` | 2, from any sound state | 11 of 11 | 3 of 3 | Both |
 | `mc_errlog` | 2, from any sound state | 4 of 4 | 2 of 2 | Both |
-| `mc_queue`, with 4 entries | 2, from any sound state | 7 of 7 | 3 of 3 | kirimasim-formal |
-| `mc_sched`, with 4 entries | 2, from any sound state | 14 of 14 | 7 of 7 | kirimasim-formal |
-| `mc_sched_reset`, with 4 entries | 7, from a reset | 14 of 14 | 7 of 7 | kirimasim-formal |
+| `mc_stats` | 2, from any state | 6 of 6 | 2 of 2 | Both |
+| `mc_queue`, with 4 entries | 2, from any sound state | 8 of 8 | 3 of 3 | kirimasim-formal |
+| `mc_sched`, with 4 entries | 2, from any sound state | 17 of 17 | 7 of 7 | kirimasim-formal |
+| `mc_sched_reset`, with 4 entries | 7, from a reset | 17 of 17 | 7 of 7 | kirimasim-formal |
 
 - A result from any sound state holds after any number of cycles ([guide](../guide/formal-tools.md#from-any-sound-state)). The others say nothing beyond their samples.
 - `mc_sched` assumes that the banks and the refresh behave as `am_open`, `am_row`, `am_run`, `am_urgent`, `am_want`, `am_close` and `am_kept` say. No formal target shows that they do. Every simulation of the whole design checks it.
@@ -76,15 +80,48 @@ With the settings of DDR4-2400, for which the specification has no limit, the ra
 
 ## Planted bugs
 
-[mutants/](../../mutants/) has one bug for each block with a formal target, eight in all. For each of them the simulation fails with the expected report, and a property breaks with a counterexample that the simulation confirms.
+[mutants/](../../mutants/) has 24 bugs: the one of the FIFO, which comes with the template, eight of D2, and 15 that the review led to. For each of them the simulation fails with the expected report. 14 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
 
-Beside these, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
+Before the review, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
 
 ## Corrected after the first push
 
 The setting of `ddr_mc_shapes` that was meant to send bursts of up to 256 beats cut each burst at the end of its block of 256 bytes. So no burst had more than 32 beats, and a bug in the upper bits of the length would have passed. `fb188c9` corrects this. The run now fails when no burst has at least 200 beats, and it finds such a bug.
 
 Each run except the measures now also ends with intervals that are shorter than a REFRESH takes. It checks the refresh debt of 9 and `INT_STATUS.REF_LATE`. The RTL needed no change: 23 runs with other seeds and settings passed.
+
+## After the review
+
+The [review](review-d2.md) has 21 points: 1 about the design, 17 about the checks, 2 questions and 1 about this page. This is what became of them.
+
+| # | What was changed |
+| --- | --- |
+| 1 | `mc_axi`: after the last beat of a burst, the search for the next one starts one place further. Before, short bursts could keep all others out for ever. `ap_turn` says it in every simulation, and `ddr_mc_edges` repeats the case of the review, with the manager ready in every cycle, every second, third and fourth one |
+| 2 | Four bursts of 256 beats: a read and a write that begin in each half of a line. The run fails when one of them is not accepted |
+| 3 | A response must come after the last beat of its own burst. `ddr_mc_edges` holds the data back |
+| 4 | The scoreboard compares the data and the mask of each WRITE with its request, and each beat of read data with one position in the order of the writes. Each performance run checks its data too |
+| 5 | Strobes only in the lanes of the beat, for refused bursts too |
+| 6 | All bits of the command are looked at for unknown values, and bit 16 of an ACTIVATE must be 0 |
+| 7 | All four operations with the waits 0, 1, 7, 255, 256 and 4095: exactly one command, its phase, and the first and last cycle of `STATUS.BUSY` |
+| 8 | Each interrupt, masked and enabled, within its 2 cycles, and a clear in the cycles around the event |
+| 9 | All five counters against the pins, within 3 cycles, and the clear. `mc_stats` is a formal target now, with the wrap |
+| 10 | The bench counts the refresh debt by itself, and looks at a deadline before it starts the next one. It also checks the debt when software stops the block during work |
+| 11 | `mc_queue`: the request that the properties follow is chosen freely, no longer by its slot. `ap_new` compares each stored entry with what came in |
+| 12 | `mc_sched`: `ap_request` compares each READ and WRITE with the request that leaves the queue, `ap_act_row` the row of an ACTIVATE. `ap_oldest_on` says that the oldest request gets a command or is passed, when no limit holds it back |
+| 13 | `mc_bank` and `mc_limits`: the properties look at the waits at the ports. `mc_waits` counts 87 cases of one limit and one phase, and fails when one is missing |
+| 14 | `mc_refresh`: `ap_interval` compares the interval with a counter of its own. The unit bench also has the intervals 4096, 4097 and 8191 |
+| 15 | `mc_map`: the cover compares the bits in one order, and asks for two different lines |
+| 16 | `ap_wready` and both benches look at `WREADY` in every cycle, also without data |
+| 17 | `ddr_mc_edges` resets the block 40 times: during data, held responses, the wait of a software command and while a refresh is due |
+| 18 | The performance run checks the conditions of section 7.1, and starts the measure of both directions at the earlier of the two addresses. Runs outside these conditions have a label |
+| 19, 20 | Questions to the maintainer: [HANDOFF.md](../../HANDOFF.md#questions-for-the-maintainer) |
+| 21 | The count of the planted bugs above |
+
+The faults that the review names, and some like them, were planted one by one: 23 in all. Each of them is found now. That says something about these faults only.
+
+Two more things came up during the corrections. A reset while a refresh is due was reached with only some of the seeds, so the bench now waits for this case. And the scoreboard saw requests to one line change places only when almost all requests went to one line, so `ddr_mc_shapes` has such a run.
+
+Not taken up yet are the proposals of the review beyond its points: properties for the control of `mc_axi`, `mc_init` and `mc_dfi`, and one for the deadline of a REFRESH across `mc_refresh` and `mc_sched`. Simulations check these today.
 
 ## What the tools do not take
 
@@ -98,11 +135,11 @@ Each run except the measures now also ends with intervals that are shorter than 
 
 | What | How to check it |
 | --- | --- |
-| The RTL, the properties and the benches, by somebody who did not write them | A review by another session or a person |
+| The corrections after the review, by somebody who did not write them | Codex looks at them ([request](d2-review-request.md#the-second-look)) |
 | That the bench does not share a misreading of the specification with the RTL. One session wrote both | The scoreboard, the model of the DRAM and `ddr_rules` of D4 to D6 |
-| A reset while bursts are under way | A test of D6. No bench of D2 does it |
 | The scheduler and the queue with 8 and 16 entries, in every order of events | Simulation runs them. A formal target with `QDEPTH` at 8 has not been tried |
+| After how many cycles a request is served at the latest | No property gives a number. The performance run measures the longest latency under the conditions of section 7.1 |
 | The order of the IDs in `mc_axi`, in every order of events | Simulation runs it. There is no formal target |
 | That the RTL can be built as a circuit, and how fast it is | Not part of this project |
-| Which `TRFC` holds after software has changed it: the one of the time of the last REFRESH, as in the RTL, or the new one | The [review](d2-review-request.md), and a question to the specification if it can be read both ways |
-| Enough time for `mc_limits` on a slower machine. In a run on this Mac it took 208 of the 240 seconds that kirimasim-formal-native gets. The workflow Formal of CI passed at `52b1a79` | The next runs of CI |
+| When a request begins to wait, and which `TRFC` holds after software has changed it | The points 19 and 20 of the review, which the maintainer answers |
+| Enough time for `mc_limits` on a slower machine. On this Mac it took 136 to 208 of the 240 seconds that kirimasim-formal-native gets, and `mc_refresh` 132. The workflow Formal of CI passed at `52b1a79`, before the corrections | The next runs of CI |

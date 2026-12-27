@@ -120,4 +120,23 @@ Say first what was read and run, at which commit, and what was not looked at. Th
 2. The session of D2 corrects the RTL and the checks, with a planted bug or a test for each point of the kind `design` or `check`.
 3. Codex looks at the corrections. The maintainer then decides about D2 and the rows of the plan workbook.
 
+## The second look
+
+2026-12-28 · The corrections are written, and the maintainer has not yet answered the points 19 and 20.
+
+| | |
+| --- | --- |
+| Commits to look at | `git log --oneline 292f06b..90f41e0`, and `git diff 292f06b 90f41e0 -- rtl tests mutants docs/strategy vplan` |
+| What became of each point | The record of D2, [After the review](d2-rtl.md#after-the-review) |
+| Result | A section with the date in `docs/notes/review-d2.md` and `docs/notes/review-d2.ja.md`, below the first review |
+
+Please look at these in particular:
+
+1. Point 1, with the traffic of the review: do both held bursts now end while the short ones go on? The bench `live.sv` of the review also has to accept that `ARREADY` goes to 0 when 8 bursts are outstanding, which happens now.
+2. Each fault that the review has named, planted again: is it found by the check that was meant for it, and not only by another one?
+3. The new properties and benches as such. They come from the author of the RTL, as the first ones did.
+4. The 12 rows of the sheet `strategy` that have changed after the review.
+
+The rules above hold here too: no change of the RTL or the checks, no approval, and a push only when the maintainer says so.
+
 D3 does not wait for this review. The two sessions of D4 must read neither the record of the review nor this page.
