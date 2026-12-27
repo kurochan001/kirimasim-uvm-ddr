@@ -232,6 +232,25 @@ module tb;
     d.end_part();
   endtask
 
+  // Each rule of the lines can be off by itself, and the others go on
+  task automatic line_switches();
+    automatic rules_t on = d.phy_cfg.on, three = rules_from(LINE_EARLY, LINE_NONE);
+    for (int set = 0; set < 8; set++) begin
+      d.phy_cfg.on = on & ~three | rules_t'(set) << int'(LINE_EARLY);
+      for (int k = 0; k < 5; k++) begin        // 0: right, 1: too early, 2: too late, 3: never, 4: without a READ
+        automatic rule_e r = k == 1 ? LINE_EARLY : k == 4 ? LINE_NONE : LINE_LATE;
+        if (k > 0 && d.phy_cfg.on[r]) d.want(r, 1, 0);
+        d.begin_part($sformatf("line_switches_%0d_%0d", set, k));
+        open_all(); d.line_delay = k == 1 ? 0 : k == 2 ? 18 : 3; d.cmd(READ, 5, 8);
+        if (k == 3) void'(d.line_cycles.pop_back());
+        d.idle(130); d.line_delay = 1; d.cmd(READ, 5, 16); d.idle(60);
+        if (k == 4) begin d.line_cycles.push_back(d.t / 4 + 3); d.idle(40); end
+        d.end_part();
+      end
+    end
+    d.phy_cfg.on = on;
+  endtask
+
   // Who sends (2.4, 5.1) --------------------------------------------------------------------------------------------
 
   task automatic senders(int phase);
@@ -273,6 +292,7 @@ module tb;
     d.rules_on(~(start_rules() | refresh_rules()) | rules_from(CMD_CKE, CMD_CKE));
     d.first_reset();
     for (int phase = 0; phase < 4; phase++) begin codes(phase); data(phase); lines(phase); senders(phase); end
+    line_switches();
     unknown_bits();
     unknown_pins();
     for (int b = 0; b < 8; b++) banks(b);

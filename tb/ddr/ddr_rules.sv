@@ -314,7 +314,7 @@ module ddr_rules
       minimum(TWTR_S, ~group, "a WRITE in the other group");
       hold(TCCD_L_RD, b); hold(TCCD_S_RD, b); hold(TRTW, b); hold(TRTP, b);
       want_rd |= 64'hf << lim.cl;
-      if (cfg.on[LINE_LATE]) lines.push_back((now + lim.cl + 3) / 4);
+      if (!AT_PINS) lines.push_back((now + lim.cl + 3) / 4);   // whatever rule of the lines is on: each needs the others' count
     end
   endfunction
 
