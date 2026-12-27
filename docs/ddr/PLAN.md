@@ -2,7 +2,7 @@
 
 [日本語](PLAN.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-Version 2, 2026-12-27. State: approved. On that day the maintainer took the recommended answer to each of the eight [questions](#questions-and-answers) and gave the go for D0 and D1. Each step from D2 to D10 waits for a go of its own. Version 1 was a proposal of 2026-12-26 in the template.
+Version 2, 2026-12-27. State: approved. On that day the maintainer took the recommended answer to each of the eight [questions](#questions-and-answers) and gave the go for D0 and D1, and later that day for D2, D3 and D4. Each step from D5 to D10 waits for a go of its own. Version 1 was a proposal of 2026-12-26 in the template.
 
 The example of the [template](https://github.com/kurochan001/kirimasim-uvm-template) has one clock, registers, queues and a memory that only answers. A DDR memory controller asks for more. Its device has a state of its own, many limits of time and a start-up that software drives, and its data moves on both edges of a strobe. This plan takes such a controller as the next design to verify. It says what to build, what to check and in which order, what the kirimasim series can do for it today, and what is missing.
 
@@ -255,7 +255,6 @@ Each of these is a proposal of its own, at D10 or before: the agent `axi4_mgr`, 
 | What | How to check it |
 | --- | --- |
 | The text of the standards of JEDEC and of the DFI specification. Nobody has read them for this project. The specification rests on two public documents of a manufacturer and names no clause of a standard | Read the clauses before anything cites them. DFI is given out under a [licence](https://consortiuminfo.org/list/dfi-ddr-phy-interface/), so its terms come first. Its newest version, 6.0, is for [DDR5 and other newer memories](https://community.cadence.com/cadence_blogs_8/b/fv/posts/dfi-6-0-key-highlights-of-the-latest-dfi-specification), so DDR4 needs an earlier one |
-| The numbers in section 5.3 of the specification. A model read them out of the PDF files of the manufacturer, and no person has compared them | Compare the tables of section 5.3 with the two documents that it names, before the approval |
 | Other open models of a DRAM for D7, with their quality and licence | Look for them before D7 |
 | The licence of Ibex and of a RISC-V compiler, and the effort of building them | At D8, from their official sources |
 | The speed of a long memory test on a CPU | D8 |

@@ -27,7 +27,7 @@ value = "vplan/ddr_mc_items.xlsx"
 
 [[overview]]
 field = "source.items_sha256"
-value = "6f2ee076c2a6b12ecfd827031889730cb3e0f55e0e605d09dc39351d9417a750"
+value = "beaec614089ca5bd57d445274e15ab194937904637de3bfda98293933b0834cb"
 
 [[overview]]
 field = "scope.in"
@@ -52,8 +52,10 @@ open_facts = "accepts.native; accepts.fork; accepts.unr; missed_covers"
 reason = "Goes beyond the candidate. The FIFO comes from the template with its properties, and both checkers have shown them there to a depth of 16 samples. The simulation of the template compares it with a queue."
 limits = "A bounded result shows nothing beyond its depth. No checker has run in this repository yet."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "ddr_mc_regs"
@@ -63,8 +65,10 @@ open_facts = "accepts.native; accepts.fork; accepts.unr; missed_covers"
 reason = "Goes beyond the candidate, as the project plan asks for mc_regs. The block is generated from the register description, and the generator writes properties of the W1C bits into it, so a checker covers every order of a set and a clear (T-04). A simulation without UVM writes each field at and beside its limits while the block is idle, busy and enabled, and the register model of UVM repeats this in the whole bench. A covergroup has the reasons of refusals (ACC-05)."
 limits = "The test takes its values from the same description as the RTL, so an error of the description stays hidden. The item table compares the description with the specification. The properties are about the W1C bits alone, and the generator of the RTL writes them too. They also run in every simulation. No formal checker has run on this block yet, so nobody knows whether both take it."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "ddr_mc"
@@ -72,8 +76,10 @@ methods = "simulation; assertion; covergroup; review"
 reason = "Bursts, commands and data run through all blocks in long sequences, which a simulation with a scoreboard and checkers can follow. Assertions watch the ports in every cycle of every test. Covergroups show what the random tests have reached. Review for the port list and the clock, where no test shows that something is absent."
 limits = "Only the sequences that ran are shown, and a number of seeds is no proof. The PHY and the DRAM are models. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_axi"
@@ -81,8 +87,10 @@ methods = "simulation; assertion; covergroup"
 reason = "The block joins five channels, 16 outstanding bursts and all data. Its rules are those of the ports (AXI-05, AXI-09), and the scoreboard sees each byte. No formal property: the data buffers are large, and a proof of the order would need a model of the queue and of the PHY."
 limits = "Waits and orders that no test had are not shown. If the block gets a small part for the order of the IDs, that part can become a formal target in D2. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_map"
@@ -90,8 +98,10 @@ methods = "formal property; simulation; covergroup"
 reason = "A small function without state. Two free addresses show that no two lines share a place (MAP-02), for every map and size, which tests can only sample. The simulation compares the place at the PHY interface with the table (MAP-01), because data cannot show a wrong map."
 limits = "The property compares the block with a second description of the same table. Both can have the same misreading, so MAP-01 compares with a third one in the scoreboard. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_queue"
@@ -99,8 +109,10 @@ methods = "formal property; simulation; covergroup"
 reason = "Small control logic whose rule must hold for every order of requests: none is lost, and none overtakes an older one to the same line (ORD-06). The scoreboard shows the same from outside, with data (ORD-01, ORD-05)."
 limits = "The property takes the queue alone. That the scheduler asks it correctly is shown by CMD-06 and by the simulation. With 16 entries the check may be too slow, so it starts with 4. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_sched"
@@ -108,8 +120,10 @@ methods = "formal property; simulation; covergroup"
 reason = "The limit on passes joins reads and writes in one order, which the pins do not show (CMD-06). The simulation counts what the pins show (CMD-04), and the performance is measured there."
 limits = "The property needs the queue inside, so its depth may be small. It does not show that the choice is a good one. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_bank"
@@ -117,8 +131,10 @@ methods = "formal property; assertion; simulation; covergroup"
 reason = "Counters of up to 127 slots that have to be right to one slot, for every value of the registers and in every phase. A property shows it for all of them (LIM-07). The checker ddr_rules, which another session writes, shows it at the ports in every test (LIM-01), and a covergroup that the limits were met exactly (LIM-08, LIM-09)."
 limits = "The property holds for the block alone. That the scheduler obeys the answer is shown at the ports. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_limits"
@@ -126,8 +142,10 @@ methods = "formal property; assertion; simulation; covergroup"
 reason = "As for mc_bank, for the limits between banks, among them the window of four ACTIVATE commands (LIM-02, LIM-07)."
 limits = "The window of TFAW needs a history of four commands, and the check of it may need a small TFAW. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_refresh"
@@ -135,8 +153,10 @@ methods = "formal property; simulation; assertion; covergroup"
 reason = "A small counter, whose rule must hold for every order of intervals and commands (REF-08). The assertion on the distance of two REFRESH commands (REF-07) looks at what the DRAM needs."
 limits = "The property uses a short interval. The long one runs in simulation alone. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_init"
@@ -144,8 +164,10 @@ methods = "simulation; assertion"
 reason = "The block sends one command for each write of software. The tests compare it field by field (SW-02), and the C driver uses it at every start."
 limits = "That a sequence of software is right is a question of the driver, which the checker answers (INIT-01). The RTL comes in D2, so nothing about this block is measured yet."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "mc_dfi"
@@ -153,8 +175,10 @@ methods = "assertion; simulation; covergroup"
 reason = "The block places commands and data into phases. An assertion compares the data slots with the commands in every cycle (PHY-03). The model of the DRAM gives wrong data when a slot is wrong, and a covergroup shows that lines began in every phase (PHY-06)."
 limits = "The model of the PHY stands for a real one. Its delays are whole cycles. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "Error log and counters"
@@ -162,8 +186,10 @@ methods = "formal property; simulation; assertion"
 reason = "The error log is small and has rules for events in one cycle, so a property covers every order (LOG-06). The counters are compared with the monitor at the end of every test (STAT-01)."
 limits = "Both need modules of their own in the RTL, so that a checker can take them. The RTL comes in D2, so nothing about this block is measured yet."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "Start of the DRAM"
@@ -171,8 +197,10 @@ methods = "simulation"
 reason = "One C driver starts the DRAM in every test, so its register accesses are the ones that a chip would make. Drivers with a planted mistake show that the checker sees a wrong start (INIT-04)."
 limits = "The power-up times are shortened in most tests. INIT-03 has the full ones once. The values of section 5.3 were read from public documents by a model and need the comparison of T-01."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "Order and data"
@@ -180,8 +208,10 @@ methods = "simulation; formal property; covergroup"
 reason = "Section 5.5 allows more than one result for a read that meets a write. The scoreboard keeps every value that a line may have and accepts those only (ORD-05). Few addresses and many IDs make such meetings frequent."
 limits = "A scoreboard that accepts too much hides errors. The planted bugs of T-24 show whether it can fail."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "Limits of time"
@@ -189,8 +219,10 @@ methods = "assertion; formal property; covergroup; simulation"
 reason = "Every limit is checked in three ways: by the property of the block, by ddr_rules at the PHY interface, and by a second ddr_rules at the pins. The three come from different sessions."
 limits = "All three take the limits from the table of the specification. Whether the table fits a DRAM is a question of its source (R-01)."
 owner = "rules session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "Performance (chapter 7)"
@@ -198,8 +230,10 @@ methods = "simulation"
 reason = "The limits are numbers of cycles between events of the whole design, under conditions that a monitor confirms (PERF-01 to PERF-05)."
 limits = "The limits are estimates. For other settings the specification has none."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[strategy]]
 block_or_feature = "Parameter QDEPTH"
@@ -207,8 +241,10 @@ methods = "simulation"
 reason = "Each depth gives another design, so three depths run the main tests (PAR-01), and depths outside the range must stop the elaboration (PAR-02)."
 limits = "Depths between 4 and 16 other than 8 are not run."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-01"
@@ -216,8 +252,10 @@ criterion = "Each of the 104 items with the method simulation, assertion or cove
 measure = "regression"
 target = "104 items passed"
 source = "dv.py vplan progress: sheet progress, column Items passed"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-02"
@@ -225,8 +263,10 @@ criterion = "The final regression runs on the version of the RTL that is signed 
 measure = "regression"
 target = "0 failures"
 source = "Report of kirimasim-regress for the final regression (T-28)"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-03"
@@ -234,8 +274,10 @@ criterion = "Three nightly regressions in a row with new seeds, on an unchanged 
 measure = "regression"
 target = "3 runs in a row with 0 failures"
 source = "Reports of the last nightly runs (T-28)"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-04"
@@ -243,8 +285,10 @@ criterion = "Every failure that a regression or a checker found has a known caus
 measure = "regression"
 target = "0 open"
 source = "dv.py vplan progress: sheet progress, column Open failures"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-05"
@@ -252,8 +296,10 @@ criterion = "The limits of section 7.2 hold, after D2 has confirmed or changed t
 measure = "regression"
 target = "6 of 6 limits met"
 source = "Measurements of the tests of PERF-01 to PERF-05"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-06"
@@ -261,8 +307,10 @@ criterion = "Every bin of the 11 covergroups is hit, or is excluded with a reaso
 measure = "functional coverage"
 target = "100 %"
 source = "dv.py vplan progress: sheet progress, column Functional coverage"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-07"
@@ -270,8 +318,10 @@ criterion = "Each limit of section 5.7 was met exactly at both speeds, and with 
 measure = "functional coverage"
 target = "100 %"
 source = "Coverage report, covergroups of LIM-08 and LIM-09"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-08"
@@ -279,8 +329,10 @@ criterion = "Line, branch and toggle coverage of the RTL, after the exclusions t
 measure = "code coverage"
 target = "100 %"
 source = "dv.py vplan progress: sheet progress, column Code coverage"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-09"
@@ -288,8 +340,10 @@ criterion = "Each missed cover property of the formal targets is hit, shown as n
 measure = "UNR"
 target = "0 open points"
 source = "Report of kirimasim-unr (T-26)"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-10"
@@ -297,8 +351,10 @@ criterion = "No property of the 6 items with the method formal property fails, e
 measure = "formal"
 target = "0 failures"
 source = "Reports of kirimasim-formal and kirimasim-formal-native (T-05, T-06)"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-11"
@@ -306,8 +362,10 @@ criterion = "Each planted bug makes the check fail that it is aimed at: the 12 o
 measure = "mutants"
 target = "0 missed"
 source = "scripts/mutate.py (T-07, T-24)"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-12"
@@ -315,8 +373,10 @@ criterion = "The two reviews of the RTL, PORT-01 and CLK-01, are done, and repea
 measure = "review"
 target = "2 of 2 items passed"
 source = "Records of the reviews (T-14)"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-13"
@@ -324,8 +384,10 @@ criterion = "Every row of the item table and of this plan is approved by a perso
 measure = "review"
 target = "0 rows without a review"
 source = "dv.py vplan check --signoff"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-14"
@@ -333,8 +395,10 @@ criterion = "No question on the specification is open in the item table"
 measure = "questions"
 target = "0 open"
 source = "ddr_mc_items.xlsx, sheet questions"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[criteria]]
 id = "C-15"
@@ -342,8 +406,10 @@ criterion = "No risk with the impact high is open in the sheet risks: each is cl
 measure = "manual"
 target = "0 open"
 source = "ddr_mc_plan.xlsx, sheet risks"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-01"
@@ -354,6 +420,8 @@ mitigation = "T-01 compares each table with the two documents before the values 
 owner = "maintainer"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-02"
@@ -364,6 +432,8 @@ mitigation = "Three sessions write them from the specification and do not see ea
 owner = "bench session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-03"
@@ -374,6 +444,8 @@ mitigation = "T-03 measures them with the first directed test, before the bench 
 owner = "design session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-04"
@@ -384,6 +456,8 @@ mitigation = "T-24 plants a read that overtakes an answered write, a lost strobe
 owner = "bench session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-05"
@@ -394,6 +468,8 @@ mitigation = "Data and strobes come from $urandom and not from constraints. The 
 owner = "bench session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-06"
@@ -404,6 +480,8 @@ mitigation = "The three gaps found in D0 have a way around. A new gap is recorde
 owner = "rules session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-07"
@@ -414,6 +492,8 @@ mitigation = "T-04 builds both checkers first. The blocks are written for them: 
 owner = "formal session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-08"
@@ -424,6 +504,8 @@ mitigation = "ACC-01, EN-04, REF-05, STAT-04, LOG-04 and LOG-05 step one event o
 owner = "bench session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-09"
@@ -434,6 +516,8 @@ mitigation = "The specification and the sign-off record say so. The sheet overvi
 owner = "maintainer"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-10"
@@ -444,6 +528,8 @@ mitigation = "Each one is proposed just before its step, with its version and li
 owner = "maintainer"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-11"
@@ -454,6 +540,8 @@ mitigation = "The sheet overview holds the SHA-256 of both files, and dv.py vpla
 owner = "bench session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[risks]]
 id = "R-12"
@@ -464,6 +552,8 @@ mitigation = "Write down the days used for each task from W1 on, and plan again 
 owner = "maintainer"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[environment]]
 name = "python"
@@ -553,8 +643,10 @@ basis = "Estimate. About 50 numbers"
 owner = "maintainer"
 start_week = 1
 end_week = 1
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-02"
@@ -566,6 +658,8 @@ start_week = 1
 end_week = 2
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-03"
@@ -579,6 +673,8 @@ start_week = 2
 end_week = 3
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-04"
@@ -591,6 +687,8 @@ start_week = 1
 end_week = 1
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-05"
@@ -604,6 +702,8 @@ start_week = 2
 end_week = 3
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-06"
@@ -617,6 +717,8 @@ start_week = 3
 end_week = 3
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-07"
@@ -629,6 +731,8 @@ start_week = 3
 end_week = 3
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-08"
@@ -640,6 +744,8 @@ start_week = 3
 end_week = 3
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-09"
@@ -651,6 +757,8 @@ start_week = 1
 end_week = 2
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-10"
@@ -662,6 +770,8 @@ start_week = 2
 end_week = 2
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-11"
@@ -674,6 +784,8 @@ start_week = 1
 end_week = 3
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-12"
@@ -687,6 +799,8 @@ start_week = 1
 end_week = 3
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-13"
@@ -698,6 +812,8 @@ start_week = 3
 end_week = 3
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-14"
@@ -711,6 +827,8 @@ start_week = 4
 end_week = 4
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-15"
@@ -723,6 +841,8 @@ start_week = 4
 end_week = 4
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-16"
@@ -736,6 +856,8 @@ start_week = 5
 end_week = 5
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-17"
@@ -747,6 +869,8 @@ start_week = 5
 end_week = 5
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-18"
@@ -760,6 +884,8 @@ start_week = 6
 end_week = 6
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-19"
@@ -773,6 +899,8 @@ start_week = 6
 end_week = 7
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-20"
@@ -786,6 +914,8 @@ start_week = 7
 end_week = 8
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-21"
@@ -799,6 +929,8 @@ start_week = 6
 end_week = 6
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-22"
@@ -812,6 +944,8 @@ start_week = 7
 end_week = 7
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-23"
@@ -824,6 +958,8 @@ start_week = 4
 end_week = 8
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-24"
@@ -836,6 +972,8 @@ start_week = 7
 end_week = 8
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-25"
@@ -848,6 +986,8 @@ start_week = 8
 end_week = 8
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-26"
@@ -860,6 +1000,8 @@ start_week = 8
 end_week = 8
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-27"
@@ -872,6 +1014,8 @@ start_week = 8
 end_week = 8
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-28"
@@ -884,6 +1028,8 @@ start_week = 8
 end_week = 9
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-29"
@@ -895,6 +1041,8 @@ start_week = 9
 end_week = 9
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-30"
@@ -907,6 +1055,8 @@ start_week = 9
 end_week = 10
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-31"
@@ -918,6 +1068,8 @@ start_week = 10
 end_week = 10
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-32"
@@ -930,6 +1082,8 @@ start_week = 9
 end_week = 11
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-33"
@@ -941,6 +1095,8 @@ start_week = 11
 end_week = 11
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-34"
@@ -953,6 +1109,8 @@ start_week = 10
 end_week = 11
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-35"
@@ -964,6 +1122,8 @@ start_week = 11
 end_week = 11
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-36"
@@ -976,6 +1136,8 @@ start_week = 12
 end_week = 12
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-37"
@@ -987,6 +1149,8 @@ start_week = 12
 end_week = 12
 status = "planned"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-27"
 
 [[drafting]]
 date = "2026-12-27"

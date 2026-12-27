@@ -2,7 +2,7 @@
 
 [English](d1-sources.md) · 英語版が正本です。日英が食い違うときは英語版に従います。
 
-2026-12-27 · [仕様書](../dut/ddr_mc_spec.ja.docx)を承認する前に数値を見比べる、保守者向け。
+2026-12-27 · この日、保守者が、[仕様書](../dut/ddr_mc_spec.ja.docx)を承認する前に、これらの数値を 2 つの文書と見比べました。違いはありませんでした。
 
 ## 2 つの文書
 
@@ -11,7 +11,7 @@
 | [1] | Samsung K4A8G165WC、8Gb C-die DDR4 SDRAM x16、Rev. 1.5、2017 年 4 月 | [メーカーの PDF](https://download.semiconductor.samsung.com/resources/user-manual/x16%20only_8G_C_DDR4_Samsung_Spec_Rev1.5_Apr.17.pdf) |
 | [2] | Samsung DDR4 SDRAM Device Operations、Rev. 1.1、2014 年 10 月 | [メーカーの PDF](https://download.semiconductor.samsung.com/resources/device-operation-timing-diagram/DDR4_Device_Operations_Rev11_Oct_14-0.pdf) |
 
-AI アシスタントが、ページについての質問に答えるツールを使って読みました。人は、まだ数値を見比べていません。このツールは、表の行を取り違えることがあります。2026-12-27 には、CL 17 に別のレイテンシの符号を 1 度返しました。その後、2 か所にある同じ表を 1 行ずつ読み、仕様書の値が正しいことを確かめました。抜き取りではなく、すべての数値を見比べてください。
+AI アシスタントが、ページについての質問に答えるツールを使って読みました。このツールは、表の行を取り違えることがあります。2026-12-27 には、CL 17 に別のレイテンシの符号を 1 度返しました。その後、2 か所にある同じ表を 1 行ずつ読み、仕様書の値が正しいことを確かめました。変更の後は、抜き取りではなく、すべての数値を見比べてください。
 
 ## 見る場所
 

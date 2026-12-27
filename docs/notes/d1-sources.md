@@ -2,7 +2,7 @@
 
 [日本語](d1-sources.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-27 · For the maintainer, who compares these numbers before the approval of the [specification](../dut/ddr_mc_spec.docx).
+2026-12-27 · The maintainer compared these numbers with the two documents on this day, before the approval of the [specification](../dut/ddr_mc_spec.docx), and found no difference.
 
 ## The two documents
 
@@ -11,7 +11,7 @@
 | [1] | Samsung K4A8G165WC, 8Gb C-die DDR4 SDRAM x16, Rev. 1.5, April 2017 | [PDF of the manufacturer](https://download.semiconductor.samsung.com/resources/user-manual/x16%20only_8G_C_DDR4_Samsung_Spec_Rev1.5_Apr.17.pdf) |
 | [2] | Samsung DDR4 SDRAM Device Operations, Rev. 1.1, October 2014 | [PDF of the manufacturer](https://download.semiconductor.samsung.com/resources/device-operation-timing-diagram/DDR4_Device_Operations_Rev11_Oct_14-0.pdf) |
 
-An AI assistant has read them, with a tool that answers questions about a page. No person has compared the numbers yet. The tool can take the wrong row of a table: on 2026-12-27 it gave the code of another latency for CL 17 once, and a reading of both copies of the table, row by row, then confirmed the value of the specification. So compare each number, not a sample.
+An AI assistant has read them, with a tool that answers questions about a page. The tool can take the wrong row of a table: on 2026-12-27 it gave the code of another latency for CL 17 once, and a reading of both copies of the table, row by row, then confirmed the value of the specification. So after a change, compare each number, not a sample.
 
 ## Where to look
 

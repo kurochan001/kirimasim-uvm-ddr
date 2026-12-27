@@ -8,7 +8,7 @@ What the next person or assistant has to know. Keep it short, and change it when
 
 ## Where the work stands
 
-On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1. The steps D2 to D10 each need a go of their own.
+On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. The steps D5 to D10 each need a go of their own.
 
 D0 is done:
 
@@ -18,10 +18,10 @@ D0 is done:
 
 The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)), and the checks passed on both systems [with it too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
 
-D1 is written and waits for the approval of the maintainer. Every row has the status `draft`:
+D1 is done. On 2026-12-27 the maintainer compared the numbers of section 5.3 with the two documents that it names, read the specification, the item table and the plan workbook, and approved all three. A row that changes needs a new approval:
 
 - version 1.0 of the specification in Word, in [English](docs/dut/ddr_mc_spec.docx) and [Japanese](docs/dut/ddr_mc_spec.ja.docx), and its text in `vplan/`;
-- the [sources](docs/notes/d1-sources.md) of its numbers, for the comparison by a person;
+- the [sources](docs/notes/d1-sources.md) of its numbers;
 - the [register description](rtl/regs/ddr_mc_regs.toml) with 23 registers, and the four kinds of files that `scripts/gen_regs.py` makes from it. The simulation `regs_limits` writes each field at and beside its limits;
 - the item table [vplan/ddr_mc_items.xlsx](vplan/ddr_mc_items.xlsx): 167 requirements and 112 items, 33 of them with the priority 1. The specification leaves no text without a quote or a note, and there is no open question;
 - the plan workbook [vplan/ddr_mc_plan.xlsx](vplan/ddr_mc_plan.xlsx): 18 rows of strategy, 15 criteria, 12 risks and 37 tasks in 12 weeks.
@@ -30,7 +30,7 @@ D1 is written and waits for the approval of the maintainer. Every row has the st
 
 ### What the specification decides
 
-The plan had left these points open, so look at them first when you approve:
+The plan had left these points open:
 
 | Point | Decision | Section |
 | --- | --- | --- |
@@ -45,9 +45,8 @@ The plan had left these points open, so look at them first when you approve:
 
 ## Next work
 
-1. The maintainer compares the numbers of section 5.3 with the two documents that it names, with the [note on the sources](docs/notes/d1-sources.md), and reads the specification. Then come the item table and the plan workbook, with the [checklist](docs/ai/REVIEW.md). A change goes into the Word files of both languages.
-2. After the approval, ask for the go for D2, D3 and D4. They need three sessions of their own ([rules](AGENTS.md#who-may-see-what)). This session, which wrote D0 and D1, may do D3.
-3. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
+1. Do D2, D3 and D4, which do not wait for each other. The Claude Code session that recorded the approval of D1 does D2. The model of the DRAM and `ddr_rules` of D4 each need another session of their own ([rules](AGENTS.md#who-may-see-what)). The session that wrote D0 and D1 may do only D3.
+2. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
 ## After a change of a Word or Excel file
 
@@ -64,12 +63,11 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 - kirimasim 0.7.4 is pinned, as in the template: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
 - kirimasim-regress at the commit of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The commands `vplan check` and `vplan export` need it.
-- UVM 2020.3.2 comes with `python3 scripts/dv.py fetch-uvm`. The site of Accellera could not be reached from the machine of this session, so nothing with UVM has run there.
+- UVM 2020.3.2 comes with `python3 scripts/dv.py fetch-uvm`. The trials with UVM pass on Linux and macOS in CI, and on a Mac by hand.
 - The formal checkers and kirimasim-unr are needed from D2 on. They have not been built here.
 
 ## Questions for the maintainer
 
-- The approval of the specification, the item table and the plan workbook.
 - Of the three [gaps of kirimasim](docs/notes/d0-trials.md#gaps) that D0 has found, kirimasim has an issue for gaps 1 and 3. Gap 2 is not filed. Recommended: only after somebody has read the clauses of the standard.
 
 ## Not confirmed
