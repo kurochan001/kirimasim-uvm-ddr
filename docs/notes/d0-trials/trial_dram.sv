@@ -21,9 +21,11 @@ module trial_dram import trial_pkg::*; (
   // Writes: what the strobe brings in each clock from now on. Data that come in another clock are lost
   typedef struct packed {bit wanted; bit [18:0] page; bit [9:0] col;} place_t;
   place_t      take [64];
+  int          write_beats = 0;
   always @(dqs_t[0]) if (take[n % 64].wanted && !$isunknown(dqs_t[0])) begin
     automatic place_t at = take[n % 64];
     automatic bit [9:0] col = at.col + !dqs_t[0];
+    write_beats++;
     if (!(masks && dm_n[0] === 1'b0)) pages[at.page][col][7:0] = dq[7:0];
     if (!(masks && dm_n[1] === 1'b0)) pages[at.page][col][15:8] = dq[15:8];
   end
@@ -59,7 +61,8 @@ module trial_dram import trial_pkg::*; (
         if (a[16:14] == WR) for (int i = 0; i < 4; i++) take[(n + cwl + i) % 64] = '{1'b1, page, 10'(col + 2*i)};
         else for (int i = 0; i < 4; i++) begin
           busy[(n + cl + i) % 64] = 1;
-          show[(n + cl + i) % 64] = {pages[page][col + 2*i + 1], pages[page][col + 2*i]};
+          if (pages.exists(page)) show[(n + cl + i) % 64] = {pages[page][col + 2*i + 1], pages[page][col + 2*i]};
+          else show[(n + cl + i) % 64] = 'x;
         end
       end
       default: ;

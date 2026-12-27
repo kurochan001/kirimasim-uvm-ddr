@@ -28,6 +28,8 @@ module trial_phy import trial_pkg::*; #(parameter int TCK = 1250) (
   bit           w_before = 0;
   bit           r_now = 0, r_before = 0;          // this slot, and the one before it, bring read data
   int           pair = 3;                         // which quarter of a burst this slot has
+  logic [127:0] word = 'x, full_word;
+  logic         strobe, full = 0;
   logic [15:0]  dq_o = 'z;
   logic         dqs_o = 'z;
   assign dq = dq_o;
@@ -37,6 +39,11 @@ module trial_phy import trial_pkg::*; #(parameter int TCK = 1250) (
   always @(negedge ck) begin
     automatic bit w_now, w_next;
     p = (p + 1) % 4;
+    // Use the new p before any write delays. A separate process on this same edge
+    // could see either the old or the new p and deliver the same read twice.
+    if (p == 3) begin
+      rd_valid <= full; rd_data <= full_word; full = 0;
+    end
     if (p == 0) begin                             // the values of the cycle that ends here
       now = slot; w = wr_en; r = rd_en; data = wr_data; mask = wr_mask;
       pin_reset_n <= reset_n; pin_cke <= cke;
@@ -60,8 +67,6 @@ module trial_phy import trial_pkg::*; #(parameter int TCK = 1250) (
 
   // Reads: the DRAM changes DQ and DQS together, so the strobe is delayed by a quarter of a clock. An edge counts
   // only where rd_en expects one. A burst of another latency therefore leaves X behind, or the words of its neighbour.
-  logic [127:0] word = 'x, full_word;
-  logic         strobe, full = 0;
   always @(dqs_t[0]) strobe <= #(QUARTER) dqs_t[0];
   always @(strobe) begin
     if (strobe === 1'b1 && r_now) word[32*pair +: 16] = dq;
@@ -72,9 +77,6 @@ module trial_phy import trial_pkg::*; #(parameter int TCK = 1250) (
     full_word = word;
     word[127:32] = 'x;
     if (!r_now) word[31:0] = 'x;
-  end
-  always @(negedge ck) if (p == 3) begin          // before the edge of clk, where the source looks
-    rd_valid <= full; rd_data <= full_word; full = 0;
   end
   initial {rd_valid, rd_data} = '0;
 endmodule

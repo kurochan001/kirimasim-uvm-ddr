@@ -18,13 +18,14 @@
 module tb import trial_pkg::*; #(parameter int BURSTS = `BURSTS, TABLE = `TABLE, PINS = `PINS, PLANT = `PLANT);
   timeunit 1ps; timeprecision 1ps;
   localparam bit FAST = TABLE == 2400;
-  localparam int TCK = FAST ? 834 : 1250;         // an even number of picoseconds
+  localparam int TCK = FAST ? 833 : 1250;
+  localparam int LOW_PS = TCK / 2, HIGH_PS = TCK - LOW_PS;
   localparam int CL = FAST ? 17 : 11, CWL = FAST ? 12 : 9;
 
   logic ck = 0, clk = 0;
   initial forever begin
-    ck = 0; clk = 1; #(TCK / 2) ck = 1; #(TCK / 2) ck = 0; #(TCK / 2) ck = 1; #(TCK / 2);
-    ck = 0; clk = 0; #(TCK / 2) ck = 1; #(TCK / 2) ck = 0; #(TCK / 2) ck = 1; #(TCK / 2);
+    ck = 0; clk = 1; #(LOW_PS) ck = 1; #(HIGH_PS) ck = 0; #(LOW_PS) ck = 1; #(HIGH_PS);
+    ck = 0; clk = 0; #(LOW_PS) ck = 1; #(HIGH_PS) ck = 0; #(LOW_PS) ck = 1; #(HIGH_PS);
   end
 
   slot_t        slot [4];
@@ -46,6 +47,20 @@ module tb import trial_pkg::*; #(parameter int BURSTS = `BURSTS, TABLE = `TABLE,
     wire  [1:0]  dqs_t, dqs_c;
     trial_phy #(.TCK(TCK)) u_phy (.*);
     trial_dram u_dram (.ck, .reset_n(pin_reset_n), .cke(pin_cke), .cs_n(pin_cs_n), .act_n(pin_act_n), .bg(pin_bg), .ba(pin_ba), .dm_n(pin_dm_n), .a(pin_a), .dq, .dqs_t, .dqs_c);
+    // Record what arrived at the device, including bits the small model does not use.
+    initial begin
+      time first_edge;
+      @(posedge ck) first_edge = $time;
+      @(posedge ck) $display("D0_TCK_PS %0d", $time - first_edge);
+    end
+    always @(posedge ck) if (pin_reset_n && pin_cke && !pin_cs_n && pin_act_n && pin_a[16:14] == MRS)
+      $display("D0_MRS %0d %h", {pin_bg, pin_ba}, pin_a[13:0]);
+    // Sample after the last data slot and before the next rising edge ends the test.
+    always @(negedge clk) if (done && PLANT == 0) begin
+      $display("D0_WRITE_BEATS %0d", u_dram.write_beats);
+      if (u_dram.write_beats != 8 * u_source.writes)
+        $error("received %0d write beats, expected %0d", u_dram.write_beats, 8 * u_source.writes);
+    end
 `ifdef TWO_CLOCKS
     trial_rules #(.CWL(CWL), .CL(CL), .TCK(TCK)) u_rules (.ck, .cs_n(pin_cs_n), .act_n(pin_act_n), .a(pin_a), .dqs_t(dqs_t[0]));
 `endif
@@ -68,7 +83,8 @@ module tb import trial_pkg::*; #(parameter int BURSTS = `BURSTS, TABLE = `TABLE,
         else if (!slot[p].cs_n && slot[p].a[16:14] == WR) begin
           places.push_back({page, slot[p].a[9:3]});
         end else if (!slot[p].cs_n && slot[p].a[16:14] == RD) begin
-          answers.push_back(pages[page][slot[p].a[9:3]]);
+          if (pages.exists(page)) answers.push_back(pages[page][slot[p].a[9:3]]);
+          else answers.push_back(128'bx);
           due.push_back(n + CL / 4 + 3);
         end
         if (wr_en[p]) begin

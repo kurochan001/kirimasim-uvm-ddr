@@ -32,6 +32,10 @@ python3 tests/sims/run.py --out work/sims --only d0_pins d0_pages d0_two_clocks 
 
 A behavioural source fills the four command slots of each cycle and keeps the limits of a table. It starts the DRAM with its mode registers, opens rows ahead for the next eight bursts, refreshes, and compares each read with what it wrote. A model of the PHY turns the slots into pins, and a model of the DRAM answers at the pins with the latencies of its own mode registers. DQ and DQS change on both edges. The limits are those of DDR4-1600 and DDR4-2400 in section 5.3 of the [specification](../dut/ddr_mc_spec.docx).
 
+The times below are the original measurements. That trial left MR0 A[11:9] at zero and used 834 ps at DDR4-2400. The small DRAM ignores WR/RTP, so the read comparisons missed the MR0 error. The current test checks the period (1250 or 833 ps), the order and values of all seven MRS commands at the pins, and the number of write beats received before the run ends. The source now sends MR0 = 0x0310 or 0x0964 and waits for the PHY to finish the last write. The reset waits are still shortened for D0.
+
+With kirimasim 0.7.4, seed 1 and `TWO_CLOCKS`, a repeat at each speed after the corrections gave 10,018 read comparisons and 79,856 write beats in 20,000 bursts. The short run of 2,000 bursts ends with a write and now delivers all 8,664 write beats.
+
 | Limits | DRAM clocks for 20,000 bursts | Version | With the pins | Without them |
 | --- | ---: | --- | ---: | ---: |
 | DDR4-1600 | 126,476 | 0.7.1 | 3.6 s (3.1 to 4.4) | 1.9 s (1.7 to 2.0) |
@@ -61,15 +65,15 @@ A DRAM of 8 Gbit has 512 Mi words of 16 bits. The plainest model, one associativ
 
 ## Trial 3: two clocks
 
-[trial_rules.sv](d0-trials/trial_rules.sv) has two assertions: the strobe of a write comes CWL clocks after the WRITE, and that of a read comes CL clocks after the READ, each at most a quarter of a clock late. The command is sampled with CK and the strobe with DQS.
+[trial_rules.sv](d0-trials/trial_rules.sv) checks for a write strobe CWL clocks after WRITE and a read strobe CL clocks after READ. The trial allows a delay of less than floor(tCK / 4) in ps. The command is sampled with CK and the strobe with DQS.
 
-0.7.1 and 0.7.3 stop with `unsupported: a multiply clocked property (not implemented yet)`. On `main`, with 2,000 bursts:
+0.7.1 and 0.7.3 stop with `unsupported: a multiply clocked property (not implemented yet)`. The table gives the results on 0.7.4 with 2,000 bursts after the corrections. The PHY now advances the phase and schedules the read response in one process. Previously the two processes could see different phases and return one extra response when a write was late. The check now rejects any such response even during fault injection.
 
 | Run | DDR4-1600 | DDR4-2400 |
 | --- | --- | --- |
 | Correct | No error | No error |
 | The mode register of the DRAM has a read latency that is one clock too long | `ap_read_strobe` 209 times, and 421 reads with wrong data | `ap_read_strobe` 248 times, and 418 reads |
-| The write data comes one clock too late | `ap_write_strobe` 223 times, and 378 reads with wrong data | `ap_write_strobe` 259 times, and 378 reads |
+| The write data comes one clock too late | `ap_write_strobe` 223 times, and 377 reads with wrong data | `ap_write_strobe` 259 times, and 377 reads |
 
 - No other assertion reported either bug. An assertion says at once what is wrong, where wrong data only says that something is.
 - Not every late burst is reported: when bursts follow each other, a strobe of the neighbour comes at the right time.

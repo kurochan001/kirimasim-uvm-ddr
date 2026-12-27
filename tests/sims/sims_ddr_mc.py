@@ -8,12 +8,13 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Callable
 
 import gen_regs
-from harness import ROOT, counted, simulate
+from harness import ROOT, counted, finished, simulate
 
 TRIALS = "docs/notes/d0-trials"
 PINS = [f"{TRIALS}/{name}.sv" for name in ("trial_pkg", "trial_source", "trial_phy", "trial_dram", "trial_rules", "tb_pins")]
@@ -43,8 +44,28 @@ def regs_limits(work: Path) -> list[str]:
 def d0_pins(work: Path) -> list[str]:
     """Trial 1: a real pattern of commands at the pins, with the limits of two speeds, and once without pins."""
     reasons = []
+    spec = json.loads((ROOT / "vplan/spec.json").read_text(encoding="utf-8"))
+    modes = [row for row in spec["items"] if row["section"] == "5.3" and row["kind"] == "row"
+             and row["header"][0] == "Mode register"]
+    # With seed 1 the first request is a read. No writes need draining in this case.
+    reasons += [f"one read: {reason}" for reason in counted(work, "d0_one_read", [*PINS, "-DBURSTS=1", "--seed=1"])]
     for table, pins in ((1600, 1), (2400, 1), (2400, 0)):
-        found = counted(work, f"d0_pins_{table}_{pins}", [*PINS, f"-DTABLE={table}", f"-DPINS={pins}", "--seed=1"])
+        name = f"d0_pins_{table}_{pins}"
+        found = counted(work, name, [*PINS, f"-DTABLE={table}", f"-DPINS={pins}", "--seed=1"])
+        if pins:
+            log = (work / f"{name}.log").read_text(encoding="utf-8")
+            periods = re.findall(r"^D0_TCK_PS (\S+)$", log, re.MULTILINE)
+            period = 1250 if table == 1600 else 833
+            if periods != [str(period)]:
+                found.append(f"expected CK period {period} ps, got {periods}")
+            words = {row["cells"][0]: int(row["cells"][row["header"].index(f"DDR4-{table}")], 0) for row in modes}
+            expected = [(str(i), f"{words[f'MR{i}']:04x}") for i in (3, 6, 5, 4, 2, 1, 0)]
+            observed = re.findall(r"^D0_MRS (\S+) (\S+)$", log, re.MULTILINE)
+            if observed != expected:
+                found.append(f"expected MRS {expected}, got {observed}")
+            beats = re.findall(r"^D0_WRITE_BEATS (\d+)$", log, re.MULTILINE)
+            if len(beats) != 1 or int(beats[0]) == 0:
+                found.append("no write beats counted at the DRAM")
         reasons += [f"DDR4-{table}, {'with' if pins else 'without'} pins: {reason}" for reason in found]
     return reasons
 
@@ -57,12 +78,22 @@ def d0_pages(work: Path) -> list[str]:
 
 def d0_two_clocks(work: Path) -> list[str]:
     """Trial 3: assertions from CK to DQS, and two planted bugs that they have to name. kirimasim takes two clocks from 0.7.4 on."""
-    reasons = counted(work, "d0_two_clocks", [*PINS, "-DTWO_CLOCKS", "--seed=1"])
-    for plant, label in ((1, "ap_read_strobe"), (2, "ap_write_strobe")):
-        _, log, _ = simulate(work, f"d0_two_clocks_plant_{plant}", [*PINS, "-DTWO_CLOCKS", f"-DPLANT={plant}", "--seed=1"])
-        named = set(re.findall(r"error: (ap_\w+):", log))
-        if named != {label}:
-            reasons.append(f"planted bug {plant}: {', '.join(sorted(named)) or 'no assertion'} reports it, not {label} alone")
+    reasons = []
+    for table in (1600, 2400):
+        args = [*PINS, f"-DTABLE={table}", "-DTWO_CLOCKS", "--seed=1"]
+        name = f"d0_two_clocks_{table}"
+        reasons += [f"DDR4-{table}: {reason}" for reason in counted(work, name, args)]
+        for plant, label in ((1, "ap_read_strobe"), (2, "ap_write_strobe")):
+            code, log, result = simulate(work, f"{name}_plant_{plant}", [*args, f"-DPLANT={plant}"])
+            reasons += [f"DDR4-{table} planted bug {plant}: {reason}" for reason in finished(code, result)]
+            named = set(re.findall(r"error: (ap_\w+):", log))
+            if named != {label}:
+                reasons.append(f"DDR4-{table} planted bug {plant}: expected {label} alone, got {sorted(named)}")
+            # Bad data can follow a late strobe. Extra responses and other errors are unexpected.
+            errors = re.findall(r"(?:^|: )((?:error|fatal): .*)", log, re.MULTILINE)
+            unexpected = [e for e in errors if not re.match(rf"error: ({label}:|read [0-9a-fxz]+, wanted [0-9a-fxz]+\b)", e, re.I)]
+            if unexpected:
+                reasons.append(f"DDR4-{table} planted bug {plant}: {unexpected[0]}")
     return reasons
 
 

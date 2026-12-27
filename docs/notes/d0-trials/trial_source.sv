@@ -21,6 +21,9 @@ module trial_source import trial_pkg::*; #(
     output logic         done
 );
   localparam int LONG_AGO = -100000, WINDOW = 8;
+  // MR0 A[11:9] selects both WR and RTP. Only the two profiles of section 5.3 are used here.
+  localparam logic [2:0] WR_RTP_CODE = TWR == 12 && TRTP == 6 ? 3'b001 :
+                                       TWR == 18 && TRTP == 9 ? 3'b100 : 3'bxxx;
   typedef struct packed {logic we; logic [2:0] bank; logic [15:0] row; logic [6:0] col; logic [127:0] data; logic [15:0] mask;} burst_t;
   typedef logic [127:0][127:0] line_t;            // the bursts of a page
 
@@ -90,7 +93,8 @@ module trial_source import trial_pkg::*; #(
     end else begin
       rd_any = s; t_rd[k] = s; reads++;
       for (int i = 0; i < 4; i++) read_en[(s + CL + i) % 64] = 1;
-      wanted.push_back(written[page][b.col]);     // X for a page that is not there
+      if (written.exists(page)) wanted.push_back(written[page][b.col]);
+      else wanted.push_back(128'bx);
     end
     return command(b.we ? WR : RD, b.bank, {1'b0, 1'b1, 2'b00, b.col, 3'b000});
   endfunction
@@ -153,7 +157,7 @@ module trial_source import trial_pkg::*; #(
     send(command(MRS, 3'd4, 14'd0), 8);
     send(command(MRS, 3'd2, {8'd0, CWL_CODE, 3'd0}), 8);
     send(command(MRS, 3'd1, 14'h0001), 8);        // the delay-locked loop on
-    send(command(MRS, 3'd0, {5'd0, 1'b1, 1'b0, CL_CODE[3:1], 1'b0, CL_CODE[0], 2'b00}), 24);
+    send(command(MRS, 3'd0, {2'd0, WR_RTP_CODE, 1'b1, 1'b0, CL_CODE[3:1], 1'b0, CL_CODE[0], 2'b00}), 24);
     send(command(ZQC, 3'd0, 14'h0400), 1024);
     ref_due = s + TREFI;
     ready = 1;
@@ -175,11 +179,16 @@ module trial_source import trial_pkg::*; #(
     end
     if (rd_valid) begin
       if (wanted.size() == 0) $error("read data that nobody asked for");
-      else if (rd_data !== wanted[0]) $error("read %h, wanted %h", rd_data, wanted[0]);
-      for (int i = 0; i < 16; i++) known += !$isunknown(wanted[0][8*i +: 8]);
-      if (wanted.size() > 0) void'(wanted.pop_front());
-      checks++;
+      else begin
+        if (rd_data !== wanted[0]) $error("read %h, wanted %h", rd_data, wanted[0]);
+        for (int i = 0; i < 16; i++) known += !$isunknown(wanted[0][8*i +: 8]);
+        void'(wanted.pop_front());
+        checks++;
+      end
     end
-    if (ready && made == BURSTS && waiting.size() == 0 && wanted.size() == 0) done <= 1;
+    // s points past the four slots just prepared. The PHY latches them on the next clk
+    // and needs one more cycle to send them, including the last falling edge of DQS.
+    if (ready && made == BURSTS && waiting.size() == 0 && wanted.size() == 0 &&
+        (writes == 0 || s >= wr_any + CWL + int'(LATE) + 4 + 2 * 4)) done <= 1;
   end
 endmodule
