@@ -1,0 +1,15 @@
+What: The model does not say that the start has left out a mode register
+Block: ddr_dram
+Check: ddr_dram_reports
+Expects: a start without MR3: 2 reports in the place of 3
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -195,7 +195,7 @@
+   // The end of the start: ZQCL or the first command that belongs after it. Each thing that is missing is reported once
+   function automatic void after_modes(input string command);
+     automatic bit [6:0] never = ~mode_set & ~never_told;
+-    if (|never) report("DRAM_MRS", $sformatf("%s comes, and the start has left out%s", command, names(never)));
++    if (&never) report("DRAM_MRS", $sformatf("%s comes, and the start has left out%s", command, names(never)));
+     never_told |= never;
+     if (command == "ZQCL" || calibrated || no_zqcl_told) return;
+     report("DRAM_START", $sformatf("%s comes before ZQCL", command));

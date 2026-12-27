@@ -1,0 +1,14 @@
+What: RESET_n leaves the content of the DRAM
+Block: ddr_dram
+Check: ddr_dram
+Expects: RESET_n leaves the content
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -66,7 +66,6 @@
+   endfunction
+ 
+   function automatic void clear();
+-    page.delete();
+     foreach (seen[i]) seen[i] = 0;
+     foreach (mode[i]) mode[i] = 'x;
+     foreach (wb_left[i]) wb_left[i] = 0;

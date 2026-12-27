@@ -1,0 +1,15 @@
+What: PRECHARGE of all banks closes one bank alone
+Block: ddr_dram
+Check: ddr_phy
+Expects: DRAM_BANK: REFRESH while the banks
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -340,7 +340,7 @@
+       READ:          start_read({bg, ba}, a);
+       WRITE:         start_write({bg, ba}, a);
+       PRECHARGE:     begin open[{bg, ba}] = 1'b0; unsure[{bg, ba}] = 1'b0; end
+-      PRECHARGE_ALL: begin open = '0; unsure = '0; end
++      PRECHARGE_ALL: begin open[{bg, ba}] = 1'b0; unsure = '0; end
+       REFRESH: begin
+         after_modes("REFRESH");
+         if (|open) report("DRAM_BANK", $sformatf("REFRESH while the banks %b are open", open));

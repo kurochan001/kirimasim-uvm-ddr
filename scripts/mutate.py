@@ -9,7 +9,8 @@
 A mutant is a patch whose first lines say what it breaks:
 
     What: the bug, in one sentence
-    Block: the block that it changes, or the directory of a part of the bench, such as tb/agents/apb
+    Block: the block that it changes, a file of tb/ddr/ without its ending, or the directory of a part of the bench, such as
+           tb/agents/apb
     Check: the simulation of tests/sims/run.py that must fail, or the ID of an item of the item table
     Expects: the label of the property, or a part of the message, that must report it
     Formal: the property of a formal target that must break, as <label> or <target>/<label>. Only where there is one

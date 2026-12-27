@@ -1,0 +1,33 @@
+What: The two bytes of a column change places in a WRITE and in a READ, so the data looks right at the pins
+Block: ddr_dram
+Check: ddr_dram
+Expects: the low half of a column
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -290,7 +290,7 @@
+     automatic bit [5:0] b = wr_burst[slot];
+     automatic bit [3:0] at;
+     for (int i = 0; i < 2; i++) begin
+-      at = {wr_part[slot], second, 1'(i)};
++      at = {wr_part[slot], second, 1'(1 - i)};
+       if (!strobed[i]) begin
+         wb_keep[b][at] = 1'b0;
+         wb_lost[b]++;
+@@ -416,7 +416,7 @@
+       dq_on = rd_on[now];
+       dqs_on = rd_on[now] || rd_on[6'(now + 1)];   // the clock before the data is the preamble, with the strobe at 0
+       dqs_out = rd_on[now];
+-      dq_out = rd_data[now][15:0];
++      dq_out = {rd_data[now][7:0], rd_data[now][15:8]};
+     end
+   end
+ 
+@@ -424,7 +424,7 @@
+     if (wr_on[now]) take(now, 1'b0, rose, rise_dq, rise_dm);
+     rose = 2'b00;
+     dqs_out = 1'b0;
+-    dq_out = rd_data[now][31:16];
++    dq_out = {rd_data[now][23:16], rd_data[now][31:24]};
+     rd_on[now] = 1'b0;
+   end
+ 

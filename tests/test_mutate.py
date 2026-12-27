@@ -34,7 +34,8 @@ class MutantsTest(unittest.TestCase):
                 if "/" in mutant.block:
                     self.assertEqual([str(Path(name).parent) for name in changed], [mutant.block])
                 else:
-                    self.assertEqual(changed, [files.get(mutant.block)])
+                    # A model or a checker of tb/ddr/ is no block of the design. Its file has its name
+                    self.assertEqual(changed, [files.get(mutant.block, f"tb/ddr/{mutant.block}.sv")])
                 if mutate.ITEM.fullmatch(mutant.check):
                     table = tomllib.loads(mutate.items.find_workbook(ROOT / "vplan").with_suffix(".toml").read_text(encoding="utf-8"))
                     self.assertTrue([item for item in table["item"] if item["id"] == mutant.check and item.get("test")])

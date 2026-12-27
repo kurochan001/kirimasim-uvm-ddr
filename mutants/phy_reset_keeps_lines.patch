@@ -1,0 +1,15 @@
+What: A reset leaves the lines that are on their way back
+Block: ddr_phy
+Check: ddr_phy
+Expects: a line comes back that nobody waits for
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -192,8 +192,6 @@
+     drive_command(QUIET);
+     pins.dm_n = 2'b11;
+     {dq_on, dqs_on} = 2'b00;
+-    line_q.delete();
+-    due_q.delete();
+     slots = 0;
+     lost_bytes = 0;
+     lines = 0;

@@ -1,0 +1,15 @@
+What: A line goes back one cycle later than the setting says
+Block: ddr_phy
+Check: ddr_phy
+Expects: a line comes after 2 cycles
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -167,7 +167,7 @@
+     if (lost_bytes > 0) report("PHY_STROBE", $sformatf("the DRAM sent no strobe for %0d bytes of a line", lost_bytes));
+     lost_bytes = 0;
+     if (delay_min < 1 || delay_max > 16 || delay_min > delay_max) report("PHY_SETTING", $sformatf("delays from %0d to %0d", delay_min, delay_max));
+-    due = cycle - 1 + $urandom_range(delay_max, delay_min);     // the period of CK for each slot ends in the cycle after that of the slot
++    due = cycle + $urandom_range(delay_max, delay_min);     // the period of CK for each slot ends in the cycle after that of the slot
+     if (due <= last_due) due = last_due + 1;
+     last_due = due;
+     line_q.push_back(line);

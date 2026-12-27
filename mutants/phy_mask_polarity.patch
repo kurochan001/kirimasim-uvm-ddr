@@ -1,0 +1,15 @@
+What: The mask of the second transfer goes to DM_n without the inversion
+Block: ddr_phy
+Check: ddr_phy
+Expects: the second transfer of a slot with write data
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -217,7 +217,7 @@
+       end
+       1: if (here.wr === 1'b1) begin      // the second transfer
+         dq_out = here.data[31:16];
+-        pins.dm_n = ~here.mask[3:2];
++        pins.dm_n = here.mask[3:2];
+       end
+       2: begin                            // CK falls
+         pins.ck_t = 1'b0;

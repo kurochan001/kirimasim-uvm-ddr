@@ -1,0 +1,15 @@
+What: ACTIVATE drops the top bit of the row, so two rows share one page
+Block: ddr_dram
+Check: ddr_dram
+Expects: was expected
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -224,7 +224,7 @@
+       unsure[bank] = 1'b1;
+     end
+     open[bank] = 1'b1;
+-    row_of[bank] = a[15:0];
++    row_of[bank] = {1'b0, a[14:0]};
+   endfunction
+ 
+   // What READ and WRITE have in common: 1 when the line is known that the command means

@@ -1,0 +1,15 @@
+What: MR2 gives CWL 13 where its code stands for 14
+Block: ddr_dram
+Check: ddr_phy
+Expects: DRAM_DATA: the WRITE
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -133,7 +133,7 @@
+   function automatic int cwl_of(input bit [2:0] code);
+     case (code)
+       3'd0: return 9;    3'd1: return 10;   3'd2: return 11;   3'd3: return 12;
+-      3'd4: return 14;   3'd5: return 16;   3'd6: return 18;   default: return 20;
++      3'd4: return 13;   3'd5: return 16;   3'd6: return 18;   default: return 20;
+     endcase
+   endfunction
+ 
