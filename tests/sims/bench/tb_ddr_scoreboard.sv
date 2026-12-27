@@ -250,7 +250,11 @@ module tb;
     p.apb(36, 1'b1, R_INT_STATUS, 32'h1);
     p.apb(38, 1'b0, R_ERR_INFO, p.bad("write before the read in the log") ? 32'h0000_8213 : 32'h0000_7203);
     p.apb(40, 1'b0, R_ERR_ADDR, 32'h200);
-    p.need(50);
+    // A refused write by itself, with AXI_ERR at 0 before it
+    p.address(42, 1'b1, 4'd9, 32'h400, 1, 3, WRAP); p.data(43, 64'h0, 1'b1); p.response(45, 4'd9, SLVERR);
+    if (!p.bad("no AXI_ERR for a write")) p.irq(44, 48);
+    p.apb(48, 1'b1, R_INT_STATUS, 32'h1);
+    p.need(55);
   endfunction
 
   // Story 3: the order of requests to one line, and passes ------------------------------------------------------------------------------
@@ -572,6 +576,7 @@ module tb;
       play("refused", "write before the read in the log", "SCB_REGISTER");
       play("refused", "AXI_ERR too early", "SCB_IRQ");
       play("refused", "legal, AXI_ERR one cycle earlier", "");
+      play("refused", "no AXI_ERR for a write", "SCB_IRQ");
       play("order", "", "");
       play("order", "read passes an answered write", "SCB_ORDER");
       play("order", "write passes a finished read", "SCB_ORDER SCB_EARLY");
