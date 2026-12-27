@@ -136,7 +136,7 @@ module mc_axi #(
 
   // The output
   logic              give, give_found, give_last, give_free;
-  logic [2:0]        give_burst, last_burst_q;
+  logic [2:0]        give_burst, look_from_q;
   logic [127:0]      give_line;
 
   assign rb_free = ~rb_busy_q;
@@ -190,14 +190,16 @@ module mc_axi #(
     assign rb_ready[n]   = rb_busy_q[n] && rb_after_q[n] == 8'd0 && (rb_refused[n] || rb_held_q[n] != '0 && rd_full_q[rb_slot_q[n]]);
   end
 
-  // The burst of the last beat goes on while it can. Then comes the next one in the order of the places.
+  // A burst that has begun goes on while it can. After its last beat the search begins one place further on. Its own place
+  // can have a new burst by then, and that one waits for its turn. So a burst that is ready waits for at most one other
+  // burst from each place.
   always_comb begin
     give_found = 1'b0;
-    give_burst = last_burst_q;
+    give_burst = look_from_q;
     for (int n = 7; n >= 0; n--) begin
-      if (rb_ready[3'(32'(last_burst_q) + n)]) begin
+      if (rb_ready[3'(32'(look_from_q) + n)]) begin
         give_found = 1'b1;
-        give_burst = 3'(32'(last_burst_q) + n);
+        give_burst = 3'(32'(look_from_q) + n);
       end
     end
   end
@@ -211,7 +213,7 @@ module mc_axi #(
       rb_busy_q    <= 8'd0;
       rd_used_q    <= '0;
       rd_full_q    <= '0;
-      last_burst_q <= 3'd0;
+      look_from_q  <= 3'd0;
       rvalid       <= 1'b0;
       rid          <= 4'd0;
       rdata        <= 64'd0;
@@ -255,7 +257,7 @@ module mc_axi #(
         rd_full_q[rb_slot_q[give_burst]] <= 1'b0;
       end
       if (give) begin
-        last_burst_q <= give_burst;
+        look_from_q  <= give_last ? give_burst + 3'd1 : give_burst;
         rvalid       <= 1'b1;
         rid          <= rb_id_q[give_burst];
         rresp        <= rb_resp_q[give_burst];
@@ -415,4 +417,15 @@ module mc_axi #(
   ap_place: assert property (@(posedge clk) rst_n && ar |-> rb_free != 8'd0);
   ap_fetch: assert property (@(posedge clk) rst_n && fetch |-> wr_used_q[fetch_slot]);
   ap_room: assert property (@(posedge clk) rst_n && read_sent |-> rd_used_q[read_slot] && !rd_full_q[read_slot]);
+  ap_wready: assert property (@(posedge clk) rst_n && wready |-> wb_count_q != 4'd0);
+
+  // The turn of the read bursts: while one is ready and waits, no other place ends a second burst.
+  logic [7:0] ended_q [8];
+  for (genvar n = 0; n < 8; n++) begin : g_turn
+    always_ff @(posedge clk) begin
+      if (!rst_n || !rb_ready[n] || give && give_burst == 3'(n)) ended_q[n] <= 8'd0;
+      else if (give && give_last) ended_q[n] <= ended_q[n] | 8'd1 << give_burst;
+    end
+    ap_turn: assert property (@(posedge clk) rst_n && rb_ready[n] && give && give_last && give_burst != 3'(n) |-> !ended_q[n][give_burst]);
+  end
 endmodule
