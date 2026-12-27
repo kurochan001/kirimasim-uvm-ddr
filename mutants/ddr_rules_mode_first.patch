@@ -5,12 +5,12 @@ Expects: WRONG 1600_mr3_corrected: MODE_VALUE reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -329,7 +329,7 @@
+@@ -377,7 +377,7 @@
        MRS: begin
          look(MRS_OPEN);
          if (open != '0) report(MRS_OPEN, $sformatf("%s with the banks %b open", named(), open));
 -        if (b < 7) begin written[b] = s.mode; written_at[b] = now; to_judge[b] = 1'b1; end
 +        if (b < 7 && !to_judge[b]) begin written[b] = s.mode; written_at[b] = now; to_judge[b] = 1'b1; end
-         mrs_at = now;
-         if (b == 0 && s.mode[DLL_RESET] === 1'b1) begin mr0_at = now; dll_reset = 1'b1; end
+         hold(TMRD); hold(TMOD);
+         if (b == 0 && s.mode[DLL_RESET] === 1'b1) begin drop(TDLLK); hold(TDLLK); dll_reset = 1'b1; end
        end

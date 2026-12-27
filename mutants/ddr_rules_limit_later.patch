@@ -1,0 +1,16 @@
+What: a limit has the value of the time of the second command, not of the first
+Block: ddr_rules
+Check: ddr_rules_limits
+Expects: WRONG TRC_old_60_then_90_after_60_phase_0: TRC reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -123,7 +123,7 @@
+   // A smallest distance in slots, from an earlier command to the one of this slot
+   function automatic void distance(rule_e r, from_t from, string first, int b = ALL);
+     automatic longint d = now - from.at;
+-    automatic int     limit = from.limit;
++    automatic int     limit = value_of(r);
+     if (from.at == NEVER) return;
+     look(r, d == limit);
+     if (d < limit) report(r, $sformatf("%s comes %0d clocks after %s of slot %0d, the limit is %0d", named(), d, first, from.at, limit), b);

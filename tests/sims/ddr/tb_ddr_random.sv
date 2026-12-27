@@ -14,11 +14,11 @@ module tb;
   slot_driver d ();
 
   localparam int FIRST = int'(TRCD), LAST = int'(TRFC);
-  typedef enum int {ACT, RD, WR, PRE, REF, KINDS} kind_e;
+  typedef enum int {ACT, RD, WR, PRE, REF, SOFT, KINDS} kind_e;  // SOFT: MRS and ZQCL, which software alone sends
 
   limits_t  l;
-  longint   ready[KINDS][8][LAST+1];   // the first slot that the rule allows, for the command and the bank. REF has bank 0
-  longint   acts[$];
+  longint   ready[KINDS][8][LAST+1];   // the first slot that the rule allows, for the command and the bank. REF and SOFT have bank 0
+  longint   acts[$];                   // where TFAW of the last ACTIVATEs ends
   bit [7:0] open, touched, vain;
   longint   enabled_at;
   int       paid;                      // REFRESH commands of the block since the enable
@@ -50,9 +50,13 @@ module tb;
     acts.delete(); open = '0; touched = '0; vain = '0;
   endfunction
 
+  // With other limits meanwhile an older command may hold for longer
+  function automatic void wait_for(kind_e k, int b, rule_e r, longint until_then);
+    if (until_then > ready[k][b][r]) ready[k][b][r] = until_then;
+  endfunction
+
   function automatic void closed(int b, longint s);
-    ready[ACT][b][TRP] = s + l.trp;
-    ready[REF][0][TRP_REF] = s + l.trp;
+    wait_for(ACT, b, TRP, s + l.trp); wait_for(REF, 0, TRP_REF, s + l.trp); wait_for(SOFT, 0, TRP_MRS, s + l.trp);
     if (!touched[b]) vain[b] = 1'b1;
     open[b] = 1'b0;
   endfunction
@@ -68,32 +72,32 @@ module tb;
       ACT: begin
         ready[RD][b][TRCD] = s + l.trcd; ready[WR][b][TRCD] = s + l.trcd;
         ready[PRE][b][TRAS] = s + l.tras; ready[PRE][b][TRTP] = 0; ready[PRE][b][TWR] = 0;
-        ready[ACT][b][TRC] = s + l.trc; ready[REF][0][TRC_REF] = s + l.trc;
-        acts.push_back(s);
+        wait_for(ACT, b, TRC, s + l.trc); wait_for(REF, 0, TRC_REF, s + l.trc);
+        acts.push_back(s + l.tfaw);
         if (acts.size() > 4) void'(acts.pop_front());
         for (int o = 0; o < 8; o++) begin
-          if (o != b && o / 4 == b / 4) ready[ACT][o][TRRD_L] = s + l.trrd_l;
-          if (o / 4 != b / 4) ready[ACT][o][TRRD_S] = s + l.trrd_s;
-          if (acts.size() == 4) ready[ACT][o][TFAW] = acts[0] + l.tfaw;
+          if (o != b && o / 4 == b / 4) wait_for(ACT, o, TRRD_L, s + l.trrd_l);
+          if (o / 4 != b / 4) wait_for(ACT, o, TRRD_S, s + l.trrd_s);
+          if (acts.size() == 4) ready[ACT][o][TFAW] = acts[0];
         end
         open[b] = 1'b1; touched[b] = 1'b0;
       end
       RD: begin
         for (int o = 0; o < 8; o++) begin
-          if (o / 4 == b / 4) ready[RD][o][TCCD_L_RD] = s + l.tccd_l; else ready[RD][o][TCCD_S_RD] = s + 4;
-          ready[WR][o][TRTW] = s + l.trtw;
+          if (o / 4 == b / 4) wait_for(RD, o, TCCD_L_RD, s + l.tccd_l); else wait_for(RD, o, TCCD_S_RD, s + 4);
+          wait_for(WR, o, TRTW, s + l.trtw);
         end
         ready[PRE][b][TRTP] = s + l.trtp;
         touched[b] = 1'b1;
       end
       WR: begin
         for (int o = 0; o < 8; o++)
-          if (o / 4 == b / 4) begin ready[WR][o][TCCD_L_WR] = s + l.tccd_l; ready[RD][o][TWTR_L] = s + l.cwl + 4 + l.twtr_l; end
-          else begin ready[WR][o][TCCD_S_WR] = s + 4; ready[RD][o][TWTR_S] = s + l.cwl + 4 + l.twtr_s; end
+          if (o / 4 == b / 4) begin wait_for(WR, o, TCCD_L_WR, s + l.tccd_l); wait_for(RD, o, TWTR_L, s + l.cwl + 4 + l.twtr_l); end
+          else begin wait_for(WR, o, TCCD_S_WR, s + 4); wait_for(RD, o, TWTR_S, s + l.cwl + 4 + l.twtr_s); end
         ready[PRE][b][TWR] = s + l.cwl + 4 + l.twr;
         touched[b] = 1'b1;
       end
-      REF: for (int kind = 0; kind < KINDS; kind++) for (int o = 0; o < 8; o++) ready[kind][o][TRFC] = s + l.trfc;
+      REF: for (int kind = 0; kind < KINDS; kind++) for (int o = 0; o < 8; o++) wait_for(kind_e'(kind), o, TRFC, s + l.trfc);
       default: closed(b, s);
     endcase
   endfunction
@@ -144,7 +148,7 @@ module tb;
     bit [7:0] banks;
     bit       all;
     found = 1'b0;
-    for (int k = 0; k < KINDS; k++) for (int b = 0; b < 9; b++) begin
+    for (int k = 0; k < SOFT; k++) for (int b = 0; b < 9; b++) begin  // the block sends no MRS and no ZQCL
       automatic bit [7:0] some = b < 8 ? 8'(1) << b : open;
       automatic bit       fits = 1'b0;
       case (kind_e'(k))
@@ -178,17 +182,34 @@ module tb;
   // Now and then a row is opened and closed again just before, so that the ACTIVATE is the latest limit of the REFRESH
   task automatic close_and_refresh(int n, bit wrong = 1'b0);
     bit found;
+    // TRC_REF is the latest limit only with a TRC longer than TRAS and TRP together, so such a chance is taken
+    automatic bit aim = wrong && planted[TRC_REF] < 5 && l.trc > l.tras + l.trp;
     close_all();
-    if (vain != '0 || chance(60)) begin
+    if (vain != '0 || aim || chance(60)) begin
       automatic bit [7:0] bank = 8'(1) << $urandom_range(7);
       if (vain == '0) begin send_soon(ACT, bank); send_soon(PRE, bank); end
     end
     for (int k = 0; k < n; k++) begin
       found = 1'b0;
-      if (wrong && chance(50)) break_a_limit(found, 1'b1);
+      if (wrong && (aim || chance(50))) break_a_limit(found, 1'b1);
       if (!found) send_soon(REF, 8'h01);
     end
     if (wrong && chance(40)) break_a_limit(found);
+  endtask
+
+  // A row is opened, read and closed, and opened again, each command as early as it may come. TRC is the latest limit only here.
+  // In a wrong stream the last command comes one slot too early
+  task automatic row_cycle(bit wrong);
+    automatic bit [7:0] bank = 8'(1) << $urandom_range(7);
+    automatic kind_e    kinds[4] = '{ACT, RD, PRE, ACT};
+    longint first, second;
+    rule_e  rule;
+    if ((open & bank) != '0 || vain != '0) return;
+    foreach (kinds[k]) begin
+      allowed(kinds[k], bank, first, second, rule);
+      if (wrong && k == 3 && first - 1 >= d.t && first - 1 >= second) begin d.announce(rule); planted[rule]++; first--; end
+      send(first > d.t ? first : d.t, kinds[k], bank);
+    end
   endtask
 
   // One command that a block may send, of a kind that this phase of the stream prefers
@@ -234,11 +255,35 @@ module tb;
     endcase
   endtask
 
+  // Commands of software on the idle block. The enable may come at `earliest`: after TRFC, TRP, TMOD and TZQINIT
+  task automatic software(bit wrong, ref longint earliest);
+    longint first, second;
+    rule_e  rule;
+    d.align(); d.next_busy = 1'b1; d.idle(4);
+    if (chance(50)) begin send_soon(REF, 8'h01); if (d.t - 1 + l.trfc > earliest) earliest = d.t - 1 + l.trfc; end
+    for (int k = 0; k < 2; k++) begin             // once before MRS, and once before ZQCL
+      if (chance(70) || !wrong) begin             // the bank is closed, and the PRECHARGE counts all the same
+        allowed(PRE, 8'h01, first, second, rule);
+        d.cmd_at(first > d.t ? first : d.t, PRECHARGE, 0); closed(0, d.t - 1); vain = '0;
+        if (d.t - 1 + l.trp > earliest) earliest = d.t - 1 + l.trp;
+      end
+      allowed(SOFT, 8'h01, first, second, rule);
+      if (wrong && chance(85) && first - 1 >= d.t && first - 1 >= second) begin d.announce(rule); planted[rule]++; first--; end
+      if (first < d.t) first = d.t;
+      if (k == 1) begin d.cmd_at(first, ZQCL); d.idle(l.tzqinit - 1); end
+      else begin
+        d.cmd_at(first, MRS, 3, int'(d.pin_cfg.mode[3])); d.idle(l.tmrd - 1);
+        d.cmd(MRS, 6, int'(d.pin_cfg.mode[6])); d.idle(l.tmod - 1);
+      end
+    end
+  endtask
+
   // A stream: the start, the block at work, and between two times of work software with other limits ------------------------
 
   task automatic stream(string name, limits_t limits, int speed, int works, int commands, bit wrong, bit vary = 1'b1);
     start_t k;
     int     postpone, taste, last;
+    longint earliest;
     bit     found;
     l = limits;
     // The DRAM forgets first. With what it has kept, a shorter interval of the device would be too long already
@@ -258,6 +303,7 @@ module tb;
       while (sent < last) begin
         if (due() >= postpone) begin close_and_refresh(due(), wrong); postpone = among(1, 7); end
         else if (chance(6)) taste = $urandom_range(3);
+        else if (chance(4)) row_cycle(wrong);
         else if (due() > 0 && chance(1)) close_and_refresh(1, wrong);
         else if (wrong && chance(4)) break_a_limit(found);
         else if (wrong && chance(1)) break_a_state();
@@ -267,7 +313,7 @@ module tb;
       if (vain != '0) send_soon(ACT, vain & -vain);   // the wrong PRECHARGE of break_a_state() is reported now
       d.align(); d.next_enable = 1'b0; d.next_busy = 1'b1; last = due(); d.idle(4);
       // What was outstanding is served first, and the refresh goes on meanwhile: an interval that ends before the last READ counts
-      repeat ($urandom_range(20)) something(3);
+      repeat ($urandom_range(40)) something(3);
       for (int b = 0; b < 8; b++) if (open[b] && !touched[b]) send_soon(RD, 8'(1) << b);
       if (due() > last) grown++;
       last = due();
@@ -280,20 +326,18 @@ module tb;
       end
       d.align(); d.next_busy = 1'b0; d.idle(8);
       if (w == works - 1) break;
-      // Software: a REFRESH, and now and then a mode register and a calibration. Then other limits, but the same intervals
-      d.next_busy = 1'b1; d.idle(4);
-      if (chance(50)) begin d.cmd(MRS, 3, int'(d.pin_cfg.mode[3])); d.idle(l.tmrd - 1); d.cmd(MRS, 6, int'(d.pin_cfg.mode[6])); d.idle(l.tmod - 1); end
-      if (chance(30)) begin d.cmd(ZQCL); d.idle(l.tzqinit - 1); end
-      sent_at(d.t, REF, 0); d.cmd(REFRESH);
-      if (chance(50)) d.idle(l.trfc);
-      d.align(); d.idle(160);                       // a command from before counts with the new limits, but for TRFC
+      // Software, but now and then nothing, so that the distances from before the disable are the longest ones
+      earliest = d.t;
+      if (!vary || chance(70)) software(wrong, earliest);
+      // Other limits, but the same intervals. They come in a cycle in which the block is idle
+      d.align(); d.next_busy = 1'b0; d.idle(4);
       if (vary) begin
         automatic limits_t other = random_limits();
         other.trefi = l.trefi; other.tmrd = l.tmrd; other.tmod = l.tmod; other.tzqinit = l.tzqinit; other.tdllk = l.tdllk;
         if (other.trfc / 4 + 90 > other.trefi) other.trfc = l.trfc;
-        d.settle(); l = other; d.set_limits(l);
+        l = other; d.limits_from_here(l); d.idle(4);
       end
-      begin longint a, b; rule_e rule; allowed(ACT, 8'h01, a, b, rule); d.until_slot(a > d.t ? a : d.t); end
+      d.until_slot(earliest > d.t ? earliest : d.t);
       d.align(); enabled_at = d.t; paid = 0; d.next_enable = 1'b1; d.next_busy = 1'b0;
     end
     d.settle();

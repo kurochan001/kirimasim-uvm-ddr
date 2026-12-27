@@ -100,6 +100,15 @@ module slot_driver;
   logic        x_line = 1'b0;
   bit          quiet_bits = 1'b0;      // unused bits are 0. They are X or random otherwise
 
+  // Limits that change as registers do: from the cycle of the slot that comes next on. The pins are one cycle behind
+  limits_t next_lim;
+  int      lim_step = 0;
+
+  function automatic void limits_from_here(limits_t l);
+    if (t % 4 != 0) $error("WRONG the bench changes the limits inside a cycle");
+    next_lim = l; lim_step = 1; cl = l.cl; cwl = l.cwl;
+  endfunction
+
   function automatic logic [20:0] encode(command_e c, int bank, int value);  // section 2.4: ACT_n, BG, BA, A
     logic [16:0] row = 17'(value);
     logic [13:0] col = 14'h1000 | 14'(value);
@@ -136,6 +145,8 @@ module slot_driver;
       dfi.phy_rddata_valid <= x_line ? 1'bx : line;
       dfi.phy_reset_n <= st_reset_n[0]; dfi.phy_cke <= st_cke[0];
       pin_reset_n <= st_reset_n; pin_cke <= st_cke; pin_ck <= st_ck; pin_odt <= st_odt;
+      if (lim_step == 1) begin phy_lim <= next_lim; lim_step = 2; end
+      else if (lim_step == 2) begin pin_lim <= next_lim; lim_step = 0; end
       enable <= next_enable; busy <= next_busy; rst_n <= next_rst_n;
       x_line = 1'b0;
     end

@@ -5,12 +5,12 @@ Expects: WRONG 1600_TFAW_0_phase_0_at: TFAW reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -237,7 +237,7 @@
-       else if (k != b) same = later(same, act_at[k]);
-     minimum(TRRD_L, same, lim.trrd_l, "an ACTIVATE in the same group");
-     minimum(TRRD_S, other, lim.trrd_s, "an ACTIVATE in the other group");
--    minimum(TFAW, last_acts[3], lim.tfaw, "the fourth ACTIVATE before it");
-+    minimum(TFAW, last_acts[2], lim.tfaw, "the fourth ACTIVATE before it");
+@@ -283,7 +283,7 @@
+     minimum(TRP, one, "the PRECHARGE", b);
+     minimum(TRRD_L, group & ~one, "an ACTIVATE in the same group");
+     minimum(TRRD_S, ~group, "an ACTIVATE in the other group");
+-    distance(TFAW, last_acts[3], "the fourth ACTIVATE before it");
++    distance(TFAW, last_acts[2], "the fourth ACTIVATE before it");
      for (int k = 3; k > 0; k--) last_acts[k] = last_acts[k-1];
-     last_acts[0] = now;
-     act_at[b] = now; act_ps[b] = at; rd_at[b] = NEVER; wr_at[b] = NEVER;
+     last_acts[0] = from_now(TFAW);
+     // These four belong to one opening of the row, so nothing from the row before is left

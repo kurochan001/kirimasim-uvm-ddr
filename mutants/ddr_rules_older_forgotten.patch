@@ -1,0 +1,16 @@
+What: of the commands to several banks only the last one counts, also when an older one holds for longer
+Block: ddr_rules
+Check: ddr_rules_limits
+Expects: WRONG TRC_REF_older_holds_after_49: TRC_REF reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -102,7 +102,7 @@
+   // The one of two first commands whose distance ends later. With other limits meanwhile it can be the older one
+   function automatic from_t longer(from_t x, from_t y);
+     if (x.at == NEVER) return y;
+-    if (y.at == NEVER || x.at + x.limit > y.at + y.limit) return x;
++    if (y.at == NEVER || x.at > y.at) return x;
+     return x.at + x.limit == y.at + y.limit && x.at > y.at ? x : y;
+   endfunction
+ 

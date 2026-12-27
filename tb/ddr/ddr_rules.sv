@@ -7,8 +7,8 @@
 // each rule. A report starts with the name of the rule, and `log` counts for each rule how often it was looked at, how often
 // its limit was met exactly, and how often it was broken.
 //
-// The limits may change while the block is idle. A rule takes the value that `lim` has when the second command comes. TRFC
-// alone has the value of the time of the REFRESH (5.7).
+// The limits may change while the block is idle. A distance keeps the limit that `lim` had when its first command came (5.7), so
+// the checker stores each limit with the slot of this command.
 module ddr_rules
   import ddr_pkg::*, ddr_rules_pkg::*;
 #(
@@ -75,12 +75,66 @@ module ddr_rules
     if (exact) log.exact[r]++;
   endfunction
 
+  // The commands from which a distance counts -----------------------------------------------------------
+
+  typedef struct {
+    longint at;                                   // the slot of the first command, or NEVER
+    int     limit;                                // the limit that the registers had at this time
+  } from_t;
+  from_t held[RULES][8];                          // for each rule, and for each bank of the first command (0 where it has none)
+  from_t last_acts[4];                            // last_acts[3] is the fourth ACTIVATE before the next one
+
+  function automatic int value_of(rule_e r);      // the table of section 5.7, and the waits of section 5.3
+    case (r)
+      TRCD: return lim.trcd;            TRAS: return lim.tras;            TRC, TRC_REF: return lim.trc;
+      TRRD_L: return lim.trrd_l;        TRRD_S: return lim.trrd_s;        TFAW: return lim.tfaw;
+      TRP, TRP_REF, TRP_MRS, ENABLE_EARLY: return lim.trp;                // ENABLE_EARLY: from a PRECHARGE of software
+      TCCD_L_RD, TCCD_L_WR: return lim.tccd_l;                            TCCD_S_RD, TCCD_S_WR: return 4;
+      TRTW: return lim.trtw;            TWTR_L: return lim.cwl + 4 + lim.twtr_l;
+      TWTR_S: return lim.cwl + 4 + lim.twtr_s;                            TRTP: return lim.trtp;
+      TWR: return lim.cwl + 4 + lim.twr;                                  TRFC: return lim.trfc;
+      TXPR: return lim.txpr;            TMRD: return lim.tmrd;            TMOD: return lim.tmod;
+      TZQINIT: return lim.tzqinit;      TDLLK: return lim.tdllk;
+      default: return 0;
+    endcase
+  endfunction
+
+  // The one of two first commands whose distance ends later. With other limits meanwhile it can be the older one
+  function automatic from_t longer(from_t x, from_t y);
+    if (x.at == NEVER) return y;
+    if (y.at == NEVER || x.at + x.limit > y.at + y.limit) return x;
+    return x.at + x.limit == y.at + y.limit && x.at > y.at ? x : y;
+  endfunction
+
+  function automatic from_t from_now(rule_e r);
+    from_now.at = now; from_now.limit = value_of(r);
+  endfunction
+
+  function automatic void hold(rule_e r, int b = 0);
+    held[r][b] = longer(held[r][b], from_now(r));
+  endfunction
+
+  function automatic void drop(rule_e r, int b = 0);
+    held[r][b].at = NEVER;
+  endfunction
+
+  // The checks of a limit --------------------------------------------------------------------------------
+
   // A smallest distance in slots, from an earlier command to the one of this slot
-  function automatic void minimum(rule_e r, longint from, int limit, string first, int b = ALL);
-    automatic longint d = now - from;
-    if (from == NEVER) return;
+  function automatic void distance(rule_e r, from_t from, string first, int b = ALL);
+    automatic longint d = now - from.at;
+    automatic int     limit = from.limit;
+    if (from.at == NEVER) return;
     look(r, d == limit);
-    if (d < limit) report(r, $sformatf("%s comes %0d clocks after %s of slot %0d, the limit is %0d", named(), d, first, from, limit), b);
+    if (d < limit) report(r, $sformatf("%s comes %0d clocks after %s of slot %0d, the limit is %0d", named(), d, first, from.at, limit), b);
+  endfunction
+
+  // The same from the commands to several banks, one bit for each: the one that holds for the longest time counts
+  function automatic void minimum(rule_e r, bit [7:0] banks, string first, int b = ALL);
+    automatic from_t from;
+    from.at = NEVER; from.limit = 0;
+    for (int k = 0; k < 8; k++) if (banks[k]) from = longer(from, held[r][k]);
+    distance(r, from, first, b);
   endfunction
 
   // A smallest time in ps. It is met exactly when one sample less would break it
@@ -93,11 +147,7 @@ module ddr_rules
 
   // All banks, by bank group and bank address. A slot number, or NEVER since the reset of the DRAM
   bit [7:0] open = '0, touched = '0, vain = '0;   // open; a READ or WRITE since the ACTIVATE; closed without one
-  longint   act_at[8], pre_at[8], rd_at[8], wr_at[8], act_ps[8];
-  longint   rd_group[2], wr_group[2], last_acts[4];  // last_acts[3] is the fourth ACTIVATE before the next one
-  longint   ref_at = NEVER, mrs_at = NEVER, mr0_at = NEVER, zq_at = NEVER, cke_at = NEVER;
-  longint   sw_pre_at = NEVER;                    // the last PRECHARGE of software
-  int       trfc_then = 0;
+  longint   act_ps[8];
 
   int       pin_looks = 0;                        // slots in which PIN_X, and ODT at the pins, were looked at
   bit       clean = 1'b0;                          // nothing has happened since the last forget()
@@ -124,17 +174,11 @@ module ddr_rules
   longint   dev_tick = 0, dev_ref = 0, row_due = NEVER, ref_ps[16];
   int       dev_owed = 0, ref_n = 0;
 
-  function automatic longint later(longint x, longint y);
-    return x > y ? x : y;
-  endfunction
-
   function automatic void forget();  // the reset of the DRAM
     open = '0; touched = '0; vain = '0;
-    foreach (act_at[b]) begin act_at[b] = NEVER; pre_at[b] = NEVER; rd_at[b] = NEVER; wr_at[b] = NEVER; end
-    foreach (rd_group[g]) begin rd_group[g] = NEVER; wr_group[g] = NEVER; end
-    foreach (last_acts[k]) last_acts[k] = NEVER;
+    foreach (held[r, b]) held[r][b].at = NEVER;
+    foreach (last_acts[k]) last_acts[k].at = NEVER;
     foreach (past_n[b]) past_n[b] = 0;
-    ref_at = NEVER; mrs_at = NEVER; mr0_at = NEVER; zq_at = NEVER; cke_at = NEVER; sw_pre_at = NEVER;
     step = 0; missed = '0; to_judge = '0; dll_reset = 1'b0;
     draining = 1'b0; owed = 0; owed_sure = 0;
     want_wr = '0; want_rd = '0; lines.delete(); lines_lost = 0;
@@ -195,7 +239,7 @@ module ddr_rules
         report(CK_STABLE, $sformatf("CKE rises after CK was regular for %0d ps and %0d clocks, the limits are 10000 ps and 5 clocks", in.ck_ps, in.ck_clocks));
       look(CKE_DES);
       if (s.cs_n === 1'b0) report(CKE_DES, "a command stands in the slot in which CKE rises");
-      cke_at = now;
+      hold(TXPR);
     end
     if (was_cke && was_reset_n) begin
       if (s.cke === 1'b0) begin
@@ -213,9 +257,9 @@ module ddr_rules
   endfunction
 
   function automatic void close(int b);
-    minimum(TRAS, act_at[b], lim.tras, "the ACTIVATE", b);
-    minimum(TRTP, rd_at[b], lim.trtp, "the READ", b);
-    minimum(TWR, wr_at[b], lim.cwl + 4 + lim.twr, "the WRITE", b);
+    minimum(TRAS, 8'(1) << b, "the ACTIVATE", b);
+    minimum(TRTP, 8'(1) << b, "the READ", b);
+    minimum(TWR, 8'(1) << b, "the WRITE", b);
     look(ROW_UNUSED);
     if (!touched[b]) vain[b] = 1'b1;
     if (AT_PINS) begin
@@ -223,73 +267,77 @@ module ddr_rules
       row_too_long(b);
     end
     open[b] = 1'b0;
-    pre_at[b] = now;
+    precharged(b);
+  endfunction
+
+  function automatic void precharged(int b);
+    hold(TRP, b); hold(TRP_REF, b); hold(TRP_MRS, b);
+    if (!running) hold(ENABLE_EARLY);            // it was software
   endfunction
 
   function automatic void activate(int b);
-    automatic longint same = NEVER, other = NEVER;
+    automatic bit [7:0] one = 8'(1) << b, group = 8'h0f << (b / 4 * 4);
     look(ACT_OPEN);
     if (open[b]) report(ACT_OPEN, $sformatf("%s, which is open", named()), b);
-    minimum(TRC, act_at[b], lim.trc, "the ACTIVATE", b);
-    minimum(TRP, pre_at[b], lim.trp, "the PRECHARGE", b);
-    for (int k = 0; k < 8; k++)
-      if (k / 4 != b / 4) other = later(other, act_at[k]);
-      else if (k != b) same = later(same, act_at[k]);
-    minimum(TRRD_L, same, lim.trrd_l, "an ACTIVATE in the same group");
-    minimum(TRRD_S, other, lim.trrd_s, "an ACTIVATE in the other group");
-    minimum(TFAW, last_acts[3], lim.tfaw, "the fourth ACTIVATE before it");
+    minimum(TRC, one, "the ACTIVATE", b);
+    minimum(TRP, one, "the PRECHARGE", b);
+    minimum(TRRD_L, group & ~one, "an ACTIVATE in the same group");
+    minimum(TRRD_S, ~group, "an ACTIVATE in the other group");
+    distance(TFAW, last_acts[3], "the fourth ACTIVATE before it");
     for (int k = 3; k > 0; k--) last_acts[k] = last_acts[k-1];
-    last_acts[0] = now;
-    act_at[b] = now; act_ps[b] = at; rd_at[b] = NEVER; wr_at[b] = NEVER;
+    last_acts[0] = from_now(TFAW);
+    // These four belong to one opening of the row, so nothing from the row before is left
+    drop(TRCD, b); drop(TRAS, b); drop(TRTP, b); drop(TWR, b);
+    hold(TRCD, b); hold(TRAS, b); hold(TRC, b); hold(TRC_REF, b); hold(TRRD_L, b); hold(TRRD_S, b);
+    act_ps[b] = at;
     open[b] = 1'b1; touched[b] = 1'b0; row_told[b] = 1'b0;
     if (row_due == NEVER) row_due = at + 9 * cfg.trefi_ps;
     if (!kept) begin kept = 1'b1; dev_tick = at + cfg.trefi_ps; dev_ref = at; dev_owed = 0; dev_gap_told = 1'b0; dev_told = 1'b0; end
   endfunction
 
   function automatic void column(int b, bit write);
-    automatic int g = b / 4;
+    automatic bit [7:0] one = 8'(1) << b, group = 8'h0f << (b / 4 * 4);
     look(RW_CLOSED);
     if (!open[b]) report(RW_CLOSED, $sformatf("%s, which is closed", named()), b);
-    else minimum(TRCD, act_at[b], lim.trcd, "the ACTIVATE", b);
+    else minimum(TRCD, one, "the ACTIVATE", b);
     touched[b] = 1'b1;
     if (write) begin
-      minimum(TCCD_L_WR, wr_group[g], lim.tccd_l, "a WRITE in the same group");
-      minimum(TCCD_S_WR, wr_group[1-g], 4, "a WRITE in the other group");
-      minimum(TRTW, later(rd_group[0], rd_group[1]), lim.trtw, "a READ");
-      wr_at[b] = now; wr_group[g] = now;
+      minimum(TCCD_L_WR, group, "a WRITE in the same group");
+      minimum(TCCD_S_WR, ~group, "a WRITE in the other group");
+      minimum(TRTW, 8'hff, "a READ");
+      hold(TCCD_L_WR, b); hold(TCCD_S_WR, b); hold(TWTR_L, b); hold(TWTR_S, b); hold(TWR, b);
       want_wr |= 64'hf << lim.cwl;
     end else begin
-      minimum(TCCD_L_RD, rd_group[g], lim.tccd_l, "a READ in the same group");
-      minimum(TCCD_S_RD, rd_group[1-g], 4, "a READ in the other group");
-      minimum(TWTR_L, wr_group[g], lim.cwl + 4 + lim.twtr_l, "a WRITE in the same group");
-      minimum(TWTR_S, wr_group[1-g], lim.cwl + 4 + lim.twtr_s, "a WRITE in the other group");
-      rd_at[b] = now; rd_group[g] = now;
+      minimum(TCCD_L_RD, group, "a READ in the same group");
+      minimum(TCCD_S_RD, ~group, "a READ in the other group");
+      minimum(TWTR_L, group, "a WRITE in the same group");
+      minimum(TWTR_S, ~group, "a WRITE in the other group");
+      hold(TCCD_L_RD, b); hold(TCCD_S_RD, b); hold(TRTW, b); hold(TRTP, b);
       want_rd |= 64'hf << lim.cl;
       if (cfg.on[LINE_LATE]) lines.push_back((now + lim.cl + 3) / 4);
     end
   endfunction
 
   function automatic void refresh();
-    automatic longint act = NEVER, pre = NEVER;
     look(REF_OPEN);
     if (open != '0) report(REF_OPEN, $sformatf("REFRESH with the banks %b open", open));
-    foreach (act_at[b]) begin act = later(act, act_at[b]); pre = later(pre, pre_at[b]); end
-    minimum(TRC_REF, act, lim.trc, "the last ACTIVATE");
-    minimum(TRP_REF, pre, lim.trp, "the last PRECHARGE");
-    ref_at = now; trfc_then = lim.trfc;
+    minimum(TRC_REF, 8'hff, "an ACTIVATE");
+    minimum(TRP_REF, 8'hff, "a PRECHARGE");
+    hold(TRFC);
     if (running) programmed_refresh();
     if (AT_PINS) device_refresh();
   endfunction
 
   // Waits that end with the first command that they concern
   function automatic void waits();
-    minimum(TRFC, ref_at, trfc_then, "a REFRESH");
-    minimum(TXPR, cke_at, lim.txpr, "the rise of CKE");
-    minimum(TZQINIT, zq_at, lim.tzqinit, "ZQCL");
-    cke_at = NEVER; zq_at = NEVER;
-    if (s.cmd == MRS) minimum(TMRD, mrs_at, lim.tmrd, "an MRS");
-    else begin minimum(TMOD, mrs_at, lim.tmod, "an MRS"); mrs_at = NEVER; end
-    if (s.cmd != MRS && s.cmd != ZQCL) begin minimum(TDLLK, mr0_at, lim.tdllk, "the MRS of MR0 that reset the DLL"); mr0_at = NEVER; end
+    minimum(TRFC, 8'h01, "a REFRESH");
+    minimum(TXPR, 8'h01, "the rise of CKE");
+    minimum(TZQINIT, 8'h01, "ZQCL");
+    drop(TXPR); drop(TZQINIT);
+    if (s.cmd == MRS) minimum(TMRD, 8'h01, "an MRS");
+    else begin minimum(TMOD, 8'h01, "an MRS"); drop(TMOD); drop(TMRD); end
+    if (s.cmd != MRS && s.cmd != ZQCL) begin minimum(TDLLK, 8'h01, "the MRS of MR0 that reset the DLL"); drop(TDLLK); end
+    if (s.cmd inside {MRS, ZQCL}) minimum(TRP_MRS, 8'hff, "a PRECHARGE");
   endfunction
 
   function automatic void code();
@@ -323,20 +371,20 @@ module ddr_rules
       ACTIVATE:      activate(b);
       READ:          column(b, 1'b0);
       WRITE:         column(b, 1'b1);
-      PRECHARGE:     begin if (open[b]) close(b); else pre_at[b] = now; if (!running) sw_pre_at = now; end
+      PRECHARGE:     if (open[b]) close(b); else precharged(b);  // a closed bank counts too, but not for a PRECHARGE of all banks
       PRECHARGE_ALL: for (int k = 0; k < 8; k++) if (open[k]) close(k);
       REFRESH:       refresh();
       MRS: begin
         look(MRS_OPEN);
         if (open != '0) report(MRS_OPEN, $sformatf("%s with the banks %b open", named(), open));
         if (b < 7) begin written[b] = s.mode; written_at[b] = now; to_judge[b] = 1'b1; end
-        mrs_at = now;
-        if (b == 0 && s.mode[DLL_RESET] === 1'b1) begin mr0_at = now; dll_reset = 1'b1; end
+        hold(TMRD); hold(TMOD);
+        if (b == 0 && s.mode[DLL_RESET] === 1'b1) begin drop(TDLLK); hold(TDLLK); dll_reset = 1'b1; end
       end
       ZQCL: begin
         look(ZQ_OPEN);
         if (open != '0) report(ZQ_OPEN, $sformatf("ZQCL with the banks %b open", open));
-        zq_at = now;
+        hold(TZQINIT);
       end
       default: ;
     endcase
@@ -351,7 +399,9 @@ module ddr_rules
 
   // The PHY interface, cycle by cycle -------------------------------------------------------------------------
 
-  function automatic void early(longint from, int limit, string first);
+  function automatic void early(rule_e r, string first);
+    automatic longint from = held[r][0].at;
+    automatic int     limit = held[r][0].limit;
     if (from == NEVER) return;
     if (now - from == limit) look(ENABLE_EARLY, 1'b1);
     if (now - from < limit) report(ENABLE_EARLY, $sformatf("the block is enabled %0d clocks after %s of slot %0d, the limit is %0d", now - from, first, from, limit));
@@ -360,13 +410,13 @@ module ddr_rules
   function automatic void enabled();
     if (cfg.on[START_ORDER]) start_step(8, "the change of CTRL.ENABLE to 1");
     look(ENABLE_EARLY);
-    early(cke_at, lim.txpr, "the rise of CKE");
-    early(mrs_at, lim.tmod, "an MRS");
-    early(zq_at, lim.tzqinit, "ZQCL");
-    early(mr0_at, lim.tdllk, "the MRS of MR0 that reset the DLL");
+    early(TXPR, "the rise of CKE");
+    early(TMOD, "an MRS");
+    early(TZQINIT, "ZQCL");
+    early(TDLLK, "the MRS of MR0 that reset the DLL");
     modes_hold();
-    early(ref_at, trfc_then, "a REFRESH");
-    early(sw_pre_at, lim.trp, "a PRECHARGE of software");
+    early(TRFC, "a REFRESH");
+    early(ENABLE_EARLY, "a PRECHARGE of software");
     // The first interval begins with this cycle, and the debt is 0 (5.1, 5.8)
     owed = 0; owed_sure = 0; next_tick = cycle + lim.trefi; tick_at = NEVER; gap_from = now;
     gap_told = 1'b0; debt_told = 1'b0; draining = 1'b0;

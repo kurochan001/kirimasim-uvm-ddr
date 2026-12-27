@@ -5,7 +5,7 @@ Expects: WRONG bank_0_vain: ROW_UNUSED reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -316,7 +316,7 @@
+@@ -364,7 +364,7 @@
      waits();
      if (s.cmd != MRS) modes_hold();
      if (vain != '0 && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin

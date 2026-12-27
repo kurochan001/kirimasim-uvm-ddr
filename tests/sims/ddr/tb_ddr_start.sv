@@ -216,11 +216,36 @@ module tb;
       if (short_by > 0) d.want(ENABLE_EARLY, 1, 0); else if (wait_for % 4 == 0) d.want_exact(ENABLE_EARLY, 1'b1, 1'b0);
       d.begin_part($sformatf("enable_after_%s_%0d_early", name, short_by), 1'b0);
       d.start(k); d.align(); d.next_enable = 1'b0; d.next_busy = 1'b0; d.idle(4);
-      d.next_busy = 1'b1; d.idle(4); d.cmd(c, 3, int'(d.pin_cfg.mode[3])); d.idle((wait_for + 3) / 4 * 4 - 1 - 4 * short_by);
+      d.next_busy = 1'b1; d.idle(4);
+      if (c == PRECHARGE_ALL) begin d.cmd(ACTIVATE, 3, 5); d.idle(39); d.cmd(READ, 3, 8); d.idle(63); end  // it counts for open banks alone
+      d.cmd(c, 3, int'(d.pin_cfg.mode[3])); d.idle((wait_for + 3) / 4 * 4 - 1 - 4 * short_by);
       d.next_enable = 1'b1; d.next_busy = 1'b0; d.idle(4); d.idle(1200);
       d.end_part();
       d.align(); d.next_enable = 1'b0; d.next_busy = 1'b1; d.idle(4);
     end
+  endtask
+
+  // The limit before the enable is that of the time of the command too, whatever the registers have at the enable (5.7#23)
+  task automatic enable_after_change(command_e c, int old, int next);
+    automatic limits_t kept = d.pin_lim, l = d.pin_lim;
+    start_t k = d.shortest();
+    k.reset_low = in_cycles(k.reset_low); k.cke_low = in_cycles(k.cke_low);
+    for (int short_by = 0; short_by < 2; short_by++) begin
+      l.trfc = 64; l.trp = 12; d.set_limits(l); d.settle();
+      if (short_by > 0) d.want(ENABLE_EARLY, 1, 0); else d.want_exact(ENABLE_EARLY, 1'b1, 1'b0);
+      d.begin_part($sformatf("enable_after_%s_%0d_then_%0d_%0d_early", c.name(), old, next, short_by), 1'b0);
+      d.start(k); d.align(); d.next_enable = 1'b0; d.next_busy = 1'b0; d.idle(4);
+      d.next_busy = 1'b1;
+      if (c == REFRESH) l.trfc = old; else l.trp = old;
+      d.limits_from_here(l); d.idle(4);
+      d.cmd(c, 3); d.idle(7);
+      if (c == REFRESH) l.trfc = next; else l.trp = next;
+      d.limits_from_here(l); d.idle(old - 8 - 4 * short_by);
+      d.next_enable = 1'b1; d.next_busy = 1'b0; d.idle(1200);
+      d.end_part();
+      d.align(); d.next_enable = 1'b0; d.next_busy = 1'b1; d.idle(4);
+    end
+    d.set_limits(kept);
   endtask
 
   initial begin
@@ -259,7 +284,10 @@ module tb;
     l = device_limits(1600); l.trfc = 64; l.trp = 12; l.tmod = 24; d.set_limits(l);
     enable_after("refresh", REFRESH, l.trfc);
     enable_after("precharge", PRECHARGE, l.trp);
+    enable_after("precharge_all", PRECHARGE_ALL, l.trp);
     enable_after("mrs", MRS, l.tmod);
+    enable_after_change(REFRESH, 200, 100); enable_after_change(REFRESH, 200, 300);
+    enable_after_change(PRECHARGE, 40, 20); enable_after_change(PRECHARGE, 40, 60);
     d.phy_cfg.cke_low_ps = 100_000; d.pin_cfg.cke_low_ps = 100_000; d.phy_cfg.reset_low_ps = 100_000; d.pin_cfg.reset_low_ps = 100_000;
     for (int n = 0; n < random; n++) begin     // other waits, so that the commands stand in every phase
       l.txpr = $urandom_range(600, 30); l.tmrd = $urandom_range(20, 4); l.tmod = $urandom_range(60, l.tmrd + 1);

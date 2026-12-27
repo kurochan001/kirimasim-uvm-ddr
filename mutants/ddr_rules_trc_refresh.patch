@@ -5,12 +5,12 @@ Expects: WRONG 1600_TRC_REF_0_phase_0_below: TRC_REF reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -273,7 +273,7 @@
-     automatic longint act = NEVER, pre = NEVER;
+@@ -321,7 +321,7 @@
+   function automatic void refresh();
      look(REF_OPEN);
      if (open != '0) report(REF_OPEN, $sformatf("REFRESH with the banks %b open", open));
--    foreach (act_at[b]) begin act = later(act, act_at[b]); pre = later(pre, pre_at[b]); end
-+    foreach (act_at[b]) begin act = act_at[0]; pre = later(pre, pre_at[b]); end
-     minimum(TRC_REF, act, lim.trc, "the last ACTIVATE");
-     minimum(TRP_REF, pre, lim.trp, "the last PRECHARGE");
-     ref_at = now; trfc_then = lim.trfc;
+-    minimum(TRC_REF, 8'hff, "an ACTIVATE");
++    minimum(TRC_REF, 8'h01, "an ACTIVATE");
+     minimum(TRP_REF, 8'hff, "a PRECHARGE");
+     hold(TRFC);
+     if (running) programmed_refresh();

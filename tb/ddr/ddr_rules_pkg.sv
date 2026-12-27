@@ -31,8 +31,8 @@ package ddr_rules_pkg;
     RESET_LOW, CKE_WAIT, CK_STABLE, CKE_DES, CKE_DROP, CMD_CKE, START_ORDER, MODE_VALUE, TXPR, TMRD, TMOD, TZQINIT, TDLLK, ENABLE_EARLY,
     // State of the banks (5.6, 5.8)
     ACT_OPEN, RW_CLOSED, REF_OPEN, MRS_OPEN, ZQ_OPEN, ROW_UNUSED,
-    // The table of section 5.7. TRC_REF and TRP_REF are the paths to a REFRESH, _RD and _WR the two rows for columns
-    TRCD, TRAS, TRC, TRC_REF, TRRD_L, TRRD_S, TFAW, TRP, TRP_REF, TCCD_L_RD, TCCD_S_RD, TCCD_L_WR, TCCD_S_WR,
+    // The table of section 5.7. TRC_REF and TRP_REF are the paths to a REFRESH, TRP_MRS that to MRS and ZQCL, _RD and _WR the two rows for columns
+    TRCD, TRAS, TRC, TRC_REF, TRRD_L, TRRD_S, TFAW, TRP, TRP_REF, TRP_MRS, TCCD_L_RD, TCCD_S_RD, TCCD_L_WR, TCCD_S_WR,
     TRTW, TWTR_L, TWTR_S, TRTP, TWR, TRFC,
     // Data at the PHY interface (2.4, 9.3)
     WRDATA_EN, RDDATA_EN, MASK_X, LINE_EARLY, LINE_LATE, LINE_NONE,

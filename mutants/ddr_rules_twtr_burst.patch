@@ -5,12 +5,12 @@ Expects: WRONG 1600_TWTR_L_0_phase_0_below: TWTR_L reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -261,7 +261,7 @@
-     end else begin
-       minimum(TCCD_L_RD, rd_group[g], lim.tccd_l, "a READ in the same group");
-       minimum(TCCD_S_RD, rd_group[1-g], 4, "a READ in the other group");
--      minimum(TWTR_L, wr_group[g], lim.cwl + 4 + lim.twtr_l, "a WRITE in the same group");
-+      minimum(TWTR_L, wr_group[g], lim.cwl + lim.twtr_l, "a WRITE in the same group");
-       minimum(TWTR_S, wr_group[1-g], lim.cwl + 4 + lim.twtr_s, "a WRITE in the other group");
-       rd_at[b] = now; rd_group[g] = now;
-       want_rd |= 64'hf << lim.cl;
+@@ -90,7 +90,7 @@
+       TRRD_L: return lim.trrd_l;        TRRD_S: return lim.trrd_s;        TFAW: return lim.tfaw;
+       TRP, TRP_REF, TRP_MRS, ENABLE_EARLY: return lim.trp;                // ENABLE_EARLY: from a PRECHARGE of software
+       TCCD_L_RD, TCCD_L_WR: return lim.tccd_l;                            TCCD_S_RD, TCCD_S_WR: return 4;
+-      TRTW: return lim.trtw;            TWTR_L: return lim.cwl + 4 + lim.twtr_l;
++      TRTW: return lim.trtw;            TWTR_L: return lim.cwl + lim.twtr_l;
+       TWTR_S: return lim.cwl + 4 + lim.twtr_s;                            TRTP: return lim.trtp;
+       TWR: return lim.cwl + 4 + lim.twr;                                  TRFC: return lim.trfc;
+       TXPR: return lim.txpr;            TMRD: return lim.tmrd;            TMOD: return lim.tmod;

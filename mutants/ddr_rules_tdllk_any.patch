@@ -5,12 +5,12 @@ Expects: WRONG 1600_dll_kept_at: TDLLK reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -331,7 +331,7 @@
+@@ -379,7 +379,7 @@
          if (open != '0) report(MRS_OPEN, $sformatf("%s with the banks %b open", named(), open));
          if (b < 7) begin written[b] = s.mode; written_at[b] = now; to_judge[b] = 1'b1; end
-         mrs_at = now;
--        if (b == 0 && s.mode[DLL_RESET] === 1'b1) begin mr0_at = now; dll_reset = 1'b1; end
-+        if (b == 0) begin mr0_at = now; dll_reset = 1'b1; end
+         hold(TMRD); hold(TMOD);
+-        if (b == 0 && s.mode[DLL_RESET] === 1'b1) begin drop(TDLLK); hold(TDLLK); dll_reset = 1'b1; end
++        if (b == 0) begin drop(TDLLK); hold(TDLLK); dll_reset = 1'b1; end
        end
        ZQCL: begin
          look(ZQ_OPEN);

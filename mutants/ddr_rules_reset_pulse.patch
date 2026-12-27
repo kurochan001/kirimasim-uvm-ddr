@@ -5,7 +5,7 @@ Expects: WRONG 1600_ck_never: CK_STABLE reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -533,7 +533,7 @@
+@@ -583,7 +583,7 @@
    function automatic void slot();
      now = longint'(s.slot); at = longint'(s.at_ps); cycle = now / 4;
      // A reset between two slots, while CK stood still
