@@ -2,7 +2,7 @@
 
 [日本語](d2-rtl.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-27 · Written by the session that wrote the RTL. No other session and no person has reviewed the RTL, its properties or its benches yet.
+2026-12-27 · Written by the session that wrote the RTL. No other session and no person has reviewed the RTL, its properties or its benches yet. Codex is [asked to](d2-review-request.md).
 
 The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read this page, `rtl/` or `tests/sims/mc/` ([rules](../../AGENTS.md#who-may-see-what)).
 
@@ -80,6 +80,12 @@ With the settings of DDR4-2400, for which the specification has no limit, the ra
 
 Beside these, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
 
+## Corrected after the first push
+
+The setting of `ddr_mc_shapes` that was meant to send bursts of up to 256 beats cut each burst at the end of its block of 256 bytes. So no burst had more than 32 beats, and a bug in the upper bits of the length would have passed. `fb188c9` corrects this. The run now fails when no burst has at least 200 beats, and it finds such a bug.
+
+Each run except the measures now also ends with intervals that are shorter than a REFRESH takes. It checks the refresh debt of 9 and `INT_STATUS.REF_LATE`. The RTL needed no change: 23 runs with other seeds and settings passed.
+
 ## What the tools do not take
 
 | What | Tool | Way around |
@@ -98,4 +104,5 @@ Beside these, 30 more bugs in the blocks were tried once by hand against the ben
 | The scheduler and the queue with 8 and 16 entries, in every order of events | Simulation runs them. A formal target with `QDEPTH` at 8 has not been tried |
 | The order of the IDs in `mc_axi`, in every order of events | Simulation runs it. There is no formal target |
 | That the RTL can be built as a circuit, and how fast it is | Not part of this project |
-| CI with the new targets | The next push. In a run on this Mac, `mc_limits` took 208 of the 240 seconds that kirimasim-formal-native gets |
+| Which `TRFC` holds after software has changed it: the one of the time of the last REFRESH, as in the RTL, or the new one | The [review](d2-review-request.md), and a question to the specification if it can be read both ways |
+| Enough time for `mc_limits` on a slower machine. In a run on this Mac it took 208 of the 240 seconds that kirimasim-formal-native gets. The workflow Formal of CI passed at `52b1a79` | The next runs of CI |

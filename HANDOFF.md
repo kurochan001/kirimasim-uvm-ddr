@@ -52,8 +52,8 @@ The plan had left these points open:
 
 ## Next work
 
-1. Review D2 with a session or a person that did not write it. The session of D0 and D1 may do this, but it writes no RTL.
-2. Do D3 and D4, which do not wait for each other. The model of the DRAM and `ddr_rules` of D4 each need another session of their own ([rules](AGENTS.md#who-may-see-what)). These two sessions read neither `rtl/` nor `tests/sims/mc/` nor the record of D2. The session of D0 and D1 may do only D3.
+1. Codex reviews D2, as the maintainer decided on 2026-12-27. The [request](docs/notes/d2-review-request.md) has the commit, the order of the work and the form of the record. It needs a session that will not write the model of the DRAM or `ddr_rules`. The session of D2 then corrects what the review finds.
+2. Do D3 and D4, which do not wait for each other. The model of the DRAM and `ddr_rules` of D4 each need another session of their own ([rules](AGENTS.md#who-may-see-what)). These two sessions read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2. The session of D0 and D1 may do only D3.
 3. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
 ## After a change of a Word or Excel file

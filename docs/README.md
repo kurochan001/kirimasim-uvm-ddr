@@ -16,6 +16,7 @@ Most documents below came with the template and explain its methods and commands
 | What has to be verified, how, and until when? | [Item table](../vplan/ddr_mc_items.xlsx), [plan workbook](../vplan/ddr_mc_plan.xlsx) |
 | Where do the numbers of the DRAM come from? | [Sources of the numbers](notes/d1-sources.md) |
 | What was tried before the design? | [Trials of step D0](notes/d0-trials.md) |
+| How is the RTL built, and what is its review asked for? | [Record of step D2](notes/d2-rtl.md), [review request](notes/d2-review-request.md) |
 
 ## By reader
 
