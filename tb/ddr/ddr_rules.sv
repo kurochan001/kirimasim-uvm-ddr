@@ -525,7 +525,9 @@ module ddr_rules
       d = at - dev_ref;
       look(DEV_GAP, d <= 9 * cfg.trefi_ps && d + step_ps > 9 * cfg.trefi_ps);
       if (d > 9 * cfg.trefi_ps && !dev_gap_told) report(DEV_GAP, $sformatf("REFRESH %0d ps after the one before, the limit is %0d ps", d, 9 * cfg.trefi_ps));
-      if (dev_owed > -cfg.ahead) dev_owed--;
+      // An interval that ends with this REFRESH is paid by it, also when no more refreshes ahead of time count
+      if (dev_tick == at) begin dev_tick += cfg.trefi_ps; look(DEV_POSTPONED, dev_owed == 8); end
+      else if (dev_owed > -cfg.ahead) dev_owed--;
       if (dev_owed <= 8) dev_told = 1'b0;
     end
     dev_ref = at; dev_gap_told = 1'b0;

@@ -217,6 +217,18 @@ module tb;
       d.end_part();
       d.pin_cfg.ahead = 8;
     end
+    // 8 refreshes ahead of time, and one more beside the end of the first interval. Before the end it is the ninth ahead and
+    // counts for nothing. At the end or later it pays for this interval, so the limit is reached one interval later
+    only(refresh_rules() & ~rules_from(DEV_GAP, DEV_GAP));
+    for (int k = -1; k < 2; k++) for (int late = 0; late < 2; late++) begin
+      automatic longint beside;
+      if (late) d.want(DEV_POSTPONED, 0, 1); else d.want_exact(DEV_POSTPONED, 1'b0, 1'b1);
+      d.begin_part($sformatf("%s_device_full_%0d_beside_the_end_%0d", name, k, late));
+      d.align(); d.idle(phase); first = d.t; open_and_close(); refreshes(8);
+      beside = device(first, 1) + k; d.cmd_at(beside, REFRESH);
+      d.until_slot(device(first, (beside - first) * d.period >= d.pin_cfg.trefi_ps ? 18 : 17) + late); refreshes(1);
+      d.end_part();
+    end
     // At most 16 in two intervals: the seventeenth when they are over, and one clock before
     only(refresh_rules());
     for (int k = 0; k < 3; k++) begin
