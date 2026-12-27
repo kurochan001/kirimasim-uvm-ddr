@@ -4,7 +4,7 @@
 
 `ddr_mc` は、DDR4 SDRAM 1 個のための小さなメモリコントローラで、AXI4 のポートを持ちます。このリポジトリでは、オープンソースのツール（[kirimasim](https://github.com/kurochan001/kirimasim)、UVM、フォーマルのチェッカー）で検証します。検証環境は、AXI4 のポートから DRAM の端子までを含み、外の DRAM のモデルの差し込み口と、ブロックとチップトップで共通の C のドライバーを持つ予定です。リポジトリは [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) から作りました。
 
-RTL はまだありません。仕様書、検証項目表、計画のワークブックは、保守者が承認しました。作業の状況は [HANDOFF.ja.md](HANDOFF.ja.md) にあります。
+RTL はまだありません。仕様書、検証項目表、計画のワークブックは、保守者が承認しました。その後の変更は、まだ承認を待っています。作業の状況は [HANDOFF.ja.md](HANDOFF.ja.md) にあります。
 
 ## 最初に読むもの
 

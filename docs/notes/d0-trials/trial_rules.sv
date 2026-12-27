@@ -12,7 +12,7 @@ module trial_rules import trial_pkg::*; #(parameter int CWL = 9, CL = 11, TCK = 
   assign write = !cs_n && act_n && a[16:14] == WR, read = !cs_n && act_n && a[16:14] == RD;
   assign strobe = dqs_t;       // a clock that is one bit of a net with two drivers ends in an internal error (gap 1 of the record)
 
-  // From a command to the first rising edge of its strobe. The edge may be a quarter of a clock late, and no more.
+  // Trial tolerance in ps: the delay beyond the expected clock must be less than integer TCK / 4.
   // The latency is a parameter of the module, because an argument of a property in ## is refused (gap 2 of the record)
   property write_strobe;
     time due;

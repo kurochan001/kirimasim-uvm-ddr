@@ -18,7 +18,7 @@ D0 is done:
 
 The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)), and the checks passed on both systems [with it too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
 
-D1 is done. On 2026-12-27 the maintainer compared the numbers of section 5.3 with the two documents that it names, read the specification, the item table and the plan workbook, and approved all three. A row that changes needs a new approval:
+D1 is written. On 2026-12-27 the maintainer compared the numbers of section 5.3 with the two documents that it names, read the specification, the item table and the plan workbook, and approved all three as they were at `b02cb0d`. Later that day `9a5051e` changed 24 texts of the specification, 18 requirements, 35 items, one note, and 5 rows and the scope of the plan workbook. They have the status `draft` and need a new approval. No number in the tables of section 5.3 and no reset value has changed. D1 consists of:
 
 - version 1.0 of the specification in Word, in [English](docs/dut/ddr_mc_spec.docx) and [Japanese](docs/dut/ddr_mc_spec.ja.docx), and its text in `vplan/`;
 - the [sources](docs/notes/d1-sources.md) of its numbers;
@@ -26,7 +26,7 @@ D1 is done. On 2026-12-27 the maintainer compared the numbers of section 5.3 wit
 - the item table [vplan/ddr_mc_items.xlsx](vplan/ddr_mc_items.xlsx): 167 requirements and 112 items, 33 of them with the priority 1. The specification leaves no text without a quote or a note, and there is no open question;
 - the plan workbook [vplan/ddr_mc_plan.xlsx](vplan/ddr_mc_plan.xlsx): 18 rows of strategy, 15 criteria, 12 risks and 37 tasks in 12 weeks.
 
-`dv.py vplan check` has no error and no warning.
+`dv.py vplan check` has no error and no warning. [The profile tests](tests/test_ddr_spec.py) recalculate the waits, settings and mode words of section 5.3 and compare the reset values. In the rows that wait for approval, look first at the active-low mask at the pins, both TRC paths, the refresh windows across disable and re-enable, and the separate synthetic tests in the workbooks.
 
 ### What the specification decides
 
@@ -68,6 +68,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
+- The approval of what `9a5051e` has changed in the specification, the item table and the plan workbook.
 - Of the three [gaps of kirimasim](docs/notes/d0-trials.md#gaps) that D0 has found, kirimasim has an issue for gaps 1 and 3. Gap 2 is not filed. Recommended: only after somebody has read the clauses of the standard.
 
 ## Not confirmed

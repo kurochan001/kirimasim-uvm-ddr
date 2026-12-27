@@ -100,7 +100,7 @@ A first sketch. The [item table](../../vplan/ddr_mc_items.xlsx) of D1 is the mas
 | Limits | Each limit is reached and never broken, inside a bank group and between groups | Pairs of commands with weights, limits of several speeds | `ddr_rules`, cover on the distance |
 | Refresh | The mean interval holds under full load. Postponed refreshes are made up for | Traffic without a gap over many intervals | `ddr_rules`, a counter |
 | Map | Every address has a place of its own, for each map | Addresses that differ in one bit | Formal check, scoreboard |
-| Data | Every byte read is the last one written. Masked bytes stay | Bursts that start and end anywhere, sparse strobes, a new row in the middle of a burst | Scoreboard |
+| Data | Each written byte reads back its last value. Masked bytes stay unchanged | Unaligned starts, sparse strobes, and row changes between bursts within the AXI4 rules | Scoreboard |
 | Order | Reads and writes to one address keep their order. The answers of one ID keep theirs | Few addresses, several IDs, both directions at once | Scoreboard, assertions |
 | Fairness | A request to a closed row is served while others hit an open one | One stream against many | The limit on passes, formal check |
 | Performance | Bytes per clock for sequential, random and mixed traffic. The worst latency around a refresh | One test for each pattern | Limits of the item table |
@@ -113,7 +113,7 @@ A first sketch. The [item table](../../vplan/ddr_mc_items.xlsx) of D1 is the mas
 - Accesses by the state of the bank: right row open, closed, wrong row open.
 - Refresh, crossed with what waits at that time.
 - Changes of direction, with an empty and with a full queue.
-- AXI4 bursts by length, first and last beat, strobes, and rows touched.
+- AXI4 bursts by length, first and last beat and strobes. Compare rows across bursts. An AXI4 burst stays within 4 KiB and the row index in all three maps changes only at 16 KiB boundaries.
 - Each map, each latency and each table of limits.
 
 ### Planted bugs
@@ -194,7 +194,7 @@ D2, D3 and D4 do not wait for each other. D7, D8 and D9 do not either, so the ma
 | D1 | `dv.py vplan check` has no error, and the maintainer has approved the specification and the items |
 | D2 | The formal targets pass, and a planted bug breaks each of them |
 | D3 | Rules of AXI4 broken on purpose are reported, and planted faults of the agent are found, as in M3 of the template |
-| D4 | For each limit there are two directed streams. At the limit the checker is silent. One clock below it reports this limit and no other. The model gives wrong data when the latency is wrong |
+| D4 | For each minimum, check the exact limit and one clock below. Isolate overlapping limits with synthetic settings so the checker reports only the intended violation. Test maxima at the limit and one clock or event above. The model gives wrong data when the latency is wrong |
 | D5 | The C driver starts the memory. Written data is read back, also under refresh, with all checkers at work |
 | D6 | The items with the priority 1 pass. Every missed bin has a test or a reason. Every planted bug is found. Three nightly runs in a row pass |
 | D7 | The same tests pass with the other model, and every difference between the two checkers has a reason |

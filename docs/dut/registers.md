@@ -24,13 +24,13 @@ Generated from `rtl/regs/ddr_mc_regs.toml` by `scripts/gen_regs.py`. Do not edit
 | 0x014 | SCHED | MAX_PASS | 7:0 | RW | 0x10 | How many later requests may go before a request. 0 keeps the order. |
 | 0x018 | MAP | MODE | 1:0 | RW | 0x1 | The address map, as section 5.4 defines. |
 | 0x018 | MAP | ROWS | 5:4 | RW | 0x2 | Row address bits of the DRAM: 0 is 14, 1 is 15, 2 is 16. |
-| 0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | Interval between two refreshes, in cycles of clk. |
+| 0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | Cycles of clk per refresh due. |
 | 0x01C | REFRESH | POSTPONE | 18:16 | RW | 0x7 | Refreshes that may stay due while requests wait. |
 | 0x020 | TIM0 | TRCD | 4:0 | RW | 0xB | ACTIVATE to READ or WRITE, same bank. |
 | 0x020 | TIM0 | TRP | 12:8 | RW | 0xB | PRECHARGE to ACTIVATE, same bank, and to REFRESH. |
 | 0x020 | TIM0 | TRAS | 21:16 | RW | 0x1C | ACTIVATE to PRECHARGE, same bank. |
 | 0x020 | TIM0 | TRTP | 27:24 | RW | 0x6 | READ to PRECHARGE, same bank. |
-| 0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE to ACTIVATE, same bank. |
+| 0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE to ACTIVATE in the same bank or to REFRESH. |
 | 0x024 | TIM1 | TWR | 12:8 | RW | 0xC | End of the write data to PRECHARGE, same bank. |
 | 0x024 | TIM1 | TRFC | 25:16 | RW | 0x118 | REFRESH to the next command. |
 | 0x028 | TIM2 | TRRD_S | 3:0 | RW | 0x5 | ACTIVATE to ACTIVATE, other bank group. |
