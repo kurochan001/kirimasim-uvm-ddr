@@ -2,14 +2,14 @@
 
 [日本語](d0-trials.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-Checked with: kirimasim 0.7.1.
+Checked with: kirimasim 0.7.4.
 
 Three small trials before the design begins, as step D0 of the [plan](../ddr/PLAN.md#steps) asks: the pins with a real pattern of commands, the content of the DRAM in pages, and assertions with two clocks. Their sources are in [d0-trials/](d0-trials/tb_pins.sv).
 
 ## Environment
 
 - Linux x86-64, Ubuntu 24.04, 2 virtual CPUs of a Xeon at 2.1 GHz with 8 GB of memory. Run on 2026-12-27.
-- The release archives of kirimasim 0.7.1 (`e7a1e0c8ec14`, the pinned one) and 0.7.3 (`3776daf69ea6`), and an executable built from `main` at `52b90da9e71d`. That build calls itself 0.7.4, which was not released on that day.
+- The release archives of kirimasim 0.7.1 (`e7a1e0c8ec14`, the pinned one on that day) and 0.7.3 (`3776daf69ea6`), and an executable built from `main` at `52b90da9e71d`. That build calls itself 0.7.4, and the release of 0.7.4 came from this commit later on the same day.
 - No UVM: the trials use none.
 - A time is the user time of one run: the median of three runs, with the shortest and the longest one in brackets. Other light work ran on the machine at the same time.
 
@@ -26,7 +26,7 @@ python3 tests/sims/run.py --out work/sims --only d0_pins d0_pages d0_two_clocks 
 | Do the pins carry a real pattern of commands? | Yes. 20,000 bursts in a random order, with refreshes, at the limits of two speeds. All 10,018 reads came back right |
 | What do the pins cost? | 0.06 to 0.09 ms for each burst. The UVM bench of the [first trial](../ddr/PLAN.md#what-a-trial-has-shown) took 44 ms for one |
 | How can a model hold 1 GiB? | In pages that exist once they are written. Three forms grow in proportion to the words, and one of them needs 77 MB for 16 MiB of pages |
-| Do assertions from CK to DQS work? | Not in 0.7.1 and 0.7.3, which refuse them. On `main` they run, and each of two planted bugs is named by the right one |
+| Do assertions from CK to DQS work? | Not in 0.7.1 and 0.7.3, which refuse them. On `main` they run, and each of two planted bugs is named by the right one. 0.7.4 is the release of that `main` |
 
 ## Trial 1: the pins
 
@@ -75,7 +75,7 @@ A DRAM of 8 Gbit has 512 Mi words of 16 bits. The plainest model, one associativ
 - Not every late burst is reported: when bursts follow each other, a strobe of the neighbour comes at the right time.
 - With 20,000 bursts, the two assertions made the runs on `main` 0.6 and 0.8 s longer, from 3.4 to 3.9 s and from 3.9 to 4.7 s. The ranges of the runs overlap.
 
-On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`. The check `d0_two_clocks` passes with its archive for Linux x86-64: each planted bug is named by the right assertion alone.
+On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`. The check `d0_two_clocks` passes with its archive for Linux x86-64: each planted bug is named by the right assertion alone. The project has moved to 0.7.4 on that day, so a refusal of two clocks is a failure of the check now.
 
 ## Gaps
 
@@ -91,14 +91,14 @@ Each has a small example, which the check `d0_gaps` runs. 0.7.4 gives the same t
 
 - The bench runs with the pins. They cost less than 1% of a run with UVM.
 - `ddr_dram` holds its content as form 4.
-- `ddr_rules` can assert the strobes with two clocks once the project moves to a release that has them. Until then it needs procedural code, or it leaves the strobes to the comparison of the data.
+- `ddr_rules` can assert the strobes with two clocks, because the pinned 0.7.4 has them.
 - The files of the trials are no base for the design or its models. The session that wrote them had read the RTL that LiteDRAM generates, and the [plan](../ddr/PLAN.md#the-bench) has the RTL, the DRAM and the rules written by sessions that do not see each other's work.
 
 ## Not confirmed
 
 | What | How to check it |
 | --- | --- |
-| The trials with UVM 2020.3.2 | They use no UVM. The register test and the tests of the agents use this version in CI |
+| The trials with UVM 2020.3.2 | They use no UVM. The tests of the agents use this version in CI, and [pass there](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) |
 | Whether gap 2 is an error of kirimasim. The standard lets an argument stand after `##`, but nobody has compared the case of the local variable with its text | Read IEEE 1800-2023, 16.8 and 16.10, before filing it |
 | Gap 1 on `main` after its correction | Run `d0_gaps` on the release after 0.7.4. It reports a gap that has gone |
-| The two assertions on macOS | When the project moves to 0.7.4, in CI |
+| The two assertions on macOS | The first run of CI with 0.7.4 |

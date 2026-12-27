@@ -16,6 +16,8 @@ D0 is done:
 - version 2 of the [plan](docs/ddr/PLAN.md), which moved here from the template;
 - three [trials](docs/notes/d0-trials.md): the pins, the content of the DRAM in pages, and assertions with two clocks. The check `sims` runs short forms of them, `d0_pins`, `d0_pages`, `d0_two_clocks` and `d0_gaps`.
 
+The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
+
 D1 is written and waits for the approval of the maintainer. Every row has the status `draft`:
 
 - version 1.0 of the specification in Word, in [English](docs/dut/ddr_mc_spec.docx) and [Japanese](docs/dut/ddr_mc_spec.ja.docx), and its text in `vplan/`;
@@ -45,7 +47,7 @@ The plan had left these points open, so look at them first when you approve:
 
 1. The maintainer compares the numbers of section 5.3 with the two documents that it names, with the [note on the sources](docs/notes/d1-sources.md), and reads the specification. Then come the item table and the plan workbook, with the [checklist](docs/ai/REVIEW.md). A change goes into the Word files of both languages.
 2. After the approval, ask for the go for D2, D3 and D4. They need three sessions of their own ([rules](AGENTS.md#who-may-see-what)). This session, which wrote D0 and D1, may do D3.
-3. Move the pin to kirimasim 0.7.4, which was released on 2026-12-27: `tools.lock.json`, the version and the commit in `.github/workflows/`, and the lines `Checked with` that `tools/check_docs.py` lists. `d0_two_clocks` passes with its Linux archive. The simulation `gaps` of the template fails there, because five examples of the [list of gaps](docs/notes/tool-gaps.md) run now and a sixth is refused with another message, so they need new expected results. The template has the same work before it, so look there first.
+3. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
 ## After a change of a Word or Excel file
 
@@ -60,7 +62,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Where the tools are
 
-- kirimasim 0.7.1 is pinned, as in the template: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
+- kirimasim 0.7.4 is pinned, as in the template: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
 - kirimasim-regress at the commit of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The commands `vplan check` and `vplan export` need it.
 - UVM 2020.3.2 comes with `python3 scripts/dv.py fetch-uvm`. The site of Accellera could not be reached from the machine of this session, so nothing with UVM has run there.
 - The formal checkers and kirimasim-unr are needed from D2 on. They have not been built here.

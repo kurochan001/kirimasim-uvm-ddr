@@ -16,6 +16,8 @@ D0 は終わりました。
 - [計画](docs/ddr/PLAN.ja.md)の第 2 版。テンプレートからここへ移しました。
 - 3 つの[試行](docs/notes/d0-trials.ja.md)：端子、ページに分けた DRAM の内容、2 つのクロックのアサーション。検査 `sims` が、短くした形の `d0_pins`、`d0_pages`、`d0_two_clocks`、`d0_gaps` を動かします。
 
+検査は、最初の [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) で ubuntu-24.04 と macos-26 の両方に合格しました。使ったのは UVM 2020.3.2 と kirimasim 0.7.1 です。2026-12-27 に、計画の質問 6 のとおり、テンプレートに続いて kirimasim 0.7.4 に移しました（[確認結果](docs/notes/kirimasim-0.7.4.ja.md)）。スクリプトと共通の部品は、それ以外は `4f01bf7` のままです。テンプレートのその後の変更は取り込んでいません。
+
 D1 は書き終わり、保守者の承認を待っています。どの行の状態も `draft` です。
 
 - 仕様書の第 1.0 版。Word の[英語版](docs/dut/ddr_mc_spec.docx)と[日本語版](docs/dut/ddr_mc_spec.ja.docx)、`vplan/` にあるそのテキスト。
@@ -45,7 +47,7 @@ D1 は書き終わり、保守者の承認を待っています。どの行の�
 
 1. 保守者が、[数値の出所の記録](docs/notes/d1-sources.ja.md)を見ながら、仕様書の 5.3 節の数値を、その節が挙げる 2 つの文書と比べ、仕様書を読みます。次に、[確認項目](docs/ai/REVIEW.ja.md)を使って、検証項目表と計画のワークブックを見ます。変更は、両方の言語の Word のファイルに入れます。
 2. 承認の後、D2、D3、D4 の了承を求めます。それぞれ別のセッションが行います（[決まり](AGENTS.ja.md#だれが何を見てよいか)）。D0 と D1 を書いたこのセッションが行えるのは、D3 です。
-3. 固定する版を、2026-12-27 にリリースされた kirimasim 0.7.4 に移します。`tools.lock.json`、`.github/workflows/` の版とコミット、`tools/check_docs.py` が挙げる `Checked with` の行を直します。`d0_two_clocks` は、Linux のアーカイブで合格します。テンプレートのシミュレーション `gaps` は、0.7.4 では失敗します。[不足の一覧](docs/notes/tool-gaps.ja.md)の例のうち 5 つが動くようになり、もう 1 つはエラーのメッセージが変わったためです。期待値を直す必要があります。テンプレートにも同じ作業があるので、先にそちらを見てください。
+3. kirimasim 0.7.4 の次のリリースが出たら、`d0_gaps` を動かします。不足 1 がなくなっているはずです。
 
 ## Word と Excel のファイルを変えた後
 
@@ -60,7 +62,7 @@ D1 は書き終わり、保守者の承認を待っています。どの行の�
 
 ## ツールの場所
 
-- kirimasim は、テンプレートと同じ 0.7.1 に固定しています。Linux x86-64 と macOS arm64 のリリースのアーカイブを使います。実行ファイルは、変数 `KIRIMASIM` で指定します。
+- kirimasim は、テンプレートと同じ 0.7.4 に固定しています。Linux x86-64 と macOS arm64 のリリースのアーカイブを使います。実行ファイルは、変数 `KIRIMASIM` で指定します。
 - kirimasim-regress は、[tools.lock.json](tools.lock.json) のコミットで、`KIRIMA_TOOLS` が示すディレクトリに置きます。`vplan check` と `vplan export` に必要です。
 - UVM 2020.3.2 は `python3 scripts/dv.py fetch-uvm` で取得します。このセッションのマシンからは Accellera のサイトに届かなかったので、UVM を使うものは、そこでは動かしていません。
 - フォーマルのチェッカーと kirimasim-unr は、D2 から必要です。ここではまだビルドしていません。

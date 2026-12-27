@@ -17,7 +17,6 @@ from harness import ROOT, counted, simulate
 
 TRIALS = "docs/notes/d0-trials"
 PINS = [f"{TRIALS}/{name}.sv" for name in ("trial_pkg", "trial_source", "trial_phy", "trial_dram", "trial_rules", "tb_pins")]
-REFUSED = "unsupported: a multiply clocked property (not implemented yet)"
 
 
 def regs_limits(work: Path) -> list[str]:
@@ -57,13 +56,7 @@ def d0_pages(work: Path) -> list[str]:
 
 
 def d0_two_clocks(work: Path) -> list[str]:
-    """Trial 3: assertions from CK to DQS, and two planted bugs that they have to name.
-
-    The releases of kirimasim up to 0.7.3 refuse two clocks. That is their expected result, a known gap and no pass of the trial.
-    """
-    code, log, _ = simulate(work, "d0_two_clocks", [*PINS, "-DTWO_CLOCKS", "--seed=1"])
-    if REFUSED in log:
-        return [] if code == 2 else [f"two clocks are refused with the exit code {code}, not 2"]
+    """Trial 3: assertions from CK to DQS, and two planted bugs that they have to name. kirimasim takes two clocks from 0.7.4 on."""
     reasons = counted(work, "d0_two_clocks", [*PINS, "-DTWO_CLOCKS", "--seed=1"])
     for plant, label in ((1, "ap_read_strobe"), (2, "ap_write_strobe")):
         _, log, _ = simulate(work, f"d0_two_clocks_plant_{plant}", [*PINS, "-DTWO_CLOCKS", f"-DPLANT={plant}", "--seed=1"])

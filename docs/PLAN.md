@@ -647,11 +647,11 @@ There is one entry point, `scripts/dv.py` (Python 3.11 or later). It uses the st
 
 ### 13.1 tools.lock.json
 
-The exact revisions are in [tools.lock.json](../tools.lock.json). The [0.7.1 record](notes/kirimasim-0.7.1.md) lists the checks repeated on 2026-12-22.
+The exact revisions are in [tools.lock.json](../tools.lock.json). The [0.7.4 record](notes/kirimasim-0.7.4.md) lists the checks repeated on 2026-12-27.
 
 | Tool | Pin | How to check |
 | --- | --- | --- |
-| kirimasim | [v0.7.1](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.1) (`e7a1e0c8ec14`). Use the same commit for `tools/merge_coverage.py`, which is available in the source checkout | Release SHA256SUMS for Linux x86-64 and macOS arm64, then `kirimasim --version` |
+| kirimasim | [v0.7.4](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.4) (`52b90da9e71d`). Use the same commit for `tools/merge_coverage.py`, which is available in the source checkout | Release SHA256SUMS for Linux x86-64 and macOS arm64, then `kirimasim --version` |
 | UVM | Accellera UVM 2020.3.2. Archive SHA-256 `4664ac01…15eb`, Apache-2.0 (as recorded in kirimasim-uvm-tests's `third_party/uvm.lock`). Accellera's site is the only source found: the tags of `accellera-official/uvm-core` on GitHub ended at 2020.3.1 on 2026-12-19 | SHA-256 of the fetched archive |
 | kirimasim-regress | `ee3f6af` | Commit |
 | kirimasim-unr | `c29566a` | Commit |
@@ -669,7 +669,7 @@ The exact revisions are in [tools.lock.json](../tools.lock.json). The [0.7.1 rec
 | `nightly.yml` | Every night. In a project only when its variable `NIGHTLY` is `on` | The whole regression with new seeds, the evidence, the formal checks, kirimasim-unr on the missed points, the report as an artifact |
 | `kirimasim-main.yml` | Weekly. In a project only when its variable `KIRIMASIM_MAIN` is `on` | The self-tests of the parts, and the functional tests with the evidence, on kirimasim's latest `main`, to find changes in kirimasim early. The examples of the tool gaps run last, and a change there does not fail the workflow |
 
-- The kirimasim release is installed with the action in kirimasim's `setup/` (kirimasim's USER_MANUAL, "Use a release in CI"), pinned twice: the action as `kurochan001/kirimasim/setup@v0.7.1`, and the release with `version: 0.7.1`, because the action's `version` defaults to `latest`.
+- The kirimasim release is installed with the action in kirimasim's `setup/` (kirimasim's USER_MANUAL, "Use a release in CI"), pinned twice: the action as `kurochan001/kirimasim/setup@v0.7.4`, and the release with `version: 0.7.4`, because the action's `version` defaults to `latest`.
 - CI caches the UVM archive under its SHA-256, so that a run does not depend on the download site each time.
 - The [CI diagram](manual/USER_MANUAL.md#run-every-check) shows how the checks are split. `formal.yml` and `nightly.yml` get the checkers from one action, `.github/actions/checkers`.
 - The Formal workflow caches both executables and Z3. The cache key includes both checker revisions and the versions of CaDiCaL and Z3.
@@ -920,7 +920,7 @@ The checks ran on WSL2 on 2026-12-23, at `8c6c966`, and the whole regression at 
 | Whether a person gets through the course and the manual. The reader test of M9 was done by sessions of an assistant, on the pages before their correction, and without the builds of the checkers and the programs with a window | A person who has not seen the work follows them from a fresh clone and writes down where it stops | After M9 |
 | How ChatGPT and Microsoft 365 Copilot handle the example specification and the prompt | The maintainer repeats the trial of section 6.5 | M1b or later |
 | Whether the steps for a copy hold for a repository that GitHub makes with "Use this template". The check `init` makes its copy from the files of the working tree | The maintainer makes a trial repository and follows the README | After the push of M3b |
-| Whether `kirimasim-main.yml` passes in CI, and its time. `nightly.yml` passes there (section 17) | Look at the first run of `kirimasim-main.yml` | After its first run, on a Saturday |
+| Whether `kirimasim-main.yml` passes in CI. In its [first run](https://github.com/kurochan001/kirimasim-uvm-template/actions/runs/51998828306) of 2026-12-27, in the template, all 217 jobs passed, and it stopped when the coverage was added up, because `dv.py regress` asks for the sources of the pinned commit. `nightly.yml` passes there (section 17) | Correct the workflow, and look at its next run | After the correction |
 
 ## 19. Out of scope
 

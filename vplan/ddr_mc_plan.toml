@@ -397,10 +397,10 @@ drafted_by = "Claude, claude-opus-5-6"
 
 [[risks]]
 id = "R-06"
-risk = "The project needs a feature that the pinned kirimasim 0.7.1 lacks, above all assertions with two clocks, and the release after 0.7.3 comes late"
+risk = "The project needs a feature that the pinned kirimasim lacks. Assertions with two clocks were the known case, and 0.7.4 has them"
 impact = "medium"
-likelihood = "medium"
-mitigation = "Until then ddr_rules uses procedural code at the pins. The three gaps found in D0 have a way around. The pin moves when the release is there, and the checks of the record tell which gaps have gone."
+likelihood = "low"
+mitigation = "The three gaps found in D0 have a way around. A new gap is recorded with a small example and a way around. The pin moves when a release closes it, and the check d0_gaps tells which gaps have gone."
 owner = "rules session"
 status = "open"
 drafted_by = "Claude, claude-opus-5-6"
@@ -472,7 +472,7 @@ role = "runs the scripts"
 
 [[environment]]
 name = "kirimasim"
-version = "0.7.1"
+version = "0.7.4"
 role = "simulator"
 
 [[environment]]
