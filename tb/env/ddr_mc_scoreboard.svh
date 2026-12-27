@@ -87,7 +87,7 @@ class ddr_mc_scoreboard extends uvm_component;
 
   // Enable, busy, commands of software
   protected bit            draining;                   // CTRL.ENABLE is 0 again, and the work is not known to have ended
-  protected int            drain_from, disabled_at, enabled_at, pins_at;
+  protected int            drain_from, disabled_at, pins_at;
   protected bit [31:0]     old_pins;
   protected int            last_reason;                // the last cycle in which something may have kept STATUS.BUSY at 1
   protected bit            busy_must, busy_may, was_busy;
@@ -171,7 +171,7 @@ class ddr_mc_scoreboard extends uvm_component;
     foreach (bank_waits[b]) bank_waits[b] = 0;
     unserved = 0; order.clear(); answered_writes = 0; finished_reads = 0;
     lines.delete(); write_slots.delete(); open_banks = '0; used_banks = '0; closed_unused = 1'b0; closed_early = 1'b0;
-    draining = 1'b0; drain_from = -1; disabled_at = -10; enabled_at = -10; pins_at = -10; old_pins = '0;
+    draining = 1'b0; drain_from = -1; disabled_at = -10; pins_at = -10; old_pins = '0;
     last_reason = -10; busy_must = 1'b0; busy_may = 1'b0; was_busy = 1'b0; idle_event = null;
     sw_from = -1; sw_to = -2; sw_cycle = -1; quiet_own = 0; quiet_all = 0;
     debt.clear(); next_tick = -1; unsure_ticks = 0; interrupts.clear(); error_log.clear();
@@ -188,16 +188,22 @@ class ddr_mc_scoreboard extends uvm_component;
   // Outputs in general --------------------------------------------------------------------------------------------------
 
   protected function void check_known();
-    if ($isunknown({s.arready, s.awready, s.wready, s.rvalid, s.bvalid, s.pready, s.irq, s.pslverr, s.phy_reset_n, s.phy_cke, s.phy_cs_n, s.phy_wrdata_en, s.phy_rddata_en}))
-      problem("SCB_UNKNOWN", $sformatf("X or Z: arready %b awready %b wready %b rvalid %b bvalid %b pready %b irq %b pslverr %b phy_reset_n %b phy_cke %b phy_cs_n %b phy_wrdata_en %b phy_rddata_en %b",
-        s.arready, s.awready, s.wready, s.rvalid, s.bvalid, s.pready, s.irq, s.pslverr, s.phy_reset_n, s.phy_cke, s.phy_cs_n, s.phy_wrdata_en, s.phy_rddata_en));
+    if ($isunknown({s.arready, s.awready, s.wready, s.rvalid, s.bvalid, s.pready, s.irq, s.pslverr, s.phy_reset_n, s.phy_cke, s.phy_cs_n,
+                    s.phy_wrdata_en, s.phy_rddata_en}))
+      problem("SCB_UNKNOWN", {"X or Z: ", outputs()});
+  endfunction
+
+  // The outputs that section 3 names
+  protected function string outputs();
+    return {$sformatf("arready %b awready %b wready %b rvalid %b bvalid %b ", s.arready, s.awready, s.wready, s.rvalid, s.bvalid),
+            $sformatf("irq %b pslverr %b prdata %h pready %b ", s.irq, s.pslverr, s.prdata, s.pready),
+            $sformatf("phy_reset_n %b phy_cke %b phy_cs_n %b phy_wrdata_en %b phy_rddata_en %b", s.phy_reset_n, s.phy_cke, s.phy_cs_n, s.phy_wrdata_en, s.phy_rddata_en)};
   endfunction
 
   protected function void check_reset_state();
     if ({s.arready, s.awready, s.wready, s.rvalid, s.bvalid, s.irq, s.pslverr, s.phy_reset_n, s.phy_cke, s.phy_wrdata_en, s.phy_rddata_en, s.prdata} !== '0 ||
         s.pready !== 1'b1 || s.phy_cs_n !== 4'hf)
-      problem("SCB_RESET", $sformatf("after a reset: arready %b awready %b wready %b rvalid %b bvalid %b irq %b pslverr %b prdata %h pready %b phy_reset_n %b phy_cke %b phy_cs_n %b phy_wrdata_en %b phy_rddata_en %b",
-        s.arready, s.awready, s.wready, s.rvalid, s.bvalid, s.irq, s.pslverr, s.prdata, s.pready, s.phy_reset_n, s.phy_cke, s.phy_cs_n, s.phy_wrdata_en, s.phy_rddata_en));
+      problem("SCB_RESET", {"after a reset: ", outputs()});
   endfunction
 
   // phy_reset_n and phy_cke follow PINS from the second cycle after the edge of the write at the latest (section 5.2).
@@ -366,8 +372,16 @@ class ddr_mc_scoreboard extends uvm_component;
       default: ;
     endcase
     if (cycle == sw_cycle && phase == 0) begin software_command(c, slot); return; end
-    if (c.kind == ddr_pkg::NONE) begin problem("SCB_COMMAND", $sformatf("no command of section 2.4 in phase %0d: act_n %b bg %b ba %b a %h", phase, s.phy_act_n[phase], s.phy_bg[phase], s.phy_ba[2*phase +: 2], s.phy_a[17*phase +: 17])); return; end
-    if (!enabled() && !draining) begin extra++; problem("SCB_COMMAND", $sformatf("%0s in phase %0d while the block is disabled and idle", c.kind.name(), phase)); return; end
+    if (c.kind == ddr_pkg::NONE) begin
+      problem("SCB_COMMAND", $sformatf("no command of section 2.4 in phase %0d: act_n %b bg %b ba %b a %h", phase, s.phy_act_n[phase], s.phy_bg[phase],
+        s.phy_ba[2*phase +: 2], s.phy_a[17*phase +: 17]));
+      return;
+    end
+    if (!enabled() && !draining) begin
+      extra++;
+      problem("SCB_COMMAND", $sformatf("%0s in phase %0d while the block is disabled and idle", c.kind.name(), phase));
+      return;
+    end
     if ((closed_unused || closed_early) && !(c.kind inside {ddr_pkg::PRECHARGE, ddr_pkg::PRECHARGE_ALL})) begin
       if (c.kind != ddr_pkg::REFRESH)
         problem("SCB_REASON", $sformatf("%0s in phase %0d. The PRECHARGE before it %0s, and no REFRESH came after it", c.kind.name(), phase,
@@ -379,7 +393,8 @@ class ddr_mc_scoreboard extends uvm_component;
         bit [15:0] row = c.a[15:0];
         if ((c.a & ~row_bits) != 0) problem("SCB_COMMAND", $sformatf("ACTIVATE with the row %h, which the memory does not have", row));
         if (open_banks[bank]) problem("SCB_BANK", $sformatf("ACTIVATE in phase %0d for bank %0d, which has the row %h open", phase, bank, open_row[bank]));
-        if (!row_waits.exists({bank, row})) problem("SCB_REASON", $sformatf("ACTIVATE in phase %0d for the row %h of bank %0d, and no request waits for it", phase, row, bank));
+        if (!row_waits.exists({bank, row}))
+          problem("SCB_REASON", $sformatf("ACTIVATE in phase %0d for the row %h of bank %0d, and no request waits for it", phase, row, bank));
         open_banks[bank] = 1'b1; used_banks[bank] = 1'b0; open_row[bank] = row;
         later(slot + int'(stored[R_TIM1][6:0]));
       end
@@ -423,7 +438,8 @@ class ddr_mc_scoreboard extends uvm_component;
     bit [18:0]     row = {place.group, place.bank, place.row};
     ddr_mc_request r;
     line_t         line;
-    string         what = $sformatf("%0s in phase %0d, group %0d bank %0d row %h column %h", write ? "WRITE" : "READ", slot % 4, place.group, place.bank, place.row, {place.column, 3'b000});
+    string         what = $sformatf("%0s in phase %0d, group %0d bank %0d row %h column %h", write ? "WRITE" : "READ", slot % 4, place.group, place.bank,
+                                    place.row, {place.column, 3'b000});
     if (lines.exists(place)) line = lines[place];
     else begin line = '0; line.last_read = -1; line.last_write = -1; end
     if (!waiting.exists(key)) begin
@@ -581,7 +597,8 @@ class ddr_mc_scoreboard extends uvm_component;
 
     interrupts.step(cycle);
     if (!interrupts.irq_seen(s.irq, stored[R_INT_ENABLE][2:0], cycle))
-      problem("SCB_IRQ", $sformatf("irq is %b. INT_ENABLE is %b, and of INT_STATUS %b must be 1 and %b may be", s.irq, stored[R_INT_ENABLE][2:0], interrupts.must, interrupts.may));
+      problem("SCB_IRQ", $sformatf("irq is %b. INT_ENABLE is %b, and of INT_STATUS %b must be 1 and %b may be", s.irq, stored[R_INT_ENABLE][2:0],
+        interrupts.must, interrupts.may));
   endfunction
 
   // READ and WRITE commands in this cycle. Section 1.4 leaves open whether a request still waits in the cycle of its command
@@ -681,7 +698,6 @@ class ddr_mc_scoreboard extends uvm_component;
   protected function void change_enable(bit value);
     if (value == enabled()) return;
     if (value) begin
-      enabled_at = cycle;
       next_tick = cycle + 1 + int'(stored[R_REFRESH][12:0]);
       debt.clear();
       open_banks = '0; closed_unused = 1'b0; closed_early = 1'b0;
@@ -704,13 +720,15 @@ class ddr_mc_scoreboard extends uvm_component;
     case (offset)
       R_STATUS: begin
         if (value[0] === 1'b0 ? busy_must : !busy_may)
-          problem("SCB_REGISTER", $sformatf("STATUS.BUSY is %b, with %0d reads and %0d writes outstanding, %0d requests without a command, and CTRL.ENABLE %b", value[0], reads.size(), writes.size(), unserved, enabled()));
+          problem("SCB_REGISTER", $sformatf("STATUS.BUSY is %b, with %0d reads and %0d writes outstanding, %0d requests without a command, and CTRL.ENABLE %b",
+            value[0], reads.size(), writes.size(), unserved, enabled()));
         else if (value[0] === 1'b0) not_busy_now();
         if (!debt.seen(value[7:4])) problem("SCB_REGISTER", $sformatf("STATUS.REF_DEBT is %0d. It can have the values of the bits %b", value[7:4], debt.values()));
         want = {24'h0, value[7:4], 3'b000, value[0]};
       end
       R_INT_STATUS: begin
-        for (int b = 0; b < 3; b++) if (!interrupts.seen(b, value[b], cycle)) problem("SCB_REGISTER", $sformatf("INT_STATUS is %b, and its bit %0d must be %b", value[2:0], b, !value[b]));
+        for (int b = 0; b < 3; b++)
+          if (!interrupts.seen(b, value[b], cycle)) problem("SCB_REGISTER", $sformatf("INT_STATUS is %b, and its bit %0d must be %b", value[2:0], b, !value[b]));
         want = {29'h0, value[2:0]};
       end
       R_ERR_INFO: want = error_log.info();
@@ -726,7 +744,8 @@ class ddr_mc_scoreboard extends uvm_component;
         return;
       end
       R_STAT_CYCLES: begin
-        if (!busy_cycles.fits(value)) problem("SCB_REGISTER", $sformatf("STAT_CYCLES is %0d, and STATUS.BUSY was 1 in %0d to %0d cycles", value, busy_cycles.least, busy_cycles.most));
+        if (!busy_cycles.fits(value))
+          problem("SCB_REGISTER", $sformatf("STAT_CYCLES is %0d, and STATUS.BUSY was 1 in %0d to %0d cycles", value, busy_cycles.least, busy_cycles.most));
         return;
       end
       default: ;
@@ -760,7 +779,9 @@ class ddr_mc_scoreboard extends uvm_component;
     string kinds, passes;
     foreach (commands[kind]) kinds = {kinds, $sformatf(" %0s %0d", kind.name(), commands[kind])};
     foreach (passes_seen[n]) passes = {passes, $sformatf(" %0d:%0d", n, passes_seen[n])};
-    `uvm_info("SCB_SEEN", $sformatf("refused bursts %0d, dropped by a reset %0d, outstanding up to %0d reads and %0d writes, commands%0s, requests by passes%0s", refused_bursts, dropped, most_reads, most_writes, kinds, passes), UVM_LOW)
-    `uvm_info("SCOREBOARD", $sformatf("SCOREBOARD: expected %0d completed %0d extra %0d missing %0d duplicate %0d", expected, completed, extra, missing, duplicate), UVM_NONE)
+    `uvm_info("SCB_SEEN", $sformatf("refused bursts %0d, dropped by a reset %0d, outstanding up to %0d reads and %0d writes, commands%0s, requests by passes%0s",
+      refused_bursts, dropped, most_reads, most_writes, kinds, passes), UVM_LOW)
+    `uvm_info("SCOREBOARD", $sformatf("SCOREBOARD: expected %0d completed %0d extra %0d missing %0d duplicate %0d", expected, completed, extra, missing,
+      duplicate), UVM_NONE)
   endfunction
 endclass

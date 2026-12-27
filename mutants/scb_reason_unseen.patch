@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: PRECHARGE without a reason: expected SCB_REASON
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -410,7 +410,7 @@
+@@ -425,7 +425,7 @@
      for (int b = 0; b < 8; b++)
        if (banks[b] && open_banks[b]) begin
          int same_row = row_waits.exists({3'(b), open_row[b]}) ? row_waits[{3'(b), open_row[b]}] : 0;

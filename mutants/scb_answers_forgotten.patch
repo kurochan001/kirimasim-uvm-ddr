@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: read passes an answered write: expected SCB_ORDER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -243,7 +243,7 @@
+@@ -249,7 +249,7 @@
          r.write = write;
          r.place = place_of(stored[R_MAP][1:0], {line, 4'h0});
          // Section 5.5: a write stands before a read whose address comes after its response

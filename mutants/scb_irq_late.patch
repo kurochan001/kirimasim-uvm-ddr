@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: AXI_ERR too late: expected SCB_IRQ
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -235,7 +235,7 @@
+@@ -241,7 +241,7 @@
        refused_bursts++;
        if (write) begin write_error = 1'b1; write_error_at = at; write_error_resp = b.resp; end
        else begin read_error = 1'b1; read_error_at = at; read_error_resp = b.resp; end
