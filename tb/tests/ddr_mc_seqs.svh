@@ -59,7 +59,9 @@ class ddr_mc_traffic_seq extends axi4_mgr_random_seq;
   virtual task body();
     if (!filled) begin
       fill = ddr_mc_list_seq::type_id::create("fill");
-      foreach (patches[n]) void'(fill.add(1'b1, n % 16, patches[n], patch_bytes / BYTES));
+      foreach (patches[n])
+        for (int at = 0; at < patch_bytes; at += 2048)  // 256 beats at most
+          void'(fill.add(1'b1, n % 16, patches[n] + at, (patch_bytes - at > 2048 ? 2048 : patch_bytes - at) / BYTES));
       fill.start(m_sequencer, this);
       filled = 1'b1;
     end

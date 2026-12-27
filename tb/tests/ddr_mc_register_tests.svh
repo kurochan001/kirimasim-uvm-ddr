@@ -83,13 +83,19 @@ class t_software extends ddr_mc_base_test;
     raw_access(1'b1, R_INT_ENABLE, 32'h4, 4'hf, refused, value);
     for (int n = 0; n < 60; n++) begin
       data = $urandom;
-      data[31:20] = n % 3 == 0 ? 0 : $urandom_range(40);
+      data[31:20] = n % 3 == 0 ? 0 : n % 20 == 1 ? $urandom_range(1200, 256) : $urandom_range(40);
       data[18:17] = 2'(n);
       if (n % 10 == 0) raw_access(1'b1, R_PINS, 32'h2 * $urandom_range(1), 4'hf, refused, value);
       raw_access(1'b1, R_SW_CMD, data, 4'hf, refused, value);
       goals.hit("each code was sent", n > 3 && env.scoreboard.commands.num() >= 4);
       goals.hit("a command went out without a wait", !refused && data[31:20] == 0);
       if (refused) goals.hit("a second command was refused while the first one waits");
+      // After a long wait it reads STATUS until BUSY is 0. The scoreboard sees it when the wait is cut short, or never ends
+      if (n % 20 == 1)
+        repeat (longest_wait / 4) begin
+          raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value);
+          if (!value[0]) break;
+        end
       repeat ($urandom_range(3)) raw_access(1'b0, $urandom_range(1) ? R_STATUS : R_INT_STATUS, 0, 4'hf, refused, value);
       if ($urandom_range(2) == 0) raw_access(1'b1, R_INT_STATUS, 32'h4, 4'hf, refused, value);
       if (n == 30) begin

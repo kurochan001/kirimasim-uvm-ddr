@@ -7,6 +7,8 @@ class t_random extends ddr_mc_base_test;
   int unsigned refused_part = 4;                       // percent of the bursts, for each of three kinds
   bit          software = 1'b1;
 
+  protected semaphore control;                         // who may disable the block and enable it again
+
   `uvm_component_utils(t_random)
 
   function new(string name, uvm_component parent);
@@ -27,6 +29,7 @@ class t_random extends ddr_mc_base_test;
 
   virtual task body();
     bit traffic_done = 1'b0;
+    control = new(1);
     goals.need("a REFRESH came"); goals.need("a burst was refused");
     `uvm_info("SETTINGS", $sformatf("%0s map %0d rows %0d pass %0d postpone %0d trefi %0d stalls %0d %0d", settings.speed.name(), settings.map_mode, settings.map_rows, settings.max_pass,
       settings.postpone, settings.trefi, cfg.axi.r_stall, cfg.axi.b_stall), UVM_LOW)
@@ -35,8 +38,11 @@ class t_random extends ddr_mc_base_test;
       begin
         for (int part = 0; part < 3; part++) begin
           ddr_mc_traffic_seq traffic = ddr_mc_traffic_seq::type_id::create("traffic");
+          if (part > 0) next_map();
           traffic.count = bursts / 3;
-          traffic.patch_bytes = 64 << $urandom_range(3);
+          // Few lines, so that many bursts meet in one, or a whole page with bursts of up to 256 beats
+          if ($urandom_range(3) == 0) begin traffic.patch_bytes = 4096; traffic.longs = 25; traffic.count = bursts / 9; end
+          else begin traffic.patch_bytes = 64 << $urandom_range(3); traffic.longs = 0; end
           traffic.spread(settings.map_rows, $urandom_range(4, 1), $urandom_range(4, 1));
           traffic.reads = $urandom_range(80, 20);
           traffic.narrow = refused_part; traffic.fixed = refused_part; traffic.wrap = refused_part;
@@ -56,6 +62,19 @@ class t_random extends ddr_mc_base_test;
     goals.hit("a burst was refused", refused_part == 0 || env.scoreboard.refused_bursts > 0);
   endtask
 
+  // The three parts use the three maps. Each part writes its lines first, so the content of the part before does not matter
+  protected task next_map();
+    bit        refused;
+    bit [31:0] value;
+    control.get(1);
+    disable_block();
+    settings.map_mode = (settings.map_mode + 1) % 3;
+    raw_access(1'b1, R_MAP, 32'(settings.map_rows << 4 | settings.map_mode), 4'hf, refused, value);
+    if (refused) `uvm_error("MAP_REFUSED", "the block refused a new map while it is disabled")
+    enable_block();
+    control.put(1);
+  endtask
+
   protected task something_of_software();
     bit        refused;
     bit [31:0] value;
@@ -68,6 +87,7 @@ class t_random extends ddr_mc_base_test;
       1: raw_access(1'b1, R_STAT_CLEAR, 32'h1, 4'hf, refused, value);
       1: raw_access(1'b1, R_SCHED, 32'($urandom_range(20)), 4'hf, refused, value);
       1: begin
+        control.get(1);
         disable_block();
         if ($urandom_range(1)) raw_access(1'b1, R_SCHED, 32'($urandom_range(20)), 4'hf, refused, value);
         clk_rst.wait_cycles($urandom_range(200));
@@ -77,6 +97,7 @@ class t_random extends ddr_mc_base_test;
           if (error != 0) `uvm_error("SW_REFRESH", $sformatf("the C driver ended with the error %h", error))
         end
         enable_block();
+        control.put(1);
       end
     endcase
   endtask
