@@ -1,0 +1,15 @@
+What: The performance monitor counts the cycle of the address too
+Block: tb/env
+Check: ddr_scoreboard
+Expects: TB_SPEED
+--- a/tb/env/ddr_mc_perf_monitor.svh
++++ b/tb/env/ddr_mc_perf_monitor.svh
+@@ -115,7 +115,7 @@
+     if (t.rvalid === 1'b1 && t.rready === 1'b1 && read_since[t.rid].size() > 0) begin
+       last_cycle = cycle; bytes += 8;
+       if (!read_begun[t.rid]) begin
+-        int latency = cycle - read_since[t.rid][0];
++        int latency = cycle - read_since[t.rid][0] + 1;
+         latencies.push_back(latency);
+         if (latency > latency_max) latency_max = latency;
+       end

@@ -1,0 +1,15 @@
+What: The scoreboard takes the error of a write before that of a read in the same cycle
+Block: tb/env
+Check: ddr_scoreboard
+Expects: refused, no fault: expected nothing
+--- a/tb/env/ddr_mc_status.svh
++++ b/tb/env/ddr_mc_status.svh
+@@ -140,7 +140,7 @@
+     if (clear_overflow) overflow = 1'b0;
+     if (clear_valid) valid = 1'b0;
+     if (read_error) begin
+-      if (full) lost = 1'b1; else begin take(1'b0, r, r_resp); full = 1'b1; end
++      if (full || write_error) lost = 1'b1; else begin take(1'b0, r, r_resp); full = 1'b1; end
+     end
+     if (write_error) begin
+       if (full) lost = 1'b1; else take(1'b1, w, w_resp);

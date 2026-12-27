@@ -1,0 +1,15 @@
+What: The scoreboard lets a counter change 4 cycles away from its command
+Block: tb/env
+Check: ddr_scoreboard
+Expects: counted 4 cycles early: expected SCB_REGISTER
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -40,7 +40,7 @@
+ class ddr_mc_scoreboard extends uvm_component;
+   localparam int AHEAD = 4;        // cycles that the check looks ahead
+   localparam int BUSY_FALLS = 4;   // STATUS.BUSY becomes 0 within so many cycles (section 5.1)
+-  localparam int COUNT_NEAR = 3;   // a counter changes at most so many cycles before or after its command (section 5.10)
++  localparam int COUNT_NEAR = 4;   // a counter changes at most so many cycles before or after its command (section 5.10)
+ 
+   uvm_analysis_imp #(ddr_mc_ports_t, ddr_mc_scoreboard) analysis_export;
+ 

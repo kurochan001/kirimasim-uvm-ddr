@@ -1,0 +1,15 @@
+What: The scoreboard forgets that a read has ended before the address of a write
+Block: tb/env
+Check: ddr_scoreboard
+Expects: write passes a finished read: expected SCB_EARLY, SCB_ORDER
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -245,7 +245,7 @@
+         // Section 5.5: a write stands before a read whose address comes after its response
+         r.number = write ? order.add_write() : order.add_read(answered_writes);
+         if (write) begin
+-          write_queue.push_back(r);
++          write_queue.push_back(r); finished_reads = 0;
+           // ... and a read before a write whose address comes after its last beat
+           if (line == first && finished_reads > 0) void'(order.read_first(finished_reads - 1, r.number));
+         end else begin

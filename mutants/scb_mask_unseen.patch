@@ -1,0 +1,15 @@
+What: The scoreboard does not look at the mask of a WRITE
+Block: tb/env
+Check: ddr_scoreboard
+Expects: mask lost: expected SCB_WRDATA
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -508,7 +508,7 @@
+         if (part < 0 || part > 3) continue;
+         for (int k = 0; k < 4; k++) begin
+           logic keep = s.phy_wrdata_mask[4*phase + k];
+-          if (keep !== !w.bytes[4*part + k] || (w.bytes[4*part + k] && s.phy_wrdata[32*phase + 8*k +: 8] !== w.data[32*part + 8*k +: 8])) begin
++          if ((w.bytes[4*part + k] && s.phy_wrdata[32*phase + 8*k +: 8] !== w.data[32*part + 8*k +: 8])) begin
+             problem("SCB_WRDATA", $sformatf("phase %0d has %h with the mask %b, and the bytes %0d to %0d of the line are %h with the strobes %b", phase, s.phy_wrdata[32*phase +: 32],
+               s.phy_wrdata_mask[4*phase +: 4], 4 * part, 4 * part + 3, w.data[32*part +: 32], w.bytes[4*part +: 4]));
+             break;

@@ -144,7 +144,9 @@ module tb;
     p.apb(19, 1'b1, R_SW_CMD, 32'h0066_0400);
     p.apb(25, 1'b0, R_STATUS, p.bad("not busy with a software command") ? 32'h0 : 32'h1);
     p.apb(27, 1'b1, R_TIM0, 32'h061c_0b0b, !p.bad("setting taken while busy"));
-    p.apb(33, 1'b0, R_STATUS, p.bad("busy for ever") ? 32'h1 : 32'h0);
+    // The wait ends in the cycle 27, and BUSY may stay at 1 for 4 more cycles
+    if (p.bad("legal, busy for 4 more cycles")) p.apb(31, 1'b0, R_STATUS, 32'h1);
+    if (p.bad("busy for 5 more cycles")) p.apb(32, 1'b0, R_STATUS, 32'h1); else p.apb(33, 1'b0, R_STATUS, 32'h0);
     p.irq(p.fault == "legal, software command in the fourth cycle" ? 30 : 28, 35); p.apb(35, 1'b1, R_INT_STATUS, 32'h4);         // IDLE, because STATUS.BUSY fell
     p.apb(37, 1'b0, R_INT_STATUS, p.bad("IDLE not cleared") ? 32'h4 : 32'h0);
     p.apb(39, 1'b1, R_CTRL, 32'h1);
@@ -168,6 +170,12 @@ module tb;
     if (p.bad("written twice")) begin p.command(54, 0, ddr_pkg::WRITE, bank, column); p.line(54, 0, word(1), 16'hfff7); end
     if (!p.bad("WRITE before its data")) p.command(51, 0, ddr_pkg::WRITE, other, column_c);
     p.line(p.bad("WRITE before its data") ? 45 : 51, 0, word(2));
+
+    // A counter may change up to 3 cycles before its command, or after it. The two WRITE commands stand in the cycles 50 and 51
+    if (p.bad("legal, counted 3 cycles early")) p.apb(47, 1'b0, R_STAT_WR, 32'd1);
+    if (p.bad("counted 4 cycles early")) p.apb(46, 1'b0, R_STAT_WR, 32'd1);
+    if (p.bad("legal, counted 3 cycles late")) p.apb(53, 1'b0, R_STAT_WR, 32'd0);
+    if (p.bad("counted 4 cycles late")) p.apb(54, 1'b0, R_STAT_WR, 32'd0);
 
     // The read of it, by two bursts with one ID and one with another ID
     p.address(60, 1'b0, 4'd3, 32'h40, 2);
@@ -306,15 +314,18 @@ module tb;
     p.apb(tick + 1, 1'b0, R_STATUS, p.bad("debt missing") ? 32'h0 : 32'h10);
     if (p.bad("REFRESH before the debt")) p.command(tick - 2, 0, ddr_pkg::REFRESH);
     if (!p.bad("REFRESH counted, not sent")) p.command(tick + 10, 0, ddr_pkg::REFRESH);
-    if (p.bad("legal, debt retired 3 cycles before its REFRESH")) p.apb(tick + 8, 1'b0, R_STATUS, 32'h0);
-    if (p.bad("debt retired 5 cycles before its REFRESH")) p.apb(tick + 6, 1'b0, R_STATUS, 32'h0);
+    // The unit retires in the cycle of the REFRESH, tick + 10, or up to 3 cycles earlier
+    if (p.bad("legal, debt retired 3 cycles before its REFRESH")) p.apb(tick + 7, 1'b0, R_STATUS, 32'h0);
+    if (p.bad("debt retired 4 cycles before its REFRESH")) p.apb(tick + 6, 1'b0, R_STATUS, 32'h0);
+    if (p.bad("legal, debt retired in the cycle of its REFRESH")) p.apb(tick + 10, 1'b0, R_STATUS, 32'h10);
+    if (p.bad("debt retired after its REFRESH")) p.apb(tick + 11, 1'b0, R_STATUS, 32'h10);
     p.apb(tick + 14, 1'b0, R_STATUS, 32'h0);
     p.apb(tick + 16, 1'b0, R_STAT_REF, p.bad("STAT_REF not counted") ? 32'h0 : 32'h1);
     // A row stays open and nothing is refreshed until the debt is 9: eight intervals from the next one on, and one more
     p.address(tick + 20, 1'b0, 4'd1, 32'h40, 1); p.command(tick + 22, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
     p.command(tick + 25, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(tick + 31, 4'd1, 64'h0, 1'b1);
     p.apb(tick + 8 * 64 + 2, 1'b0, R_STATUS, 32'h80);
-    if (!p.bad("REF_LATE missing")) p.irq(p.bad("REF_LATE too early") ? tick + 9 * 64 - 1 : tick + 9 * 64 + 1, tick + 9 * 64 + 8);
+    if (!p.bad("REF_LATE missing")) p.irq(p.bad("REF_LATE too early") ? tick + 9 * 64 - 1 : p.bad("REF_LATE too late") ? tick + 9 * 64 + 3 : p.bad("legal, REF_LATE 2 cycles after the debt") ? tick + 9 * 64 + 2 : tick + 9 * 64 + 1, tick + 9 * 64 + 8);
     p.apb(tick + 9 * 64 + 4, 1'b0, R_STATUS, p.bad("debt above 9") ? 32'ha0 : 32'h90);
     p.apb(tick + 9 * 64 + 8, 1'b1, R_INT_STATUS, 32'h2);
     if (!p.bad("REFRESH with an open bank")) p.command(tick + 9 * 64 + 10, 0, ddr_pkg::PRECHARGE_ALL);
@@ -489,7 +500,7 @@ module tb;
       play("first", "software command to a bank", "SCB_SW_CMD");
       play("first", "not busy with a software command", "SCB_REGISTER");
       play("first", "setting taken while busy", "SCB_REFUSAL");
-      play("first", "busy for ever", "SCB_REGISTER");
+      play("first", "busy for 5 more cycles", "SCB_REGISTER");
       play("first", "IDLE not cleared", "SCB_REGISTER");
       play("first", "setting taken while enabled", "SCB_REFUSAL");
       play("first", "write data before its address", "SCB_READY");
@@ -543,6 +554,11 @@ module tb;
       play("first", "test ends in the data of a WRITE", "SCB_MISSING");
       play("first", "legal, software command in the fourth cycle", "");
       play("first", "legal, responses with two IDs mixed", "");
+      play("first", "legal, busy for 4 more cycles", "");
+      play("first", "legal, counted 3 cycles early", "");
+      play("first", "counted 4 cycles early", "SCB_REGISTER");
+      play("first", "legal, counted 3 cycles late", "");
+      play("first", "counted 4 cycles late", "SCB_REGISTER");
       play("refused", "", "");
       play("refused", "data in a refused read", "SCB_DATA");
       play("refused", "refused read too short", "SCB_LAST SCB_MISSING");
@@ -577,7 +593,11 @@ module tb;
       play("refresh", "REFRESH with an open bank", "SCB_BANK");
       play("refresh", "PRECHARGE, and no REFRESH", "SCB_REASON");
       play("refresh", "legal, debt retired 3 cycles before its REFRESH", "");
-      play("refresh", "debt retired 5 cycles before its REFRESH", "SCB_REGISTER");
+      play("refresh", "debt retired 4 cycles before its REFRESH", "SCB_REGISTER");
+      play("refresh", "legal, debt retired in the cycle of its REFRESH", "");
+      play("refresh", "debt retired after its REFRESH", "SCB_REGISTER");
+      play("refresh", "REF_LATE too late", "SCB_IRQ");
+      play("refresh", "legal, REF_LATE 2 cycles after the debt", "");
       play("limits", "", "");
       play("limits", "ARREADY with 8 reads open", "SCB_READY");
       play("limits", "AWREADY with 8 writes open", "SCB_READY");

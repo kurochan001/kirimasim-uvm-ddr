@@ -1,0 +1,15 @@
+What: The scoreboard lets a unit of the refresh debt stay for 2 cycles after its REFRESH
+Block: tb/env
+Check: ddr_scoreboard
+Expects: debt retired after its REFRESH: expected SCB_REGISTER
+--- a/tb/env/ddr_mc_status.svh
++++ b/tb/env/ddr_mc_status.svh
+@@ -31,7 +31,7 @@
+     step = 1'b1;
+     if (refresh) begin
+       if (window) open = paid != 0 ? paid : open;      // two REFRESH commands so close break TRFC, which others report
+-      paid = '0; window = 1'b1; window_end = cycle + 4;
++      paid = {1'b0, open[9:1]}; window = 1'b1; window_end = cycle + 6;
+     end
+     for (int t = 0; t < 2; t++) begin
+       if (t == 0 && tick && !maybe) continue;

@@ -1,0 +1,15 @@
+What: The scoreboard lets a request be passed once more than MAX_PASS allows
+Block: tb/env
+Check: ddr_scoreboard
+Expects: one pass too many: expected SCB_PASS
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -494,7 +494,7 @@
+   protected function void passed(ddr_mc_request r, int limit, string what);
+     if (r.served) return;
+     r.passes++;
+-    if (r.passes == limit + 1)
++    if (r.passes == limit + 2)
+       problem("SCB_PASS", $sformatf("%s goes before the %0s request %0d to group %0d bank %0d row %h, which has been passed %0d times already", what, r.write ? "write" : "read", r.number,
+         r.place.group, r.place.bank, r.place.row, limit));
+   endfunction
