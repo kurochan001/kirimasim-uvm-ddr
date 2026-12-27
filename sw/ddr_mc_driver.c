@@ -1,7 +1,6 @@
-/* Copyright (c) 2026 The kirimasim-uvm-ddr Authors
- * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
- *
- * The driver of ddr_mc. The numbers in the comments are the sections of the specification.
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+/* The driver of ddr_mc. The numbers in the comments are the sections of the specification.
  */
 #include "ddr_mc_driver.h"
 

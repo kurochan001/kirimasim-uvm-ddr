@@ -1,7 +1,6 @@
-/* Copyright (c) 2026 The kirimasim-uvm-ddr Authors
- * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
- *
- * The driver of ddr_mc: it starts the DRAM as section 5.3 of the specification says, and hands it to the block.
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+/* The driver of ddr_mc: it starts the DRAM as section 5.3 of the specification says, and hands it to the block.
  *
  * It is plain C that also compiles as C++, without a library, a heap or global data. It reaches the block through the
  * three functions of its platform alone, so the same source runs behind DPI-C in the bench of the block (tb/sw/) and on a

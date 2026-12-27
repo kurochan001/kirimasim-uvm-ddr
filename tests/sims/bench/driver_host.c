@@ -1,7 +1,6 @@
-/* Copyright (c) 2026 The kirimasim-uvm-ddr Authors
- * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
- *
- * The driver of sw/ on the host, against a small picture of the registers that counts cycles. It compares every access with
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+/* The driver of sw/ on the host, against a small picture of the registers that counts cycles. It compares every access with
  * section 5.3 of the specification, whose numbers stand here once more, and the waits between the events at the pins. It
  * also shows that the driver is plain C99: the bench compiles it as C++.
  */

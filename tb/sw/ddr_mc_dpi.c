@@ -1,7 +1,6 @@
-/* Copyright (c) 2026 The kirimasim-uvm-ddr Authors
- * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
- *
- * The platform of sw/ddr_mc_driver.c in the bench of the block. Its three functions call the tasks that ddr_mc_sw_pkg
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+/* The platform of sw/ddr_mc_driver.c in the bench of the block. Its three functions call the tasks that ddr_mc_sw_pkg
  * exports, so each register access is a transfer on APB that takes its time. The calls of the driver come from there too.
  */
 #include "../../sw/ddr_mc_driver.h"
