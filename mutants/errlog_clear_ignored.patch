@@ -1,0 +1,16 @@
+What: An error in the cycle in which software clears VALID is not logged
+Block: mc_errlog
+Check: mc_errlog
+Expects: ap_entry
+Formal: ap_entry
+--- a/rtl/mc_errlog.sv
++++ b/rtl/mc_errlog.sv
+@@ -35,7 +35,7 @@
+   logic [31:0] addr_q;
+ 
+   // A clear of this cycle makes room for an error of this cycle. The read burst comes first.
+-  assign room         = !valid || valid_clear;
++  assign room         = !valid;
+   assign valid_set    = rd_error || wr_error;
+   assign overflow_set = (rd_error || wr_error) && !room || rd_error && wr_error;
+   assign write        = write_q;

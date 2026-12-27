@@ -1,0 +1,16 @@
+What: A request is passed once more than MAX_PASS allows
+Block: mc_sched
+Check: ddr_mc_rand
+Expects: ap_max_pass
+Formal: mc_sched_reset/u_dut.ap_max_pass
+--- a/rtl/mc_sched.sv
++++ b/rtl/mc_sched.sv
+@@ -82,7 +82,7 @@
+ 
+   assign req_ready   = !full;
+   assign waiting     = |valid;
+-  assign only_oldest = passed[7:0] >= max_pass;
++  assign only_oldest = passed[7:0] > max_pass;
+   assign stop        = urgent || closing_q;
+ 
+   // What each request needs ------------------------------------------------------------------------

@@ -1,0 +1,16 @@
+What: A PRECHARGE overwrites what is left of TRC with TRP
+Block: mc_bank
+Check: mc_waits
+Expects: ap_trc
+Formal: ap_trc
+--- a/rtl/mc_bank.sv
++++ b/rtl/mc_bank.sv
+@@ -71,7 +71,7 @@
+       end else if (pre) begin
+         open_q <= 1'b0;
+       end
+-      act_wait_q <= act_new > act_left ? act_new : act_left;
++      act_wait_q <= act || pre ? act_new : act_left;
+       col_wait_q <= col_new > col_left ? col_new : col_left;
+       pre_wait_q <= pre_new > pre_left ? pre_new : pre_left;
+     end

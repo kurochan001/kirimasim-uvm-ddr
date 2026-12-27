@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """The simulations of this project.
 
-`regs_limits` checks the generated register block without UVM. Those that start with `d0_` are the trials of step D0
+`regs_limits` checks the generated register block without UVM. Those that start with `mc_` give a block of rtl/ random
+inputs and compare it with a model of the bench. Those that start with `ddr_mc_` do so with the whole design, and
+`ddr_mc_perf` measures section 7.2 of the specification. Those that start with `d0_` are the trials of step D0
 (docs/notes/d0-trials.md), in a short form.
 """
 
@@ -14,8 +16,9 @@ from pathlib import Path
 from typing import Callable
 
 import gen_regs
-from harness import ROOT, counted, finished, simulate
+from harness import ROOT, counted, finished, simulate, sources
 
+MC = "tests/sims/mc"
 TRIALS = "docs/notes/d0-trials"
 PINS = [f"{TRIALS}/{name}.sv" for name in ("trial_pkg", "trial_source", "trial_phy", "trial_dram", "trial_rules", "tb_pins")]
 
@@ -39,6 +42,24 @@ def regs_limits(work: Path) -> list[str]:
     vectors = work / "regs_limits.svh"
     vectors.write_text(",\n".join(lines) + "\n", encoding="utf-8")
     return counted(work, "regs_limits", [f'-DVECTORS="{vectors}"', "rtl/regs/ddr_mc_regs.sv", "tests/sims/regs/tb_regs.sv"])
+
+
+def _block(name: str, blocks: tuple[str, ...], *variants: str) -> Callable[[Path], list[str]]:
+    """The bench tb_<name> with the blocks, once for each variant. The log of the first one has the name of the simulation."""
+    def run(work: Path) -> list[str]:
+        files = [f"rtl/{block}.sv" for block in blocks] + [f"{MC}/tb_{name}.sv"]
+        return [f"{variant or 'default'}: {reason}" for number, variant in enumerate(variants or ("",))
+                for reason in counted(work, name if number == 0 else f"{name}_{number}", [*files, *variant.split(), "--seed=1"])]
+    return run
+
+
+def _design(name: str, *variants: str) -> Callable[[Path], list[str]]:
+    """The bench of the whole design, once for each variant."""
+    def run(work: Path) -> list[str]:
+        files = [*sources("ddr_mc"), f"{MC}/tb_ddr_mc.sv"]
+        return [f"{variant}: {reason}" for number, variant in enumerate(variants)
+                for reason in counted(work, name if number == 0 else f"{name}_{number}", [*files, *variant.split()])]
+    return run
 
 
 def d0_pins(work: Path) -> list[str]:
@@ -111,4 +132,17 @@ def d0_gaps(work: Path) -> list[str]:
 
 
 SIMS: dict[str, Callable[[Path], list[str]]] = {
-    "regs_limits": regs_limits, "d0_pins": d0_pins, "d0_pages": d0_pages, "d0_two_clocks": d0_two_clocks, "d0_gaps": d0_gaps}
+    "regs_limits": regs_limits,
+    "mc_map": _block("mc_map", ("mc_map",)),
+    "mc_waits": _block("mc_waits", ("mc_bank", "mc_limits")),
+    "mc_refresh": _block("mc_refresh", ("mc_refresh",)),
+    "mc_queue": _block("mc_queue", ("mc_queue",), "-GQDEPTH=8", "-GQDEPTH=4", "-GQDEPTH=16"),
+    "mc_errlog": _block("mc_errlog", ("mc_errlog",)),
+    # Any legal limits, then those of DDR4-1600 and DDR4-2400
+    "ddr_mc_rand": _design("ddr_mc_rand", "--seed=1 +SPEED=0 +MAX_PASS=2", "--seed=2 +SPEED=0", "--seed=3", "--seed=4 +SPEED=2400"),
+    # Other depths of the queue, bursts of up to 256 beats, a slow PHY with a slow manager, and many requests to few lines
+    "ddr_mc_shapes": _design("ddr_mc_shapes", "--seed=1 -GQDEPTH=4 +SPEED=0 +BURSTS=200", "--seed=2 -GQDEPTH=16 +SPEED=0 +BURSTS=200",
+                             "--seed=3 +SPEED=0 +BURSTS=60 +LONGEST=256 +SPREAD=200", "--seed=4 +SPEED=0 +BURSTS=150 +READY=15 +DELAY=60",
+                             "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=2 +LONGEST=3 +REFUSED=20"),
+    "ddr_mc_perf": _design("ddr_mc_perf", "+PERF --seed=1", "+PERF --seed=2"),
+    "d0_pins": d0_pins, "d0_pages": d0_pages, "d0_two_clocks": d0_two_clocks, "d0_gaps": d0_gaps}

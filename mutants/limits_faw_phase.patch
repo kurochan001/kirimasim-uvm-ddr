@@ -1,0 +1,16 @@
+What: The window of four ACTIVATE commands begins at phase 0 instead of the phase of the first one
+Block: mc_limits
+Check: mc_waits
+Expects: ap_tfaw
+Formal: ap_exact
+--- a/rtl/mc_limits.sv
++++ b/rtl/mc_limits.sv
+@@ -93,7 +93,7 @@
+       rrd0_q    <= rrd0_new > rrd0_left ? rrd0_new : rrd0_left;
+       rrd1_q    <= rrd1_new > rrd1_left ? rrd1_new : rrd1_left;
+       // The waits after the last four ACTIVATE commands. The oldest of them holds the next one back.
+-      faw1_q    <= act ? 6'(act_phase) + tfaw - 6'd4 : faw1_left;
++      faw1_q    <= act ? tfaw - 6'd4 : faw1_left;
+       faw2_q    <= act ? faw1_left : faw2_left;
+       faw3_q    <= act ? faw2_left : faw3_left;
+       faw4_q    <= act ? faw3_left : faw4_left;

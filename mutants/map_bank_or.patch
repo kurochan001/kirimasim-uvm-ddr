@@ -1,0 +1,16 @@
+What: With map 2, the bank address joins its row bits with OR instead of XOR, so two lines share one place
+Block: mc_map
+Check: mc_map
+Expects: ap_map2
+Formal: ap_unique
+--- a/rtl/mc_map.sv
++++ b/rtl/mc_map.sv
+@@ -17,7 +17,7 @@
+ );
+ 
+   assign row = line[29:14];
+-  assign ba  = mode == 2'd2 ? line[13:12] ^ line[15:14] : line[13:12];
++  assign ba  = mode == 2'd2 ? line[13:12] | line[15:14] : line[13:12];
+   assign bg  = mode == 2'd0 ? line[11] : mode == 2'd1 ? line[4] : line[4] ^ line[16];
+   assign col = mode == 2'd0 ? line[10:4] : line[11:5];
+ 

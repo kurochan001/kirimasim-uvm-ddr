@@ -36,10 +36,126 @@ clock = "clk"
 reset = "rst_n"
 formal = 16
 
-# The register block is generated, so it is here before the rest of the design. The other blocks come with their RTL in step D2.
+# The register block is generated from rtl/regs/ddr_mc_regs.toml.
 [[block]]
 name = "ddr_mc_regs"
 top = "ddr_mc_regs"
 sources = ["rtl/regs/ddr_mc_regs.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 8
+refused_by = ["native"]  # it takes no assignment to a part of a vector in combinational logic (G24 of docs/notes/tool-gaps.md)
+
+[[block]]
+name = "mc_map"
+top = "mc_map"
+sources = ["rtl/mc_map.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 4
+
+[[block]]
+name = "mc_bank"
+top = "mc_bank"
+sources = ["rtl/mc_bank.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 2
+formal_covers = 8
+
+[[block]]
+name = "mc_limits"
+top = "mc_limits"
+sources = ["rtl/mc_limits.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 2
+formal_covers = 6
+
+[[block]]
+name = "mc_refresh"
+top = "mc_refresh"
+sources = ["rtl/mc_refresh.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 2
+formal_covers = 23
+
+[[block]]
+name = "mc_errlog"
+top = "mc_errlog"
+sources = ["rtl/mc_errlog.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 2
+formal_covers = 5
+
+[[block]]
+name = "mc_queue"
+top = "mc_queue"
+sources = ["rtl/mc_queue.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 2
+formal_covers = 8
+refused_by = ["native"]  # it says "unsupported binary operand widths", and it takes no loops and no variable part selects either
+
+[[block]]
+name = "mc_sched"
+top = "mc_sched"
+sources = ["rtl/mc_queue.sv", "rtl/mc_sched.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 2
+formal_covers = 8
+refused_by = ["native"]  # as mc_queue
+
+# The same block from a reset on, so that a counterexample can be replayed
+[[block]]
+name = "mc_sched_reset"
+top = "mc_sched"
+sources = ["rtl/mc_queue.sv", "rtl/mc_sched.sv"]
+clock = "clk"
+reset = "rst_n"
+formal = 7
+formal_wrapper = "tb/formal/mc_sched_reset.sv"
+formal_assumed = ["am_run", "am_open", "am_row", "am_urgent", "am_want", "am_close", "am_kept"]   # the blocks around keep them: mc_bank, mc_refresh and mc_axi
+refused_by = ["native"]
+
+[[block]]
+name = "mc_axi"
+top = "mc_axi"
+sources = ["rtl/common/sync_fifo.sv", "rtl/mc_axi.sv"]
+clock = "clk"
+reset = "rst_n"
+
+[[block]]
+name = "mc_dfi"
+top = "mc_dfi"
+sources = ["rtl/mc_dfi.sv"]
+clock = "clk"
+reset = "rst_n"
+
+[[block]]
+name = "mc_init"
+top = "mc_init"
+sources = ["rtl/mc_init.sv"]
+clock = "clk"
+reset = "rst_n"
+
+[[block]]
+name = "mc_stats"
+top = "mc_stats"
+sources = ["rtl/mc_stats.sv"]
+clock = "clk"
+reset = "rst_n"
+
+# The whole design. Its files stand in the order of compilation.
+[[block]]
+name = "ddr_mc"
+top = "ddr_mc"
+sources = [
+    "rtl/common/sync_fifo.sv", "rtl/regs/ddr_mc_regs.sv", "rtl/mc_map.sv", "rtl/mc_bank.sv", "rtl/mc_limits.sv", "rtl/mc_refresh.sv",
+    "rtl/mc_queue.sv", "rtl/mc_sched.sv", "rtl/mc_axi.sv", "rtl/mc_init.sv", "rtl/mc_dfi.sv", "rtl/mc_errlog.sv", "rtl/mc_stats.sv", "rtl/ddr_mc.sv"]
 clock = "clk"
 reset = "rst_n"

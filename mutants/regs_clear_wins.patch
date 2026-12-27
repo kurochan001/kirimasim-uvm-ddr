@@ -1,0 +1,18 @@
+What: A write of 1 to INT_STATUS.AXI_ERR wins over an event of the same cycle
+Block: ddr_mc_regs
+Check: regs_limits
+Expects: ap_int_status_axi_err_set
+Formal: ap_int_status_axi_err_set
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -328,8 +328,8 @@
+       if (write && sel_tim3) tim3_trtw_q <= pwdata[12:8];
+       if (write && sel_lat) lat_cl_q <= pwdata[4:0];
+       if (write && sel_lat) lat_cwl_q <= pwdata[12:8];
+-      if (int_status_axi_err_set_i) int_status_axi_err_q <= 1'b1;
+-      else if (write && sel_int_status && pwdata[0]) int_status_axi_err_q <= 1'b0;
++      if (write && sel_int_status && pwdata[0]) int_status_axi_err_q <= 1'b0;
++      else if (int_status_axi_err_set_i) int_status_axi_err_q <= 1'b1;
+       if (int_status_ref_late_set_i) int_status_ref_late_q <= 1'b1;
+       else if (write && sel_int_status && pwdata[1]) int_status_ref_late_q <= 1'b0;
+       if (int_status_idle_set_i) int_status_idle_q <= 1'b1;

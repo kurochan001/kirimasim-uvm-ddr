@@ -1,0 +1,16 @@
+What: The debt loses a refresh when an interval ends on the edge of a REFRESH
+Block: mc_refresh
+Check: mc_refresh
+Expects: ap_same_edge
+Formal: ap_same_edge
+--- a/rtl/mc_refresh.sv
++++ b/rtl/mc_refresh.sv
+@@ -53,7 +53,7 @@
+       else if (counting) count_q <= count_q + 13'd1;
+       if (!run) debt_q <= 4'd0;
+       else if (added) debt_q <= debt_q + 4'd1;
+-      else if (paid && !tick) debt_q <= debt_q - 4'd1;
++      else if (paid) debt_q <= debt_q - 4'd1;
+     end
+   end
+ 
