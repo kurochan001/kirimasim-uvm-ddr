@@ -26,7 +26,14 @@ interface ddr_cmd_if;
   longint ck_ps = 0;       // how long CK has been regular, up to its last rising edge, and in how many clocks
   int     ck_clocks = 0;
 
+  // The row that is open in each bank, X for none. With it a reader has the whole address of a READ or WRITE in one slot
+  logic [15:0] rows[8];
+
   function automatic void put(slot_t s);
+    if (s.cmd inside {READ, WRITE}) s.row = rows[s.bank];
+    if (s.cmd == ACTIVATE) rows[s.bank] = s.row;
+    if (s.cmd == PRECHARGE) rows[s.bank] = 'x;
+    if (s.cmd == PRECHARGE_ALL || s.reset_n === 1'b0) foreach (rows[b]) rows[b] = 'x;
     slots[slot_count % DEPTH] = s;
     if (s.cs_n !== 1'b1) begin commands[command_count % DEPTH] = s; command_count++; end
     slot_count++;
@@ -35,7 +42,7 @@ interface ddr_cmd_if;
   function automatic void pins_are(logic reset_n, logic cke, longint now);
     if (reset_n !== reset_now) begin
       if (reset_n === 1'b1) low_ps = reset_now === 1'b0 && cke_now === 1'b0 ? now - (reset_changed > cke_changed ? reset_changed : cke_changed) : 0;
-      if (reset_n === 1'b0) reset_fell = now;
+      if (reset_n === 1'b0) begin reset_fell = now; foreach (rows[b]) rows[b] = 'x; end
       reset_now = reset_n; reset_changed = now;
     end
     if (cke !== cke_now) begin

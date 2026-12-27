@@ -15,7 +15,7 @@ package ddr_rules_pkg;
     logic        known;      // every bit of act_n, the bank and a is 0 or 1
     command_e    cmd;        // DES without a command, NONE for a code that is not in the table of section 2.4
     logic [2:0]  bank;       // bank group and bank address, or the number of the mode register
-    logic [15:0] row;        // for ACTIVATE
+    logic [15:0] row;        // for ACTIVATE. For READ and WRITE: the row that is open in the bank, X when there is none
     logic [9:0]  col;        // for READ and WRITE
     logic [13:0] mode;       // for MRS: the value
     logic        odt;                          // at the pins only

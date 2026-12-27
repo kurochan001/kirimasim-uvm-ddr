@@ -51,6 +51,16 @@ module tb;
     return {s.act_n, s.bank, s.a};
   endfunction
 
+  // The rows that are open, as the bench sees them. READ and WRITE get theirs
+  int checks_of_rows = 0;
+  typedef logic [15:0] rows_t[8];
+
+  function automatic void open_row(ref rows_t rows, ref slot_t s);
+    if (s.cmd inside {READ, WRITE}) s.row = s.reset_n === 1'b0 ? 'x : rows[s.bank];
+    if (s.cmd == ACTIVATE) rows[s.bank] = s.row;
+    for (int b = 0; b < 8; b++) if (s.reset_n === 1'b0 || s.cmd == PRECHARGE_ALL || (s.cmd == PRECHARGE && b == int'(s.bank))) rows[b] = 'x;
+  endfunction
+
   function automatic void compare(string place, slot_t got, slot_t w);
     automatic string at = $sformatf("%s slot %0d ", place, w.slot);
     same({at, "number"}, got.slot, w.slot);
@@ -63,7 +73,9 @@ module tb;
     same({at, "known"}, 64'(got.known), 64'(w.known));
     same({at, "code"}, 64'({got.act_n, got.bank, got.a}), 64'({w.act_n, w.bank, w.a}));
     if (w.cmd == ACTIVATE) same({at, "row"}, 64'(got.row), 64'(w.row));
-    if (w.cmd inside {READ, WRITE}) same({at, "column"}, 64'(got.col), 64'(w.col));
+    if (w.cmd inside {READ, WRITE}) begin
+      same({at, "column"}, 64'(got.col), 64'(w.col)); same({at, "open row"}, 64'(got.row), 64'(w.row)); checks_of_rows += int'(!$isunknown(w.row));
+    end
     if (w.cmd == MRS) same({at, "mode register"}, 64'(got.mode), 64'(w.mode));
   endfunction
 
@@ -106,6 +118,7 @@ module tb;
 
   task automatic phy_side(int cycles);
     automatic longint cycle = 0;
+    automatic rows_t  rows = '{default: 'x};
     {dfi.phy_cs_n, dfi.phy_reset_n} = 'x;           // nothing is specified before the first reset, and nothing may come out
     repeat (5) begin @(posedge clk); cycle++; dfi.phy_cs_n <= 4'($urandom); dfi.phy_a <= 68'($urandom); end
     rst_n <= 1'b0; @(posedge clk); cycle++;
@@ -123,6 +136,7 @@ module tb;
         cs_n[p] = s.cs_n; {act_n[p], bg[p], ba[2*p +: 2], a[17*p +: 17]} = code;
         s.slot = 64'(4 * cycle + p); s.reset_n = reset_n; s.cke = cke; s.wrdata_en = wr[p]; s.rddata_en = rd[p]; s.mask = mask[4*p +: 4];
         s.line = p == 0 && line;
+        open_row(rows, s);
         phy_want.push_back(s);
         if (s.cs_n === 1'b0) phy_commands.push_back(s);
       end
@@ -145,12 +159,14 @@ module tb;
 
   longint number = 0;  // of the rising edges of CK so far
   slot_t  held;        // what stands at the pins
+  rows_t  pin_rows = '{default: 'x};
   bit     held_known = 1'b0;
 
   function automatic void pin_edge();
     held.slot = 64'(number);
     number++;
     if (!held_known) return;
+    open_row(pin_rows, held);
     pin_want.push_back(held);
     if (held.cs_n === 1'b0) pin_commands.push_back(held);
   endfunction
@@ -231,6 +247,9 @@ module tb;
     times_only = 1'b1;
     numbers();
     times();
+    // The random parts have met what they are for
+    if (checks_of_rows < 20) $error("WRONG only %0d open rows", checks_of_rows);
+    $display("%0d open rows", checks_of_rows);
     $display("CHECKS %0d", checks);
     $finish;
   end
