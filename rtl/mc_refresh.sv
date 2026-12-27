@@ -62,6 +62,7 @@ module mc_refresh (
   // An account of the refreshes since the start: those that became due, those sent and those lost, modulo 16
   logic [3:0]  due_q, sent_q, lost_q;
   logic        run_q, enable_q;
+  logic [12:0] age_q;    // the cycles since the start or since the last interval ended, without those after the end of the work
   logic [15:0] cfg, cfg_q;
   logic        lost;
 
@@ -70,10 +71,12 @@ module mc_refresh (
 
   always_ff @(posedge clk) begin
     if (!rst_n || !run) begin
+      age_q  <= 13'd0;
       due_q  <= 4'd0;
       sent_q <= 4'd0;
       lost_q <= 4'd0;
     end else begin
+      age_q  <= tick ? 13'd0 : age_q + 13'(!close);
       due_q  <= due_q + 4'(tick);
       sent_q <= sent_q + 4'(refresh);
       lost_q <= lost_q + 4'(lost);
@@ -100,6 +103,7 @@ module mc_refresh (
   am_kept: assume property (@(posedge clk) rst_n && run && run_q |-> cfg == cfg_q);
   am_work: assume property (@(posedge clk) rst_n && waiting |-> work);
 
+  ap_interval: assert property (@(posedge clk) rst_n && run |-> age_q < trefi && tick == (!close && age_q == trefi - 13'd1));
   ap_account: assert property (@(posedge clk) rst_n && run |-> debt == due_q - sent_q - lost_q);
   ap_most: assert property (@(posedge clk) rst_n |-> debt <= 4'd9);
   ap_urgent: assert property (@(posedge clk) rst_n |-> urgent == (debt > 4'(postpone)));
@@ -114,8 +118,8 @@ module mc_refresh (
   logic started_q = 1'b0;
   logic from_reset_q = 1'b0;
   logic sound;
-  assign sound = debt_q <= 4'd9 && (!run || count_q < trefi && debt_q == due_q - sent_q - lost_q)
-              && (run_q || debt_q == 4'd0 && count_q == 13'd0 && due_q == 4'd0 && sent_q == 4'd0 && lost_q == 4'd0) && (run_q || !after_q);
+  assign sound = debt_q <= 4'd9 && (!run || count_q < trefi && count_q == age_q && debt_q == due_q - sent_q - lost_q)
+              && (run_q || debt_q == 4'd0 && count_q == 13'd0 && age_q == 13'd0 && due_q == 4'd0 && sent_q == 4'd0 && lost_q == 4'd0) && (run_q || !after_q);
   always_ff @(posedge clk) started_q <= 1'b1;
   always_ff @(posedge clk) if (!rst_n) from_reset_q <= 1'b1;
   am_first: assume property (@(posedge clk) !started_q |-> !rst_n || sound);

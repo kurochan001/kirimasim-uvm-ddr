@@ -1,0 +1,16 @@
+What: The lowest bit of the slot is stored as 1
+Block: mc_queue
+Check: mc_queue
+Expects: ENTRY:
+Formal: ap_new
+--- a/rtl/mc_queue.sv
++++ b/rtl/mc_queue.sv
+@@ -66,7 +66,7 @@
+       valid_q <= push ? stays | free : stays;
+       for (int i = 0; i < QDEPTH; i++) begin
+         if (push && free[i]) begin
+-          entry_q[W*i +: W]  <= {push_write, push_bank, push_row, push_col, push_slot};
++          entry_q[W*i +: W]  <= {push_write, push_bank, push_row, push_col, push_slot | SLOT_W'(1)};
+           passed_q[8*i +: 8] <= 8'd0;
+         end else if (moves[i]) begin
+           if (i + 1 < QDEPTH) begin

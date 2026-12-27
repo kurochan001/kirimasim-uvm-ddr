@@ -82,9 +82,10 @@ module mc_queue #(
 
   // Properties -------------------------------------------------------------------------------------
 
-  // One request is watched from its push to its pop: its place and what it holds. The lowest bit of its slot is a
-  // free choice, so any request can be the one.
+  // One request is watched from its push to its pop: its place and what it holds. pick_q chooses it. Nothing depends on
+  // pick_q, and its first value is free for the formal checkers, so any request can be the one.
   logic              watch_q;
+  logic              pick_q = 1'b0;
   logic [QDEPTH-1:0] place_q;
   logic [W-1:0]      seen_q;
   logic              taken, older;
@@ -100,6 +101,7 @@ module mc_queue #(
   end
   assign taken  = |(pop & place_q);
   assign older  = |(pop & (place_q - 1'b1));
+  always_ff @(posedge clk) pick_q <= !pick_q;
 
   always_ff @(posedge clk) begin
     if (!rst_n) begin
@@ -107,13 +109,40 @@ module mc_queue #(
       place_q <= '0;
       seen_q  <= '0;
     end else if (!watch_q || taken) begin
-      watch_q <= push && push_slot[0];
+      watch_q <= push && pick_q;
       place_q <= free;
       seen_q  <= {push_write, push_bank, push_row, push_col, push_slot};
     end else if (older) begin
       place_q <= place_q >> 1;
     end
   end
+
+  // Every new request stands at its place in the next cycle as it came, and it has not been passed
+  logic              new_q, new_right;
+  logic [QDEPTH-1:0] new_place_q;
+  logic [W-1:0]      new_entry_q, new_now;
+  logic [7:0]        new_passed;
+  always_ff @(posedge clk) begin
+    if (!rst_n) begin
+      new_q       <= 1'b0;
+      new_place_q <= '0;
+      new_entry_q <= '0;
+    end else begin
+      new_q       <= push;
+      new_place_q <= free;
+      new_entry_q <= {push_write, push_bank, push_row, push_col, push_slot};
+    end
+  end
+  always_comb begin
+    new_now    = '0;
+    new_passed = 8'd0;
+    for (int i = 0; i < QDEPTH; i++) if (new_place_q[i]) begin
+      new_now    = entry_q[W*i +: W];
+      new_passed = passed_q[8*i +: 8];
+    end
+  end
+  // The newest request has the last place
+  assign new_right = !new_q || new_place_q == (valid_q & ~(valid_q >> 1)) && new_now == new_entry_q && new_passed == 8'd0;
 
   // The number of requests, from the pushes and the pops alone
   logic [7:0] count_q, count;
@@ -138,7 +167,7 @@ module mc_queue #(
   end
   assign no_gap      = (valid_q & (valid_q + 1'b1)) == '0;
   assign watch_right = !watch_q || (place_q & (place_q - 1'b1)) == '0 && (valid_q & place_q) != '0 && now == seen_q;
-  assign sound       = no_gap && in_order && watch_right && count == count_q;
+  assign sound       = no_gap && in_order && watch_right && new_right && count == count_q;
 
   always_ff @(posedge clk) started_q <= 1'b1;
   always_ff @(posedge clk) if (!rst_n) from_reset_q <= 1'b1;
@@ -150,6 +179,7 @@ module mc_queue #(
   am_passed: assume property (@(posedge clk) rst_n && |pop && !pop[0] |-> passed_q[7:0] != 8'hff);
 
   ap_count: assert property (@(posedge clk) rst_n |-> count == count_q);
+  ap_new: assert property (@(posedge clk) rst_n |-> new_right);
   ap_no_gap: assert property (@(posedge clk) rst_n |-> no_gap);
   ap_oldest_most: assert property (@(posedge clk) rst_n |-> in_order);
   ap_kept: assert property (@(posedge clk) rst_n && watch_q |-> |(valid_q & place_q) && now == seen_q);

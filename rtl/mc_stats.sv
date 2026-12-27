@@ -33,4 +33,18 @@ module mc_stats (
       busy_count    <= busy_count + 32'(busy);
     end
   end
+
+  // Properties -------------------------------------------------------------------------------------
+
+  // They hold from any state on, so the formal checkers need no reset and no way to large numbers
+  ap_clear: assert property (@(posedge clk) rst_n && clear |=> !rst_n || {rd_count, wr_count, act_count, refresh_count, busy_count} == 160'd0);
+  ap_rd: assert property (@(posedge clk) rst_n && !clear |=> !rst_n || rd_count == $past(rd_count) + 32'($past(rd)));
+  ap_wr: assert property (@(posedge clk) rst_n && !clear |=> !rst_n || wr_count == $past(wr_count) + 32'($past(wr)));
+  ap_act: assert property (@(posedge clk) rst_n && !clear |=> !rst_n || act_count == $past(act_count) + 32'($past(act)));
+  ap_refresh: assert property (@(posedge clk) rst_n && !clear |=> !rst_n || refresh_count == $past(refresh_count) + 32'($past(refresh)));
+  ap_busy: assert property (@(posedge clk) rst_n && !clear |=> !rst_n || busy_count == $past(busy_count) + 32'($past(busy)));
+
+  // An event that a clear in the same cycle loses, and the step from the largest number to 0
+  cp_lost: cover property (@(posedge clk) rst_n && clear && rd && busy);
+  cp_wrap: cover property (@(posedge clk) rst_n && !clear && rd && rd_count == 32'hffff_ffff);
 endmodule

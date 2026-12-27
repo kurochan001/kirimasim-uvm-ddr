@@ -114,30 +114,30 @@ module mc_bank (
     end
   end
 
-  // The contract with the scheduler and with the registers
+  // The contract with the scheduler and with the registers. It and the limits below look at the ports, as the scheduler does.
   am_one: assume property (@(posedge clk) rst_n |-> !(act && rd) && !(act && wr) && !(act && pre) && !(rd && wr) && !(rd && pre) && !(wr && pre));
   am_run: assume property (@(posedge clk) rst_n && (act || rd || wr || pre) |-> run);
-  am_act: assume property (@(posedge clk) rst_n && act |-> !open_q && act_wait_q <= 7'(phase));
-  am_col: assume property (@(posedge clk) rst_n && (rd || wr) |-> open_q && col_wait_q <= 5'(phase));
-  am_pre: assume property (@(posedge clk) rst_n && pre |-> open_q && pre_wait_q <= 6'(phase));
+  am_act: assume property (@(posedge clk) rst_n && act |-> !open && act_wait <= 7'(phase));
+  am_col: assume property (@(posedge clk) rst_n && (rd || wr) |-> open && col_wait <= 5'(phase));
+  am_pre: assume property (@(posedge clk) rst_n && pre |-> open && pre_wait <= 6'(phase));
   am_range: assume property (@(posedge clk) rst_n && run |-> trcd >= 5'd4 && trp >= 5'd4 && tras >= 6'd16 && trtp >= 4'd4 && trc >= 7'd20 && wr_to_pre >= 6'd21);
   am_kept: assume property (@(posedge clk) rst_n && run && run_q |-> cfg == cfg_q);
 
   // No command comes before its limit
   logic trcd_kept, tras_kept, trc_kept, trp_kept, trtp_kept, twr_kept;
-  assign trcd_kept = 8'(from_act_q) + 8'(col_wait_q) >= 8'(trcd);
-  assign tras_kept = 8'(from_act_q) + 8'(pre_wait_q) >= 8'(tras);
-  assign trc_kept  = 8'(from_act_q) + 8'(act_wait_q) >= 8'(trc);
-  assign trp_kept  = 8'(from_pre_q) + 8'(act_wait_q) >= 8'(trp);
-  assign trtp_kept = 8'(from_rd_q) + 8'(pre_wait_q) >= 8'(trtp);
-  assign twr_kept  = 8'(from_wr_q) + 8'(pre_wait_q) >= 8'(wr_to_pre);
+  assign trcd_kept = 8'(from_act_q) + 8'(col_wait) >= 8'(trcd);
+  assign tras_kept = 8'(from_act_q) + 8'(pre_wait) >= 8'(tras);
+  assign trc_kept  = 8'(from_act_q) + 8'(act_wait) >= 8'(trc);
+  assign trp_kept  = 8'(from_pre_q) + 8'(act_wait) >= 8'(trp);
+  assign trtp_kept = 8'(from_rd_q) + 8'(pre_wait) >= 8'(trtp);
+  assign twr_kept  = 8'(from_wr_q) + 8'(pre_wait) >= 8'(wr_to_pre);
 
   // No wait is longer than the limit that asks for it
   logic act_exact, col_exact, pre_exact;
-  assign act_exact = act_wait_q == 7'd0 || 8'(from_act_q) + 8'(act_wait_q) == 8'(trc) || 8'(from_pre_q) + 8'(act_wait_q) == 8'(trp);
-  assign col_exact = col_wait_q == 5'd0 || 8'(from_act_q) + 8'(col_wait_q) == 8'(trcd);
-  assign pre_exact = pre_wait_q == 6'd0 || 8'(from_act_q) + 8'(pre_wait_q) == 8'(tras) || 8'(from_rd_q) + 8'(pre_wait_q) == 8'(trtp)
-                   || 8'(from_wr_q) + 8'(pre_wait_q) == 8'(wr_to_pre);
+  assign act_exact = act_wait == 7'd0 || 8'(from_act_q) + 8'(act_wait) == 8'(trc) || 8'(from_pre_q) + 8'(act_wait) == 8'(trp);
+  assign col_exact = col_wait == 5'd0 || 8'(from_act_q) + 8'(col_wait) == 8'(trcd);
+  assign pre_exact = pre_wait == 6'd0 || 8'(from_act_q) + 8'(pre_wait) == 8'(tras) || 8'(from_rd_q) + 8'(pre_wait) == 8'(trtp)
+                   || 8'(from_wr_q) + 8'(pre_wait) == 8'(wr_to_pre);
 
   ap_trcd: assert property (@(posedge clk) rst_n && run |-> trcd_kept);
   ap_tras: assert property (@(posedge clk) rst_n && run |-> tras_kept);
@@ -164,9 +164,9 @@ module mc_bank (
   // Each limit is met exactly, by the command that it holds for. One set of short limits keeps the way there short.
   logic tight;
   assign tight = trcd == 5'd5 && trp == 5'd5 && tras == 6'd17 && trtp == 4'd5 && trc == 7'd23 && wr_to_pre == 6'd22;
-  cp_trcd: cover property (@(posedge clk) rst_n && from_reset_q && tight && (rd || wr) && col_wait_q == 5'(phase) && phase != 2'd0);
-  cp_trc: cover property (@(posedge clk) rst_n && from_reset_q && tight && act && act_wait_q == 7'(phase) && phase != 2'd0 && 8'(from_act_q) + 8'(phase) == 8'(trc) && from_pre_q + 5'(phase) > trp);
-  cp_trp: cover property (@(posedge clk) rst_n && from_reset_q && tight && act && act_wait_q == 7'(phase) && phase != 2'd0 && from_pre_q + 5'(phase) == trp);
-  cp_trtp: cover property (@(posedge clk) rst_n && from_reset_q && tight && pre && pre_wait_q == 6'(phase) && phase != 2'd0 && from_rd_q + 4'(phase) == trtp);
-  cp_twr: cover property (@(posedge clk) rst_n && from_reset_q && tight && pre && pre_wait_q == 6'(phase) && phase != 2'd0 && from_wr_q + 6'(phase) == wr_to_pre);
+  cp_trcd: cover property (@(posedge clk) rst_n && from_reset_q && tight && (rd || wr) && col_wait == 5'(phase) && phase != 2'd0);
+  cp_trc: cover property (@(posedge clk) rst_n && from_reset_q && tight && act && act_wait == 7'(phase) && phase != 2'd0 && 8'(from_act_q) + 8'(phase) == 8'(trc) && from_pre_q + 5'(phase) > trp);
+  cp_trp: cover property (@(posedge clk) rst_n && from_reset_q && tight && act && act_wait == 7'(phase) && phase != 2'd0 && from_pre_q + 5'(phase) == trp);
+  cp_trtp: cover property (@(posedge clk) rst_n && from_reset_q && tight && pre && pre_wait == 6'(phase) && phase != 2'd0 && from_rd_q + 4'(phase) == trtp);
+  cp_twr: cover property (@(posedge clk) rst_n && from_reset_q && tight && pre && pre_wait == 6'(phase) && phase != 2'd0 && from_wr_q + 6'(phase) == wr_to_pre);
 endmodule

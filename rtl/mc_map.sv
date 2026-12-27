@@ -53,7 +53,7 @@ module mc_map (
   ap_map1: assert property (@(posedge clk) rst_n && mode == 2'd1 |-> {row, ba, col, bg} == line);
   ap_map2: assert property (@(posedge clk) rst_n && mode == 2'd2 |-> {row, ba ^ row[1:0], col, bg ^ row[2]} == line);
 
-  cp_other_bank: cover property (@(posedge clk) rst_n && kept_q && mode == 2'd2 && mode_q == 2'd2 && line[13:12] == line_q[13:12] && {bg, ba} != place_q[9:7]);
+  cp_other_bank: cover property (@(posedge clk) rst_n && kept_q && mode == 2'd2 && mode_q == 2'd2 && line != line_q && line[13:12] == line_q[13:12] && {ba, bg} != place_q[9:7]);
   cp_same_row: cover property (@(posedge clk) rst_n && kept_q && mode == mode_q && line != line_q && {row, ba, bg} == place_q[25:7]);
 
   logic started_q = 1'b0;

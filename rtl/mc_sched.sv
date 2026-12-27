@@ -243,6 +243,7 @@ module mc_sched #(
 
   // One request is watched, as in mc_queue: how many older ones are left, and how many younger ones went first
   logic              watch_q, older, itself;
+  logic              pick_q = 1'b0;   // chooses the request, as in mc_queue
   logic [QDEPTH-1:0] place_q;
   logic [8:0]        went_q;
   logic [7:0]        max_q;
@@ -250,6 +251,7 @@ module mc_sched #(
 
   assign itself = |(pop & place_q);
   assign older  = |(pop & (place_q - 1'b1));
+  always_ff @(posedge clk) pick_q <= !pick_q;
 
   always_ff @(posedge clk) begin
     if (!rst_n) begin
@@ -257,7 +259,7 @@ module mc_sched #(
       place_q <= '0;
       went_q  <= 9'd0;
     end else if (!watch_q || itself) begin
-      watch_q <= req && req_ready && req_slot[0];
+      watch_q <= req && req_ready && pick_q;
       place_q <= |pop ? (valid + 1'b1) >> 1 : valid + 1'b1;
       went_q  <= 9'd0;
     end else if (older) begin
@@ -292,6 +294,20 @@ module mc_sched #(
   assign act_wait_now = 7'(act_bank[2] ? act_wait1 : act_wait0);
   assign col_wait_now = col_write ? 6'(col_bank[2] ? wr_wait1 : wr_wait0) : col_bank[2] ? rd_wait1 : rd_wait0;
   assign no_wait      = {bank_act_wait, bank_col_wait, bank_pre_wait, act_wait0, act_wait1, rd_wait0, rd_wait1, wr_wait0, wr_wait1, refresh_wait} == '0;
+
+  // The request that leaves the queue, and the oldest one of the bank of an ACTIVATE
+  logic [26+SLOT_W:0] popped;
+  logic               act_right;
+  logic [15:0]        col_row_now;
+  assign col_row_now = m_row_q[16*col_bank +: 16];
+  always_comb begin
+    popped    = '0;
+    act_right = 1'b0;
+    for (int i = 0; i < QDEPTH; i++) begin
+      if (pop[i]) popped = popped | {write[i], bank[3*i +: 3], row[16*i +: 16], column[7*i +: 7], slot[SLOT_W*i +: SLOT_W]};
+      if (first[i] && bank[3*i +: 3] == act_bank && row[16*i +: 16] == act_row) act_right = 1'b1;
+    end
+  end
 
   // What holds in every cycle after a reset, as in mc_queue: the watched request stands at its place and has been passed
   // as often as the queue says; nobody has been passed too often; and when an open bank has not had its READ or WRITE,
@@ -346,8 +362,15 @@ module mc_sched #(
   ap_used: assert property (@(posedge clk) rst_n && pre |-> pre_used);
   ap_stop: assert property (@(posedge clk) rst_n && (urgent || closing_q) |-> !act && !col && !pre);
 
-  // There is always a way on: when no limit is under way, a request or a REFRESH that waits gets a command
+  // The READ or WRITE is the one of the request that leaves the queue, and the ACTIVATE opens the row that the oldest
+  // request of the bank needs
+  ap_request: assert property (@(posedge clk) rst_n |-> col == |pop && (!col || popped == {col_write, col_bank, col_row_now, col_col, col_slot}));
+  ap_act_row: assert property (@(posedge clk) rst_n && act |-> act_right);
+
+  // There is always a way on: when no limit is under way, a request or a REFRESH that waits gets a command. And the oldest
+  // request comes nearer to its end: it gets a command, or it is passed, which ap_max_pass allows only so many times.
   ap_way_on: assert property (@(posedge clk) rst_n && no_wait && (waiting || want) |-> act || col || pre || pre_all || refresh);
+  ap_oldest_on: assert property (@(posedge clk) rst_n && no_wait && waiting && !stop |-> col || act && act_bank == bank[2:0] || pre && pre_bank == bank[2:0]);
 
   cp_passed: cover property (@(posedge clk) rst_n && from_reset_q && watch_q && went_q == 9'd2 && 9'(max_pass) == went_q && itself);
   cp_three: cover property (@(posedge clk) rst_n && from_reset_q && act && col && pre);

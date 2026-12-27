@@ -1,0 +1,16 @@
+What: The scheduler does not see the wait from an ACTIVATE to a READ or WRITE
+Block: mc_bank
+Check: mc_waits
+Expects: BANK_COL:
+Formal: ap_trcd
+--- a/rtl/mc_bank.sv
++++ b/rtl/mc_bank.sv
+@@ -42,7 +42,7 @@
+   assign open     = open_q;
+   assign row      = row_q;
+   assign act_wait = act_wait_q;
+-  assign col_wait = col_wait_q;
++  assign col_wait = 5'd0;
+   assign pre_wait = pre_wait_q;
+ 
+   // What is left of a wait in the next cycle

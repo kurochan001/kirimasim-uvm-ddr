@@ -161,13 +161,13 @@ module mc_limits (
     end
   end
 
-  // The contract with the scheduler and with the registers
+  // The contract with the scheduler and with the registers, in terms of the ports, as in mc_bank
   am_one: assume property (@(posedge clk) rst_n |-> !(rd && wr) && !(refresh && (act || rd || wr)));
   am_run: assume property (@(posedge clk) rst_n && (act || rd || wr || refresh) |-> run);
-  am_act: assume property (@(posedge clk) rst_n && act |-> (act_bg ? act_wait1 : act_wait0) <= 6'(act_phase) && refresh_q <= 10'(act_phase));
-  am_rd: assume property (@(posedge clk) rst_n && rd |-> (col_bg ? rd1_q : rd0_q) <= 6'(col_phase) && refresh_q <= 10'(col_phase));
-  am_wr: assume property (@(posedge clk) rst_n && wr |-> (col_bg ? wr1_q : wr0_q) <= 5'(col_phase) && refresh_q <= 10'(col_phase));
-  am_refresh: assume property (@(posedge clk) rst_n && refresh |-> refresh_q <= 10'(refresh_phase));
+  am_act: assume property (@(posedge clk) rst_n && act |-> (act_bg ? act_wait1 : act_wait0) <= 6'(act_phase) && refresh_wait <= 10'(act_phase));
+  am_rd: assume property (@(posedge clk) rst_n && rd |-> (col_bg ? rd_wait1 : rd_wait0) <= 6'(col_phase) && refresh_wait <= 10'(col_phase));
+  am_wr: assume property (@(posedge clk) rst_n && wr |-> (col_bg ? wr_wait1 : wr_wait0) <= 5'(col_phase) && refresh_wait <= 10'(col_phase));
+  am_refresh: assume property (@(posedge clk) rst_n && refresh |-> refresh_wait <= 10'(refresh_phase));
   am_range: assume property (@(posedge clk) rst_n && run |-> trrd_s >= 4'd4 && trrd_l >= 4'd4 && tfaw >= 6'd16 && tccd_l >= 4'd4 && trtw >= 5'd4
                              && wr_to_rd_s >= 6'd14 && wr_to_rd_s <= 6'd39 && wr_to_rd_l >= 6'd14 && wr_to_rd_l <= 6'd39 && trfc >= 10'd64);
   am_kept: assume property (@(posedge clk) rst_n && run && run_q |-> cfg == cfg_q);
@@ -177,33 +177,34 @@ module mc_limits (
   assign trrd_kept = 7'(from_act0_q) + 7'(act_wait0) >= 7'(trrd_l) && 7'(from_act1_q) + 7'(act_wait0) >= 7'(trrd_s)
                   && 7'(from_act1_q) + 7'(act_wait1) >= 7'(trrd_l) && 7'(from_act0_q) + 7'(act_wait1) >= 7'(trrd_s);
   assign tfaw_kept = 7'(act4_q) + 7'(act_wait0) >= 7'(tfaw) && 7'(act4_q) + 7'(act_wait1) >= 7'(tfaw);
-  assign tccd_kept = 7'(from_rd0_q) + 7'(rd0_q) >= 7'(tccd_l) && 7'(from_rd1_q) + 7'(rd0_q) >= 7'd4
-                  && 7'(from_rd1_q) + 7'(rd1_q) >= 7'(tccd_l) && 7'(from_rd0_q) + 7'(rd1_q) >= 7'd4
-                  && 7'(from_wr0_q) + 7'(wr0_q) >= 7'(tccd_l) && 7'(from_wr1_q) + 7'(wr0_q) >= 7'd4
-                  && 7'(from_wr1_q) + 7'(wr1_q) >= 7'(tccd_l) && 7'(from_wr0_q) + 7'(wr1_q) >= 7'd4;
-  assign trtw_kept = 7'(from_rd0_q) + 7'(wr0_q) >= 7'(trtw) && 7'(from_rd1_q) + 7'(wr0_q) >= 7'(trtw)
-                  && 7'(from_rd0_q) + 7'(wr1_q) >= 7'(trtw) && 7'(from_rd1_q) + 7'(wr1_q) >= 7'(trtw);
-  assign twtr_kept = 7'(from_wr0_q) + 7'(rd0_q) >= 7'(wr_to_rd_l) && 7'(from_wr1_q) + 7'(rd0_q) >= 7'(wr_to_rd_s)
-                  && 7'(from_wr1_q) + 7'(rd1_q) >= 7'(wr_to_rd_l) && 7'(from_wr0_q) + 7'(rd1_q) >= 7'(wr_to_rd_s);
-  assign trfc_kept = 11'(from_refresh_q) + 11'(refresh_q) >= 11'(trfc);
+  assign tccd_kept = 7'(from_rd0_q) + 7'(rd_wait0) >= 7'(tccd_l) && 7'(from_rd1_q) + 7'(rd_wait0) >= 7'd4
+                  && 7'(from_rd1_q) + 7'(rd_wait1) >= 7'(tccd_l) && 7'(from_rd0_q) + 7'(rd_wait1) >= 7'd4
+                  && 7'(from_wr0_q) + 7'(wr_wait0) >= 7'(tccd_l) && 7'(from_wr1_q) + 7'(wr_wait0) >= 7'd4
+                  && 7'(from_wr1_q) + 7'(wr_wait1) >= 7'(tccd_l) && 7'(from_wr0_q) + 7'(wr_wait1) >= 7'd4;
+  assign trtw_kept = 7'(from_rd0_q) + 7'(wr_wait0) >= 7'(trtw) && 7'(from_rd1_q) + 7'(wr_wait0) >= 7'(trtw)
+                  && 7'(from_rd0_q) + 7'(wr_wait1) >= 7'(trtw) && 7'(from_rd1_q) + 7'(wr_wait1) >= 7'(trtw);
+  assign twtr_kept = 7'(from_wr0_q) + 7'(rd_wait0) >= 7'(wr_to_rd_l) && 7'(from_wr1_q) + 7'(rd_wait0) >= 7'(wr_to_rd_s)
+                  && 7'(from_wr1_q) + 7'(rd_wait1) >= 7'(wr_to_rd_l) && 7'(from_wr0_q) + 7'(rd_wait1) >= 7'(wr_to_rd_s);
+  assign trfc_kept = 11'(from_refresh_q) + 11'(refresh_wait) >= 11'(trfc);
   // The three younger ACTIVATE commands of the window, which hold back later ones
   assign window_kept = 7'(act1_q) + 7'(faw1_q) >= 7'(tfaw) && 7'(act2_q) + 7'(faw2_q) >= 7'(tfaw) && 7'(act3_q) + 7'(faw3_q) >= 7'(tfaw);
 
   // No wait is longer than a limit that asks for it
   logic act_exact, rd_exact, wr_exact, other_exact;
-  assign act_exact = (rrd0_q == 4'd0 || 7'(from_act0_q) + 7'(rrd0_q) == 7'(trrd_l) || 7'(from_act1_q) + 7'(rrd0_q) == 7'(trrd_s))
+  assign act_exact = (act_wait0 == 6'(rrd0_q) || act_wait0 == faw4_q) && (act_wait1 == 6'(rrd1_q) || act_wait1 == faw4_q)
+                  && (rrd0_q == 4'd0 || 7'(from_act0_q) + 7'(rrd0_q) == 7'(trrd_l) || 7'(from_act1_q) + 7'(rrd0_q) == 7'(trrd_s))
                   && (rrd1_q == 4'd0 || 7'(from_act1_q) + 7'(rrd1_q) == 7'(trrd_l) || 7'(from_act0_q) + 7'(rrd1_q) == 7'(trrd_s));
-  assign rd_exact = (rd0_q == 6'd0 || 7'(from_rd0_q) + 7'(rd0_q) == 7'(tccd_l) || 7'(from_rd1_q) + 7'(rd0_q) == 7'd4
-                     || 7'(from_wr0_q) + 7'(rd0_q) == 7'(wr_to_rd_l) || 7'(from_wr1_q) + 7'(rd0_q) == 7'(wr_to_rd_s))
-                 && (rd1_q == 6'd0 || 7'(from_rd1_q) + 7'(rd1_q) == 7'(tccd_l) || 7'(from_rd0_q) + 7'(rd1_q) == 7'd4
-                     || 7'(from_wr1_q) + 7'(rd1_q) == 7'(wr_to_rd_l) || 7'(from_wr0_q) + 7'(rd1_q) == 7'(wr_to_rd_s));
-  assign wr_exact = (wr0_q == 5'd0 || 7'(from_wr0_q) + 7'(wr0_q) == 7'(tccd_l) || 7'(from_wr1_q) + 7'(wr0_q) == 7'd4
-                     || 7'(from_rd0_q) + 7'(wr0_q) == 7'(trtw) || 7'(from_rd1_q) + 7'(wr0_q) == 7'(trtw))
-                 && (wr1_q == 5'd0 || 7'(from_wr1_q) + 7'(wr1_q) == 7'(tccd_l) || 7'(from_wr0_q) + 7'(wr1_q) == 7'd4
-                     || 7'(from_rd0_q) + 7'(wr1_q) == 7'(trtw) || 7'(from_rd1_q) + 7'(wr1_q) == 7'(trtw));
+  assign rd_exact = (rd_wait0 == 6'd0 || 7'(from_rd0_q) + 7'(rd_wait0) == 7'(tccd_l) || 7'(from_rd1_q) + 7'(rd_wait0) == 7'd4
+                     || 7'(from_wr0_q) + 7'(rd_wait0) == 7'(wr_to_rd_l) || 7'(from_wr1_q) + 7'(rd_wait0) == 7'(wr_to_rd_s))
+                 && (rd_wait1 == 6'd0 || 7'(from_rd1_q) + 7'(rd_wait1) == 7'(tccd_l) || 7'(from_rd0_q) + 7'(rd_wait1) == 7'd4
+                     || 7'(from_wr1_q) + 7'(rd_wait1) == 7'(wr_to_rd_l) || 7'(from_wr0_q) + 7'(rd_wait1) == 7'(wr_to_rd_s));
+  assign wr_exact = (wr_wait0 == 5'd0 || 7'(from_wr0_q) + 7'(wr_wait0) == 7'(tccd_l) || 7'(from_wr1_q) + 7'(wr_wait0) == 7'd4
+                     || 7'(from_rd0_q) + 7'(wr_wait0) == 7'(trtw) || 7'(from_rd1_q) + 7'(wr_wait0) == 7'(trtw))
+                 && (wr_wait1 == 5'd0 || 7'(from_wr1_q) + 7'(wr_wait1) == 7'(tccd_l) || 7'(from_wr0_q) + 7'(wr_wait1) == 7'd4
+                     || 7'(from_rd0_q) + 7'(wr_wait1) == 7'(trtw) || 7'(from_rd1_q) + 7'(wr_wait1) == 7'(trtw));
   assign other_exact = (faw1_q == 6'd0 || 7'(act1_q) + 7'(faw1_q) == 7'(tfaw)) && (faw2_q == 6'd0 || 7'(act2_q) + 7'(faw2_q) == 7'(tfaw))
                     && (faw3_q == 6'd0 || 7'(act3_q) + 7'(faw3_q) == 7'(tfaw)) && (faw4_q == 6'd0 || 7'(act4_q) + 7'(faw4_q) == 7'(tfaw))
-                    && (refresh_q == 10'd0 || 11'(from_refresh_q) + 11'(refresh_q) == 11'(trfc));
+                    && (refresh_wait == 10'd0 || 11'(from_refresh_q) + 11'(refresh_wait) == 11'(trfc));
 
   ap_trrd: assert property (@(posedge clk) rst_n && run |-> trrd_kept);
   ap_tfaw: assert property (@(posedge clk) rst_n && run |-> tfaw_kept);

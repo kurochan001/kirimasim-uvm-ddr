@@ -149,6 +149,7 @@ top = "mc_stats"
 sources = ["rtl/mc_stats.sv"]
 clock = "clk"
 reset = "rst_n"
+formal = 2
 
 # The whole design. Its files stand in the order of compilation.
 [[block]]
