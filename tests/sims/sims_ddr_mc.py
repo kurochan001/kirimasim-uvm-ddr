@@ -53,10 +53,10 @@ def _block(name: str, blocks: tuple[str, ...], *variants: str) -> Callable[[Path
     return run
 
 
-def _design(name: str, *variants: str) -> Callable[[Path], list[str]]:
-    """The bench of the whole design, once for each variant."""
+def _design(name: str, *variants: str, bench: str = "tb_ddr_mc") -> Callable[[Path], list[str]]:
+    """A bench of the whole design, once for each variant."""
     def run(work: Path) -> list[str]:
-        files = [*sources("ddr_mc"), f"{MC}/tb_ddr_mc.sv"]
+        files = [*sources("ddr_mc"), f"{MC}/{bench}.sv"]
         return [f"{variant}: {reason}" for number, variant in enumerate(variants)
                 for reason in counted(work, name if number == 0 else f"{name}_{number}", [*files, *variant.split()])]
     return run
@@ -140,9 +140,14 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
     "mc_errlog": _block("mc_errlog", ("mc_errlog",)),
     # Any legal limits, then those of DDR4-1600 and DDR4-2400
     "ddr_mc_rand": _design("ddr_mc_rand", "--seed=1 +SPEED=0 +MAX_PASS=2", "--seed=2 +SPEED=0", "--seed=3", "--seed=4 +SPEED=2400"),
-    # Other depths of the queue, bursts of up to 256 beats, a slow PHY with a slow manager, and many requests to few lines
-    "ddr_mc_shapes": _design("ddr_mc_shapes", "--seed=1 -GQDEPTH=4 +SPEED=0 +BURSTS=200", "--seed=2 -GQDEPTH=16 +SPEED=0 +BURSTS=200",
-                             "--seed=3 +SPEED=0 +BURSTS=60 +LONGEST=256 +SPREAD=64", "--seed=4 +SPEED=0 +BURSTS=150 +READY=15 +DELAY=60",
-                             "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=2 +LONGEST=3 +REFUSED=20"),
+    # One case after the other: commands of software, counters, interrupts, the turn of the read bursts, and resets
+    "ddr_mc_edges": _design("ddr_mc_edges", "--seed=1", bench="tb_ddr_mc_edges"),
+    # Bursts of up to 256 beats, other depths of the queue, a slow PHY with a slow manager, and many requests to few lines.
+    # scripts/mutate.py reads the log of the first run alone, and a planted bug needs the long bursts.
+    # The last run sends almost everything to one line. Only then does the scoreboard see requests that change places.
+    "ddr_mc_shapes": _design("ddr_mc_shapes", "--seed=3 +SPEED=0 +BURSTS=60 +LONGEST=256 +SPREAD=64", "--seed=1 -GQDEPTH=4 +SPEED=0 +BURSTS=200",
+                             "--seed=2 -GQDEPTH=16 +SPEED=0 +BURSTS=200", "--seed=4 +SPEED=0 +BURSTS=150 +READY=15 +DELAY=60",
+                             "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=2 +LONGEST=3 +REFUSED=20",
+                             "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=1 +LONGEST=2"),
     "ddr_mc_perf": _design("ddr_mc_perf", "+PERF --seed=1", "+PERF --seed=2"),
     "d0_pins": d0_pins, "d0_pages": d0_pages, "d0_two_clocks": d0_two_clocks, "d0_gaps": d0_gaps}

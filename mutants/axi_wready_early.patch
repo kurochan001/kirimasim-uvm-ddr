@@ -1,0 +1,15 @@
+What: WREADY is 1 without an address, as long as no data is offered
+Block: mc_axi
+Check: ddr_mc_edges
+Expects: WREADY:
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -297,7 +297,7 @@
+   assign w_refused  = wb_resp_q[wb_data_q] != OKAY;
+   assign w_last     = wb_beats_q[wb_data_q] == 9'd1;
+   assign w_high     = wb_high_q[wb_data_q];
+-  assign wready     = wb_count_q != 4'd0 && (w_refused || !wr_used_q[wr_place_q]);
++  assign wready     = !wvalid || wb_count_q != 4'd0 && (w_refused || !wr_used_q[wr_place_q]);
+   assign w          = wvalid && wready;
+   assign w_line     = w && !w_refused && (w_high || w_last);
+   assign fetch_data = wr_data_q[fetch_slot];

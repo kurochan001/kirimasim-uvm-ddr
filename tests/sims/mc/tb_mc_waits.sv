@@ -56,10 +56,14 @@ module automatic tb;
     foreach (ends[n]) if (ends[n] - now > most) most = ends[n] - now;
     return most;
   endfunction
-  function automatic void same(string name, int value, int expected);
+  // A wait has to be what the last of its limits leaves. met counts the cases in which one limit alone asks for a wait that
+  // ends inside this cycle, by the limit and by the phase in which it ends.
+  function automatic void same(string name, int value, int ends [$]);
+    int expected = left(ends), last = 0, asking = 0;
     checks++;
     if (value != expected) $error("%s: %0d in the slot %0d, expected %0d", name, value, now, expected);
-    if (expected inside {[1:3]}) met[name]++;
+    foreach (ends[n]) if (ends[n] - now == expected) begin last = n; asking++; end
+    if (expected inside {[1:3]} && asking == 1) met[$sformatf("%s, limit %0d, phase %0d", name, last, expected)]++;
   endfunction
   // A phase that the wait allows, often the first one, or -1
   function automatic int phase_for(int need, bit [3:0] taken);
@@ -92,17 +96,17 @@ module automatic tb;
         bit [3:0] taken = 4'd0;
         #1 {act, rd, wr, pre, refresh} = '0;
         #1;
-        same("ACT0", 32'(act_wait0), left('{t_act[0] + trrd_l, t_act[1] + trrd_s, acts[3] + tfaw}));
-        same("ACT1", 32'(act_wait1), left('{t_act[1] + trrd_l, t_act[0] + trrd_s, acts[3] + tfaw}));
+        same("ACT0", 32'(act_wait0), '{t_act[0] + trrd_l, t_act[1] + trrd_s, acts[3] + tfaw});
+        same("ACT1", 32'(act_wait1), '{t_act[1] + trrd_l, t_act[0] + trrd_s, acts[3] + tfaw});
         // The distance of 4 is what one command in each cycle and its phase leave
-        same("RD0", 32'(rd_wait0), left('{t_rd[0] + tccd_l, t_rd[1] + 4, t_wr[0] + wr_to_rd_l, t_wr[1] + wr_to_rd_s}));
-        same("RD1", 32'(rd_wait1), left('{t_rd[1] + tccd_l, t_rd[0] + 4, t_wr[1] + wr_to_rd_l, t_wr[0] + wr_to_rd_s}));
-        same("WR0", 32'(wr_wait0), left('{t_wr[0] + tccd_l, t_wr[1] + 4, t_rd[0] + trtw, t_rd[1] + trtw}));
-        same("WR1", 32'(wr_wait1), left('{t_wr[1] + tccd_l, t_wr[0] + 4, t_rd[0] + trtw, t_rd[1] + trtw}));
-        same("REFRESH", 32'(refresh_wait), left('{t_refresh + trfc}));
-        same("BANK_ACT", 32'(act_wait), left('{t_bank_act + trc, t_pre + trp}));
-        if (m_open) same("BANK_COL", 32'(col_wait), left('{t_bank_act + trcd}));
-        if (m_open) same("BANK_PRE", 32'(pre_wait), left('{t_bank_act + tras, t_rd[0] + trtp, t_wr[0] + wr_to_pre}));
+        same("RD0", 32'(rd_wait0), '{t_rd[0] + tccd_l, t_rd[1] + 4, t_wr[0] + wr_to_rd_l, t_wr[1] + wr_to_rd_s});
+        same("RD1", 32'(rd_wait1), '{t_rd[1] + tccd_l, t_rd[0] + 4, t_wr[1] + wr_to_rd_l, t_wr[0] + wr_to_rd_s});
+        same("WR0", 32'(wr_wait0), '{t_wr[0] + tccd_l, t_wr[1] + 4, t_rd[0] + trtw, t_rd[1] + trtw});
+        same("WR1", 32'(wr_wait1), '{t_wr[1] + tccd_l, t_wr[0] + 4, t_rd[0] + trtw, t_rd[1] + trtw});
+        same("REFRESH", 32'(refresh_wait), '{t_refresh + trfc});
+        same("BANK_ACT", 32'(act_wait), '{t_bank_act + trc, t_pre + trp});
+        if (m_open) same("BANK_COL", 32'(col_wait), '{t_bank_act + trcd});
+        if (m_open) same("BANK_PRE", 32'(pre_wait), '{t_bank_act + tras, t_rd[0] + trtp, t_wr[0] + wr_to_pre});
         checks++;
         if (open !== m_open || m_open && row !== m_row) $error("OPEN: %b with the row %h, expected %b with %h", open, row, m_open, m_row);
         if (chance(hurry)) begin
@@ -148,7 +152,8 @@ module automatic tb;
       end
     end
     checks++;
-    if (met.size() != 10) $error("COVER: only %0d of the 10 waits ended inside a cycle", met.size());
+    // 3 + 3 for ACTIVATE, 4 x 4 for READ and WRITE, 1 for REFRESH, and 2 + 1 + 3 for the bank, each in 3 phases
+    if (met.size() != 87) $error("COVER: only %0d of 87 cases of a limit and a phase", met.size());
     $display("CHECKS %0d", checks);
     $finish;
   end

@@ -1,0 +1,17 @@
+What: A REFRESH waits for 43 cycles, whatever is urgent
+Block: mc_sched
+Check: ddr_mc_rand
+Expects: REFRESH: an urgent refresh
+--- a/rtl/mc_sched.sv
++++ b/rtl/mc_sched.sv
+@@ -204,7 +204,9 @@
+   assign pre       = pre_found && !pre_all && pre_free != 4'h0;
+ 
+   assign rested        = bank_open == 8'd0 && act_most == 7'd0 && refresh_wait == 10'd0;
+-  assign refresh       = (want || closing_q) && bank_open == 8'd0 && act_most <= 7'd3 && refresh_wait <= 10'd3;
++  logic [5:0] lag_q;
++  always_ff @(posedge clk) lag_q <= !rst_n || !want || refresh ? 6'd0 : lag_q == 6'd43 ? lag_q : lag_q + 6'd1;
++  assign refresh       = lag_q == 6'd43 && (want || closing_q) && bank_open == 8'd0 && act_most <= 7'd3 && refresh_wait <= 10'd3;
+   assign refresh_phase = act_most[1:0] > refresh_wait[1:0] ? act_most[1:0] : refresh_wait[1:0];
+ 
+   always_ff @(posedge clk) begin

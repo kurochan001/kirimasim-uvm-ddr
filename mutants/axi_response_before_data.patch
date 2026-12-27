@@ -1,0 +1,14 @@
+What: The response of a refused write does not wait for its data
+Block: mc_axi
+Check: ddr_mc_edges
+Expects: B: a response before the last beat
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -345,6 +345,7 @@
+         wb_line_q[wb_new_q]  <= awaddr[29:4];
+         wb_beats_q[wb_new_q] <= 9'(awlen) + 9'd1;
+         wb_high_q[wb_new_q]  <= awaddr[3];
++        if (wr_error_resp != OKAY) wb_done_q[wb_new_q] <= 1'b1;
+       end
+       wb_count_q <= wb_count_q + 4'(aw) - 4'(w && w_last);
+       if (w) begin

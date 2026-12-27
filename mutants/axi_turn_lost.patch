@@ -1,0 +1,15 @@
+What: A place that has ended its burst is asked first again, so that short bursts in it keep the others out
+Block: mc_axi
+Check: ddr_mc_edges
+Expects: TURN:
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -257,7 +257,7 @@
+         rd_full_q[rb_slot_q[give_burst]] <= 1'b0;
+       end
+       if (give) begin
+-        look_from_q  <= give_last ? give_burst + 3'd1 : give_burst;
++        look_from_q  <= give_burst;
+         rvalid       <= 1'b1;
+         rid          <= rb_id_q[give_burst];
+         rresp        <= rb_resp_q[give_burst];

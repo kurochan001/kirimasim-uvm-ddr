@@ -4,7 +4,8 @@
 //
 // This bench belongs to the session that writes the RTL (step D2). It is neither the model of the DRAM nor the checker
 // ddr_rules of step D4. The PHY side here only stores lines at their places, and the monitor compares the slots of the
-// commands with the table of section 5.7. The scoreboard knows the values that each byte may have.
+// commands with the table of section 5.7. The scoreboard knows each request: a WRITE has to bring the data of its request,
+// and a beat the content that its READ has found. tb_ddr_mc_edges has the resets, the interrupts and the counters.
 module tb;
   parameter int unsigned QDEPTH = 8;
 
@@ -123,32 +124,77 @@ module tb;
     endcase
   endfunction
 
-  logic [127:0] store [bit [25:0]];
-  int           owed_reads [bit [25:0]], owed_writes [bit [25:0]];   // requests without a command, by line
-  typedef struct packed {logic [25:0] place; longint slot;} moving_t;
+  // The requests of each line, numbered in the order of section 5.5, and how many of them the block has taken (asked),
+  // got the data of (filled) and sent (sent). settled counts the writes that every later read has to see.
+  typedef struct packed {logic [127:0] data; logic [15:0] strb;} write_t;
+  typedef struct packed {int number; int part; int settled; int order;} read_t;
+  write_t       write_of [bit [57:0]];     // by line and number
+  read_t        read_of [bit [57:0]];
+  int           asked_w [bit [25:0]], filled_w [bit [25:0]], sent_w [bit [25:0]], settled_w [bit [25:0]], asked_r [bit [25:0]], sent_r [bit [25:0]];
+  int           owed = 0;                  // requests without a command
+  int           outstanding_reads = 0, outstanding_writes = 0;   // bursts
+  logic [127:0] found [bit [63:0]];        // what a READ has found, by burst and part
+  logic [127:0] truth [bit [25:0]], store [bit [25:0]];   // the memory as the requests and as the pins make it
+
+  function automatic int count_of(ref int counts [bit [25:0]], input bit [25:0] line);
+    return counts.exists(line) ? counts[line] : 0;
+  endfunction
+
+  // A line that nobody has written holds a value of its own, and one line in eight an unknown one (section 9.1)
+  function automatic logic [127:0] fresh(bit [25:0] line);
+    if (line[5:3] == 3'd5) return 'x;
+    return {32'h9e3779b9 * {line, 6'd3}, 32'h9e3779b9 * {line, 6'd2}, 32'h9e3779b9 * {line, 6'd1}, ~{line, 6'd0}};
+  endfunction
+
+  // How often a request was passed by younger ones of its direction. The order between the directions is not known here.
+  typedef struct packed {int order; int passed;} place_t;
+  place_t       line_up [2][$];
+  int           order_w [bit [57:0]];
+  int           orders = 0, most_passed = 0;
+  function automatic void leaves(bit write, int order);
+    for (int n = 0; n < line_up[write].size(); n++) begin
+      if (line_up[write][n].order == order) begin
+        line_up[write].delete(n);
+        return;
+      end
+      line_up[write][n].passed++;
+      checks++;
+      if (line_up[write][n].passed > most_passed) most_passed = line_up[write][n].passed;
+      if (line_up[write][n].passed > max_pass) $error("PASSED: a request was passed %0d times, at most %0d", line_up[write][n].passed, max_pass);
+    end
+  endfunction
+
+  typedef struct packed {logic [25:0] place; longint slot; int number;} moving_t;
   moving_t      writing[$], reading[$];
   typedef struct packed {logic [127:0] data; int cycle;} back_t;
   back_t        back[$];
-  int           last_back = 0, stop_from = 0, due_by = 0;
+  int           last_back = 0;
   logic [127:0] collect;
   logic [15:0]  collect_mask;
 
   int          commands_seen = 0, command_at = 0;   // any command, the cycle of the last one and its bits
   logic [19:0] command_bits;
   bit          shut = 1'b0;                          // all banks were closed while a refresh was due
-  task automatic command(longint now, bit [2:0] bank, logic act_n, logic [16:0] a);
-    bit [2:0] code = a[16:14];
+  int          sw_owed = 0;                          // writes to SW_CMD without a command
+  task automatic command(longint now, logic [2:0] bank, logic act_n, logic [16:0] a);
+    logic [2:0] code = a[16:14];
     checks++;
     commands_seen++;
     command_at = cycle;
     command_bits = {bank, a};
     if ($isunknown({act_n, bank, a})) $error("PHY_X: a command has an unknown bit");
+    if (!own) begin
+      if (sw_owed == 0) $error("SW_CMD: a command that nobody asked for");
+      else sw_owed--;
+      if (now % 4 != 0) $error("SW_CMD: a command of software in the phase %0d", now % 4);
+    end
     apart("TRFC", t_refresh, now, trfc_then);
     if (shut && !(act_n && code == 3'd1)) $error("SHUT: the block closes all banks for a REFRESH and sends another command");
     shut = own && act_n && code == 3'd2 && a[10] && dut.debt != 0;
     if (!act_n) begin
       activates++;
       if (is_open[bank]) $error("STATE: ACTIVATE to the open bank %0d", bank);
+      if (a[16] !== 1'b0) $error("PHY_A: phy_a is %h for an ACTIVATE", a);
       apart("TRC", t_act[bank], now, trc);
       apart("TRP", t_pre[bank], now, trp);
       apart("TFAW", last_acts[3], now, tfaw);
@@ -183,15 +229,36 @@ module tb;
       if (write) begin
         writes_sent++;
         t_wr[bank] = now;
-        writing.push_back('{line, now + cwl});
-        if (!owed_writes.exists(line) || owed_writes[line] == 0) $error("REQUEST: a WRITE to the line %h that nobody asked for", {line, 4'h0});
-        else owed_writes[line]--;
+        begin
+          int number = count_of(sent_w, line);
+          writing.push_back('{line, now + cwl, number});
+          sent_w[line] = number + 1;
+          if (number >= count_of(filled_w, line)) $error("REQUEST: a WRITE to the line %h without a request that has its data", {line, 4'h0});
+          else begin
+            write_t asked = write_of[{line, number}];
+            if (!truth.exists(line)) truth[line] = fresh(line);
+            for (int k = 0; k < 16; k++) if (asked.strb[k]) truth[line][8*k +: 8] = asked.data[8*k +: 8];
+            leaves(1'b1, order_w[{line, number}]);
+            owed--;
+          end
+        end
       end else begin
         reads++;
         t_rd[bank] = now;
-        reading.push_back('{line, now + cl});
-        if (!owed_reads.exists(line) || owed_reads[line] == 0) $error("REQUEST: a READ of the line %h that nobody asked for", {line, 4'h0});
-        else owed_reads[line]--;
+        reading.push_back('{line, now + cl, 0});
+        begin
+          int number = count_of(sent_r, line);
+          sent_r[line] = number + 1;
+          if (number >= count_of(asked_r, line)) $error("REQUEST: a READ of the line %h that nobody asked for", {line, 4'h0});
+          else begin
+            read_t asked = read_of[{line, number}];
+            if (count_of(sent_w, line) < asked.settled) $error("ORDER: a READ of the line %h before a write that had its response", {line, 4'h0});
+            found[{asked.number, asked.part}] = truth.exists(line) ? truth[line] : fresh(line);
+            read_of.delete({line, number});
+            leaves(1'b0, asked.order);
+            owed--;
+          end
+        end
       end
     end else if (code == 3'd2) begin
       for (int b = 0; b < 8; b++) if (is_open[b] && (a[10] || b == 32'(bank))) begin
@@ -231,7 +298,16 @@ module tb;
         collect[32*quarter +: 32]     = phy_wrdata[32*p +: 32];
         collect_mask[4*quarter +: 4]  = phy_wrdata_mask[4*p +: 4];
         if (quarter == 3) begin
-          automatic logic [127:0] line = store.exists(writing[0].place) ? store[writing[0].place] : 'x;
+          automatic logic [127:0] line = store.exists(writing[0].place) ? store[writing[0].place] : fresh(writing[0].place);
+          automatic bit [57:0]    key = {writing[0].place, writing[0].number};
+          checks++;
+          if (write_of.exists(key)) begin
+            automatic write_t asked = write_of[key];
+            for (int k = 0; k < 16; k++) if (collect_mask[k] !== !asked.strb[k] || asked.strb[k] && collect[8*k +: 8] !== asked.data[8*k +: 8])
+              $error("WRITE: the byte %0d of the line %h has the data %h and the mask %b", k, {writing[0].place, 4'h0}, collect[8*k +: 8], collect_mask[k]);
+            write_of.delete(key);
+            order_w.delete(key);
+          end
           for (int k = 0; k < 16; k++) if (!collect_mask[k]) line[8*k +: 8] = collect[8*k +: 8];
           store[writing[0].place] = line;
           void'(writing.pop_front());
@@ -241,7 +317,7 @@ module tb;
         automatic int at = cycle + (delay < 0 ? -delay : between(1, delay));
         if (at <= last_back) at = last_back + 1;
         last_back = at;
-        back.push_back('{store.exists(reading[0].place) ? store[reading[0].place] : 'x, at});
+        back.push_back('{store.exists(reading[0].place) ? store[reading[0].place] : fresh(reading[0].place), at});
         void'(reading.pop_front());
       end
     end
@@ -253,33 +329,63 @@ module tb;
     end
   end
 
-  // Refresh: the rules of section 5.8 with the debt of the block, and with a count of the intervals of the bench ----
-
-  int  intervals = 0, since_enable = 0, urgent_for = 0, idle_for = 0, longest_gap = 0, since_refresh = 0;
-  bit  enabled = 1'b0, held;
+  // Refresh: the rules of section 5.8 -------------------------------------------------------------
+  //
+  // The bench counts the intervals from the enable on and the REFRESH commands at the pins. A REFRESH pays in its cycle or
+  // up to 3 cycles before it. So the debt of the block in a cycle lies between two numbers, which are known 2 cycles later.
+  int  intervals = 0, since_enable = 0, urgent_for = 0, idle_for = 0, longest_gap = 0, since_refresh = 0, due_by = 0, intervals_at_end = 0;
+  int  debt_then [3], due_then [3], sent_then [3], refreshes_now = 0;
+  bit  enabled = 1'b0, held, due = 1'b0, sure_then [3];
+  bit  enable_now = 1'b0;    // CTRL.ENABLE
+  bit  lossy = 1'b0;         // the intervals are shorter than a REFRESH takes
   always @(posedge clk) if (rst_n) begin
-    automatic bit any = 1'b0, seen_refresh = 1'b0;
+    automatic bit any = 1'b0, seen_refresh = 1'b0, working;
     for (int p = 0; p < 4; p++) if (!phy_cs_n[p]) begin
       if (!phy_act_n[p] || phy_a[17*p + 14 +: 3] inside {3'd4, 3'd5}) any = 1'b1;
       if (phy_act_n[p] && phy_a[17*p + 14 +: 3] == 3'd1) seen_refresh = 1'b1;
     end
     held = (4 * longint'(cycle) - t_refresh) < longint'(trfc);
-    if (own) begin
-      since_refresh = seen_refresh ? 0 : since_refresh + 1;
-      if (since_refresh > longest_gap) longest_gap = since_refresh;
-      urgent_for = dut.debt > postpone ? urgent_for + 1 : 0;   // 1 in the first cycle after the edge
-      checks++;
-      if (urgent_for >= 3 && any) $error("URGENT: a command for a request in the cycle %0d of an urgent refresh", urgent_for);
-      if (held || seen_refresh || dut.debt <= postpone) due_by = cycle + 40;
-      if (cycle > due_by) $error("REFRESH: an urgent refresh waits for more than 40 cycles");
-      idle_for = dut.debt != 0 && !dut.waiting && !held && !seen_refresh ? idle_for + 1 : 0;
-      if (idle_for > 40) $error("REFRESH: a refresh waits for more than 40 cycles while no request waits");
-      if (trfc / 4 + 40 < trefi && since_refresh >= 9 * trefi) $error("REFRESH: 9 intervals without a REFRESH");
-      if (enabled) begin
-        since_enable++;
-        if (since_enable % trefi == 0) intervals++;
+    working = enable_now || outstanding_reads + outstanding_writes + owed != 0;
+    if (own && !lossy) begin
+      // The debt of this cycle: the intervals that had ended, less the REFRESH commands up to the cycle before at least, and
+      // those up to 2 cycles later at most
+      if (sure_then[1]) begin
+        automatic int most = due_then[1] - sent_then[1], least = due_then[1] - refreshes_now - 32'(seen_refresh);
+        checks++;
+        if (debt_then[1] > most || debt_then[1] < least) $error("DEBT: %0d, expected %0d to %0d", debt_then[1], least, most);
       end
+      debt_then = '{32'(dut.debt), debt_then[0], debt_then[1]};
+      due_then  = '{intervals, due_then[0], due_then[1]};
+      sent_then = '{refreshes_now, sent_then[0], sent_then[1]};
+      sure_then = '{enabled && working, sure_then[0], sure_then[1]};
+      refreshes_now += 32'(seen_refresh);
+
+      since_refresh++;
+      if (since_refresh > longest_gap) longest_gap = since_refresh;
+      checks++;
+      if (trfc / 4 + 40 < trefi && since_refresh >= 9 * trefi) $error("REFRESH: 9 intervals without a REFRESH");
+      if (seen_refresh) since_refresh = 0;
+
+      urgent_for = dut.debt > postpone ? urgent_for + 1 : 0;   // 1 in the first cycle after the edge
+      if (urgent_for >= 3 && any) $error("URGENT: a command for a request in the cycle %0d of an urgent refresh", urgent_for);
+
+      // A REFRESH in the first cycle after the 40 is late too, so the end is compared before anything changes
+      if (due && cycle > due_by) $error("REFRESH: an urgent refresh waits for more than 40 cycles");
+      if (seen_refresh || cycle > due_by || urgent_for == 0) due = 1'b0;
+      if (urgent_for != 0 && !due && !seen_refresh) begin
+        automatic longint free = (t_refresh + longint'(trfc) + 3) / 4 - 1;
+        due    = 1'b1;
+        due_by = 40 + (free > longint'(cycle - 1) ? 32'(free) : cycle - 1);
+      end
+      idle_for = dut.debt != 0 && owed == 0 && !held ? idle_for + 1 : 0;
+      if (idle_for >= 40 && !seen_refresh) $error("REFRESH: none in 40 cycles without a request");
+      if (seen_refresh) idle_for = 0;
     end
+    if (own && enabled) begin
+      since_enable++;
+      if (since_enable % trefi == 0) intervals++;
+    end
+    if (working) intervals_at_end = intervals;
   end
 
   // The registers ---------------------------------------------------------------------------------
@@ -297,6 +403,8 @@ module tb;
   task automatic put(logic [11:0] address, logic [31:0] data);
     logic [31:0] none;
     apb(1'b1, address, data, none);
+    if (address == 12'h010) sw_owed++;
+    if (address == 12'h004) enable_now = data[0];
   endtask
   task automatic expect_value(string what, logic [11:0] address, logic [31:0] expected, logic [31:0] care = '1);
     logic [31:0] value;
@@ -305,10 +413,10 @@ module tb;
     if ((value & care) !== (expected & care)) $error("REGISTER %s: %h, expected %h", what, value, expected);
   endtask
   // STATUS.BUSY is 1 while a burst is outstanding, and while a command of software is under way (section 5.1)
-  int outstanding_reads = 0, outstanding_writes = 0;
   int busy_until = 0;   // the last cycle of the wait after the last command of software
   task automatic poll();
     logic [31:0] status;
+    logic [3:0] debt_read;
     bit work;
     @(posedge clk) #1;
     psel = 1'b1; penable = 1'b0; pwrite = 1'b0; paddr = 12'h008; pstrb = 4'h0;
@@ -316,7 +424,9 @@ module tb;
     #1 work = outstanding_reads + outstanding_writes != 0;
     @(posedge clk);
     status = prdata;
+    debt_read = dut.debt;
     checks++;
+    if (status[7:4] !== debt_read) $error("REF_DEBT: %0d, expected %0d", status[7:4], debt_read);
     if (work && !status[0]) $error("BUSY: 0 with %0d reads and %0d writes outstanding", outstanding_reads, outstanding_writes);
     if (!own && status[0] !== (cycle <= busy_until) && (status[0] === 1'b0 || cycle > busy_until + 4)) $error("BUSY: %b in the cycle %0d, a command of software waits until %0d", status[0], cycle, busy_until);
     #1 psel = 1'b0; penable = 1'b0;
@@ -347,9 +457,10 @@ module tb;
       apb(1'b0, 12'h008, 32'd0, status);
       tries++;
     end while (status[0] && tries < 20000);
-    if (status[0]) $error("BUSY: STATUS.BUSY stays 1");
+    if (status[0]) $fatal(1, "BUSY: STATUS.BUSY stays 1");
   endtask
 
+  bit irq_on = 1'b1;   // INT_ENABLE.IDLE. The conditions of section 7.1 want the reset value, 0
   // The start without its long waits. No model looks at them here.
   task automatic start();
     put(12'h00C, 32'h1);
@@ -367,27 +478,30 @@ module tb;
     put(12'h028, {12'd0, 4'(tccd_l), 2'd0, 6'(tfaw), 4'(trrd_l), 4'(trrd_s)});
     put(12'h02C, {19'd0, 5'(trtw), 4'(twtr_l), 4'(twtr_s)});
     put(12'h030, {19'd0, 5'(cwl), 3'd0, 5'(cl)});
-    put(12'h044, 32'h4);
+    put(12'h044, 32'(irq_on) << 2);
     enable();
   endtask
   task automatic enable();
     put(12'h004, 32'h1);
     own = 1'b1; enabled = 1'b1; since_enable = 0; intervals = 0; own_refreshes = 0; since_refresh = 0;
+    refreshes_now = 0; due = 1'b0; idle_for = 0; sure_then = '{default: 1'b0};
   endtask
 
-  int intervals_at_end;
 
   // The end of the work: every request has its command, all banks are closed, and each refresh that was due was sent
-  task automatic stop();
-    put(12'h004, 32'h0);
+  task automatic end_of_work();
     until_idle();
     enabled = 1'b0;
     checks++;
     if (is_open != 0) $error("END: the banks %b are open", is_open);
     if (own_refreshes < intervals_at_end || own_refreshes > intervals) $error("END: %0d REFRESH commands for %0d to %0d intervals", own_refreshes, intervals_at_end, intervals);
-    foreach (owed_reads[line]) if (owed_reads[line] != 0) $error("END: a read request of the line %h has no READ", {line, 4'h0});
-    foreach (owed_writes[line]) if (owed_writes[line] != 0) $error("END: a write request to the line %h has no WRITE", {line, 4'h0});
-    if (irq !== 1'b1) $error("IRQ: irq is %b after the end of the work", irq);
+    if (owed != 0) $error("END: %0d requests have no command", owed);
+  endtask
+
+  task automatic stop();
+    put(12'h004, 32'h0);
+    end_of_work();
+    if (irq !== irq_on) $error("IRQ: irq is %b after the end of the work", irq);
     expect_value("STATUS", 12'h008, 32'h0);
     expect_value("INT_STATUS", 12'h040, 32'h4, 32'h4);
     put(12'h040, 32'h4);
@@ -397,22 +511,19 @@ module tb;
     expect_value("STAT_REF", 12'h05C, 32'(refreshes));
     own = 1'b0;
   endtask
-  // The debt grows until no burst is outstanding and no request waits. The bench knows this moment from dut.work.
-  always @(posedge clk) if (own && dut.work) intervals_at_end = intervals;
 
   // The bursts ------------------------------------------------------------------------------------
 
   typedef struct packed {logic [31:0] addr; logic [7:0] len; logic [3:0] id; logic [2:0] size; logic [1:0] burst; logic [1:0] resp; int number;} burst_t;
   burst_t ar_todo[$], aw_todo[$], w_bursts[$], r_open[16][$], b_open[16][$];
-  int     ar_at [int], b_at [int], done_reads = 0, done_writes = 0, r_beat [16];
+  int     ar_at [int], aw_at [int], w_end [int], done_reads = 0, done_writes = 0, r_beat [16];
   int     w_beat = 0;
-  int     most_beats = 0;
-  bit     full_strobes = 1'b0, fast = 1'b0, known_only = 1'b0;
+  burst_t w_todo[$];
+  int     full_length [4] = '{default: 0};   // bursts of 256 beats that are done, by direction and by the half of the first line
+  bit     full_strobes = 1'b0, fast = 1'b0;
 
-  // What each byte of a block may hold: the writes to it in the order of their addresses, as {number of the burst, value}
-  int        blocks [bit [23:0]];   // the block of an address
-  bit [23:0] block_at [];
-  int        history [][$];
+  bit [23:0] block_at [];             // the blocks of 256 bytes that the bursts go to
+  int        blocks [bit [23:0]];
 
   function automatic logic [1:0] response(logic [31:0] addr, logic [2:0] size, logic [1:0] burst);
     if (longint'(addr) >= (longint'(256) << (20 + rows))) return 2'd3;
@@ -427,7 +538,6 @@ module tb;
     automatic bit [23:0] at = block_at[between(0, block_at.size() - 1)];
     room     = longest > 32 ? 512 - 32 * 32'(at[3:0]) - first : 32 - first;
     beats    = between(1, longest < room ? longest : room);
-    if (beats > most_beats) most_beats = beats;
     b.addr   = {at, 5'(first), chance(80) ? 3'd0 : 3'(between(0, 7))};
     b.len    = 8'(beats - 1);
     b.id     = 4'(between(0, chance(50) ? 1 : 15));
@@ -440,18 +550,51 @@ module tb;
       2: b.addr |= 32'(between(1, (16 >> rows) - 1)) << (28 + rows);
     endcase
     b.resp   = response(b.addr, b.size, b.burst);
-    if (b.burst == 2'd2 && b.resp != 0) b.len = 8'd7;        // a legal length for a WRAP
-    if (b.burst == 2'd2) b.addr[5:0] = 6'd0;
+    if (b.burst == 2'd2) begin                               // a legal WRAP
+      b.len       = 8'((2 << between(0, 3)) - 1);
+      b.addr[2:0] = 3'd0;
+    end
+    if (b.burst == 2'd0) b.len = b.len & 8'd15;              // a FIXED burst has at most 16 beats
     return b;
   endfunction
 
+  // The bytes that a beat may write, by the rules of AXI for its size and its type. A WRAP is aligned here.
+  function automatic logic [7:0] lanes(burst_t b, int beat);
+    int bytes = 1 << b.size, first = 32'(b.addr[2:0]);
+    int low = first - first % bytes;                         // of the first beat, down to its size
+    if (b.burst != 2'd0 && beat != 0) begin low = (low + beat * bytes) % 8; first = low; end
+    return 8'((32'd1 << (low + bytes)) - 1) & 8'(8'hff << first);
+  endfunction
+
+  int number_w [bit [63:0]];   // the number of a write request in its line, by burst and part
   function automatic void owe(burst_t b, bit write);
     int lines;
     if (b.resp != 0) return;
     lines = (int'(b.addr[3]) + int'(b.len) + 2) / 2;
     for (int n = 0; n < lines; n++) begin
-      if (write) owed_writes[b.addr[29:4] + 26'(n)]++;
-      else owed_reads[b.addr[29:4] + 26'(n)]++;
+      bit [25:0] line = b.addr[29:4] + 26'(n);
+      line_up[write].push_back('{orders, 0});
+      if (write) begin
+        order_w[{line, count_of(asked_w, line)}] = orders;
+        write_of[{line, count_of(asked_w, line)}] = '0;
+        number_w[{b.number, n}] = count_of(asked_w, line);
+        asked_w[line] = count_of(asked_w, line) + 1;
+      end else begin
+        read_of[{line, count_of(asked_r, line)}] = '{b.number, n, count_of(settled_w, line), orders};
+        asked_r[line] = count_of(asked_r, line) + 1;
+      end
+      orders++;
+      owed++;
+    end
+  endfunction
+
+  // The response of a write has come: every read whose address comes later has to see it
+  function automatic void settle(burst_t b);
+    if (b.resp != 0) return;
+    for (int n = 0; n < (int'(b.addr[3]) + int'(b.len) + 2) / 2; n++) begin
+      bit [25:0] line = b.addr[29:4] + 26'(n);
+      if (number_w[{b.number, n}] + 1 > count_of(settled_w, line)) settled_w[line] = number_w[{b.number, n}] + 1;
+      number_w.delete({b.number, n});
     end
   endfunction
 
@@ -470,6 +613,8 @@ module tb;
 
   // Addresses and write data. In a fast run every channel offers the next thing at once.
   always @(posedge clk) if (rst_n) begin
+    checks++;
+    if (wready && w_bursts.size() == 0 && !(awvalid && awready)) $error("WREADY: 1 without an address for the next beat");
     if (arvalid && arready) begin
       automatic burst_t b = ar_todo.pop_front();
       ar_at[b.number] = cycle;
@@ -480,12 +625,15 @@ module tb;
     end
     if (awvalid && awready) begin
       automatic burst_t b = aw_todo.pop_front();
+      aw_at[b.number] = cycle;
       w_bursts.push_back(b);
       b_open[b.id].push_back(b);
       owe(b, 1'b1);
       log_error(b, 1'b1);
       outstanding_writes++;
     end
+    if (wvalid && wready) take_data();
+    if (!wvalid || wready) offer_data();
     checks++;
     if (outstanding_reads > 8 || outstanding_writes > 8) $error("OUTSTANDING: %0d reads and %0d writes", outstanding_reads, outstanding_writes);
     if (!arvalid || arready) begin
@@ -499,51 +647,70 @@ module tb;
   end
 
   // The data may come before its address
-  burst_t w_todo[$];
   logic [63:0] next_data;
   logic [7:0]  next_strb;
-  int          w_sent = 0, w_taken = 0;
-  always @(posedge clk) if (rst_n) begin
-    if (wvalid && wready) begin
-      automatic burst_t b = w_todo[0];
-      automatic logic [31:0] at = {b.addr[31:3], 3'd0} + 32'(8 * w_beat);
-      checks++;
-      if (w_bursts.size() == 0 && !(awvalid && awready)) $error("WREADY: the block takes data before its address");
-      if (b.resp == 0 && blocks.exists(at[31:8])) for (int k = 0; k < 8; k++) if (wstrb[k])
-        history[blocks[at[31:8]] * 256 + 32'(at[7:0]) + k].push_back({b.number[22:0], wdata[8*k +: 8]});
-      if (wlast) begin
-        void'(w_todo.pop_front());
-        void'(w_bursts.pop_front());
-        w_beat = 0;
-      end else w_beat++;
+  task automatic take_data();
+    burst_t    b = w_todo[0];
+    int        half = int'(b.addr[3]) + w_beat;               // counted from the start of the first line
+    bit [25:0] line = b.addr[29:4] + 26'(half / 2);
+    checks++;
+    if ((wstrb & ~lanes(b, w_beat)) != 0) $error("BENCH: the strobes %b in the beat %0d of a burst with the size %0d", wstrb, w_beat, b.size);
+    if (b.resp == 0) begin
+      bit [57:0] key = {line, count_of(filled_w, line)};
+      if (!write_of.exists(key)) $error("BENCH: no request for the data of the line %h", {line, 4'h0});
+      write_of[key].data[64*(half % 2) +: 64] = wdata;
+      write_of[key].strb[8*(half % 2) +: 8]   = wstrb;
+      if (half % 2 == 1 || wlast) filled_w[line] = count_of(filled_w, line) + 1;
     end
-    if (!wvalid || wready) begin
-      if (w_todo.size() != 0 && (fast || chance(80))) begin
-        for (int k = 0; k < 8; k++) next_strb[k] = full_strobes || chance(70);
-        if (!full_strobes && chance(10)) next_strb = 8'h00;
-        if (w_beat == 0) next_strb &= 8'hff << w_todo[0].addr[2:0];
-        next_data = {$urandom, $urandom};
-        wvalid <= #1 1'b1;
-        wdata  <= #1 next_data;
-        wstrb  <= #1 next_strb;
-        wlast  <= #1 w_beat == 32'(w_todo[0].len);
-      end else wvalid <= #1 1'b0;
-    end
-  end
+    if (wlast) begin
+      w_end[b.number] = cycle;
+      void'(w_todo.pop_front());
+      void'(w_bursts.pop_front());
+      w_beat = 0;
+    end else w_beat++;
+  endtask
 
-  // Responses and read data. A byte may have the value of the last write whose response came before the address of the
-  // read, or of any later write.
+  task automatic offer_data();
+    if (w_todo.size() == 0 || !(fast || chance(80))) wvalid <= #1 1'b0;
+    else begin
+      for (int k = 0; k < 8; k++) next_strb[k] = full_strobes || chance(70);
+      if (!full_strobes && chance(10)) next_strb = 8'h00;
+      next_strb &= lanes(w_todo[0], w_beat);
+      next_data = {$urandom, $urandom};
+      wvalid <= #1 1'b1;
+      wdata  <= #1 next_data;
+      wstrb  <= #1 next_strb;
+      wlast  <= #1 w_beat == 32'(w_todo[0].len);
+    end
+  endtask
+
+  // An offer stays as it is until the handshake
+  ap_ar: assert property (@(posedge clk) rst_n && arvalid && !arready |=> arvalid && $stable({araddr, arlen, arid, arsize, arburst}));
+  ap_aw: assert property (@(posedge clk) rst_n && awvalid && !awready |=> awvalid && $stable({awaddr, awlen, awid, awsize, awburst}));
+  ap_w: assert property (@(posedge clk) rst_n && wvalid && !wready |=> wvalid && $stable({wdata, wstrb, wlast}));
+
+  // Responses and read data
   int first_beat_at [int], last_end = 0;
+  bit b_waits = 1'b0;
   always @(posedge clk) if (rst_n) begin
     rready <= #1 fast || chance(ready);
     bready <= #1 fast || chance(ready);
+    // The first cycle of a response: the data of its burst was complete in an earlier one
+    if (bvalid && !b_waits) begin
+      checks++;
+      if (b_open[bid].size() == 0 || !w_end.exists(b_open[bid][0].number) || w_end[b_open[bid][0].number] >= cycle)
+        $error("B: a response with the ID %0d before the last beat of its burst", bid);
+    end
+    b_waits = bvalid && !bready;
     if (bvalid && bready) begin
       checks++;
       if (b_open[bid].size() == 0) $error("B: a response with the ID %0d that nobody waits for", bid);
       else begin
         automatic burst_t b = b_open[bid].pop_front();
         if (bresp !== b.resp) $error("BRESP: %0d for the address %h, expected %0d", bresp, b.addr, b.resp);
-        b_at[b.number] = cycle;
+        settle(b);
+        w_end.delete(b.number);
+        if (b.resp == 0 && b.len == 8'd255) full_length[{1'b1, b.addr[3]}]++;
         done_writes++;
         outstanding_writes--;
         last_end = cycle;
@@ -559,20 +726,18 @@ module tb;
         if (rresp !== b.resp) $error("RRESP: %0d for the address %h, expected %0d", rresp, b.addr, b.resp);
         if (rlast !== (r_beat[rid] == 32'(b.len))) $error("RLAST: %b in the beat %0d of %0d", rlast, r_beat[rid], b.len + 1);
         if (b.resp != 0 && rdata !== 64'd0) $error("RDATA: %h in a refused burst", rdata);
-        if (b.resp == 0 && blocks.exists(at[31:8])) for (int k = 0; k < 8; k++) begin
-          automatic int place = blocks[at[31:8]] * 256 + 32'(at[7:0]) + k;
-          automatic bit good = 1'b0, settled = 1'b0;
-          for (int n = history[place].size() - 1; n >= 0 && !settled; n--) begin
-            automatic int writer = 32'(history[place][n][30:8]);
-            if (rdata[8*k +: 8] === history[place][n][7:0]) good = 1'b1;
-            settled = b_at.exists(writer) && b_at[writer] < ar_at[b.number];
-          end
-          if (!good && settled) $error("DATA: the byte %h is %h", at + 32'(k), rdata[8*k +: 8]);
+        if (b.resp == 0) begin
+          automatic int half = int'(b.addr[3]) + r_beat[rid];
+          automatic bit [63:0] key = {b.number, half / 2};
           checks++;
+          if (!found.exists(key)) $error("DATA: the beat %0d from %h comes before its READ", r_beat[rid], at);
+          else if (rdata !== found[key][64*(half % 2) +: 64]) $error("DATA: %h at %h, expected %h", rdata, at, found[key][64*(half % 2) +: 64]);
+          if (half % 2 == 1 || rlast) found.delete(key);
         end
         r_beat[rid]++;
         if (rlast) begin
           void'(r_open[rid].pop_front());
+          if (b.resp == 0 && b.len == 8'd255) full_length[{1'b0, b.addr[3]}]++;
           r_beat[rid] = 0;
           done_reads++;
           outstanding_reads--;
@@ -588,7 +753,7 @@ module tb;
       @(posedge clk);
       patience++;
     end
-    if (patience == 30000) $error("STUCK: %0d of %0d reads and %0d of %0d writes are done", done_reads, want_reads, done_writes, want_writes);
+    if (patience == 30000) $fatal(1, "STUCK: %0d of %0d reads and %0d of %0d writes are done", done_reads, want_reads, done_writes, want_writes);
   endtask
 
   function automatic void add(bit write, logic [31:0] addr, int beats, int id, int number);
@@ -604,41 +769,54 @@ module tb;
   bit limited;
   function automatic void measure(string name, int value, int limit);
     checks++;
-    $display("PERF %s %0d %0d", name, value, limit);
+    $display("%s %s %0d %0d", limited ? "PERF" : "PERF_WITHOUT_LIMIT", name, value, limit);
     if (limited && value > limit) $error("PERF %s: %0d cycles, at most %0d", name, value, limit);
   endfunction
 
-  function automatic int first_address(int from);
-    int found = 1000000000;
-    foreach (ar_at[n]) if (n >= from && ar_at[n] < found) found = ar_at[n];
-    return found;
+  // Section 7.1: the registers have their reset values, and the measure ends inside the first interval
+  task automatic conditions();
+    expect_value("SCHED", 12'h014, 32'd16);
+    expect_value("MAP", 12'h018, 32'h21);
+    expect_value("REFRESH", 12'h01C, {13'd0, 3'd7, 3'd0, 13'(trefi)});
+    expect_value("INT_ENABLE", 12'h044, 32'd0);
+    checks++;
+    if (QDEPTH != 8) $error("PERF: QDEPTH is %0d", QDEPTH);
+  endtask
+  function automatic void inside_interval();
+    checks++;
+    if (limited && intervals != 0) $error("PERF: the first interval ended during the measure");
   endfunction
 
   task automatic performance();
-    int from, first_write, worst;
+    int worst;
     fast = 1'b1; full_strobes = 1'b1; limited = option("SPEED", 1600) == 1600;
+    conditions();
     add(1'b0, 32'h0, 2, 0, 0);
     until_done(1, 0);
+    inside_interval();
     measure("one_read", first_beat_at[0] - ar_at[0], 20);
     stop(); enable();   // closes the banks and begins a new interval
     for (int n = 0; n < 64; n++) add(1'b0, 32'(128 * n), 16, n % 8, 100 + n);
     until_done(65, 0);
+    inside_interval();
     measure("reads_in_order", last_end - ar_at[100], 1120);
     stop(); enable();
     for (int n = 0; n < 64; n++) add(1'b1, 32'(128 * n), 16, n % 8, 200 + n);
-    @(posedge clk iff awvalid && awready) first_write = cycle;
     until_done(65, 64);
-    measure("writes_in_order", last_end - first_write, 1120);
+    inside_interval();
+    measure("writes_in_order", last_end - aw_at[200], 1120);
     stop(); enable();
     for (int n = 0; n < 48; n++) begin
       add(1'b0, 32'(128 * n), 16, n % 8, 300 + n);
       add(1'b1, 32'h102000 + 32'(128 * n), 16, n % 8, 400 + n);
     end
     until_done(113, 112);
-    measure("both_directions", last_end - ar_at[300], 1280);
+    inside_interval();
+    measure("both_directions", last_end - (ar_at[300] < aw_at[400] ? ar_at[300] : aw_at[400]), 1280);
     stop(); enable();
     for (int n = 0; n < 256; n++) add(1'b0, {2'd0, 26'($urandom), 4'd0}, 2, n % 8, 1000 + n);
     until_done(369, 112);
+    inside_interval();
     measure("random_reads", last_end - ar_at[1000], 900);
     stop();
     postpone = 0;
@@ -658,6 +836,9 @@ module tb;
   // the end of the work the debt is 0, and refreshes are missing. So this part looks at the registers alone.
   task automatic overload();
     int before_it = refreshes, patience = 0;
+    lossy = 1'b1;
+    own = 1'b1;
+    is_open = '0;
     put(12'h01C, {13'd0, 3'd0, 3'd0, 13'd64});
     put(12'h024, {6'd0, 10'd1023, 3'd0, 5'(twr), 1'd0, 7'(trc)});
     trfc = 1023;
@@ -673,6 +854,7 @@ module tb;
     expect_value("STATUS after the overload", 12'h008, 32'h0);
     checks++;
     if (refreshes - before_it < 9) $error("OVERLOAD: only %0d REFRESH commands", refreshes - before_it);
+    own = 1'b0;
   endtask
 
   // The run ---------------------------------------------------------------------------------------
@@ -680,7 +862,7 @@ module tb;
   initial begin
     automatic int number = 0, wanted_reads = 0, wanted_writes = 0;
     choose();
-    if ($test$plusargs("PERF")) begin map_mode = 1; rows = 2; max_pass = 16; postpone = 7; delay = -2; end
+    if ($test$plusargs("PERF")) begin map_mode = 1; rows = 2; max_pass = 16; postpone = 7; delay = -2; irq_on = 1'b0; end
     repeat (3) @(posedge clk);
     #1 rst_n = 1'b1;
     start();
@@ -688,7 +870,6 @@ module tb;
     else begin
       // Half of the blocks share rows and banks, so that requests meet. For long bursts, 16 blocks make up 4 KiB.
       block_at = new[spread];
-      history  = new[256 * spread];
       for (int n = 0; n < spread; n++) begin
         bit [23:0] at;
         do at = 24'($urandom) & (24'h0fffff << rows) & 24'h3fffff & ((24'd1 << (20 + rows)) - 24'd1); while (blocks.exists(at));
@@ -696,6 +877,11 @@ module tb;
         if (longest > 32) at = n % 16 == 0 ? at & ~24'd15 : block_at[n-1] + 24'd1;
         block_at[n] = at;
         blocks[at] = n;
+      end
+      if (longest == 256) for (int n = 0; n < 4; n++) begin   // the longest bursts, from both halves of a line
+        automatic burst_t b = '{addr: {block_at[16 * between(0, spread / 16 - 1)], 4'd0, n[0], 3'd0}, len: 8'd255, id: 4'(n), size: 3'd3, burst: 2'd1, resp: 2'd0, number: number++};
+        if (n[1]) begin aw_todo.push_back(b); w_todo.push_back(b); wanted_writes++; end
+        else begin ar_todo.push_back(b); wanted_reads++; end
       end
       for (int round = 0; round < 3; round++) begin
         for (int n = 0; n < bursts; n++) begin
@@ -709,9 +895,7 @@ module tb;
           repeat (2) @(posedge clk);
           checks++;
           if (arready || awready) $error("DISABLE: the block still takes addresses");
-          until_idle();
-          enabled = 1'b0;
-          if (is_open != 0) $error("END: the banks %b are open", is_open);
+          end_of_work();
           repeat (between(0, 100)) @(posedge clk);
           own = 1'b0;
           put(12'h010, {12'(trfc / 4), 1'b0, 2'd1, 17'd0});   // a REFRESH of software
@@ -728,12 +912,12 @@ module tb;
       stop();
       overload();
       checks++;
-      if (longest > 32 && most_beats < 200) $error("COVER: the longest burst has only %0d beats", most_beats);
+      if (longest == 256) foreach (full_length[n]) if (full_length[n] == 0) $error("COVER: no burst of 256 beats of the kind %b is done", 2'(n));
     end
     $write("EXACT");
     foreach (exact[name]) $write(" %s", name);
     $display("");
-    $display("DONE %0d cycles, %0d reads, %0d writes, %0d activates, %0d refreshes, %0d turns, gap %0d", cycle, reads, writes_sent, activates, refreshes, turns, longest_gap);
+    $display("DONE %0d cycles, %0d reads, %0d writes, %0d activates, %0d refreshes, %0d turns, gap %0d, passed %0d", cycle, reads, writes_sent, activates, refreshes, turns, longest_gap, most_passed);
     $display("CHECKS %0d", checks);
     $finish;
   end

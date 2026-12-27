@@ -1,6 +1,6 @@
 // Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-// mc_refresh with random intervals, a scheduler that answers late, and starts and ends at random times. The model
+// mc_refresh with random intervals, and three long ones around a power of two, a scheduler that answers late, and starts and ends at random times. The model
 // counts the cycles since the start.
 module automatic tb;
   logic clk = 1'b0, rst_n = 1'b0;
@@ -25,18 +25,23 @@ module automatic tb;
   int m_debt = 0, m_count = 0, lates = 0, ends = 0, ticks = 0, together = 0;
 
   initial begin
-    int answer = 0, slow = 5, busy = 50;
+    int answer = 0, slow = 5, busy = 50, keep = 0, starts = 0;
+    int long_ones [3] = '{4096, 4097, 8191};   // the counter has 13 bits, and TREFI goes up to 8191
     repeat (2) @(posedge clk);
     #1 rst_n = 1'b1;
-    for (int n = 0; n < 40000; n++) begin
+    for (int n = 0; n < 80000; n++) begin
       bit tick, frozen;
       #1;
       refresh = 1'b0;
       if (!m_run && !m_ran && chance(30)) begin
         trefi = 13'(between(2, chance(50) ? 8 : 60)); postpone = 3'(between(0, 7)); slow = between(1, 3 * 32'(trefi)); busy = between(0, 90);
+        keep = 0;
+        if (starts < 3) begin trefi = 13'(long_ones[starts]); slow = 5; keep = 2 * long_ones[starts] + 10; end
+        starts++;
         enable = 1'b1;
         m_run = 1'b1; m_debt = 0; m_count = 0;
-      end else if (enable && chance(1)) enable = 1'b0;
+      end else if (enable && keep > 0) keep--;
+      else if (enable && chance(1)) enable = 1'b0;
       if (m_run && (enable || work)) waiting = chance(busy); else waiting = 1'b0;
       work = waiting || (enable || work) && m_run && chance(80);
       rested = chance(70);

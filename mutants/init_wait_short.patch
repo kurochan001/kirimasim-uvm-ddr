@@ -1,0 +1,15 @@
+What: The wait after a command of software loses its upper 4 bits
+Block: mc_init
+Check: ddr_mc_edges
+Expects: SW_CMD: BUSY is 0
+--- a/rtl/mc_init.sv
++++ b/rtl/mc_init.sv
+@@ -43,7 +43,7 @@
+         op_q   <= start_op;
+         bank_q <= start_bank;
+         a_q    <= start_a;
+-        left_q <= 13'(wait_cycles) + 13'd2;  // the cycle of send, the one at the PHY interface, and the wait
++        left_q <= 13'(wait_cycles[7:0]) + 13'd2;  // the cycle of send, the one at the PHY interface, and the wait
+       end else if (busy) begin
+         left_q <= left_q - 13'd1;
+       end

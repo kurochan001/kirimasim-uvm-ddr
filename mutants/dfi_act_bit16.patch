@@ -1,0 +1,15 @@
+What: Bit 16 of phy_a is 1 in an ACTIVATE
+Block: mc_dfi
+Check: ddr_mc_rand
+Expects: PHY_A:
+--- a/rtl/mc_dfi.sv
++++ b/rtl/mc_dfi.sv
+@@ -70,7 +70,7 @@
+       act_n[act_phase]       = 1'b0;
+       bg[act_phase]          = act_bank[2];
+       ba[2*act_phase +: 2]   = act_bank[1:0];
+-      a[17*act_phase +: 17]  = {1'b0, act_row};
++      a[17*act_phase +: 17]  = {1'b1, act_row};
+     end
+     if (col) begin
+       cs_n[col_phase]        = 1'b0;

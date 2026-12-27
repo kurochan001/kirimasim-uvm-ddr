@@ -1,0 +1,15 @@
+What: A line whose lowest byte alone keeps its value is written as a whole
+Block: mc_axi
+Check: ddr_mc_rand
+Expects: WRITE:
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -301,7 +301,7 @@
+   assign w          = wvalid && wready;
+   assign w_line     = w && !w_refused && (w_high || w_last);
+   assign fetch_data = wr_data_q[fetch_slot];
+-  assign fetch_strb = wr_strb_q[fetch_slot];
++  assign fetch_strb = wr_strb_q[fetch_slot] | 16'(wr_strb_q[fetch_slot] == 16'hfffe);
+   assign b_load     = wb_done_q[wb_resp_place_q] && (!bvalid || bready);
+ 
+   always_ff @(posedge clk) begin

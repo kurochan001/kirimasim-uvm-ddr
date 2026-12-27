@@ -1,0 +1,15 @@
+What: A reset does not take back the enable of the write data
+Block: mc_dfi
+Check: ddr_mc_edges
+Expects: RESET:
+--- a/rtl/mc_dfi.sv
++++ b/rtl/mc_dfi.sv
+@@ -189,7 +189,7 @@
+       rd_rest_q       <= 2'd0;
+       rest_data_q     <= 128'd0;
+       rest_strb_q     <= 16'd0;
+-      phy_wrdata_en   <= 4'd0;
++      phy_wrdata_en   <= wr_en;
+       phy_rddata_en   <= 4'd0;
+       phy_wrdata      <= 128'd0;
+       phy_wrdata_mask <= 16'd0;

@@ -1,0 +1,15 @@
+What: A refused write does not set INT_STATUS.AXI_ERR
+Block: ddr_mc
+Check: ddr_mc_edges
+Expects: after AXI_ERR of a write
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -229,7 +229,7 @@
+     end
+   end
+ 
+-  assign axi_error = rd_error || wr_error;
++  assign axi_error = rd_error;
+   mc_errlog u_errlog (
+     .clk, .rst_n, .rd_error, .rd_resp(rd_error_resp), .rd_id(s_axi_arid), .rd_addr(s_axi_araddr),
+     .wr_error, .wr_resp(wr_error_resp), .wr_id(s_axi_awid), .wr_addr(s_axi_awaddr),

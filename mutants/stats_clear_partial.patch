@@ -1,0 +1,16 @@
+What: A clear leaves the cycles with BUSY as they are
+Block: mc_stats
+Check: ddr_mc_edges
+Expects: STAT_CYCLES:
+Formal: ap_clear
+--- a/rtl/mc_stats.sv
++++ b/rtl/mc_stats.sv
+@@ -24,7 +24,7 @@
+       wr_count      <= 32'd0;
+       act_count     <= 32'd0;
+       refresh_count <= 32'd0;
+-      busy_count    <= 32'd0;
++      busy_count    <= rst_n ? busy_count : 32'd0;
+     end else begin
+       rd_count      <= rd_count + 32'(rd);
+       wr_count      <= wr_count + 32'(wr);
