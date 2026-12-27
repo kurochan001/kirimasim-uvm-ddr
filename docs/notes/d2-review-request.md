@@ -122,7 +122,7 @@ Say first what was read and run, at which commit, and what was not looked at. Th
 
 ## The second look
 
-2026-12-28 · The corrections are written, and the maintainer has not yet answered the points 19 and 20.
+2026-12-28 · The corrections are written. The maintainer has answered the points 19 and 20 as the record of D2 says.
 
 | | |
 | --- | --- |

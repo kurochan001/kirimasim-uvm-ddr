@@ -114,7 +114,8 @@ The [review](review-d2.md) has 21 points: 1 about the design, 17 about the check
 | 16 | `ap_wready` and both benches look at `WREADY` in every cycle, also without data |
 | 17 | `ddr_mc_edges` resets the block 40 times: during data, held responses, the wait of a software command and while a refresh is due |
 | 18 | The performance run checks the conditions of section 7.1, and starts the measure of both directions at the earlier of the two addresses. Runs outside these conditions have a label |
-| 19, 20 | Questions to the maintainer: [HANDOFF.md](../../HANDOFF.md#questions-for-the-maintainer) |
+| 19 | Answered by the maintainer on 2026-12-28: a read request waits from the handshake of its address, a write request from that of its last beat. Section 1.4 of the specification says so now. The RTL stays as it is |
+| 20 | Answered on the same day: after a REFRESH holds the `TRFC` of the time of that REFRESH. Section 5.7 says so now. The RTL stays as it is |
 | 21 | The count of the planted bugs above |
 
 The faults that the review names, and some like them, were planted one by one: 23 in all. Each of them is found now. That says something about these faults only.
@@ -141,5 +142,4 @@ Not taken up yet are the proposals of the review beyond its points: properties f
 | After how many cycles a request is served at the latest | No property gives a number. The performance run measures the longest latency under the conditions of section 7.1 |
 | The order of the IDs in `mc_axi`, in every order of events | Simulation runs it. There is no formal target |
 | That the RTL can be built as a circuit, and how fast it is | Not part of this project |
-| When a request begins to wait, and which `TRFC` holds after software has changed it | The points 19 and 20 of the review, which the maintainer answers |
 | Enough time for `mc_limits` on a slower machine. On this Mac it took 136 to 208 of the 240 seconds that kirimasim-formal-native gets, and `mc_refresh` 132. The workflow Formal of CI passed at `52b1a79`, before the corrections | The next runs of CI |

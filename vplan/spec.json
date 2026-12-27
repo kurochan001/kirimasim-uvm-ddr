@@ -1,7 +1,7 @@
 {
  "schema": "kirimasim-uvm-template.spec/1",
  "source": "docs/dut/ddr_mc_spec.docx",
- "source_sha256": "0f8f6a4449322df2edc4cf6abd4628102acee446f6347dc906285dde5eec2627",
+ "source_sha256": "ed1ffc9ba3e8f380501a94fac347d28979c17402bcadb5b75bc495df0407bcf0",
  "sections": [
   {
    "number": "1",
@@ -375,8 +375,8 @@
    "id": "0#2",
    "kind": "paragraph",
    "section": "",
-   "text": "Version 1.0, 2026-12-27",
-   "sha256": "d169497bb9766f1682755388b9d4fe176622d239cc5ab059186eb74ee13aa687"
+   "text": "Version 1.0, 2026-12-28",
+   "sha256": "d1588979a0e3ce77580e1136d7e59888a1e743af70b80aa6481f5d7fe03f5e44"
   },
   {
    "id": "0#3",
@@ -659,12 +659,12 @@
    "id": "1.4#12",
    "kind": "row",
    "section": "1.4",
-   "text": "A request waits | The time from when the block takes the request to the cycle in which its READ or WRITE stands at the PHY interface",
-   "sha256": "afbf61eae0d91b93f5d75cc25d269557d9bab390b40fe6f3da9aff5d0985150f",
+   "text": "A request waits | For a read, the time from the cycle in which the block takes the address of the burst (ARVALID and ARREADY are 1). For a write, the time from the cycle in which it takes the last beat of the request (WVALID and WREADY are 1). Both last until the cycle in which the READ or WRITE of the request stands at the PHY interface",
+   "sha256": "41066258c1e83e520a3a69e484f2d113f8faca182697f58376240e73b26c7877",
    "table": 1,
    "cells": [
     "A request waits",
-    "The time from when the block takes the request to the cycle in which its READ or WRITE stands at the PHY interface"
+    "For a read, the time from the cycle in which the block takes the address of the burst (ARVALID and ARREADY are 1). For a write, the time from the cycle in which it takes the last beat of the request (WVALID and WREADY are 1). Both last until the cycle in which the READ or WRITE of the request stands at the PHY interface"
    ],
    "header": [
     "Term",
@@ -6211,8 +6211,8 @@
    "id": "5.7#22",
    "kind": "paragraph",
    "section": "5.7",
-   "text": "The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM.",
-   "sha256": "1b2baede26f863807b1d97ab7b6efca73169efad5ff67c0ffe1b7c7d5a5747dc"
+   "text": "The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM. After a REFRESH, TRFC has the value that it had when that REFRESH was sent. A change made while the block is idle holds from the next REFRESH on.",
+   "sha256": "819ef74b03dc3c6ed7b8b6297bdc19bf0fedce398e565a1de942c15f1f801e0d"
   },
   {
    "id": "5.8#1",
@@ -6996,13 +6996,13 @@
    "id": "10.2#2",
    "kind": "row",
    "section": "10.2",
-   "text": "1.0 | 2026-12-27 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes",
-   "sha256": "fc406f04de6c7515a088237bae59e644ed24ffbb4acd5aa5ceb8a9b5f7ba764a",
+   "text": "1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds",
+   "sha256": "356dca73ab5ea28502d52bd35a4dc8adadd5c484bd732f32a4c0484bfc564af1",
    "table": 20,
    "cells": [
     "1.0",
-    "2026-12-27",
-    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes"
+    "2026-12-28",
+    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds"
    ],
    "header": [
     "Version",

@@ -1,8 +1,8 @@
 Extracted from docs/dut/ddr_mc_spec.docx by dv.py vplan extract. Do not edit.
-SHA-256 0f8f6a4449322df2edc4cf6abd4628102acee446f6347dc906285dde5eec2627
+SHA-256 ed1ffc9ba3e8f380501a94fac347d28979c17402bcadb5b75bc495df0407bcf0
 Left out: 2 figures
   [0#1] (title) ddr_mc specification
-  [0#2] Version 1.0, 2026-12-27
+  [0#2] Version 1.0, 2026-12-28
   [0#3] This document defines the block ddr_mc completely. The English version is the main one. Where the Japanese version differs from it, the English text holds.
 
 1 Overview
@@ -39,7 +39,7 @@ Left out: 2 figures
   [1.4#9] (row) Open row | The row that an ACTIVATE has opened in a bank, until a PRECHARGE closes the bank
   [1.4#10] (row) Line | 16 bytes whose address is a multiple of 16. One READ or one WRITE moves one line
   [1.4#11] (row) Request | The part of an AXI burst that lies in one line. One READ or one WRITE serves one request
-  [1.4#12] (row) A request waits | The time from when the block takes the request to the cycle in which its READ or WRITE stands at the PHY interface
+  [1.4#12] (row) A request waits | For a read, the time from the cycle in which the block takes the address of the burst (ARVALID and ARREADY are 1). For a write, the time from the cycle in which it takes the last beat of the request (WVALID and WREADY are 1). Both last until the cycle in which the READ or WRITE of the request stands at the PHY interface
   [1.4#13] (row) Refresh debt | The number of refreshes that are due and not sent yet
   [1.4#14] A number that starts with 0x is hexadecimal. Bit 0 is the least significant bit. Addresses count bytes. Values are little-endian: the lowest byte is at the lowest address. ACTIVATE, READ, WRITE, PRECHARGE, REFRESH, MRS and ZQCL are commands of the DRAM. MRS sets a mode register, and ZQCL is the long ZQ calibration.
 
@@ -412,7 +412,7 @@ Left out: 2 figures
   [5.7#19] (row) WRITE | PRECHARGE | The same bank | CWL + 4 + TWR
   [5.7#20] (row) REFRESH | Every command | Any | TRFC
   [5.7#21] The names in the last column are fields of TIM0 to TIM3 and LAT. A PRECHARGE of all banks counts as one for each open bank.
-  [5.7#22] The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM.
+  [5.7#22] The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM. After a REFRESH, TRFC has the value that it had when that REFRESH was sent. A change made while the block is idle holds from the next REFRESH on.
 
 5.8 Refresh
   [5.8#1] While the block refreshes the DRAM, intervals of REFRESH.TREFI cycles follow each other. The first one begins at the edge at which the change of CTRL.ENABLE from 0 to 1 takes effect. At the edge that ends an interval, the refresh debt grows by 1.
@@ -525,4 +525,4 @@ Left out: 2 figures
 
 10.2 Revision history
   [10.2#1] (header) Version | Date | Change
-  [10.2#2] (row) 1.0 | 2026-12-27 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes
+  [10.2#2] (row) 1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds

@@ -1601,6 +1601,15 @@ reviewed_by = "maintainer"
 review_date = "2026-12-27"
 
 [[requirements]]
+req_id = "RQ-LIM-18"
+section = "5.7 Limits between commands"
+quote = "After a REFRESH, TRFC has the value that it had when that REFRESH was sent. A change made while the block is idle holds from the next REFRESH on."
+statement = "The wait after a REFRESH is the TRFC of the time of that REFRESH, also when software changes TRFC before the next enable."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
 req_id = "RQ-REF-01"
 section = "5.8 Refresh"
 quote = "While the block refreshes the DRAM, intervals of REFRESH.TREFI cycles follow each other. The first one begins at the edge at which the change of CTRL.ENABLE from 0 to 1 takes effect. At the edge that ends an interval, the refresh debt grows by 1."
@@ -3109,10 +3118,10 @@ review_date = "2026-12-27"
 id = "LIM-06"
 title = "Limits other than those of a real speed"
 priority = 2
-refs = "RQ-LIM-01; RQ-LIM-03; RQ-LIM-08; RQ-LIM-10; RQ-LIM-17"
+refs = "RQ-LIM-01; RQ-LIM-03; RQ-LIM-08; RQ-LIM-10; RQ-LIM-17; RQ-LIM-18"
 method = "simulation"
-scenario = "Use an isolated controller and synthetic timing model. Vary every limit within the register range, keeping TRTW at least CL − CWL + 6. Run 200 bursts per setting for 20 settings per seed. Include directed extremes."
-check = "No limit is broken, and the data is right."
+scenario = "Use an isolated controller and synthetic timing model. Vary every limit within the register range, keeping TRTW at least CL − CWL + 6. Run 200 bursts per setting for 20 settings per seed. Include directed extremes. Between two settings, enable the block again within the new TRFC of the last REFRESH, once with a smaller and once with a greater TRFC than before."
+check = "No limit is broken, and the data is right. After a REFRESH the TRFC of its time holds."
 to_cover = "The first and the last legal value of each field. TRC greater and smaller than TRAS + TRP. TRRD_L smaller than TRRD_S."
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
@@ -3176,7 +3185,7 @@ title = "Refresh in idle times"
 priority = 1
 refs = "RQ-REF-05; RQ-REF-08; RQ-REF-03"
 method = "simulation"
-scenario = "Stay idle for 5 intervals. With directed scheduler responses in a block test, build up debt 5, then go idle. Repeat with a request during TRFC after the second REFRESH."
+scenario = "Stay idle for 5 intervals. With directed scheduler responses in a block test, build up debt 5, then go idle. Repeat with a request during TRFC after the second REFRESH. Repeat with the address of a write taken and its data held back: until the last beat of a request, that request does not wait (section 1.4)."
 check = "While idle with debt, check the 40-cycle deadline after any remaining TRFC. Respect minimum TRFC between commands. Continue until paid or interrupted. Resume payment on return to idle."
 to_cover = "A debt of 5 was paid in one go, and paying was interrupted by a request."
 status = "draft"
@@ -3790,6 +3799,13 @@ sections = "1 to 10"
 prompt_version = "items-2"
 run_by = "maintainer"
 
+[[drafting]]
+date = "2026-12-28"
+assistant = "Claude"
+model_and_version = "claude-opus-5-6"
+sections = "1.4, 5.7 (points 19 and 20 of the review of D2)"
+run_by = "maintainer"
+
 [[defaults]]
 field = "timeout"
 value = "25m"
@@ -3816,7 +3832,7 @@ value = "docs/dut/ddr_mc_spec.docx"
 
 [[about]]
 field = "source.spec_sha256"
-value = "0f8f6a4449322df2edc4cf6abd4628102acee446f6347dc906285dde5eec2627"
+value = "ed1ffc9ba3e8f380501a94fac347d28979c17402bcadb5b75bc495df0407bcf0"
 
 [[about]]
 field = "source.registers"
