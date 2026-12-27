@@ -21,12 +21,16 @@ package ddr_rules_pkg;
     logic        odt;                          // at the pins only
     logic        wrdata_en, rddata_en, line;   // at the PHY interface only. line: phy_rddata_valid, in phase 0 of its cycle
     logic [3:0]  mask;                         // at the PHY interface only
+    logic [2:0]  moved;                        // at the PHY interface only: what changed after the middle of its cycle
   } slot_t;
+
+  // The bits of slot_t.moved. A field counts only where section 2.4 gives it a meaning
+  localparam int MOVED_SIGNAL = 0, MOVED_CODE = 1, MOVED_DATA = 2;
 
   // The names stand at the start of the reports. The number behind the name of a section is that of the specification.
   typedef enum int {
     // Codes and pins (2.4, 3, 9.3)
-    PIN_X, CMD_X, CODE, ODT,
+    PIN_X, STABLE, CMD_X, CODE, ODT,
     // Start (5.3)
     RESET_LOW, CKE_WAIT, CK_STABLE, CKE_DES, CKE_DROP, CMD_CKE, START_ORDER, MODE_VALUE, TXPR, TMRD, TMOD, TZQINIT, TDLLK, ENABLE_EARLY,
     // State of the banks (5.6, 5.8)
@@ -156,7 +160,7 @@ package ddr_rules_pkg;
     settings_t c = common_settings(speed);
     c.on = '1;
     c.on &= ~rules_from(WRDATA_EN, REF_DRAIN);
-    c.on[ENABLE_EARLY] = 1'b0;
+    c.on[ENABLE_EARLY] = 1'b0; c.on[STABLE] = 1'b0;
     return c;
   endfunction
 endpackage

@@ -570,12 +570,20 @@ module ddr_rules
 
   // Every slot ------------------------------------------------------------------------------------------------
 
+  function automatic void moved();
+    automatic string what = "the data or the mask of a data slot";
+    if (s.moved[MOVED_CODE]) what = "the code of a command";
+    if (s.moved[MOVED_SIGNAL]) what = "RESET_n, CKE, CS_n or a data enable";
+    report(STABLE, {what, " changed after the middle of the cycle"});
+  endfunction
+
   function automatic void known();
     automatic bit x = (^{s.reset_n, s.cke, s.cs_n, s.odt, s.wrdata_en, s.rddata_en, s.line}) === 1'bx;  // a monitor gives 0 for what it does not see
     pin_looks++;
     if (x && !was_x) report(PIN_X, $sformatf("a control signal is X or Z: RESET_n %b, CKE %b, CS_n %b, %s", s.reset_n, s.cke, s.cs_n,
       AT_PINS ? $sformatf("ODT %b", s.odt) : $sformatf("phy_wrdata_en %b, phy_rddata_en %b, phy_rddata_valid %b", s.wrdata_en, s.rddata_en, s.line)));
     was_x = x;
+    if (s.moved != '0) moved();
     if (AT_PINS) begin
       if (s.odt === 1'b1 && !was_odt) report(ODT, "ODT is 1");
       was_odt = s.odt === 1'b1;
@@ -595,7 +603,7 @@ module ddr_rules
     if (!AT_PINS && was_enabled) gap_due();
     if (AT_PINS) device_ticks(at - 1);
     if (s.cs_n === 1'b0) begin
-      look(PIN_X, 1'b0, pin_looks); if (AT_PINS) look(ODT, 1'b0, pin_looks);  // counted here, because a slot without a command has to cost little
+      look(PIN_X, 1'b0, pin_looks); look(STABLE, 1'b0, pin_looks); if (AT_PINS) look(ODT, 1'b0, pin_looks);  // counted here, because a slot without a command has to cost little
       pin_looks = 0;
       look(CMD_CKE);
       if (s.reset_n !== 1'b1 || s.cke !== 1'b1) report(CMD_CKE, $sformatf("CS_n is 0 with RESET_n %b and CKE %b", s.reset_n, s.cke));

@@ -251,6 +251,41 @@ module tb;
     d.phy_cfg.on = on;
   endtask
 
+  // A signal that changes for a tenth of the cycle after its middle (2.4). Without a command its code is free, and so is data without
+  // a data slot
+  task automatic pulses();
+    for (int k = 0; k < 6; k++) begin
+      if (k != 1 && k != 3) d.want(STABLE, 1, 0);
+      d.begin_part($sformatf("pulse_%0d", k));
+      open_all(); d.align();
+      fork
+        begin
+          case (k)
+            2: wait (d.dfi.phy_cs_n[1] === 1'b0);          // a READ in phase 1
+            4, 5: wait (d.dfi.phy_wrdata_en[1] === 1'b1);
+            default: repeat (4) @(posedge d.clk);
+          endcase
+          #(2.6 * d.period * 1ps);
+          case (k)
+            0: d.dfi.phy_cs_n[1] = 1'b0;
+            1, 2: d.dfi.phy_a[17] = d.dfi.phy_a[17] === 1'b0;
+            3, 4: d.dfi.phy_wrdata[40] = 1'b1;
+            5: d.dfi.phy_wrdata_mask[5] = 1'b1;
+          endcase
+          #(0.4 * d.period * 1ps);
+          case (k)
+            0: d.dfi.phy_cs_n[1] = 1'b1;
+            1, 2: d.dfi.phy_a[17] = d.dfi.phy_a[17] === 1'b0;
+            3, 4: d.dfi.phy_wrdata[40] = 1'b0;
+            5: d.dfi.phy_wrdata_mask[5] = 1'b0;
+          endcase
+        end
+        begin d.idle(1); if (k == 2) d.cmd(READ, 5, 8); if (k > 3) d.cmd(WRITE, 5, 8); d.idle(80); end
+      join
+      d.end_part();
+    end
+  endtask
+
   // Who sends (2.4, 5.1) --------------------------------------------------------------------------------------------
 
   task automatic senders(int phase);
@@ -293,6 +328,7 @@ module tb;
     d.first_reset();
     for (int phase = 0; phase < 4; phase++) begin codes(phase); data(phase); lines(phase); senders(phase); end
     line_switches();
+    pulses();
     unknown_bits();
     unknown_pins();
     for (int b = 0; b < 8; b++) banks(b);

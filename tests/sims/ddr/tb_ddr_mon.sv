@@ -68,6 +68,7 @@ module tb;
     same({at, "command"}, 64'(got.cmd), 64'(w.cmd));
     same({at, "pins"}, 64'({got.reset_n, got.cke}), 64'({w.reset_n, w.cke}));
     same({at, "data slots"}, 64'({got.wrdata_en, got.rddata_en, got.line, got.odt}), 64'({w.wrdata_en, w.rddata_en, w.line, w.odt}));
+    same({at, "moved"}, 64'(got.moved), 64'(w.moved));
     if (w.wrdata_en) same({at, "mask"}, 64'(got.mask), 64'(w.mask));
     if (w.cs_n !== 1'b0) return;
     same({at, "known"}, 64'(got.known), 64'(w.known));
@@ -116,6 +117,37 @@ module tb;
 
   // The PHY interface: one cycle after the other, with <= after the rising edge ------------------------------------------
 
+  function automatic logic other(logic b);  // also for an X
+    return b === 1'b0;
+  endfunction
+
+  // A bit that changes for a while after the middle of the cycle. field: 0 to 4 are signals that always count, 5 to 8 the code,
+  // 9 and 10 the data. RDDATA_VALID, 11, is no output of the block
+  task automatic pulse(int field, int p, int from, int upto);
+    automatic int k = field == 7 ? 2 * p + $urandom_range(1) : field == 8 ? 17 * p + $urandom_range(16) : field == 9 ? 32 * p + $urandom_range(31) :
+                      field == 10 ? 4 * p + $urandom_range(3) : p;
+    automatic logic was;
+    if (clk) @(negedge clk);
+    #(from * 1ps);
+    case (field)
+      0: begin was = dfi.phy_reset_n; dfi.phy_reset_n = other(was); end           1: begin was = dfi.phy_cke; dfi.phy_cke = other(was); end
+      2: begin was = dfi.phy_cs_n[k]; dfi.phy_cs_n[k] = other(was); end           3: begin was = dfi.phy_wrdata_en[k]; dfi.phy_wrdata_en[k] = other(was); end
+      4: begin was = dfi.phy_rddata_en[k]; dfi.phy_rddata_en[k] = other(was); end 5: begin was = dfi.phy_act_n[k]; dfi.phy_act_n[k] = other(was); end
+      6: begin was = dfi.phy_bg[k]; dfi.phy_bg[k] = other(was); end               7: begin was = dfi.phy_ba[k]; dfi.phy_ba[k] = other(was); end
+      8: begin was = dfi.phy_a[k]; dfi.phy_a[k] = other(was); end                 9: begin was = dfi.phy_wrdata[k]; dfi.phy_wrdata[k] = other(was); end
+      10: begin was = dfi.phy_wrdata_mask[k]; dfi.phy_wrdata_mask[k] = other(was); end
+      default: begin was = dfi.phy_rddata_valid; dfi.phy_rddata_valid = other(was); end
+    endcase
+    #((upto - from) * 1ps);
+    case (field)
+      0: dfi.phy_reset_n = was;     1: dfi.phy_cke = was;      2: dfi.phy_cs_n[k] = was;    3: dfi.phy_wrdata_en[k] = was;   4: dfi.phy_rddata_en[k] = was;
+      5: dfi.phy_act_n[k] = was;    6: dfi.phy_bg[k] = was;    7: dfi.phy_ba[k] = was;      8: dfi.phy_a[k] = was;           9: dfi.phy_wrdata[k] = was;
+      10: dfi.phy_wrdata_mask[k] = was;                        default: dfi.phy_rddata_valid = was;
+    endcase
+  endtask
+
+  int pulses[12][2];  // for each field: how often nothing had to be said, and how often something
+
   task automatic phy_side(int cycles);
     automatic longint cycle = 0;
     automatic rows_t  rows = '{default: 'x};
@@ -128,6 +160,8 @@ module tb;
       automatic logic [67:0] a;
       automatic logic [15:0] mask;
       automatic logic        reset_n, cke, line;
+      automatic int          field = $urandom_range(23), at = $urandom_range(3), from, upto;  // a pulse in half of the cycles
+      automatic bit          told = 1'b0;
       // The first cycle is the one that begins with the edge in reset. rst_n may be 0 again later
       reset_n = c > 0 && $urandom_range(9) > 0; cke = $urandom_range(9) > 0; line = 1'($urandom); wr = 4'($urandom); rd = 4'($urandom); mask = 16'($urandom);
       for (int p = 0; p < 4; p++) begin
@@ -136,6 +170,10 @@ module tb;
         cs_n[p] = s.cs_n; {act_n[p], bg[p], ba[2*p +: 2], a[17*p +: 17]} = code;
         s.slot = 64'(4 * cycle + p); s.reset_n = reset_n; s.cke = cke; s.wrdata_en = wr[p]; s.rddata_en = rd[p]; s.mask = mask[4*p +: 4];
         s.line = p == 0 && line;
+        s.moved[MOVED_SIGNAL] = (p == at && field inside {2, 3, 4}) || (p == 0 && field inside {0, 1});
+        s.moved[MOVED_CODE] = p == at && field inside {5, 6, 7, 8} && s.cs_n === 1'b0;
+        s.moved[MOVED_DATA] = p == at && field inside {9, 10} && wr[p];
+        told |= s.moved != '0;
         open_row(rows, s);
         phy_want.push_back(s);
         if (s.cs_n === 1'b0) phy_commands.push_back(s);
@@ -149,6 +187,11 @@ module tb;
       dfi.phy_cs_n <= cs_n; dfi.phy_act_n <= act_n; dfi.phy_bg <= bg; dfi.phy_ba <= ba; dfi.phy_a <= a;
       dfi.phy_wrdata_en <= wr; dfi.phy_rddata_en <= rd; dfi.phy_wrdata_mask <= mask; dfi.phy_rddata_valid <= line;
       dfi.phy_reset_n <= reset_n; dfi.phy_cke <= cke; rst_n <= $urandom_range(30) > 0;
+      for (int k = 0; k < 4; k++) dfi.phy_wrdata[32 * k +: 32] <= $urandom;
+      if (field < 12) begin                        // from 1 ps after the middle to 1 ps before the end
+        from = c % 5 == 0 ? 1 : $urandom_range(2497, 1); upto = c % 7 == 0 ? 2499 : $urandom_range(2499, from + 1);
+        pulse(field, at, from, upto); pulses[field][told]++;
+      end
       @(posedge clk); cycle++;
     end
     clk_stands = 1'b1;                             // the last cycle has been sampled
@@ -287,6 +330,7 @@ module tb;
     numbers();
     times();
     // The random parts have met what they are for
+    foreach (pulses[f, k]) if (pulses[f][k] == 0 && !(k == 0 && f < 5) && !(k == 1 && f == 11)) $error("WRONG the pulses of field %0d never had the result %0d", f, k);
     if (checks_of_rows < 20 || dropped < 10) $error("WRONG only %0d open rows and %0d commands at a reset", checks_of_rows, dropped);
     $display("%0d open rows, %0d commands at a reset", checks_of_rows, dropped);
     $display("CHECKS %0d", checks);
