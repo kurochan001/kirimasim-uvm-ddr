@@ -1,7 +1,7 @@
 What: The scoreboard lets a counter change 4 cycles away from its command
 Block: tb/env
 Check: ddr_scoreboard
-Expects: counted 4 cycles early: expected SCB_REGISTER
+Expects: counted 4 cycles early: missing SCB_REGISTER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
 @@ -40,7 +40,7 @@

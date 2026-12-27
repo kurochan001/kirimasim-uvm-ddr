@@ -33,6 +33,12 @@ SCOREBOARD = re.compile(
     r"SCOREBOARD: expected (\d+) completed (\d+) extra (\d+) missing (\d+) duplicate (\d+)\s*$", re.MULTILINE)
 REGISTERS = re.compile(r"REGISTERS: operations (\d+) failed (\d+)\s*$", re.MULTILINE)
 
+# A self-test that provokes reports says with a line "PART <name>: <labels>" which ones belong to what follows
+PART = re.compile(r"^PART ([^:]+):(.*)$")
+# An error of kirimasim, with the label of an assertion when its message starts with one
+ERROR = re.compile(r"(?:^|: )(?:error|fatal): ((ap_\w+)?.*)")
+UVM_MESSAGE = re.compile(r"^UVM_(?:ERROR|FATAL)\b(?! :).*?\[([^\]\s]+)\]\s*(.*)")
+
 
 @dataclass
 class Verdict:
@@ -42,6 +48,43 @@ class Verdict:
     @property
     def passed(self) -> bool:
         return not self.reasons
+
+
+@dataclass(frozen=True)
+class Fault:
+    """What one part of a self-test reported and did not announce, or announced and did not report."""
+    part: str
+    kind: str       # "unexpected" or "missing"
+    label: str      # of an assertion, or the ID of a UVM message, or the message when it has neither
+    message: str = ""
+
+    def __str__(self) -> str:
+        return f"{self.part}: {self.kind} {self.label}{self.message and ': '}{self.message}"
+
+
+def part_faults(log: str) -> list[Fault] | None:
+    """The faults of each part, in the order of the log, with every different message. None: the log has no part."""
+    faults: dict[Fault, None] = {}
+    part, wanted, seen, parts = "the start", set(), set(), 0
+
+    def close() -> None:
+        faults.update({Fault(part, "missing", label): None for label in sorted(wanted - seen)})
+    for line in log.splitlines():
+        if found := PART.match(line):
+            close()
+            part, wanted, seen, parts = found[1], set(found[2].split()), set(), parts + 1
+            continue
+        if found := UVM_MESSAGE.match(line):
+            label, message = found[1], found[2]
+        elif found := ERROR.search(line):
+            label, message = (found[2], found[1][len(found[2]):].lstrip(": ")) if found[2] else (found[1], "")
+        else:
+            continue
+        seen.add(label)
+        if label not in wanted:
+            faults[Fault(part, "unexpected", label, message)] = None
+    close()
+    return list(faults) if parts else None
 
 
 def judge(log: str, result: Any, exit_code: int, test: str, kind: str = "uvm") -> Verdict:

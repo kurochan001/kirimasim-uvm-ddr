@@ -1,7 +1,7 @@
 What: The scoreboard takes the error of a write before that of a read in the same cycle
 Block: tb/env
 Check: ddr_scoreboard
-Expects: refused, no fault: expected nothing
+Expects: refused, no fault: unexpected SCB_
 --- a/tb/env/ddr_mc_status.svh
 +++ b/tb/env/ddr_mc_status.svh
 @@ -140,7 +140,7 @@

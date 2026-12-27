@@ -1,7 +1,7 @@
 What: The scoreboard lets a unit of the refresh debt stay for 2 cycles after its REFRESH
 Block: tb/env
 Check: ddr_scoreboard
-Expects: debt retired after its REFRESH: expected SCB_REGISTER
+Expects: debt retired after its REFRESH: missing SCB_REGISTER
 --- a/tb/env/ddr_mc_status.svh
 +++ b/tb/env/ddr_mc_status.svh
 @@ -31,7 +31,7 @@

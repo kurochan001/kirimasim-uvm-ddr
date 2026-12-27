@@ -12,7 +12,9 @@ A mutant is a patch whose first lines say what it breaks:
     Block: the block that it changes, a file of tb/ddr/ without its ending, or the directory of a part of the bench, such as
            tb/agents/apb
     Check: the simulation of tests/sims/run.py that must fail, or the ID of an item of the item table
-    Expects: the label of the property, or a part of the message, that must report it
+    Expects: the label of the property, or a part of the message, that must report it. A self-test with parts counts only what
+             a part did not announce, as "<part>: unexpected <label>: <message>", or "<part>: missing <label>". A report that
+             is missing counts only when Expects says "missing"
     Formal: the property of a formal target that must break, as <label> or <target>/<label>. Only where there is one
 
 A mutant counts as detected only when the design without it passes the same check, and the check
@@ -54,6 +56,7 @@ import items
 import regression
 import sim
 import toolchain
+import verdict
 
 ROOT = Path(__file__).resolve().parent.parent
 COPIED = ("docs/strategy", "project.toml", "regress/runners", "rtl", "scripts", "sw", "tb", "tests/sims", "tools.lock.json", "vplan")
@@ -117,12 +120,15 @@ def run_check(root: Path, check: str) -> tuple[int, str]:
     done = subprocess.run([sys.executable, str(root / "tests/sims/run.py"), "--out", str(out), "--only", check],
                           capture_output=True, text=True, errors="replace", timeout=600)
     # The self-test of an agent has a log for each seed
-    log = next((path for path in (out / f"{check}.log", out / f"{check}_1.log") if path.is_file()), None)
-    if log is None:
+    logs = [path.read_text(encoding="utf-8") for path in (out / f"{check}.log", *sorted(out.glob(f"{check}_[0-9]*.log"))) if path.is_file()]
+    if not logs:
         return done.returncode, done.stdout + done.stderr
-    # A self-test also provokes reports, so what counts is the part in which one came: run.py says that
-    reasons = [f"{check}: error: {line.strip()}" for line in done.stdout.splitlines() if line.startswith("  ")]
-    return done.returncode, "\n".join([log.read_text(encoding="utf-8"), *reasons])
+    reasons = [line.strip() for line in done.stdout.splitlines() if line.startswith("  ")]
+    faults = [verdict.part_faults(log) for log in logs]
+    if any(found is not None for found in faults):
+        # A self-test also provokes reports, so what counts is what a part did not announce, and not the log
+        logs, reasons = [], [*reasons, *(str(fault) for found in faults for fault in found or [])]
+    return done.returncode, "\n".join([*logs[:1], *(f"{check}: error: {reason}" for reason in dict.fromkeys(reasons))])
 
 
 def run_item(root: Path, item: str, out: Path) -> tuple[int, str]:
@@ -179,7 +185,8 @@ def judge(mutant: Mutant, root: Path) -> tuple[int, str]:
     if code == 3:
         return 3, log.strip()
     found = reported(log, root)
-    hits = sorted(text for text in found if mutant.expects in text)
+    # A report that did not come is another finding than one that came
+    hits = sorted(text for text in found if mutant.expects in text and (": missing " not in text or "missing " in mutant.expects))
     if code == 0:
         return 1, f"{mutant.check} passes"
     if not hits:

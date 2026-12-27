@@ -1,7 +1,7 @@
 What: The scoreboard forgets that a read has ended before the address of a write
 Block: tb/env
 Check: ddr_scoreboard
-Expects: write passes a finished read: expected SCB_EARLY, SCB_ORDER
+Expects: write passes a finished read: missing SCB_ORDER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
 @@ -251,7 +251,7 @@

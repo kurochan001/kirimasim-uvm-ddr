@@ -197,16 +197,36 @@ class MutantsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
             (root / "out").mkdir()
-            said = "FAIL     irq\n  seed 1: legal: expected nothing, reported ap_x\n"
+            said = "FAIL     irq\n  seed 1: legal: unexpected ap_x\n"
             with mock.patch.object(mutate.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, said, "")):
                 self.assertEqual(mutate.run_check(root, "irq"), (1, said))
                 (root / "out/irq_1.log").write_text("first")
                 (root / "out/irq_2.log").write_text("second")
                 code, log = mutate.run_check(root, "irq")
                 self.assertEqual((code, log.splitlines()[0]), (1, "first"))
-                self.assertEqual(mutate.reported(log, root), {"seed 1: legal: expected nothing, reported ap_x"})
+                self.assertEqual(mutate.reported(log, root), {"seed 1: legal: unexpected ap_x"})
                 (root / "out/irq.log").write_text("only")
                 self.assertEqual(mutate.run_check(root, "irq")[1].splitlines()[0], "only")
+
+    def test_a_self_test_with_parts(self):
+        """What a part announces is no report of the bug, wherever it stands. A report that is missing is one only for a patch that says so."""
+        legal = "PART fast: \nPART stray: BUS_STRAY\nUVM_ERROR a.sv(1) @ 5: t.m [BUS_STRAY] no burst\n"
+        wrong = legal.replace("PART fast: \n", "PART fast: \nx.sv:7: error: ap_prot: it changed [tb.v @ 1ps]\nx.sv:7: error: ap_prot: twice [tb.v @ 1ps]\n")
+        silent = "PART fast: \nPART stray: BUS_STRAY\n"
+        for expects, seeds, wanted in (("BUS_STRAY", (legal, wrong), 1), ("ap_prot", (legal, wrong), 0), ("fast: unexpected ap_prot: twice", (legal, wrong), 0),
+                                       ("stray: unexpected", (legal, wrong), 1), ("BUS_STRAY", (silent, legal), 1), ("stray: missing BUS_STRAY", (silent, legal), 0),
+                                       ("fast: missing", (silent, legal), 1)):
+            with self.subTest(expects=expects), tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+
+                def simulate(*_, **__):
+                    (root / "out").mkdir()
+                    reasons = [f"  seed {seed}: {fault}" for seed, log in enumerate(seeds, 1) for fault in mutate.verdict.part_faults(log)]
+                    for seed, log in enumerate(seeds, 1):
+                        (root / f"out/bus_{seed}.log").write_text(log)
+                    return subprocess.CompletedProcess([], 1, "\n".join(["FAIL     bus", *reasons]), "")
+                with mock.patch.object(mutate, "copy_design"), mock.patch.object(mutate, "apply", return_value=""), mock.patch.object(mutate.subprocess, "run", side_effect=simulate):
+                    self.assertEqual(mutate.judge(mutate.Mutant("one", Path("one.patch"), "a bug", "b", "bus", expects), root)[0], wanted)
 
 
 if __name__ == "__main__":

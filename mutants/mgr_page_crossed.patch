@@ -1,7 +1,7 @@
 What: A random burst with an unaligned address may go over the end of its page
 Block: tb/agents/axi4_mgr
 Check: axi4_mgr
-Expects: shapes: expected nothing
+Expects: shapes: unexpected ap_aw_4k
 --- a/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
 +++ b/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
 @@ -82,7 +82,7 @@

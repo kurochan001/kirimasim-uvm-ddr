@@ -1,7 +1,7 @@
 What: The scoreboard takes every PRECHARGE for one with a reason
 Block: tb/env
 Check: ddr_scoreboard
-Expects: PRECHARGE without a reason: expected SCB_REASON
+Expects: PRECHARGE without a reason: missing SCB_REASON
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
 @@ -425,7 +425,7 @@

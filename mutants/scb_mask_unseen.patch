@@ -1,7 +1,7 @@
 What: The scoreboard does not look at the mask of a WRITE
 Block: tb/env
 Check: ddr_scoreboard
-Expects: mask lost: expected SCB_WRDATA
+Expects: mask lost: missing SCB_WRDATA
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
 @@ -524,7 +524,7 @@

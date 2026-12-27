@@ -30,16 +30,17 @@ class WrongParts(unittest.TestCase):
         self.assertEqual(harness.wrong_parts(LOG), [])
 
     def test_a_label_that_is_missing_or_not_announced(self):
-        self.assertEqual(harness.wrong_parts(LOG.replace("ap_hold BUS_X", "ap_hold ap_known")), ["hold: expected ap_hold, ap_known, reported BUS_X, ap_hold"])
-        self.assertEqual(harness.wrong_parts(LOG.replace("PART hold: ap_hold BUS_X\n", "")), ["legal: expected nothing, reported BUS_X, ap_hold"])
+        self.assertEqual(harness.wrong_parts(LOG.replace("ap_hold BUS_X", "ap_hold ap_known")), ["hold: unexpected BUS_X: X on the bus", "hold: missing ap_known"])
+        self.assertEqual(harness.wrong_parts(LOG.replace("PART hold: ap_hold BUS_X\n", "")), 
+                         ["legal: unexpected ap_hold: the address changed [tb.v @ 35000ps]", "legal: unexpected BUS_X: X on the bus"])
 
     def test_an_error_after_its_part_belongs_to_the_next_one(self):
         moved = LOG.replace("PART end:\n", "").replace("PART legal: \n", "PART legal: \nPART empty: ap_hold\n")
-        self.assertEqual(harness.wrong_parts(moved), ["empty: expected ap_hold, reported nothing"])
+        self.assertEqual(harness.wrong_parts(moved), ["empty: missing ap_hold"])
 
     def test_an_error_without_a_label_or_before_the_first_part(self):
-        self.assertEqual(harness.wrong_parts(LOG + "tb.sv:9: error: null class handle access [tb @ 5ps]\n"), ["end: expected nothing, reported null class handle access [tb @ 5ps]"])
-        self.assertEqual(harness.wrong_parts("UVM_FATAL tb.sv(3) @ 0: t [CFG] no cfg\n" + LOG), ["the start: expected nothing, reported CFG"])
+        self.assertEqual(harness.wrong_parts(LOG + "tb.sv:9: error: null class handle access [tb @ 5ps]\n"), ["end: unexpected null class handle access [tb @ 5ps]"])
+        self.assertEqual(harness.wrong_parts("UVM_FATAL tb.sv(3) @ 0: t [CFG] no cfg\n" + LOG), ["the start: unexpected CFG: no cfg"])
 
     def test_a_log_without_parts(self):
         self.assertEqual(harness.wrong_parts("CHECKS 5\n"), ["the log has no part"])

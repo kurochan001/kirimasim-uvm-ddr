@@ -1,7 +1,7 @@
 What: The scoreboard lets STATUS.BUSY stay at 1 for one cycle too many
 Block: tb/env
 Check: ddr_scoreboard
-Expects: busy for 5 more cycles: expected SCB_REGISTER
+Expects: busy for 5 more cycles: missing SCB_REGISTER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
 @@ -39,7 +39,7 @@

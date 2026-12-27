@@ -1,7 +1,7 @@
 What: The scoreboard lets a request be passed once more than MAX_PASS allows
 Block: tb/env
 Check: ddr_scoreboard
-Expects: one pass too many: expected SCB_PASS
+Expects: one pass too many: missing SCB_PASS
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
 @@ -510,7 +510,7 @@

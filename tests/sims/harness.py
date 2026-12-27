@@ -21,10 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import toolchain  # noqa: E402
 import verdict  # noqa: E402
 
-PART = re.compile(r"^PART ([^:]+):(.*)$")
-# An error of kirimasim, with the label of an assertion when its message starts with one
-ERROR = re.compile(r"(?:^|: )(?:error|fatal): (?:(ap_\w+)|(.*))")
-UVM_MESSAGE = re.compile(r"^UVM_(?:ERROR|FATAL)\b(?! :).*?\[([^\]\s]+)\]")
+PART = verdict.PART
 
 
 class NotRun(Exception):
@@ -66,17 +63,13 @@ def wrong_parts(log: str) -> list[str]:
     The labels are those of assertions and the IDs of UVM errors. An error before the first part, and one
     without a label, is never expected.
     """
-    parts: list[tuple[str, set[str], set[str]]] = [("the start", set(), set())]
-    for line in log.splitlines():
-        if found := PART.match(line):
-            parts.append((found[1], set(found[2].split()), set()))
-        elif found := UVM_MESSAGE.match(line):
-            parts[-1][2].add(found[1])
-        elif found := ERROR.search(line):
-            parts[-1][2].add(found[1] or found[2])
-    reasons = [f"{name}: expected {', '.join(sorted(want)) or 'nothing'}, reported {', '.join(sorted(got)) or 'nothing'}"
-               for name, want, got in parts if want != got]
-    return reasons if len(parts) > 1 else [*reasons, "the log has no part"]
+    seen = verdict.part_faults(log)
+    if seen is None:
+        return ["the log has no part"]
+    reasons: dict[tuple[str, str, str], str] = {}
+    for fault in seen:     # of each label only the first message
+        reasons.setdefault((fault.part, fault.kind, fault.label), str(fault))
+    return list(reasons.values())
 
 
 def finished(code: int, result: Any) -> list[str]:

@@ -1,7 +1,7 @@
 What: The strobes of a narrow beat cover the whole word
 Block: tb/agents/axi4_mgr
 Check: axi4_mgr
-Expects: shapes: expected nothing
+Expects: shapes: unexpected ap_w_lanes
 --- a/tb/agents/axi4_mgr/axi4_mgr_item.svh
 +++ b/tb/agents/axi4_mgr/axi4_mgr_item.svh
 @@ -38,7 +38,7 @@

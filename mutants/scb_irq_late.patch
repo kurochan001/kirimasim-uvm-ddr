@@ -1,7 +1,7 @@
 What: The scoreboard gives INT_STATUS.AXI_ERR one cycle too many
 Block: tb/env
 Check: ddr_scoreboard
-Expects: AXI_ERR too late: expected SCB_IRQ
+Expects: AXI_ERR too late: missing SCB_IRQ
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
 @@ -241,7 +241,7 @@
