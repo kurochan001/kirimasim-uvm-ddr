@@ -1,0 +1,14 @@
+What: A write address that waits for AWREADY goes away for a cycle now and then
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: ap_aw_hold
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -148,6 +148,7 @@
+         cfg.vif.arid <= t.at.id; cfg.vif.araddr <= t.at.addr; cfg.vif.arlen <= t.at.len; cfg.vif.arsize <= t.at.size; cfg.vif.arburst <= t.at.burst;
+       end
+     end
++    if (waits(cfg.vif.cb.awvalid, cfg.vif.cb.awready) && next % 16 == 0) cfg.vif.awvalid <= 1'b0;
+     if (!waits(cfg.vif.cb.awvalid, cfg.vif.cb.awready)) begin
+       cfg.vif.awvalid <= 1'b0;
+       if (aw_todo.size() > 0 && aw_waited++ >= aw_todo[0].address_wait) begin

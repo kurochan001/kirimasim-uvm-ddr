@@ -1,0 +1,15 @@
+What: BREADY follows the setting of RREADY
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: percent of BREADY
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -165,7 +165,7 @@
+       end
+     end
+     cfg.vif.rready <= go(cfg.r_stall) && (!cfg.ready_after_valid || waits(cfg.vif.cb.rvalid, cfg.vif.cb.rready));
+-    cfg.vif.bready <= go(cfg.b_stall) && (!cfg.ready_after_valid || waits(cfg.vif.cb.bvalid, cfg.vif.cb.bready));
++    cfg.vif.bready <= go(cfg.r_stall) && (!cfg.ready_after_valid || waits(cfg.vif.cb.bvalid, cfg.vif.cb.bready));
+   endfunction
+ 
+   protected function void watch();

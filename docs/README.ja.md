@@ -17,6 +17,7 @@
 | DRAM の数値の出所 | [数値の出所の記録](notes/d1-sources.ja.md) |
 | 設計の前に試したこと | [段階 D0 の試行](notes/d0-trials.ja.md) |
 | RTL の組み立てと、レビューの依頼と結果 | [段階 D2 の記録](notes/d2-rtl.ja.md)、[レビューの依頼](notes/d2-review-request.ja.md)、[レビューの記録](notes/review-d2.ja.md) |
+| エージェント `axi4_mgr` の動きと、テストのしかた | [段階 D3 の記録](notes/d3-axi4-mgr.ja.md) |
 
 ## 読者別
 

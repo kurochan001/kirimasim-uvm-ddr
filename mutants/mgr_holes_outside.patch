@@ -1,0 +1,15 @@
+What: The strobes of a narrow beat cover the whole word
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: shapes: expected nothing
+--- a/tb/agents/axi4_mgr/axi4_mgr_item.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_item.svh
+@@ -38,7 +38,7 @@
+     data = new[beats()]; strb = new[beats()];
+     foreach (data[n]) begin
+       data[n] = {$urandom, $urandom};
+-      strb[n] = beat_lanes(at, n);
++      strb[n] = at.size == 0 ? '1 : beat_lanes(at, n);
+       for (int k = 0; k < BYTES; k++) if (holes != 0 && $urandom_range(99) < holes) strb[n][k] = 1'b0;
+     end
+   endfunction

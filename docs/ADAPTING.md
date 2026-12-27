@@ -16,6 +16,7 @@ What to replace, what to keep, and where the template does not fit. The [guide t
 | Registers on another bus | The register model, the C header and the table from the description. The register block speaks APB alone, and the bus needs an agent and an adapter. Not tried |
 | No registers | Leave out step 2 of the guide. Not tried |
 | A port that reads and writes memory over AXI4 | The agent `axi4_mem` plays the memory. Its widths stand in `axi4_pkg.sv`. Only the widths of the example have been tried |
+| A port that others read and write over AXI4 | The agent `axi4_mgr` plays the masters. The widths are the same |
 | A stream with valid and ready | `scripts/new_agent.py` writes the agent, for signals of up to 64 bits |
 | Another bus | The skeleton of `new_agent.py` and work by hand, or a draft with the [prompt](ai/PROMPT_AGENT.md) |
 | A single input that is no bus, such as an event or an enable | No agent. An interface with this signal and a task that drives it is enough. The test calls the task, or a sequence of the test does |

@@ -1,0 +1,15 @@
+What: WLAST comes one beat early in a burst of 16 beats
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: ap_w_last
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -161,7 +161,7 @@
+       if (w_todo.size() > 0 && (w_beat > 0 || w_waited++ >= w_todo[0].data_wait) && go(cfg.w_stall)) begin
+         t = w_todo[0];
+         cfg.vif.wvalid <= 1'b1;
+-        cfg.vif.wdata <= t.data[w_beat]; cfg.vif.wstrb <= t.strb[w_beat]; cfg.vif.wlast <= w_beat == t.beats() - 1;
++        cfg.vif.wdata <= t.data[w_beat]; cfg.vif.wstrb <= t.strb[w_beat]; cfg.vif.wlast <= w_beat == t.beats() - 1 - int'(t.beats() == 16);
+       end
+     end
+     cfg.vif.rready <= go(cfg.r_stall) && (!cfg.ready_after_valid || waits(cfg.vif.cb.rvalid, cfg.vif.cb.rready));

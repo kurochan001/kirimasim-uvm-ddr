@@ -1,0 +1,15 @@
+What: Each beat of a read burst gets the response of the first one
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: shapes: response: got
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -104,7 +104,7 @@
+       t = reads[id_t'(cfg.vif.cb.rid)][0];
+       n = t.data.size();
+       t.data = new[n + 1](t.data); t.resp = new[n + 1](t.resp);
+-      t.data[n] = cfg.vif.cb.rdata; t.resp[n] = cfg.vif.cb.rresp;
++      t.data[n] = cfg.vif.cb.rdata; t.resp[n] = n == 0 ? cfg.vif.cb.rresp : t.resp[0];
+       if (n == 0) t.first_cycle = now;
+       t.last_cycle = now;
+       if (n == int'(t.at.len)) begin void'(reads[t.at.id].pop_front()); end_burst(t, now); end

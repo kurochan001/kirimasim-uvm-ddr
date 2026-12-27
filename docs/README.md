@@ -17,6 +17,7 @@ Most documents below came with the template and explain its methods and commands
 | Where do the numbers of the DRAM come from? | [Sources of the numbers](notes/d1-sources.md) |
 | What was tried before the design? | [Trials of step D0](notes/d0-trials.md) |
 | How is the RTL built, and what did its review find? | [Record of step D2](notes/d2-rtl.md), [review request](notes/d2-review-request.md), [review](notes/review-d2.md) |
+| How does the agent `axi4_mgr` work, and how was it tested? | [Record of step D3](notes/d3-axi4-mgr.md) |
 
 ## By reader
 

@@ -763,10 +763,8 @@ basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a s
 owner = "bench session"
 start_week = 1
 end_week = 2
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
-reviewed_by = "maintainer"
-review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-10"
@@ -1185,4 +1183,11 @@ date = "2026-12-28"
 assistant = "Claude"
 model_and_version = "claude-opus-5-6"
 sections = "strategy (blocks of the RTL, after the review of D2)"
+run_by = "maintainer"
+
+[[drafting]]
+date = "2026-12-28"
+assistant = "Claude"
+model_and_version = "claude-opus-5-6"
+sections = "schedule (T-09)"
 run_by = "maintainer"

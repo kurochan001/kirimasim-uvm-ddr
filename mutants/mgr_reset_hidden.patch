@@ -1,0 +1,15 @@
+What: A write that a reset ends looks as if it had its response
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: a completed burst has its answers
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -70,7 +70,7 @@
+   // Every open burst ends without an answer.
+   protected function void give_up(bit by_reset);
+     foreach (open[n]) begin
+-      open[n].was_reset = by_reset; open[n].timed_out = !by_reset;
++      open[n].was_reset = by_reset && !open[n].write; open[n].timed_out = !by_reset;
+       open[n].end_cycle = cfg.vif.cb.cycle;
+       open[n].done = 1'b1;
+     end

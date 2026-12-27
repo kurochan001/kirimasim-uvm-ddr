@@ -1,0 +1,15 @@
+What: A write response goes to the oldest write of any ID with a response to come
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: shapes: response: got
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -95,7 +95,7 @@
+       t = writes[id_t'(cfg.vif.cb.bid)][0];
+       if (!in_data(t)) begin
+         void'(writes[t.at.id].pop_front());
+-        t.resp = new[1]; t.resp[0] = cfg.vif.cb.bresp;
++        t.resp = new[1]; t.resp[0] = open[0].write ? cfg.vif.cb.bresp : OKAY;
+         end_burst(t, now);
+       end
+     end

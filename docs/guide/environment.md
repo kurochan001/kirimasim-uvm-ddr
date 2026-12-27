@@ -18,6 +18,7 @@ The lower part consists of modules: the design and the interfaces with the signa
 | --- | --- | --- | --- |
 | `apb_agent` | `tb/agents/apb/` | Plays the software that reads and writes registers | Tested |
 | `axi4_mem_agent` | `tb/agents/axi4_mem/` | Plays the host memory, with delays and errors as the test asks | Tested |
+| `axi4_mgr_agent` | `tb/agents/axi4_mgr/` | Plays the masters in front of a design with an AXI4 port ([record](../notes/d3-axi4-mgr.md)) | Tested |
 | `irq_agent` | `tb/agents/irq/` | Reports each edge of the interrupt | Tested |
 | [Register model](../GLOSSARY.md#register-model) | `tb/ral/` | Gives each register a name, and keeps the expected value | Generated, tested |
 | [Reference model](../GLOSSARY.md#reference-model) | `tb/refmodel/` | Computes in C++ what a command has to do | Tested |
@@ -51,6 +52,7 @@ Not every agent has all the parts:
 | --- | --- | --- | --- |
 | `apb_agent` | Yes | Yes | The test decides what comes next |
 | `axi4_mem_agent` | Yes | No | The design decides what comes next. The driver answers in the cycle after the request, from the memory and the settings |
+| `axi4_mgr_agent` | Yes | Yes | The test decides what comes next. Many bursts can be open, so a sequence waits for an answer only where it wants to |
 | `irq_agent` | No | No | The design drives the only signal |
 
 An agent with the setting `UVM_PASSIVE` has a monitor and coverage alone. It watches a bus that another design drives.
@@ -72,6 +74,9 @@ Each agent has an object with its settings. The environment fills it in and hand
 | `reorder`, `interleave` | AXI4 | Answers of different IDs in another order, and read beats of two bursts mixed |
 | `ready_after_valid`, `aw_after_w` | AXI4 | READY waits for VALID, and the write address for the data |
 | `answer(from, to, resp)` | AXI4 | The response for a range of addresses, such as SLVERR |
+| `max_reads`, `max_writes` | AXI4 manager | The most bursts that are open at a time |
+| `w_stall`, `r_stall`, `b_stall` | AXI4 manager | Percent of the cycles without a new beat of write data, or with a READY at 0 |
+| `max_silence` | AXI4 manager | So many cycles without a handshake while a burst is open are an error |
 
 With its first values the memory answers as fast as AXI4 allows with registered outputs. Section 7.1 of the [specification](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/dut/cmd_dma_spec.docx) measures the performance with such a memory.
 
@@ -256,7 +261,7 @@ An agent that overlooks an error makes every later test worthless. So each agent
 
 - The self-test plays the other side of the bus. It keeps its own record and compares it with the monitor. It also provokes every message of the table above except `CFG`, and counts it.
 - The rule test breaks each assertion of the interface at least once, and shows that legal traffic breaks none.
-- Faults were planted in the agents, one at a time, 57 in all. The tests find each of them. This was done once, by hand.
+- Faults were planted in the agents, one at a time, 57 in all. The tests find each of them. This was done once, by hand. The 12 faults of `axi4_mgr_agent` stand in `mutants/`, and the check `mutants` plants them again each time.
 - A session that had not seen the assertions wrote 139 ways to break the rules. All of them are reported now ([record](../notes/m3-trials.md)).
 
 Not confirmed: the rules come from knowledge of the protocols. Nobody has compared them with the text of the specifications of Arm yet.

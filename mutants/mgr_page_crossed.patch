@@ -1,0 +1,15 @@
+What: A random burst with an unaligned address may go over the end of its page
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: shapes: expected nothing
+--- a/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
+@@ -82,7 +82,7 @@
+       if (beats > longest) burst = INCR;
+     end
+     if (burst == INCR) begin
+-      room = (4096 - (int'(addr[11:0]) & ~(bytes - 1))) / bytes;
++      room = (4096 - (int'(addr[11:0]) & ~(bytes - 1))) / bytes + int'(addr[2:0] == 3'd5);
+       if (beats > room) beats = room;
+     end
+     // Down to a whole beat, but not below the range

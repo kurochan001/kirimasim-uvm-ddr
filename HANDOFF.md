@@ -18,6 +18,8 @@ D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session
 - a simulation of each small block and of the whole design with random inputs, `mc_*` and `ddr_mc_*`. They are no UVM bench;
 - the first measurement of section 7.2: every limit holds.
 
+D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 12 planted faults are found. Nobody has reviewed it yet.
+
 D0 is done:
 
 - this repository, made with `dv.py create` from the template at `4f01bf7`, with every rule of [project.toml](project.toml) switched on;
@@ -54,7 +56,7 @@ The plan had left these points open:
 ## Next work
 
 1. Codex looks at the corrections of D2 ([request](docs/notes/d2-review-request.md#the-second-look)). The maintainer then decides about D2 and the rows of the plan workbook.
-2. Do D3 and D4, which do not wait for each other. The model of the DRAM and `ddr_rules` of D4 each need another session of their own ([rules](AGENTS.md#who-may-see-what)). These two sessions read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2. The session of D0 and D1 may do only D3.
+2. Do D4. The model of the DRAM and `ddr_rules` each need another session of their own ([rules](AGENTS.md#who-may-see-what)). These two sessions read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2. The session of D0 and D1 does neither.
 3. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
 ## After a change of a Word or Excel file
