@@ -44,14 +44,28 @@ ENV_FILES = [*APB_FILES, *AXI4_FILES, *MGR_FILES, *IRQ_FILES, "tb/common/clk_rst
              "tb/env/ddr_mc_ports_pkg.sv", "tb/env/ddr_mc_probe.sv", "tb/sw/ddr_mc_sw_pkg.sv", "+incdir+tb/env", "tb/env/ddr_mc_env_pkg.sv"]
 
 
-def messages() -> list[tuple[str, str]]:
-    """The ID of each message of the scoreboard, with the longest piece of its text that has no value in it."""
-    text = (ROOT / "tb/env/ddr_mc_scoreboard.svh").read_text(encoding="utf-8")
-    found = []
-    for call in re.finditer(r'problem\("(SCB_\w+)", (.*)', text):
-        strings = re.findall(r'"([^"]*)"', call[2]) or re.findall(r'"([^"]*)"', text[call.start() + 10:call.start() + 400])
-        found.append((call[1], max(re.split(r"%\d*\w", strings[0]), key=len).strip()))
+def calls(path: str, name: str) -> list[list[str]]:
+    """The strings in each call of a function, to the bracket that ends the call."""
+    text, found = (ROOT / path).read_text(encoding="utf-8"), []
+    for start in re.finditer(rf"\b{name}\((?!string)", text):
+        depth, strings = 1, []
+        for token in re.finditer(r'"([^"]*)"|[()]', text[start.end():]):
+            depth += {"(": 1, ")": -1}.get(token[0], 0)
+            if depth == 0:
+                break
+            if token[1] is not None:
+                strings.append(token[1])
+        found.append(strings)
     return found
+
+
+def messages() -> list[tuple[str, str]]:
+    """The ID of each message of the scoreboard and of the monitor, with the longest piece of its text that has no value in it."""
+    wanted = [("PERF_CONDITIONS", text) for strings in calls("tb/env/ddr_mc_perf_monitor.svh", "condition") for text in strings]
+    for name, first, *more in calls("tb/env/ddr_mc_scoreboard.svh", "problem"):
+        # A longer text after the first one is a choice of the message, such as the two reasons that a PRECHARGE may lack
+        wanted += [(name, text) for text in (first, *(text for text in more if len(text) > 12))]
+    return [(name, max(re.split(r"%\d*\w", text), key=len).strip()) for name, text in wanted]
 
 
 def ddr_scoreboard(work: Path) -> list[str]:

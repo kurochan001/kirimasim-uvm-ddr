@@ -18,7 +18,7 @@ module tb;
     ddr_mc_ports_t frames[int];
     string         fault;
     bit            tried;                              // the story has a place for this fault
-    int            pins_from = -1;                     // phy_reset_n and phy_cke are 1 from here on
+    int            pins_from = -1, pins_to = 1000000;  // phy_reset_n and phy_cke are 1 in these cycles, -1 for never
     int            length;
 
     function new(string name = "player");
@@ -106,6 +106,11 @@ module tb;
         frames[slot/4].phy_wrdata[32*(slot%4) +: 32] = value[32*part +: 32];
         frames[slot/4].phy_wrdata_mask[4*(slot%4) +: 4] = ~strb[4*part +: 4];
       end
+    endfunction
+
+    function void phy_returns(int at);
+      need(at);
+      frames[at].phy_rddata_valid = 1'b1;
     endfunction
 
     function void irq(int first, int last);
@@ -349,11 +354,43 @@ module tb;
     p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
     p.apb(7, 1'b1, R_CTRL, 32'h1);
     p.address(10, 1'b0, 4'd1, 32'h40, 1);
-    p.need(20); p.frames[14].rst_n = 1'b0;
+    p.need(20); p.frames[14].rst_n = 1'b0; p.pins_to = 14;
     if (p.bad("ARREADY after a reset")) p.frames[15].arready = 1'b1;
     if (p.bad("answer to a burst before the reset")) p.beat(17, 4'd1, 64'h0, 1'b1);
     p.apb(18, 1'b0, R_CTRL, p.bad("CTRL keeps its value") ? 32'h1 : 32'h0);
     p.need(30);
+  endfunction
+
+  // Story 7: a measurement of three reads and two writes. The numbers that check_speed() wants are counted by hand here ---------------------------
+
+  function automatic void story_speed(player p);
+    place_t    a = place_of(2'd1, 32'h40), c = place_of(2'd1, 32'h50), d = place_of(2'd1, 32'h60);
+    bit [2:0]  bank = {a.group, a.bank}, other = {c.group, c.bank};
+    p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
+    if (p.bad("a setting is not the reset value")) p.apb(5, 1'b1, R_SCHED, 32'h11);
+    p.apb(7, 1'b1, R_CTRL, 32'h1);
+    // The reads are offered in the cycles 10 to 12, and the block takes each at once
+    p.address(10, 1'b0, 4'd0, 32'h40, 1); p.address(p.bad("a gap in the addresses") ? 13 : 11, 1'b0, 4'd1, 32'h50, 1);
+    p.address(p.fault == "a gap in the addresses" ? 14 : 12, 1'b0, p.bad("an ID out of turn") ? 4'd3 : 4'd2, 32'h60, 1, p.bad("a refused burst") ? 2 : 3);
+    p.command(14, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row)); p.command(14, 1, ddr_pkg::ACTIVATE, other, 17'(c.row));
+    p.command(17, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.command(18, 0, ddr_pkg::READ, other, {7'h0, c.column, 3'b000});
+    if (p.fault != "a refused burst") p.command(19, 0, ddr_pkg::READ, bank, {7'h0, d.column, 3'b000});
+    // Slot 68 + CL 11 + 3 is the last one with data. It lies in the cycle 20, so the line comes back in the cycle 22
+    p.phy_returns(p.bad("the PHY is late") ? 25 : p.bad("the PHY is early") ? 21 : 22); p.phy_returns(23); p.phy_returns(24);
+    p.beat(24, 4'd0, 64'h0, 1'b1); p.beat(25, 4'd1, 64'h0, 1'b1); p.beat(26, p.fault == "an ID out of turn" ? 4'd3 : 4'd2, 64'h0, 1'b1, p.fault == "a refused burst" ? SLVERR : OKAY);
+    if (p.bad("the writes did not come")) return;
+    // Two writes, one of them with 5 strobes. The WRITE at slot 4 * 34 is the change of direction, 136 - 76 - 4 clocks after the last READ
+    p.address(28, 1'b1, 4'd0, 32'h40, 1); p.address(p.bad("a gap in the write addresses") ? 30 : 29, 1'b1, p.bad("a write ID out of turn") ? 4'd2 : 4'd1, 32'h50, 1);
+    p.data(28 + 1, 64'h1, 1'b1); p.data(p.bad("a gap in the data") ? 32 : p.fault == "a gap in the write addresses" ? 31 : 30, 64'h2, 1'b1, 8'h1f);
+    p.command(34, 0, ddr_pkg::WRITE, bank, {7'h0, a.column, 3'b000}); p.line(34, 0, 128'h1, 16'h00ff);
+    p.command(35, 0, ddr_pkg::WRITE, other, {7'h0, c.column, 3'b000}); p.line(35, 0, 128'h2, 16'h001f);
+    p.response(33, 4'd0); p.response(36, p.fault == "a write ID out of turn" ? 4'd2 : 4'd1);
+    p.need(20); p.need(31);
+    if (p.bad("BREADY is 0")) p.frames[31].bready = 1'b0;
+    if (p.bad("RREADY is 0")) p.frames[20].rready = 1'b0;
+    if (p.bad("a REFRESH")) p.command(40, 0, ddr_pkg::REFRESH);
+    p.need(45);
+    if (p.bad("a reset")) begin p.frames[44].rst_n = 1'b0; p.pins_to = 44; end
   endfunction
 
   // The parts -------------------------------------------------------------------------------------------------------------------------------------
@@ -385,20 +422,42 @@ module tb;
         "refresh": story_refresh(p);
         "limits":  story_limits(p);
         "reset":   story_reset(p);
+        "speed":   begin story_speed(p); perf.start(3, 2); end
       endcase
       $display("PART %s, %s: %s", story, fault == "" ? "no fault" : fault, labels);
       if (fault != "" && !p.tried) `uvm_error("TB_FAULT", {"the story has no place for the fault ", fault})
       parts++;
       for (int c = 0; c < p.length + ddr_mc_scoreboard::AHEAD + 6; c++) begin
         ddr_mc_ports_t s = p.frames.exists(c) ? p.frames[c] : player::idle();
-        // After the reset inside a story the pins are 0 again
-        if (p.pins_from >= 0 && c >= p.pins_from && !(story == "reset" && c > 14)) {s.phy_reset_n, s.phy_cke} = 2'b11;
+        if (p.pins_from >= 0 && c >= p.pins_from && c <= p.pins_to) {s.phy_reset_n, s.phy_cke} = 2'b11;
         give(s);
       end
       scoreboard.judge_end();
+      if (story == "speed") begin
+        perf.stop();
+        if (fault == "") check_speed();
+      end
       reset();
       checks++;
     endtask
+
+    function void same(string what, int value, int by_hand);
+      checks++;
+      if (value != by_hand) `uvm_error("TB_SPEED", $sformatf("%s is %0d, and %0d by hand", what, value, by_hand))
+    endfunction
+
+    function void check_speed();
+      same("cycles", perf.cycles(), 26);                         // from 10 to 36
+      same("bytes", int'(perf.bytes), 37);                       // 3 * 8 of the reads, 8 + 5 of the writes
+      same("latencies", perf.latencies.size(), 3);
+      foreach (perf.latencies[n]) same("a latency", perf.latencies[n], 14);
+      same("the greatest latency", perf.latency_max, 14);
+      same("READ and WRITE", perf.columns, 5);
+      same("ACTIVATE", perf.activates, 2);
+      same("changes of direction", perf.turns, 1);
+      same("clocks of a change of direction", perf.turn_clocks, 56);
+      same("REFRESH", perf.refreshes, 0);
+    endfunction
 
     task give(ddr_mc_ports_t s);
       #5ns;
@@ -527,6 +586,21 @@ module tb;
       play("reset", "ARREADY after a reset", "SCB_RESET");
       play("reset", "answer to a burst before the reset", "SCB_STRAY");
       play("reset", "CTRL keeps its value", "SCB_REGISTER");
+      play("speed", "", "");
+      play("speed", "a setting is not the reset value", "PERF_CONDITIONS");
+      play("speed", "a gap in the addresses", "PERF_CONDITIONS");
+      play("speed", "an ID out of turn", "PERF_CONDITIONS");
+      play("speed", "the PHY is early", "PERF_CONDITIONS");
+      play("speed", "a gap in the write addresses", "PERF_CONDITIONS");
+      play("speed", "a write ID out of turn", "PERF_CONDITIONS");
+      play("speed", "a REFRESH", "PERF_CONDITIONS SCB_REFRESH SCB_BANK");
+      play("speed", "a reset", "PERF_CONDITIONS");
+      play("speed", "a refused burst", "PERF_CONDITIONS");
+      play("speed", "the PHY is late", "PERF_CONDITIONS");
+      play("speed", "a gap in the data", "PERF_CONDITIONS");
+      play("speed", "BREADY is 0", "PERF_CONDITIONS");
+      play("speed", "RREADY is 0", "PERF_CONDITIONS");
+      play("speed", "the writes did not come", "PERF_CONDITIONS");
     endtask
 
     virtual task run_phase(uvm_phase phase);
