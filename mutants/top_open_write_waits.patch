@@ -1,0 +1,15 @@
+What: A write whose data has not all come holds a refresh back, as a request that waits does
+Block: ddr_mc
+Check: ddr_mc_shapes
+Expects: REFRESH: none in 40 cycles
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -193,7 +193,7 @@
+   );
+ 
+   mc_refresh u_refresh (
+-    .clk, .rst_n, .enable, .trefi, .postpone, .work, .waiting, .rested, .refresh, .run, .ending, .want, .urgent, .close, .debt, .late
++    .clk, .rst_n, .enable, .trefi, .postpone, .work, .waiting(waiting || outstanding), .rested, .refresh, .run, .ending, .want, .urgent, .close, .debt, .late
+   );
+ 
+   logic        sw_send;

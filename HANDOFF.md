@@ -14,7 +14,7 @@ D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session
 
 - 12 files of RTL in [rtl/](rtl/), beside the registers;
 - 11 formal targets, which pass;
-- 24 planted bugs, which the simulations find. 14 of them also break a property;
+- 25 planted bugs, which the simulations find. 14 of them also break a property;
 - a simulation of each small block and of the whole design with random inputs, `mc_*` and `ddr_mc_*`. They are no UVM bench;
 - the first measurement of section 7.2: every limit holds.
 

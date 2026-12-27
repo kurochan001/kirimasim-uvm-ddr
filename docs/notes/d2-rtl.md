@@ -80,7 +80,7 @@ The ranges of the last two rows differ from those before the review because the 
 
 ## Planted bugs
 
-[mutants/](../../mutants/) has 24 bugs: the one of the FIFO, which comes with the template, eight of D2, and 15 that the review led to. For each of them the simulation fails with the expected report. 14 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
+[mutants/](../../mutants/) has 25 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 16 that the review and its answers led to. For each of them the simulation fails with the expected report. 14 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
 
 Before the review, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
 
@@ -114,7 +114,7 @@ The [review](review-d2.md) has 21 points: 1 about the design, 17 about the check
 | 16 | `ap_wready` and both benches look at `WREADY` in every cycle, also without data |
 | 17 | `ddr_mc_edges` resets the block 40 times: during data, held responses, the wait of a software command and while a refresh is due |
 | 18 | The performance run checks the conditions of section 7.1, and starts the measure of both directions at the earlier of the two addresses. Runs outside these conditions have a label |
-| 19 | Answered by the maintainer on 2026-12-28: a read request waits from the handshake of its address, a write request from that of its last beat. Section 1.4 of the specification says so now. The RTL stays as it is |
+| 19 | Answered by the maintainer on 2026-12-28: a read request waits from the handshake of its address, a write request from that of its last beat. Section 1.4 of the specification says so now. The RTL stays as it is. The bench held a write for waiting from its address on. It now follows the definition, has a run with slow write data, and finds a planted bug that holds a refresh back for such a write |
 | 20 | Answered on the same day: after a REFRESH holds the `TRFC` of the time of that REFRESH. Section 5.7 says so now. The RTL stays as it is |
 | 21 | The count of the planted bugs above |
 

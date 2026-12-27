@@ -143,11 +143,12 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
     # One case after the other: commands of software, counters, interrupts, the turn of the read bursts, and resets
     "ddr_mc_edges": _design("ddr_mc_edges", "--seed=1", bench="tb_ddr_mc_edges"),
     # Bursts of up to 256 beats, other depths of the queue, a slow PHY with a slow manager, and many requests to few lines.
-    # scripts/mutate.py reads the log of the first run alone, and a planted bug needs the long bursts.
-    # The last run sends almost everything to one line. Only then does the scoreboard see requests that change places.
+    # The last run but one sends almost everything to one line. Only then does the scoreboard see requests that change places.
+    # In the last run write data comes slowly, so that a write without all of its data must not hold a refresh back.
     "ddr_mc_shapes": _design("ddr_mc_shapes", "--seed=3 +SPEED=0 +BURSTS=60 +LONGEST=256 +SPREAD=64", "--seed=1 -GQDEPTH=4 +SPEED=0 +BURSTS=200",
                              "--seed=2 -GQDEPTH=16 +SPEED=0 +BURSTS=200", "--seed=4 +SPEED=0 +BURSTS=150 +READY=15 +DELAY=60",
                              "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=2 +LONGEST=3 +REFUSED=20",
-                             "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=1 +LONGEST=2"),
+                             "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=1 +LONGEST=2",
+                             "--seed=6 +SPEED=0 +BURSTS=40 +WRITES=80 +DATA=3"),
     "ddr_mc_perf": _design("ddr_mc_perf", "+PERF --seed=1", "+PERF --seed=2"),
     "d0_pins": d0_pins, "d0_pages": d0_pages, "d0_two_clocks": d0_two_clocks, "d0_gaps": d0_gaps}

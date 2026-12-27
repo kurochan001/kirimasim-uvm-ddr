@@ -18,7 +18,7 @@ module tb;
   // The settings ----------------------------------------------------------------------------------
 
   int trcd, trp, tras, trtp, trc, twr, trfc, trrd_s, trrd_l, tfaw, tccd_l, twtr_s, twtr_l, trtw, cl, cwl, trefi, postpone;
-  int map_mode, rows, max_pass, bursts, writes, ready, delay, spread, refused, longest;
+  int map_mode, rows, max_pass, bursts, writes, ready, delay, spread, refused, longest, data_rate;
 
   function automatic int between(int low, int high);
     return $urandom_range(high, low);
@@ -58,6 +58,7 @@ module tb;
     spread   = option("SPREAD", 32);     // blocks of 256 bytes that the bursts go to
     refused  = option("REFUSED", 3);     // percent
     longest  = option("LONGEST", 16);    // beats
+    data_rate = option("DATA", 80);      // percent of the cycles with new write data, unless the run is fast
   endfunction
 
   // The design ------------------------------------------------------------------------------------
@@ -132,6 +133,7 @@ module tb;
   read_t        read_of [bit [57:0]];
   int           asked_w [bit [25:0]], filled_w [bit [25:0]], sent_w [bit [25:0]], settled_w [bit [25:0]], asked_r [bit [25:0]], sent_r [bit [25:0]];
   int           owed = 0;                  // requests without a command
+  int           bare = 0;                  // writes among them whose data has not all come: they do not wait yet (section 1.4)
   int           outstanding_reads = 0, outstanding_writes = 0;   // bursts
   logic [127:0] found [bit [63:0]];        // what a READ has found, by burst and part
   logic [127:0] truth [bit [25:0]], store [bit [25:0]];   // the memory as the requests and as the pins make it
@@ -334,6 +336,7 @@ module tb;
   // The bench counts the intervals from the enable on and the REFRESH commands at the pins. A REFRESH pays in its cycle or
   // up to 3 cycles before it. So the debt of the block in a cycle lies between two numbers, which are known 2 cycles later.
   int  intervals = 0, since_enable = 0, urgent_for = 0, idle_for = 0, longest_gap = 0, since_refresh = 0, due_by = 0, intervals_at_end = 0;
+  int  bare_refreshes = 0;   // REFRESH commands while the only requests are writes without all of their data
   int  debt_then [3], due_then [3], sent_then [3], refreshes_now = 0;
   bit  enabled = 1'b0, held, due = 1'b0, sure_then [3];
   bit  enable_now = 1'b0;    // CTRL.ENABLE
@@ -377,7 +380,8 @@ module tb;
         due    = 1'b1;
         due_by = 40 + (free > longint'(cycle - 1) ? 32'(free) : cycle - 1);
       end
-      idle_for = dut.debt != 0 && owed == 0 && !held ? idle_for + 1 : 0;
+      idle_for = dut.debt != 0 && owed == bare && !held ? idle_for + 1 : 0;
+      if (seen_refresh && bare != 0 && owed == bare) bare_refreshes++;
       if (idle_for >= 40 && !seen_refresh) $error("REFRESH: none in 40 cycles without a request");
       if (seen_refresh) idle_for = 0;
     end
@@ -495,7 +499,7 @@ module tb;
     checks++;
     if (is_open != 0) $error("END: the banks %b are open", is_open);
     if (own_refreshes < intervals_at_end || own_refreshes > intervals) $error("END: %0d REFRESH commands for %0d to %0d intervals", own_refreshes, intervals_at_end, intervals);
-    if (owed != 0) $error("END: %0d requests have no command", owed);
+    if (owed != 0 || bare != 0) $error("END: %0d requests have no command, and %0d writes no data", owed, bare);
   endtask
 
   task automatic stop();
@@ -579,6 +583,7 @@ module tb;
         write_of[{line, count_of(asked_w, line)}] = '0;
         number_w[{b.number, n}] = count_of(asked_w, line);
         asked_w[line] = count_of(asked_w, line) + 1;
+        bare++;
       end else begin
         read_of[{line, count_of(asked_r, line)}] = '{b.number, n, count_of(settled_w, line), orders};
         asked_r[line] = count_of(asked_r, line) + 1;
@@ -660,7 +665,7 @@ module tb;
       if (!write_of.exists(key)) $error("BENCH: no request for the data of the line %h", {line, 4'h0});
       write_of[key].data[64*(half % 2) +: 64] = wdata;
       write_of[key].strb[8*(half % 2) +: 8]   = wstrb;
-      if (half % 2 == 1 || wlast) filled_w[line] = count_of(filled_w, line) + 1;
+      if (half % 2 == 1 || wlast) begin filled_w[line] = count_of(filled_w, line) + 1; bare--; end
     end
     if (wlast) begin
       w_end[b.number] = cycle;
@@ -671,7 +676,7 @@ module tb;
   endtask
 
   task automatic offer_data();
-    if (w_todo.size() == 0 || !(fast || chance(80))) wvalid <= #1 1'b0;
+    if (w_todo.size() == 0 || !(fast || chance(data_rate))) wvalid <= #1 1'b0;
     else begin
       for (int k = 0; k < 8; k++) next_strb[k] = full_strobes || chance(70);
       if (!full_strobes && chance(10)) next_strb = 8'h00;
@@ -911,6 +916,8 @@ module tb;
       expect_value("ERR_ADDR", 12'h04C, log_addr);
       stop();
       overload();
+      checks++;
+      if (data_rate < 10 && bare_refreshes == 0) $error("COVER: no REFRESH while the only requests are writes without their data");
       checks++;
       if (longest == 256) foreach (full_length[n]) if (full_length[n] == 0) $error("COVER: no burst of 256 beats of the kind %b is done", 2'(n));
     end
