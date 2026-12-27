@@ -57,11 +57,11 @@ drafted_by = "Claude, claude-opus-5-6"
 
 [[strategy]]
 block_or_feature = "ddr_mc_regs"
-methods = "simulation; assertion; covergroup"
+methods = "formal property; simulation; assertion; covergroup"
 candidates = "simulation (S1)"
 open_facts = "accepts.native; accepts.fork; accepts.unr; missed_covers"
-reason = "Follows the candidate. The block is generated from the register description. A simulation without UVM writes each field at and beside its limits while the block is idle, busy and enabled, and the register model of UVM repeats this in the whole bench. A covergroup has the reasons of refusals (ACC-05)."
-limits = "The test takes its values from the same description as the RTL, so an error of the description stays hidden. The item table compares the description with the specification. The assertions that the generator writes into the block run in every simulation."
+reason = "Goes beyond the candidate, as the project plan asks for mc_regs. The block is generated from the register description, and the generator writes properties of the W1C bits into it, so a checker covers every order of a set and a clear (T-04). A simulation without UVM writes each field at and beside its limits while the block is idle, busy and enabled, and the register model of UVM repeats this in the whole bench. A covergroup has the reasons of refusals (ACC-05)."
+limits = "The test takes its values from the same description as the RTL, so an error of the description stays hidden. The item table compares the description with the specification. The properties are about the W1C bits alone, and the generator of the RTL writes them too. They also run in every simulation. No formal checker has run on this block yet, so nobody knows whether both take it."
 owner = "bench session"
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
@@ -623,7 +623,7 @@ id = "T-07"
 task = "Plant one bug for each formal target, and see that its property breaks"
 depends_on = "T-05; T-06"
 effort = 0.5
-basis = "Estimate. Six bugs"
+basis = "Estimate. Seven bugs: one for each target of T-05 and T-06, and one for ddr_mc_regs"
 owner = "formal session"
 start_week = 3
 end_week = 3
@@ -994,4 +994,11 @@ assistant = "Claude"
 model_and_version = "claude-opus-5-6"
 sections = "overview, strategy, criteria, risks, team, schedule"
 prompt_version = "plan-2"
+run_by = "maintainer"
+
+[[drafting]]
+date = "2026-12-27"
+assistant = "Claude"
+model_and_version = "claude-opus-5-6"
+sections = "strategy (ddr_mc_regs), schedule (T-07)"
 run_by = "maintainer"
