@@ -9,7 +9,7 @@
 A mutant is a patch whose first lines say what it breaks:
 
     What: the bug, in one sentence
-    Block: the block that it changes
+    Block: the block that it changes, or the directory of a part of the bench, such as tb/agents/apb
     Check: the simulation of tests/sims/run.py that must fail, or the ID of an item of the item table
     Expects: the label of the property, or a part of the message, that must report it
     Formal: the property of a formal target that must break, as <label> or <target>/<label>. Only where there is one
@@ -60,6 +60,7 @@ SCHEMA = "kirimasim-uvm-template.mutants/1"
 KEYS = ("What", "Block", "Check", "Expects")
 FORMAL = "Formal"                                     # the assertion that a formal checker breaks. Only a formal target has one
 ITEM = re.compile(r"[A-Z][A-Z0-9-]*-[0-9]+")          # the ID of an item, where a simulation has a name in small letters
+UVM_MESSAGE = re.compile(r"UVM_(?:ERROR|FATAL) .*? @ \d+: \S+ (\[\S+\] .*)")   # the ID and the text
 PLACE = re.compile(r" \[\S+ @ \w+\]$")               # where and when, at the end of a message of kirimasim
 
 
@@ -103,7 +104,8 @@ def copy_design(target: Path) -> None:
 
 def reported(log: str, root: Path) -> set[str]:
     """What the log says went wrong: the labels of failed properties, and the messages."""
-    return {line.split(": error: ", 1)[1] for line in log.splitlines() if ": error: " in line} | sim.labels_at_places(log, root)
+    messages = {line.split(": error: ", 1)[1] for line in log.splitlines() if ": error: " in line}
+    return messages | {found[1] for line in log.splitlines() if (found := UVM_MESSAGE.match(line))} | sim.labels_at_places(log, root)
 
 
 def run_check(root: Path, check: str) -> tuple[int, str]:
@@ -113,8 +115,13 @@ def run_check(root: Path, check: str) -> tuple[int, str]:
         return run_item(root, check, out)
     done = subprocess.run([sys.executable, str(root / "tests/sims/run.py"), "--out", str(out), "--only", check],
                           capture_output=True, text=True, errors="replace", timeout=600)
-    log = out / f"{check}.log"
-    return done.returncode, log.read_text(encoding="utf-8") if log.is_file() else done.stdout + done.stderr
+    # The self-test of an agent has a log for each seed
+    log = next((path for path in (out / f"{check}.log", out / f"{check}_1.log") if path.is_file()), None)
+    if log is None:
+        return done.returncode, done.stdout + done.stderr
+    # A self-test also provokes reports, so what counts is the part in which one came: run.py says that
+    reasons = [f"{check}: error: {line.strip()}" for line in done.stdout.splitlines() if line.startswith("  ")]
+    return done.returncode, "\n".join([log.read_text(encoding="utf-8"), *reasons])
 
 
 def run_item(root: Path, item: str, out: Path) -> tuple[int, str]:

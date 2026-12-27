@@ -31,7 +31,10 @@ class MutantsTest(unittest.TestCase):
             mutant = mutate.read_mutant(path)
             with self.subTest(mutant=mutant.name):
                 changed = re.findall(r"^\+\+\+ b/(\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
-                self.assertEqual(changed, [files.get(mutant.block)])
+                if "/" in mutant.block:
+                    self.assertEqual([str(Path(name).parent) for name in changed], [mutant.block])
+                else:
+                    self.assertEqual(changed, [files.get(mutant.block)])
                 if mutate.ITEM.fullmatch(mutant.check):
                     table = tomllib.loads(mutate.items.find_workbook(ROOT / "vplan").with_suffix(".toml").read_text(encoding="utf-8"))
                     self.assertTrue([item for item in table["item"] if item["id"] == mutant.check and item.get("test")])
@@ -184,6 +187,25 @@ class MutantsTest(unittest.TestCase):
             self.assertEqual(mutate.reported(log, root), {"Assertion failed [tb @ 1ps]", "ap_one", "CQ_TAIL: 1, expected 2 [tb @ 2ps]"})
             self.assertIn("ap_two", mutate.reported("a.sv:3: error: Assertion failed [tb @ 1ps]", root))
             self.assertEqual(mutate.reported("a.sv:4: error: Assertion failed [tb @ 1ps]", root), {"Assertion failed [tb @ 1ps]"})
+            log = ("UVM_ERROR tb/a.sv(7) @ 25000: uvm_test_top.agent [CHECK] part one: got 1, expected 2\nUVM_FATAL tb/a.sv(8) @ 26000: uvm_test_top [CFG] no cfg\n"
+                   "UVM_INFO tb/a.sv(9) @ 27000: uvm_test_top [SEEN] an error\nUVM_ERROR :    1\n[CHECK]     1\n")
+            self.assertEqual(mutate.reported(log, root), {"[CHECK] part one: got 1, expected 2", "[CFG] no cfg"})
+
+    def test_the_log_of_a_self_test(self):
+        """The self-test of an agent has a log for each seed. The first one counts, as a mutant fails with every seed."""
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "out").mkdir()
+            said = "FAIL     irq\n  seed 1: legal: expected nothing, reported ap_x\n"
+            with mock.patch.object(mutate.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, said, "")):
+                self.assertEqual(mutate.run_check(root, "irq"), (1, said))
+                (root / "out/irq_1.log").write_text("first")
+                (root / "out/irq_2.log").write_text("second")
+                code, log = mutate.run_check(root, "irq")
+                self.assertEqual((code, log.splitlines()[0]), (1, "first"))
+                self.assertEqual(mutate.reported(log, root), {"seed 1: legal: expected nothing, reported ap_x"})
+                (root / "out/irq.log").write_text("only")
+                self.assertEqual(mutate.run_check(root, "irq")[1].splitlines()[0], "only")
 
 
 if __name__ == "__main__":
