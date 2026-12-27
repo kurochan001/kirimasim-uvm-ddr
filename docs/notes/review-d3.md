@@ -1,0 +1,38 @@
+# D3 review of axi4_mgr
+
+[日本語](review-d3.ja.md) · This English text is the main version.
+
+2026-12-28 · Codex · [Request](d3-d4-review-request.md) · [Author's record](d3-axi4-mgr.md)
+
+## Scope and runs
+
+I read the changes of `e5d7eb3` and `4e27e8c`, the driver, sequences, item, monitor, assertions, coverage, self-test, patches, harness and mutation tests. I used [D3](../ddr/PLAN.md#steps), [2.3 and 9.1](../../vplan/spec.txt) and [Arm IHI 0022H](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/IHI0022H_amba_axi_protocol_spec.pdf?hash=6325311012DDADF238C35A6C0FD734E520754F82&la=en&revision=71bd7c57-2ed7-487b-bc3e-68c4ab56fa5f#page=44) A3.1.2, A3.2.1–2, A3.3.1 and A3.4.1 for reset, handshakes, channel dependencies and bursts. This is a focused comparison. I did not audit every interface assertion against the standard, prove liveness or run the D5 integration.
+
+I used a copy of `4e27e8c` under `work/` with kirimasim 0.7.4 and UVM 2020.3.2. All variants below were local to the review. File names below refer to `tb/agents/axi4_mgr/`, `tb/agents/axi4_mem/` and `tests/sims/agents/` unless qualified.
+
+| Command or variant | Result |
+| --- | --- |
+| `python3 tests/sims/run.py --only axi4_mgr` and a separate run of `axi4_rules` | Both printed `pass`. Seeds 1 and 2 of the manager printed `CHECKS 35572` and `CHECKS 37032`. The negative parts deliberately provoke reports. I did not repeat seeds 3 to 24 |
+| `python3 scripts/mutate.py --only` with all 12 names from `mutants/mgr_*.patch` | 12 printed `detected`. The two loose matches in `shapes` actually reported `ap_w_lanes` and `ap_aw_4k` respectively |
+| `python3 -m unittest discover -s tests -p test_mutate.py` | 13 tests, `OK` |
+| Extra parts before `fast` in the same self-test, run by the manager command for both seeds | The deliberate bus errors below produced `FAIL` with the stated labels. I also inspected the handshakes, the completed items and the raw reports separately |
+
+## Findings
+
+The driver belongs to the bench. No row is a `design` finding against the RTL. The first two affect what the test can write to the design and which faults it counts.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | other | `axi4_mgr_driver.svh:28–35,71–87,140–180` | D3, A3.2.1 | Stall AW and W, mute replies, set `max_silence=10` and send one single-beat write to 0x7000. After timeout `halted` skips every update. When READY returns, the frozen offer is accepted again on each edge. The item has already ended | Release both stalls at `wait_end()`. Ten falling edges later both seeds print `LATE timed_out=1 aw=8 writes=8` | Stop simulation on timeout or drain outstanding transfers exactly once and then require reset. Hold a stalled offer only until accepted. Test late READY and a partial burst |
+| 2 | check | `scripts/mutate.py:106–126,171–186`, `tests/sims/harness.py:63–79` | D3 planted faults | A substring can match an absent diagnostic in a harness explanation, or an expected diagnostic from another part of seed 1. An unrelated failure is enough for the latter | Two extra patches with `--only probe_rejected probe_wrongpart`. Delete the `AXI4_MGR_STUCK` report. Zero matching raw errors, yet `detected … expected AXI4_MGR_STUCK, reported nothing`. Invert AWPROT and ask for `AXI4_STRAY`. `detected` cites the normal negative case, while `fast` failed on protection | Compare actual unexpected reports by seed and part with the baseline. Match the label and relevant message. Classify missing expected reports separately and test both examples |
+| 3 | other | `axi4_mgr_driver.svh:41–50,71–80` | 9.1#2, D3 reset | With `max_reads=1` mute replies to 0x5000. Offer 0x6000 five clocks later, reset after five more. Clearing the first item frees a slot during reset. The blocked fetch does not recheck reset. The second address has never handshaken before reset | One reset edge gives `second_reset=0` and two accepted addresses in total. Two edges give `second_reset=1` and only one. Both seeds agree | Define whether to cancel or defer the waiting item. Check capacity and sampled reset together. Exercise both widths on reads and writes |
+| 4 | other | `axi4_mgr_seqs.svh:78–95` | D3 sequence settings | With `longest=1`, WRAP rounds up to two and falls back to INCR without restoring the bound. `max_wait=0` can still draw one | 24 reads at 0x2000, WRAP and both late weights 100%. Seed 1 starts `type=1 beats=2 addr_wait=1 data_wait=0` | Bound the final length and handle zero wait explicitly. Assert the configured limits on generated items |
+| 5 | check | `axi4_mgr_item.svh:36–43,55–58`, `tb_axi4_mgr.sv:177–221,265–324` | 2.3#7,9, D3 | The comparison follows the generated strobes. A generator can turn all writes into no-ops. Comparing individual responses also leaves the aggregate result untested | Separately replace the assignment from `beat_lanes` by zero, and `worst = resp[n]` by `worst = OKAY`. Both variants print `pass axi4_mgr` on the normal run | Predict the no-hole mask independently for every offset. Check selected sparse masks and `worst()` on mixed responses with the error first, middle and last |
+| 6 | check | `axi4_pkg.sv:10–13`, `axi4_mgr_item.svh:11–19`, `axi4_mgr_driver.svh:90–110`, `axi4_if.sv:121–131` | 2.3#8, 9.1#3 | A consumer of the two-state item alone can mistake X for a valid zero. The enabled interface and monitor do report it on a used lane. The exception for unwritten input bytes requires care at the PHY boundary | Set the low byte to X on an OKAY read at 0x3000. `completed=1 worst=0 data=0000000000000000` with `ap_r_data_known` and `AXI4_UNKNOWN`. At 0x3001 the unused byte gave no report | Keep checks enabled. Use four-state bus samples and track initialized bytes and active lanes separately in D5. Test an X on a previously written byte |
+
+## Other results and limits
+
+- In normal operation I found no withdrawal of stalled VALID, change of its payload or dependency of a new VALID on READY. AW and W can lead each other. W stays in issue order. The 256-beat read and write had the expected span of 255 cycles. With replies held off I observed `accepted_r=8 accepted_w=8` together, with reads from 0x2001 and writes from 0x1003, strobes A8 then 00. All drained after release.
+- A stray RID and an extra beat each gave `ap_r_wanted` and `AXI4_STRAY`. Early RLAST on beat one of two gave `ap_r_last` and then `AXI4_MGR_STUCK`. B before W gave `ap_b_wanted` and `AXI4_STRAY` with `done=0`. The driver counts beats from ARLEN. Keep the separate RLAST check.
+- With both IDs open, data A under ID 2 and B under ID 1 completed both items with `open=0`. This order is legal. To detect exchanged payloads, preload distinct patterns and compare each address, beat and ID independently. A global silence counter cannot bound one starved ID under other traffic. Exercise that with a per-burst deadline in D5.
+- The generic subordinate can take W early. Check 2.3#11 and #15 on every cycle in D5, including READY without VALID. The manager coverage samples the monitor's published items (`axi4_mgr_agent.svh:42–44`, `axi4_mgr_coverage.svh:25–26`). It does not establish correct service. D5 coverage remains unconfirmed until request counts, responses, outstanding depth and independent comparisons agree, including at reset and end of test.
