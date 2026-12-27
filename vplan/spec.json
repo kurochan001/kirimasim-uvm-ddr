@@ -1,7 +1,7 @@
 {
  "schema": "kirimasim-uvm-template.spec/1",
  "source": "docs/dut/ddr_mc_spec.docx",
- "source_sha256": "1e90773923dda145e1336ce171497c111916b7c5a28e77326f9c62b5a9ce1789",
+ "source_sha256": "c65c09ec77416de6250cb67762c44c4e8da9b8fcf9c36947c19070f7599a4f75",
  "sections": [
   {
    "number": "1",
@@ -6018,6 +6018,26 @@
    "id": "5.7#11",
    "kind": "row",
    "section": "5.7",
+   "text": "PRECHARGE | MRS, ZQCL | Any | TRP",
+   "sha256": "3331eb4d70df7b60d99e77efc60716ecc5209cde06e6738a2d093f4108b549b2",
+   "table": 14,
+   "cells": [
+    "PRECHARGE",
+    "MRS, ZQCL",
+    "Any",
+    "TRP"
+   ],
+   "header": [
+    "From",
+    "To",
+    "Bank of the second command",
+    "Smallest distance"
+   ]
+  },
+  {
+   "id": "5.7#12",
+   "kind": "row",
+   "section": "5.7",
    "text": "READ | READ | A bank of the same group | TCCD_L",
    "sha256": "8d41c1b053ec88b43c83627c5e9bd8c865ccf1412d8900c88042e37f343f8539",
    "table": 14,
@@ -6035,7 +6055,7 @@
    ]
   },
   {
-   "id": "5.7#12",
+   "id": "5.7#13",
    "kind": "row",
    "section": "5.7",
    "text": "READ | READ | A bank of the other group | 4",
@@ -6055,7 +6075,7 @@
    ]
   },
   {
-   "id": "5.7#13",
+   "id": "5.7#14",
    "kind": "row",
    "section": "5.7",
    "text": "WRITE | WRITE | A bank of the same group | TCCD_L",
@@ -6075,7 +6095,7 @@
    ]
   },
   {
-   "id": "5.7#14",
+   "id": "5.7#15",
    "kind": "row",
    "section": "5.7",
    "text": "WRITE | WRITE | A bank of the other group | 4",
@@ -6095,7 +6115,7 @@
    ]
   },
   {
-   "id": "5.7#15",
+   "id": "5.7#16",
    "kind": "row",
    "section": "5.7",
    "text": "READ | WRITE | Any | TRTW",
@@ -6115,7 +6135,7 @@
    ]
   },
   {
-   "id": "5.7#16",
+   "id": "5.7#17",
    "kind": "row",
    "section": "5.7",
    "text": "WRITE | READ | A bank of the same group | CWL + 4 + TWTR_L",
@@ -6135,7 +6155,7 @@
    ]
   },
   {
-   "id": "5.7#17",
+   "id": "5.7#18",
    "kind": "row",
    "section": "5.7",
    "text": "WRITE | READ | A bank of the other group | CWL + 4 + TWTR_S",
@@ -6155,7 +6175,7 @@
    ]
   },
   {
-   "id": "5.7#18",
+   "id": "5.7#19",
    "kind": "row",
    "section": "5.7",
    "text": "READ | PRECHARGE | The same bank | TRTP",
@@ -6175,7 +6195,7 @@
    ]
   },
   {
-   "id": "5.7#19",
+   "id": "5.7#20",
    "kind": "row",
    "section": "5.7",
    "text": "WRITE | PRECHARGE | The same bank | CWL + 4 + TWR",
@@ -6195,7 +6215,7 @@
    ]
   },
   {
-   "id": "5.7#20",
+   "id": "5.7#21",
    "kind": "row",
    "section": "5.7",
    "text": "REFRESH | Every command | Any | TRFC",
@@ -6215,18 +6235,18 @@
    ]
   },
   {
-   "id": "5.7#21",
+   "id": "5.7#22",
    "kind": "paragraph",
    "section": "5.7",
    "text": "The names in the last column are fields of TIM0 to TIM3 and LAT. A PRECHARGE of all banks counts as one for each open bank.",
    "sha256": "2fa62ee863828a69e81674380e1e5d64822ada784b0f8a94c95a54bd54a246ed"
   },
   {
-   "id": "5.7#22",
+   "id": "5.7#23",
    "kind": "paragraph",
    "section": "5.7",
-   "text": "The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM. After a REFRESH, TRFC has the value that it had when that REFRESH was sent. A change made while the block is idle holds from the next REFRESH on.",
-   "sha256": "819ef74b03dc3c6ed7b8b6297bdc19bf0fedce398e565a1de942c15f1f801e0d"
+   "text": "The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM. Each limit has the value that the registers had when the command in the column From was sent. So TRFC after a REFRESH has the value of the time of that REFRESH. A change made while the block is idle holds for each distance that begins after it.",
+   "sha256": "47b2285f61fe03d46345efe692741fba15f2858e5294f6ac5a517f0b80a186a2"
   },
   {
    "id": "5.8#1",
@@ -7010,13 +7030,13 @@
    "id": "10.2#2",
    "kind": "row",
    "section": "10.2",
-   "text": "1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register",
-   "sha256": "1e4a6e75ea38667fd18fdd8fc5c23549a70c72b135bf3cf5b93b3901e92f0404",
+   "text": "1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL",
+   "sha256": "f19c593c9af7a50166b783f413b3f4572689220230826b8039222e42127d2010",
    "table": 20,
    "cells": [
     "1.0",
     "2026-12-28",
-    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register"
+    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL"
    ],
    "header": [
     "Version",

@@ -19,7 +19,7 @@ value = "docs/dut/ddr_mc_spec.docx"
 
 [[overview]]
 field = "source.spec_sha256"
-value = "1e90773923dda145e1336ce171497c111916b7c5a28e77326f9c62b5a9ce1789"
+value = "c65c09ec77416de6250cb67762c44c4e8da9b8fcf9c36947c19070f7599a4f75"
 
 [[overview]]
 field = "source.items"
@@ -27,7 +27,7 @@ value = "vplan/ddr_mc_items.xlsx"
 
 [[overview]]
 field = "source.items_sha256"
-value = "f63bc26dd30ccd44058b3b07e5fbfb1bb250dd0bf305846cf8b9b022845a8306"
+value = "2755c6e7341fe594dac9c66e79464d811e6f03df01d91e20d92a0abb1e46af4f"
 
 [[overview]]
 field = "scope.in"

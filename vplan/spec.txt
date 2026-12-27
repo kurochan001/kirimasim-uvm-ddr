@@ -1,5 +1,5 @@
 Extracted from docs/dut/ddr_mc_spec.docx by dv.py vplan extract. Do not edit.
-SHA-256 1e90773923dda145e1336ce171497c111916b7c5a28e77326f9c62b5a9ce1789
+SHA-256 c65c09ec77416de6250cb67762c44c4e8da9b8fcf9c36947c19070f7599a4f75
 Left out: 2 figures
   [0#1] (title) ddr_mc specification
   [0#2] Version 1.0, 2026-12-28
@@ -403,18 +403,19 @@ Left out: 2 figures
   [5.7#8] (row) ACTIVATE | The fourth ACTIVATE after it | Any | TFAW
   [5.7#9] (row) PRECHARGE | ACTIVATE | The same bank | TRP
   [5.7#10] (row) PRECHARGE | REFRESH | Any | TRP
-  [5.7#11] (row) READ | READ | A bank of the same group | TCCD_L
-  [5.7#12] (row) READ | READ | A bank of the other group | 4
-  [5.7#13] (row) WRITE | WRITE | A bank of the same group | TCCD_L
-  [5.7#14] (row) WRITE | WRITE | A bank of the other group | 4
-  [5.7#15] (row) READ | WRITE | Any | TRTW
-  [5.7#16] (row) WRITE | READ | A bank of the same group | CWL + 4 + TWTR_L
-  [5.7#17] (row) WRITE | READ | A bank of the other group | CWL + 4 + TWTR_S
-  [5.7#18] (row) READ | PRECHARGE | The same bank | TRTP
-  [5.7#19] (row) WRITE | PRECHARGE | The same bank | CWL + 4 + TWR
-  [5.7#20] (row) REFRESH | Every command | Any | TRFC
-  [5.7#21] The names in the last column are fields of TIM0 to TIM3 and LAT. A PRECHARGE of all banks counts as one for each open bank.
-  [5.7#22] The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM. After a REFRESH, TRFC has the value that it had when that REFRESH was sent. A change made while the block is idle holds from the next REFRESH on.
+  [5.7#11] (row) PRECHARGE | MRS, ZQCL | Any | TRP
+  [5.7#12] (row) READ | READ | A bank of the same group | TCCD_L
+  [5.7#13] (row) READ | READ | A bank of the other group | 4
+  [5.7#14] (row) WRITE | WRITE | A bank of the same group | TCCD_L
+  [5.7#15] (row) WRITE | WRITE | A bank of the other group | 4
+  [5.7#16] (row) READ | WRITE | Any | TRTW
+  [5.7#17] (row) WRITE | READ | A bank of the same group | CWL + 4 + TWTR_L
+  [5.7#18] (row) WRITE | READ | A bank of the other group | CWL + 4 + TWTR_S
+  [5.7#19] (row) READ | PRECHARGE | The same bank | TRTP
+  [5.7#20] (row) WRITE | PRECHARGE | The same bank | CWL + 4 + TWR
+  [5.7#21] (row) REFRESH | Every command | Any | TRFC
+  [5.7#22] The names in the last column are fields of TIM0 to TIM3 and LAT. A PRECHARGE of all banks counts as one for each open bank.
+  [5.7#23] The block uses the values of the registers as they are. It does not compare them with each other or with the DRAM. Each limit has the value that the registers had when the command in the column From was sent. So TRFC after a REFRESH has the value of the time of that REFRESH. A change made while the block is idle holds for each distance that begins after it.
 
 5.8 Refresh
   [5.8#1] While the block refreshes the DRAM, intervals of REFRESH.TREFI cycles follow each other. The first one begins at the edge at which the change of CTRL.ENABLE from 0 to 1 takes effect. At the edge that ends an interval, the refresh debt grows by 1.
@@ -527,4 +528,4 @@ Left out: 2 figures
 
 10.2 Revision history
   [10.2#1] (header) Version | Date | Change
-  [10.2#2] (row) 1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register
+  [10.2#2] (row) 1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL
