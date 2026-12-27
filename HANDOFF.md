@@ -10,6 +10,13 @@ What the next person or assistant has to know. Keep it short, and change it when
 
 On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. The steps D5 to D10 each need a go of their own.
 
+D2 is written, and it waits for a review. Nobody but its session has read it. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results and what is not confirmed. In short:
+
+- 12 files of RTL in [rtl/](rtl/), beside the registers;
+- 10 formal targets, which pass, and a planted bug for each block that has one, which breaks them;
+- a simulation of each small block and of the whole design with random inputs, `mc_*` and `ddr_mc_*`. They are no UVM bench;
+- the first measurement of section 7.2: every limit holds.
+
 D0 is done:
 
 - this repository, made with `dv.py create` from the template at `4f01bf7`, with every rule of [project.toml](project.toml) switched on;
@@ -24,7 +31,7 @@ D1 is written. On 2026-12-27 the maintainer compared the numbers of section 5.3 
 - the [sources](docs/notes/d1-sources.md) of its numbers;
 - the [register description](rtl/regs/ddr_mc_regs.toml) with 23 registers, and the four kinds of files that `scripts/gen_regs.py` makes from it. The simulation `regs_limits` writes each field at and beside its limits;
 - the item table [vplan/ddr_mc_items.xlsx](vplan/ddr_mc_items.xlsx): 167 requirements and 112 items, 33 of them with the priority 1. The specification leaves no text without a quote or a note, and there is no open question;
-- the plan workbook [vplan/ddr_mc_plan.xlsx](vplan/ddr_mc_plan.xlsx): 18 rows of strategy, 15 criteria, 12 risks and 37 tasks in 12 weeks.
+- the plan workbook [vplan/ddr_mc_plan.xlsx](vplan/ddr_mc_plan.xlsx): 21 rows of strategy, 15 criteria, 12 risks and 37 tasks in 12 weeks.
 
 `dv.py vplan check` has no error and no warning. [The profile tests](tests/test_ddr_spec.py) recalculate the waits, settings and mode words of section 5.3 and compare the reset values. In the rows that wait for approval, look first at the active-low mask at the pins, both TRC paths, the refresh windows across disable and re-enable, and the separate synthetic tests in the workbooks.
 
@@ -41,12 +48,13 @@ The plan had left these points open:
 | Refresh | Up to 7 refreshes may wait, so that two REFRESH commands stay less than 9 intervals apart | 5.8 |
 | Start | Software sends each command through a register that also holds the wait after it | 5.2, 5.3 |
 | Left out | Auto precharge, burst chop, self-refresh, power-down, short calibration, termination, parity, CRC and data bus inversion | 2.4, 5.3 |
-| Performance | Six limits, all of them estimates until D2 has measured them | 7.2, 10.1 |
+| Performance | Six limits. They began as estimates, and the RTL of D2 [keeps them](docs/notes/d2-rtl.md#performance) | 7.2, 10.1 |
 
 ## Next work
 
-1. Do D2, D3 and D4, which do not wait for each other. The Claude Code session that recorded the approval of D1 does D2. The model of the DRAM and `ddr_rules` of D4 each need another session of their own ([rules](AGENTS.md#who-may-see-what)). The session that wrote D0 and D1 may do only D3.
-2. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
+1. Review D2 with a session or a person that did not write it. The session of D0 and D1 may do this, but it writes no RTL.
+2. Do D3 and D4, which do not wait for each other. The model of the DRAM and `ddr_rules` of D4 each need another session of their own ([rules](AGENTS.md#who-may-see-what)). These two sessions read neither `rtl/` nor `tests/sims/mc/` nor the record of D2. The session of D0 and D1 may do only D3.
+3. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
 ## After a change of a Word or Excel file
 
@@ -64,11 +72,14 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 - kirimasim 0.7.4 is pinned, as in the template: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
 - kirimasim-regress at the commit of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The commands `vplan check` and `vplan export` need it.
 - UVM 2020.3.2 comes with `python3 scripts/dv.py fetch-uvm`. The trials with UVM pass on Linux and macOS in CI, and on a Mac by hand.
-- The formal checkers and kirimasim-unr are needed from D2 on. They have not been built here.
+- Both formal checkers and kirimasim-unr, at the commits of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The [guide](docs/guide/formal-tools.md) says how to build them. The checks `formal` and `unr` need them.
 
 ## Questions for the maintainer
 
 - The approval of what `9a5051e` has changed in the specification, the item table and the plan workbook.
+- The approval of the rows of the plan workbook that D2 has changed: 13 rows of strategy, which now say what was measured, 3 new ones for `mc_errlog`, `mc_stats` and `mc_sched_reset`, and the tasks T-02 to T-07.
+- The limits of section 7.2: leave them, or make them tighter now that they are measured. Recommended: leave them. The specification needs no change then, and the checks of D6 can still show a design that has become slower.
+- The risks R-03 and R-07 of the plan workbook, which D2 has answered: close them, or leave them open until the review of D2.
 - Of the three [gaps of kirimasim](docs/notes/d0-trials.md#gaps) that D0 has found, kirimasim has an issue for gaps 1 and 3. Gap 2 is not filed. Recommended: only after somebody has read the clauses of the standard.
 
 ## Not confirmed

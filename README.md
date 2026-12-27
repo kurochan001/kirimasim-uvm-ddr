@@ -4,7 +4,7 @@
 
 `ddr_mc` is a small memory controller for one DDR4 SDRAM, with an AXI4 port. This repository verifies it with open-source tools: [kirimasim](https://github.com/kurochan001/kirimasim), UVM and formal checkers. The bench is to reach from the AXI4 port to the pins of the DRAM, with a slot for a foreign model of the DRAM and one C driver for the block and for the chip top. The repository was made from [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template).
 
-There is no RTL yet. The maintainer has approved the specification, the item table and the plan workbook, except for later changes that still wait for approval. [HANDOFF.md](HANDOFF.md) says where the work stands.
+The RTL is written and waits for a review. There is no UVM bench around it yet. The maintainer has approved the specification, the item table and the plan workbook, except for later changes that still wait for approval. [HANDOFF.md](HANDOFF.md) says where the work stands.
 
 ## Start here
 
@@ -15,6 +15,7 @@ There is no RTL yet. The maintainer has approved the specification, the item tab
 | What has to be verified, and how | [Item table](vplan/ddr_mc_items.xlsx) in Excel, and its [copy in text](vplan/ddr_mc_items.sheets.toml) |
 | Which method for which block, when it is complete, the risks and the schedule | [Plan workbook](vplan/ddr_mc_plan.xlsx) in Excel, and its [copy in text](vplan/ddr_mc_plan.toml) |
 | What was tried before the design | [Trials of step D0](docs/notes/d0-trials.md) |
+| How the RTL is built, and what has been shown about it | [Record of step D2](docs/notes/d2-rtl.md) |
 | How the commands work | [Map of the documents](docs/README.md). Most of them came with the template |
 
 ## Run the checks
@@ -32,6 +33,7 @@ python3 tools/local_ci.py
 | Place | Content |
 | --- | --- |
 | `docs/ddr/`, `docs/dut/`, `vplan/` | The project plan, the specification with the register table, the item table and the plan workbook |
+| `rtl/`, `tb/formal/`, `mutants/` | The controller, a wrapper for the formal checkers, and the planted bugs |
 | `rtl/regs/`, `tb/ral/` | The [register description](rtl/regs/ddr_mc_regs.toml) and what `scripts/gen_regs.py` makes from it |
 | `rtl/common/`, `tb/agents/` | A FIFO, and the agents for APB, the AXI4 memory and an interrupt, from the template |
 | `tests/` | The tests of the scripts, and small simulations of the parts |

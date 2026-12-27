@@ -4,7 +4,7 @@
 
 `ddr_mc` は、DDR4 SDRAM 1 個のための小さなメモリコントローラで、AXI4 のポートを持ちます。このリポジトリでは、オープンソースのツール（[kirimasim](https://github.com/kurochan001/kirimasim)、UVM、フォーマルのチェッカー）で検証します。検証環境は、AXI4 のポートから DRAM の端子までを含み、外の DRAM のモデルの差し込み口と、ブロックとチップトップで共通の C のドライバーを持つ予定です。リポジトリは [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) から作りました。
 
-RTL はまだありません。仕様書、検証項目表、計画のワークブックは、保守者が承認しました。その後の変更は、まだ承認を待っています。作業の状況は [HANDOFF.ja.md](HANDOFF.ja.md) にあります。
+RTL は書き終わり、レビューを待っています。RTL を囲む UVM の検証環境は、まだありません。仕様書、検証項目表、計画のワークブックは、保守者が承認しました。その後の変更は、まだ承認を待っています。作業の状況は [HANDOFF.ja.md](HANDOFF.ja.md) にあります。
 
 ## 最初に読むもの
 
@@ -15,6 +15,7 @@ RTL はまだありません。仕様書、検証項目表、計画のワーク�
 | 何を、どう検証するか | Excel の[検証項目表](vplan/ddr_mc_items.xlsx)と、[テキストの写し](vplan/ddr_mc_items.sheets.toml) |
 | ブロックごとの手段、完了の基準、リスク、日程 | Excel の[計画のワークブック](vplan/ddr_mc_plan.xlsx)と、[テキストの写し](vplan/ddr_mc_plan.toml) |
 | 設計の前に試したこと | [段階 D0 の試行](docs/notes/d0-trials.ja.md) |
+| RTL の組み立てと、確かめたこと | [段階 D2 の記録](docs/notes/d2-rtl.ja.md) |
 | コマンドの使い方 | [文書の地図](docs/README.ja.md)。多くはテンプレートから来たもの |
 
 ## 検査の実行
@@ -32,6 +33,7 @@ python3 tools/local_ci.py
 | 場所 | 内容 |
 | --- | --- |
 | `docs/ddr/`、`docs/dut/`、`vplan/` | 案件の計画、仕様書とレジスタの表、検証項目表、計画のワークブック |
+| `rtl/`、`tb/formal/`、`mutants/` | コントローラ、フォーマルのチェッカー用のラッパー、埋め込んだバグ |
 | `rtl/regs/`、`tb/ral/` | [レジスタの記述](rtl/regs/ddr_mc_regs.toml)と、`scripts/gen_regs.py` がそこから作るファイル |
 | `rtl/common/`、`tb/agents/` | テンプレートから来た FIFO と、APB・AXI4 メモリ・割り込みのエージェント |
 | `tests/` | スクリプトのテストと、部品の小さなシミュレーション |
