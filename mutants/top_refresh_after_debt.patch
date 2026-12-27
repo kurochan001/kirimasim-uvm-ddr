@@ -1,0 +1,44 @@
+What: The debt of an urgent refresh falls in time, and its REFRESH comes 41 cycles after the refresh has become urgent
+Block: ddr_mc
+Check: ddr_mc_rand
+Expects: REFRESH: an urgent refresh
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -158,10 +158,18 @@
+   logic [5:0]   act_wait0, act_wait1, rd_wait0, rd_wait1, wr_to_pre, wr_to_rd_s, wr_to_rd_l;
+   logic [4:0]   wr_wait0, wr_wait1;
+   logic [9:0]   refresh_wait;
++  logic [5:0]   lag_q;
++  logic [1:0]   late_q;
++  logic [3:0]   late_phase_q;
++  always_ff @(posedge clk) begin
++    lag_q        <= !rst_n || !want || refresh ? 6'd0 : lag_q == 6'd37 ? lag_q : lag_q + 6'd1;
++    late_q       <= rst_n ? {late_q[0], refresh} : 2'd0;
++    late_phase_q <= {late_phase_q[1:0], refresh_phase};
++  end
+ 
+   mc_sched #(.QDEPTH(QDEPTH), .SLOT_W(SLOT_W)) u_sched (
+     .clk, .rst_n, .run, .max_pass, .req, .req_write, .req_bank({req_bg, req_ba}), .req_row, .req_col, .req_slot, .req_ready,
+-    .bank_open, .bank_row, .bank_act_wait, .bank_col_wait, .bank_pre_wait, .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait,
++    .bank_open, .bank_row, .bank_act_wait, .bank_col_wait, .bank_pre_wait, .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait(want && lag_q != 6'd37 ? 10'd40 : refresh_wait),
+     .want, .urgent, .close, .waiting, .rested, .act, .act_bank, .act_row, .act_phase, .col, .col_write, .col_bank, .col_col, .col_slot, .col_phase,
+     .pre, .pre_bank, .pre_all, .pre_phase, .refresh, .refresh_phase
+   );
+@@ -187,7 +195,7 @@
+   end
+ 
+   mc_limits u_limits (
+-    .clk, .rst_n, .run, .trrd_s, .trrd_l, .tfaw, .tccd_l, .trtw, .wr_to_rd_s, .wr_to_rd_l, .trfc, .act, .act_bg(act_bank[2]), .act_phase,
++    .clk, .rst_n, .run, .trrd_s, .trrd_l, .tfaw, .tccd_l, .trtw, .wr_to_rd_s, .wr_to_rd_l, .trfc(trfc + 10'd8), .act, .act_bg(act_bank[2]), .act_phase,
+     .rd(col && !col_write), .wr(col && col_write), .col_bg(col_bank[2]), .col_phase, .refresh, .refresh_phase,
+     .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait
+   );
+@@ -207,7 +215,7 @@
+ 
+   mc_dfi #(.SLOT_W(SLOT_W)) u_dfi (
+     .clk, .rst_n, .cl, .cwl, .act, .act_bank, .act_row, .act_phase, .col, .col_write, .col_bank, .col_col, .col_slot, .col_phase,
+-    .pre, .pre_all, .pre_bank, .pre_phase, .refresh, .refresh_phase, .sw_send, .sw_op(sw_send_op), .sw_bank(sw_send_bank), .sw_a(sw_send_a),
++    .pre, .pre_all, .pre_bank, .pre_phase, .refresh(late_q[1]), .refresh_phase(late_phase_q[3:2]), .sw_send, .sw_op(sw_send_op), .sw_bank(sw_send_bank), .sw_a(sw_send_a),
+     .fetch, .fetch_slot, .fetch_data, .fetch_strb, .phy_cs_n, .phy_act_n, .phy_bg, .phy_ba, .phy_a, .phy_wrdata_en, .phy_wrdata, .phy_wrdata_mask, .phy_rddata_en
+   );
+ 

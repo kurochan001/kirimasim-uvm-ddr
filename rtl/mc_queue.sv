@@ -82,6 +82,12 @@ module mc_queue #(
 
   // Properties -------------------------------------------------------------------------------------
 
+  // The requests as the ports show them. The properties look at these, and not at the vectors behind them.
+  logic [W*QDEPTH-1:0] shown;
+  for (genvar i = 0; i < QDEPTH; i++) begin : g_shown
+    assign shown[W*i +: W] = {write[i], bank[3*i +: 3], row[16*i +: 16], col[7*i +: 7], slot[SLOT_W*i +: SLOT_W]};
+  end
+
   // One request is watched from its push to its pop: its place and what it holds. pick_q chooses it. Nothing depends on
   // pick_q, and its first value is free for the formal checkers, so any request can be the one.
   logic              watch_q;
@@ -95,8 +101,8 @@ module mc_queue #(
     popped = '0;
     now    = '0;
     for (int i = 0; i < QDEPTH; i++) begin
-      if (pop[i]) popped = entry_q[W*i +: W];
-      if (place_q[i]) now = entry_q[W*i +: W];
+      if (pop[i]) popped = shown[W*i +: W];
+      if (place_q[i]) now = shown[W*i +: W];
     end
   end
   assign taken  = |(pop & place_q);
@@ -137,12 +143,12 @@ module mc_queue #(
     new_now    = '0;
     new_passed = 8'd0;
     for (int i = 0; i < QDEPTH; i++) if (new_place_q[i]) begin
-      new_now    = entry_q[W*i +: W];
-      new_passed = passed_q[8*i +: 8];
+      new_now    = shown[W*i +: W];
+      new_passed = passed[8*i +: 8];
     end
   end
   // The newest request has the last place
-  assign new_right = !new_q || new_place_q == (valid_q & ~(valid_q >> 1)) && new_now == new_entry_q && new_passed == 8'd0;
+  assign new_right = !new_q || new_place_q == (valid & ~(valid >> 1)) && new_now == new_entry_q && new_passed == 8'd0;
 
   // The number of requests, from the pushes and the pops alone
   logic [7:0] count_q, count;
@@ -152,7 +158,7 @@ module mc_queue #(
   end
   always_comb begin
     count = 8'd0;
-    for (int i = 0; i < QDEPTH; i++) count = count + 8'(valid_q[i]);
+    for (int i = 0; i < QDEPTH; i++) count = count + 8'(valid[i]);
   end
 
   // What holds in every cycle after a reset. The first sample is in reset or in any state with it, and ap_sound shows
@@ -163,10 +169,10 @@ module mc_queue #(
 
   always_comb begin
     in_order = 1'b1;
-    for (int i = 1; i < QDEPTH; i++) if (valid_q[i] && passed_q[8*i +: 8] > passed_q[8*(i-1) +: 8]) in_order = 1'b0;
+    for (int i = 1; i < QDEPTH; i++) if (valid[i] && passed[8*i +: 8] > passed[8*(i-1) +: 8]) in_order = 1'b0;
   end
-  assign no_gap      = (valid_q & (valid_q + 1'b1)) == '0;
-  assign watch_right = !watch_q || (place_q & (place_q - 1'b1)) == '0 && (valid_q & place_q) != '0 && now == seen_q;
+  assign no_gap      = (valid & (valid + 1'b1)) == '0;
+  assign watch_right = !watch_q || (place_q & (place_q - 1'b1)) == '0 && (valid & place_q) != '0 && now == seen_q;
   assign sound       = no_gap && in_order && watch_right && new_right && count == count_q;
 
   always_ff @(posedge clk) started_q <= 1'b1;
@@ -176,13 +182,13 @@ module mc_queue #(
 
   am_push: assume property (@(posedge clk) rst_n && push |-> !full);
   am_pop: assume property (@(posedge clk) rst_n |-> (pop & ~ready) == '0 && (pop & (pop - 1'b1)) == '0);
-  am_passed: assume property (@(posedge clk) rst_n && |pop && !pop[0] |-> passed_q[7:0] != 8'hff);
+  am_passed: assume property (@(posedge clk) rst_n && |pop && !pop[0] |-> passed[7:0] != 8'hff);
 
   ap_count: assert property (@(posedge clk) rst_n |-> count == count_q);
   ap_new: assert property (@(posedge clk) rst_n |-> new_right);
   ap_no_gap: assert property (@(posedge clk) rst_n |-> no_gap);
   ap_oldest_most: assert property (@(posedge clk) rst_n |-> in_order);
-  ap_kept: assert property (@(posedge clk) rst_n && watch_q |-> |(valid_q & place_q) && now == seen_q);
+  ap_kept: assert property (@(posedge clk) rst_n && watch_q |-> |(valid & place_q) && now == seen_q);
   ap_line_order: assert property (@(posedge clk) rst_n && watch_q && |pop && !taken && !older |-> popped[W-2:SLOT_W] != seen_q[W-2:SLOT_W]);
   ap_oldest_ready: assert property (@(posedge clk) rst_n && valid[0] |-> ready[0]);
 

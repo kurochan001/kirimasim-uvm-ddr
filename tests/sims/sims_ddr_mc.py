@@ -4,7 +4,8 @@
 
 `regs_limits` checks the generated register block without UVM. Those that start with `mc_` give a block of rtl/ random
 inputs and compare it with a model of the bench. Those that start with `ddr_mc_` do so with the whole design, and
-`ddr_mc_perf` measures section 7.2 of the specification. Those that start with `d0_` are the trials of step D0
+`ddr_mc_perf` measures section 7.2 of the specification. `mc_checks` tries two judgements that they use by themselves.
+Those that start with `d0_` are the trials of step D0
 (docs/notes/d0-trials.md), in a short form.
 """
 
@@ -56,7 +57,7 @@ def _block(name: str, blocks: tuple[str, ...], *variants: str) -> Callable[[Path
 def _design(name: str, *variants: str, bench: str = "tb_ddr_mc") -> Callable[[Path], list[str]]:
     """A bench of the whole design, once for each variant."""
     def run(work: Path) -> list[str]:
-        files = [*sources("ddr_mc"), f"{MC}/{bench}.sv"]
+        files = [*sources("ddr_mc"), f"{MC}/mc_check_pkg.sv", f"{MC}/{bench}.sv"]
         return [f"{variant}: {reason}" for number, variant in enumerate(variants)
                 for reason in counted(work, name if number == 0 else f"{name}_{number}", [*files, *variant.split()])]
     return run
@@ -138,17 +139,22 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
     "mc_refresh": _block("mc_refresh", ("mc_refresh",)),
     "mc_queue": _block("mc_queue", ("mc_queue",), "-GQDEPTH=8", "-GQDEPTH=4", "-GQDEPTH=16"),
     "mc_errlog": _block("mc_errlog", ("mc_errlog",)),
+    "mc_checks": lambda work: counted(work, "mc_checks", [f"{MC}/mc_check_pkg.sv", f"{MC}/tb_mc_checks.sv", "--seed=1"]),
     # Any legal limits, then those of DDR4-1600 and DDR4-2400
     "ddr_mc_rand": _design("ddr_mc_rand", "--seed=1 +SPEED=0 +MAX_PASS=2", "--seed=2 +SPEED=0", "--seed=3", "--seed=4 +SPEED=2400"),
     # One case after the other: commands of software, counters, interrupts, the turn of the read bursts, and resets
     "ddr_mc_edges": _design("ddr_mc_edges", "--seed=1", bench="tb_ddr_mc_edges"),
     # Bursts of up to 256 beats, other depths of the queue, a slow PHY with a slow manager, and many requests to few lines.
-    # The last run but one sends almost everything to one line. Only then does the scoreboard see requests that change places.
-    # In the last run write data comes slowly, so that a write without all of its data must not hold a refresh back.
+    # The sixth run sends almost everything to one line. Only then does the scoreboard see requests that change places.
+    # In the seventh run write data comes slowly, so that a write without all of its data must not hold a refresh back. In the
+    # next two TRFC changes while the block is idle. In the last two, single beats go to 16 lines, so that the order of the reads
+    # and that of the writes meet often.
     "ddr_mc_shapes": _design("ddr_mc_shapes", "--seed=3 +SPEED=0 +BURSTS=60 +LONGEST=256 +SPREAD=64", "--seed=1 -GQDEPTH=4 +SPEED=0 +BURSTS=200",
                              "--seed=2 -GQDEPTH=16 +SPEED=0 +BURSTS=200", "--seed=4 +SPEED=0 +BURSTS=150 +READY=15 +DELAY=60",
                              "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=2 +LONGEST=3 +REFUSED=20",
                              "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=1 +LONGEST=2",
-                             "--seed=6 +SPEED=0 +BURSTS=40 +WRITES=80 +DATA=3"),
+                             "--seed=6 +SPEED=0 +BURSTS=40 +WRITES=80 +DATA=3",
+                             "--seed=7 +SPEED=0 +BURSTS=60 +TRFC=64 +TRFC_NEXT=300", "--seed=8 +SPEED=0 +BURSTS=60 +TRFC=300 +TRFC_NEXT=64",
+                             *(f"--seed={seed} +SPEED=0 +SPREAD=1 +LONGEST=1 +BURSTS=600 +WRITES=50 +MAX_PASS=16 +REFUSED=0" for seed in (10, 11))),
     "ddr_mc_perf": _design("ddr_mc_perf", "+PERF --seed=1", "+PERF --seed=2"),
     "d0_pins": d0_pins, "d0_pages": d0_pages, "d0_two_clocks": d0_two_clocks, "d0_gaps": d0_gaps}

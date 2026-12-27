@@ -37,6 +37,7 @@ module mc_stats (
   // Properties -------------------------------------------------------------------------------------
 
   // They hold from any state on, so the formal checkers need no reset and no way to large numbers
+  ap_reset: assert property (@(posedge clk) !rst_n |=> {rd_count, wr_count, act_count, refresh_count, busy_count} == 160'd0);
   ap_clear: assert property (@(posedge clk) rst_n && clear |=> !rst_n || {rd_count, wr_count, act_count, refresh_count, busy_count} == 160'd0);
   ap_rd: assert property (@(posedge clk) rst_n && !clear |=> !rst_n || rd_count == $past(rd_count) + 32'($past(rd)));
   ap_wr: assert property (@(posedge clk) rst_n && !clear |=> !rst_n || wr_count == $past(wr_count) + 32'($past(wr)));

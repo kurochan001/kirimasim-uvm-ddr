@@ -1,0 +1,16 @@
+What: The lowest bit of the slot is wrong at the port alone, and right inside
+Block: mc_queue
+Check: mc_queue
+Expects: ENTRY:
+Formal: ap_new
+--- a/rtl/mc_queue.sv
++++ b/rtl/mc_queue.sv
+@@ -49,7 +49,7 @@
+ 
+   for (genvar i = 0; i < QDEPTH; i++) begin : g_place
+     assign moves[i] = |pop[i:0];
+-    assign {write[i], bank[3*i +: 3], row[16*i +: 16], col[7*i +: 7], slot[SLOT_W*i +: SLOT_W]} = entry_q[W*i +: W];
++    assign {write[i], bank[3*i +: 3], row[16*i +: 16], col[7*i +: 7], slot[SLOT_W*i +: SLOT_W]} = entry_q[W*i +: W] ^ W'(1);
+ 
+     always_comb begin
+       ready[i] = valid_q[i];

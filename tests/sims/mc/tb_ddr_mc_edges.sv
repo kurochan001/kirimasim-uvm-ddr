@@ -288,7 +288,6 @@ module automatic tb;
     expect_value("INT_STATUS after the clear", 12'h040, 32'd0, 32'd1 << which);
   endtask
 
-  int early = 0, later = 0;   // clears before and after an event
   task interrupts();
     int event_at;
     put(12'h040, 32'h7);
@@ -333,38 +332,72 @@ module automatic tb;
       put(12'h01C, 32'h0007_0618);
       put(12'h024, 32'h0118_0c27);
     end
-    // A clear around the event: one that takes effect no later than the event leaves the bit at 1, and one from 3 cycles
-    // after it on leaves 0
-    put(12'h004, 32'h1);
-    for (int offset = -4; offset <= 5; offset++) begin
-      int cleared_at;
-      logic [31:0] value;
-      put(12'h040, 32'h1);
-      repeat (12) @(posedge clk);
+    around(0, "AXI_ERR");
+    around(1, "REF_LATE");
+    around(2, "IDLE");
+  endtask
+
+  // A clear around the event: one that takes effect no later than the event leaves the bit at 1, and one from 3 cycles
+  // after it on leaves 0. In between nothing is specified. The first round finds out when the event comes.
+  task around(int which, string what);
+    int event_at, cleared_at, begun, lead = 0;
+    bit [9:0] seen = '0;   // the clears from 4 cycles before the event to 5 after it
+    logic [31:0] value;
+    if (which == 0) put(12'h004, 32'h1);
+    if (which == 1) begin
+      put(12'h01C, 32'd64);
+      put(12'h024, {6'd0, 10'd1023, 3'd0, 5'd12, 1'd0, 7'd39});
+    end
+    for (int offset = -5; offset <= 5; offset++) begin
+      put(12'h040, 32'h7);
+      if (which == 0) repeat (12) @(posedge clk);
+      if (which == 1) put(12'h004, 32'h1);
+      if (which == 2) put(12'h010, {12'd30, 1'b0, 2'd1, 17'd0});
+      begun = cycle;
       fork
-        begin
-          repeat (6) @(posedge clk);
-          #1 read(4'd1, 32'h4000_0000, 1);
-          event_at = cycle - 1;
-        end
-        begin
-          repeat (4 + offset) @(posedge clk);
-          put(12'h040, 32'h1);
+        case (which)
+          0: begin
+            repeat (12) @(posedge clk);
+            #1 read(4'd1, 32'h4000_0000, 1);
+            event_at = cycle - 1;
+          end
+          1: begin
+            while (dut.debt != 4'd9) @(posedge clk);
+            event_at = cycle - 1;
+          end
+          default: begin
+            @(posedge clk iff dut.busy);
+            @(posedge clk iff !dut.busy);
+            event_at = cycle - 1;
+          end
+        endcase
+        if (lead != 0) begin
+          repeat (lead + offset) @(posedge clk);
+          put(12'h040, 32'd1 << which);
           cleared_at = access_at;
         end
       join
-      repeat (6) @(posedge clk);
-      apb(1'b0, 12'h040, 32'd0, value);
-      checks++;
-      if (cleared_at <= event_at && value[0] !== 1'b1) $error("W1C: a clear %0d cycles before the event has taken it", event_at - cleared_at);
-      if (cleared_at > event_at + 2 && value[0] !== 1'b0) $error("W1C: a clear %0d cycles after the event does nothing", cleared_at - event_at);
-      early += 32'(cleared_at <= event_at);
-      later += 32'(cleared_at > event_at + 2);
+      if (lead == 0) lead = event_at - begun - 2;
+      else begin
+        repeat (6) @(posedge clk);
+        apb(1'b0, 12'h040, 32'd0, value);
+        checks++;
+        if (cleared_at <= event_at && value[which] !== 1'b1) $error("W1C: a clear %0d cycles before the event of %s has taken it", event_at - cleared_at, what);
+        if (cleared_at > event_at + 2 && value[which] !== 1'b0) $error("W1C: a clear %0d cycles after the event of %s does nothing", cleared_at - event_at, what);
+        if (cleared_at >= event_at - 4 && cleared_at <= event_at + 5) seen[cleared_at - event_at + 4] = 1'b1;
+      end
+      if (which == 1) put(12'h004, 32'h0);
+      if (which != 0) until_idle();
     end
     checks++;
-    if (early == 0 || later == 0) $error("COVER: %0d clears before and %0d after the event", early, later);
-    put(12'h004, 32'h0);
-    until_idle();
+    if (!seen[3] || !seen[4] || !seen[7]) $error("COVER: the clears around the event of %s stand at %b", what, seen);
+    $display("AROUND %s %b", what, seen);
+    if (which == 0) begin put(12'h004, 32'h0); until_idle(); end
+    if (which == 1) begin
+      put(12'h01C, 32'h0007_0618);
+      put(12'h024, 32'h0118_0c27);
+    end
+    put(12'h040, 32'h7);
   endtask
 
   // The turn of the read bursts --------------------------------------------------------------------
@@ -432,6 +465,10 @@ module automatic tb;
     expect_value("PINS", 12'h00C, 32'd0);
     expect_value("REFRESH", 12'h01C, 32'h0007_0618);
     expect_value("STAT_RD", 12'h050, 32'd0);
+    expect_value("STAT_WR", 12'h054, 32'd0);
+    expect_value("STAT_ACT", 12'h058, 32'd0);
+    expect_value("STAT_REF", 12'h05C, 32'd0);
+    expect_value("STAT_CYCLES", 12'h060, 32'd0);
   endtask
 
   int in_data = 0, in_response = 0, in_wait = 0, in_refresh = 0;

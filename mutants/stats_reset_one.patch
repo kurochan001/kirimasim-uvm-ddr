@@ -1,0 +1,16 @@
+What: The cycles with BUSY begin at 1 after a reset, and at 0 after a clear
+Block: mc_stats
+Check: ddr_mc_edges
+Expects: STAT_CYCLES:
+Formal: ap_reset
+--- a/rtl/mc_stats.sv
++++ b/rtl/mc_stats.sv
+@@ -24,7 +24,7 @@
+       wr_count      <= 32'd0;
+       act_count     <= 32'd0;
+       refresh_count <= 32'd0;
+-      busy_count    <= 32'd0;
++      busy_count    <= 32'(!rst_n);
+     end else begin
+       rd_count      <= rd_count + 32'(rd);
+       wr_count      <= wr_count + 32'(wr);

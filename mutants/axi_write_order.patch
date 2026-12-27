@@ -1,0 +1,42 @@
+What: Two write requests to different lines change places when the reads have the next turn
+Block: mc_axi
+Check: ddr_mc_shapes
+Expects: ORDER: the
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -292,7 +292,8 @@
+   logic [SLOT_W:0]   wr_waiting_q;            // complete lines without a request
+   logic [63:0]       low_data_q;
+   logic [7:0]        low_strb_q;
+-  logic              w_refused, w_last, w_high, w_line, wr_go, b_load;
++  logic              w_refused, w_last, w_high, w_line, wr_go, b_load, swap, swapped_q;
++  logic [SLOT_W-1:0] wr_place;
+ 
+   assign w_refused  = wb_resp_q[wb_data_q] != OKAY;
+   assign w_last     = wb_beats_q[wb_data_q] == 9'd1;
+@@ -363,8 +364,8 @@
+       end
+       wr_waiting_q <= wr_waiting_q + (SLOT_W+1)'(w_line) - (SLOT_W+1)'(wr_go);
+       if (wr_go) begin
+-        wr_next_q <= wr_next_q + 1'b1;
+-        if (wr_last_q[wr_next_q]) wb_done_q[wr_burst_q[wr_next_q]] <= 1'b1;
++        wr_next_q <= swap ? wr_next_q : wr_next_q + 1'b1 + SLOT_W'(swapped_q);
++        if (wr_last_q[wr_place]) wb_done_q[wr_burst_q[wr_place]] <= 1'b1;
+       end
+       if (fetch) wr_used_q[fetch_slot] <= 1'b0;
+       if (b_load) begin
+@@ -391,8 +392,12 @@
+   assign turn      = dir_q ? rd_can && (!wr_can || run_q == 4'(RUN)) : wr_can && (!rd_can || run_q == 4'(RUN));
+   assign req_write = dir_q ^ turn;
+   assign req       = rd_can || wr_can;
+-  assign req_line  = req_write && wr_can ? wr_line_q[wr_next_q] : cut_line_q;   // a place without a line is not known
+-  assign req_slot  = req_write ? wr_next_q : rd_place_q;
++  assign swap      = !swapped_q && wr_waiting_q > (SLOT_W+1)'(1) && run_q == 4'(RUN - 1) && dir_q && wr_last_q[wr_next_q] && wr_last_q[wr_next_q + 1'b1]
++                  && wr_line_q[wr_next_q] != wr_line_q[wr_next_q + 1'b1];
++  assign wr_place  = swap ? wr_next_q + 1'b1 : wr_next_q;
++  assign req_line  = req_write && wr_can ? wr_line_q[wr_place] : cut_line_q;   // a place without a line is not known
++  assign req_slot  = req_write ? wr_place : rd_place_q;
++  always_ff @(posedge clk) if (!rst_n) swapped_q <= 1'b0; else if (wr_go) swapped_q <= swap;
+   assign rd_go     = req && req_ready && !req_write;
+   assign wr_go     = req && req_ready && req_write;
+ 

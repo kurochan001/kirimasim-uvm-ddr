@@ -7,6 +7,7 @@
 // commands with the table of section 5.7. The scoreboard knows each request: a WRITE has to bring the data of its request,
 // and a beat the content that its READ has found. tb_ddr_mc_edges has the resets, the interrupts and the counters.
 module tb;
+  import mc_check_pkg::*;
   parameter int unsigned QDEPTH = 8;
 
   logic clk = 1'b0, rst_n = 1'b0;
@@ -18,7 +19,7 @@ module tb;
   // The settings ----------------------------------------------------------------------------------
 
   int trcd, trp, tras, trtp, trc, twr, trfc, trrd_s, trrd_l, tfaw, tccd_l, twtr_s, twtr_l, trtw, cl, cwl, trefi, postpone;
-  int map_mode, rows, max_pass, bursts, writes, ready, delay, spread, refused, longest, data_rate;
+  int map_mode, rows, max_pass, bursts, writes, ready, delay, spread, refused, longest, data_rate, trfc_next;
 
   function automatic int between(int low, int high);
     return $urandom_range(high, low);
@@ -47,6 +48,7 @@ module tb;
     end
     trefi    = option("TREFI", trefi);
     trfc     = option("TRFC", trfc);
+    trfc_next = option("TRFC_NEXT", 0);   // the value after the disable in the middle of the run
     postpone = option("POSTPONE", between(0, 7));
     map_mode = option("MAP", between(0, 2));
     rows     = option("ROWS", between(0, 2));
@@ -166,6 +168,15 @@ module tb;
     end
   endfunction
 
+  // One order has to suit the reads and the writes together (section 5.5). The numbers of the requests are those of orders.
+  order_check   one_order = new();
+  int           last_order_w [bit [25:0]], last_order_r [bit [25:0]];   // of the last command to a line
+  function automatic void stands_before(bit write, int first, int second);
+    checks++;
+    if (one_order.put_before(write, first, second)) $error("ORDER: the %s %0d comes after the %s %0d, and no order of all requests allows this", write ? "write" : "read", second, write ? "read" : "write", first);
+    one_order.forget(line_up[1].size() != 0 ? line_up[1][0].order : orders, line_up[0].size() != 0 ? line_up[0][0].order : orders);
+  endfunction
+
   typedef struct packed {logic [25:0] place; longint slot; int number;} moving_t;
   moving_t      writing[$], reading[$];
   typedef struct packed {logic [127:0] data; int cycle;} back_t;
@@ -240,6 +251,8 @@ module tb;
             write_t asked = write_of[{line, number}];
             if (!truth.exists(line)) truth[line] = fresh(line);
             for (int k = 0; k < 16; k++) if (asked.strb[k]) truth[line][8*k +: 8] = asked.data[8*k +: 8];
+            if (last_order_r.exists(line)) stands_before(1'b1, last_order_r[line], order_w[{line, number}]);
+            last_order_w[line] = order_w[{line, number}];
             leaves(1'b1, order_w[{line, number}]);
             owed--;
           end
@@ -257,6 +270,8 @@ module tb;
             if (count_of(sent_w, line) < asked.settled) $error("ORDER: a READ of the line %h before a write that had its response", {line, 4'h0});
             found[{asked.number, asked.part}] = truth.exists(line) ? truth[line] : fresh(line);
             read_of.delete({line, number});
+            if (last_order_w.exists(line)) stands_before(1'b0, last_order_w[line], asked.order);
+            last_order_r[line] = asked.order;
             leaves(1'b0, asked.order);
             owed--;
           end
@@ -335,19 +350,20 @@ module tb;
   //
   // The bench counts the intervals from the enable on and the REFRESH commands at the pins. A REFRESH pays in its cycle or
   // up to 3 cycles before it. So the debt of the block in a cycle lies between two numbers, which are known 2 cycles later.
-  int  intervals = 0, since_enable = 0, urgent_for = 0, idle_for = 0, longest_gap = 0, since_refresh = 0, due_by = 0, intervals_at_end = 0;
+  int  intervals = 0, since_enable = 0, urgent_for = 0, longest_gap = 0, since_refresh = 0, intervals_at_end = 0;
   int  bare_refreshes = 0;   // REFRESH commands while the only requests are writes without all of their data
   int  debt_then [3], due_then [3], sent_then [3], refreshes_now = 0;
-  bit  enabled = 1'b0, held, due = 1'b0, sure_then [3];
+  bit  enabled = 1'b0, sure_then [3];
+  deadline_check urgent_end = new(), idle_end = new();
   bit  enable_now = 1'b0;    // CTRL.ENABLE
   bit  lossy = 1'b0;         // the intervals are shorter than a REFRESH takes
   always @(posedge clk) if (rst_n) begin
     automatic bit any = 1'b0, seen_refresh = 1'b0, working;
+    automatic longint rest_until = (t_refresh + longint'(trfc_then) + 3) / 4 - 1;   // the last cycle of TRFC
     for (int p = 0; p < 4; p++) if (!phy_cs_n[p]) begin
       if (!phy_act_n[p] || phy_a[17*p + 14 +: 3] inside {3'd4, 3'd5}) any = 1'b1;
       if (phy_act_n[p] && phy_a[17*p + 14 +: 3] == 3'd1) seen_refresh = 1'b1;
     end
-    held = (4 * longint'(cycle) - t_refresh) < longint'(trfc);
     working = enable_now || outstanding_reads + outstanding_writes + owed != 0;
     if (own && !lossy) begin
       // The debt of this cycle: the intervals that had ended, less the REFRESH commands up to the cycle before at least, and
@@ -372,18 +388,9 @@ module tb;
       urgent_for = dut.debt > postpone ? urgent_for + 1 : 0;   // 1 in the first cycle after the edge
       if (urgent_for >= 3 && any) $error("URGENT: a command for a request in the cycle %0d of an urgent refresh", urgent_for);
 
-      // A REFRESH in the first cycle after the 40 is late too, so the end is compared before anything changes
-      if (due && cycle > due_by) $error("REFRESH: an urgent refresh waits for more than 40 cycles");
-      if (seen_refresh || cycle > due_by || urgent_for == 0) due = 1'b0;
-      if (urgent_for != 0 && !due && !seen_refresh) begin
-        automatic longint free = (t_refresh + longint'(trfc) + 3) / 4 - 1;
-        due    = 1'b1;
-        due_by = 40 + (free > longint'(cycle - 1) ? 32'(free) : cycle - 1);
-      end
-      idle_for = dut.debt != 0 && owed == bare && !held ? idle_for + 1 : 0;
+      if (urgent_end.step(cycle, urgent_for != 0, 1'b0, seen_refresh, rest_until)) $error("REFRESH: an urgent refresh waits for more than 40 cycles");
+      if (idle_end.step(cycle, dut.debt != 0, owed != bare, seen_refresh, rest_until)) $error("REFRESH: none in 40 cycles without a request");
       if (seen_refresh && bare != 0 && owed == bare) bare_refreshes++;
-      if (idle_for >= 40 && !seen_refresh) $error("REFRESH: none in 40 cycles without a request");
-      if (seen_refresh) idle_for = 0;
     end
     if (own && enabled) begin
       since_enable++;
@@ -464,6 +471,10 @@ module tb;
     if (status[0]) $fatal(1, "BUSY: STATUS.BUSY stays 1");
   endtask
 
+  task automatic put_tim1();
+    put(12'h024, {6'd0, 10'(trfc), 3'd0, 5'(twr), 1'd0, 7'(trc)});
+  endtask
+
   bit irq_on = 1'b1;   // INT_ENABLE.IDLE. The conditions of section 7.1 want the reset value, 0
   // The start without its long waits. No model looks at them here.
   task automatic start();
@@ -478,7 +489,7 @@ module tb;
     put(12'h018, {26'd0, 2'(rows), 2'd0, 2'(map_mode)});
     put(12'h01C, {13'd0, 3'(postpone), 3'd0, 13'(trefi)});
     put(12'h020, {4'd0, 4'(trtp), 2'd0, 6'(tras), 3'd0, 5'(trp), 3'd0, 5'(trcd)});
-    put(12'h024, {6'd0, 10'(trfc), 3'd0, 5'(twr), 1'd0, 7'(trc)});
+    put_tim1();
     put(12'h028, {12'd0, 4'(tccd_l), 2'd0, 6'(tfaw), 4'(trrd_l), 4'(trrd_s)});
     put(12'h02C, {19'd0, 5'(trtw), 4'(twtr_l), 4'(twtr_s)});
     put(12'h030, {19'd0, 5'(cwl), 3'd0, 5'(cl)});
@@ -488,7 +499,7 @@ module tb;
   task automatic enable();
     put(12'h004, 32'h1);
     own = 1'b1; enabled = 1'b1; since_enable = 0; intervals = 0; own_refreshes = 0; since_refresh = 0;
-    refreshes_now = 0; due = 1'b0; idle_for = 0; sure_then = '{default: 1'b0};
+    refreshes_now = 0; urgent_end.due = 1'b0; idle_end.due = 1'b0; sure_then = '{default: 1'b0};
   endtask
 
 
@@ -570,9 +581,21 @@ module tb;
     return 8'((32'd1 << (low + bytes)) - 1) & 8'(8'hff << first);
   endfunction
 
+  // The last request of the bursts of each direction that have ended before this cycle. An address in the cycle of the end
+  // is not later than the end.
+  int last_of [2][int];                             // the last request of a burst, by direction and burst
+  int ended [2] = '{-1, -1}, ended_before [2] = '{-1, -1}, ended_at [2] = '{-1, -1};
+  function automatic void ends(bit write, int number);
+    if (ended_at[write] != cycle) ended_before[write] = ended[write];
+    ended_at[write] = cycle;
+    if (last_of[write].exists(number) && last_of[write][number] > ended[write]) ended[write] = last_of[write][number];
+    last_of[write].delete(number);
+  endfunction
+
   int number_w [bit [63:0]];   // the number of a write request in its line, by burst and part
   function automatic void owe(burst_t b, bit write);
     int lines;
+    int first = orders, earlier = ended_at[!write] == cycle ? ended_before[!write] : ended[!write];
     if (b.resp != 0) return;
     lines = (int'(b.addr[3]) + int'(b.len) + 2) / 2;
     for (int n = 0; n < lines; n++) begin
@@ -591,6 +614,8 @@ module tb;
       orders++;
       owed++;
     end
+    last_of[write][b.number] = orders - 1;
+    if (earlier >= 0) stands_before(write, earlier, first);
   endfunction
 
   // The response of a write has come: every read whose address comes later has to see it
@@ -714,6 +739,7 @@ module tb;
         automatic burst_t b = b_open[bid].pop_front();
         if (bresp !== b.resp) $error("BRESP: %0d for the address %h, expected %0d", bresp, b.addr, b.resp);
         settle(b);
+        ends(1'b1, b.number);
         w_end.delete(b.number);
         if (b.resp == 0 && b.len == 8'd255) full_length[{1'b1, b.addr[3]}]++;
         done_writes++;
@@ -742,6 +768,7 @@ module tb;
         r_beat[rid]++;
         if (rlast) begin
           void'(r_open[rid].pop_front());
+          ends(1'b0, b.number);
           if (b.resp == 0 && b.len == 8'd255) full_length[{1'b0, b.addr[3]}]++;
           r_beat[rid] = 0;
           done_reads++;
@@ -770,7 +797,8 @@ module tb;
 
   // The measures of section 7.2 -------------------------------------------------------------------
 
-  // Section 7.2 has limits for the reset values alone, and these are the ones of DDR4-1600
+  // Section 7.2 has limits for the reset values alone, and these are the ones of DDR4-1600. A run with +PERF has to keep
+  // the conditions of section 7.1, whatever else the command line changes. Only +SPEED=2400 is measured without limits.
   bit limited;
   function automatic void measure(string name, int value, int limit);
     checks++;
@@ -778,15 +806,39 @@ module tb;
     if (limited && value > limit) $error("PERF %s: %0d cycles, at most %0d", name, value, limit);
   endfunction
 
-  // Section 7.1: the registers have their reset values, and the measure ends inside the first interval
+  // Section 7.1: the registers have their reset values, as section 4.2 names them, and the measure ends inside the first
+  // interval. The values here come from the specification and not from the settings of this bench.
   task automatic conditions();
+    if (limited) begin
+      expect_value("REFRESH", 12'h01C, {13'd0, 3'd7, 3'd0, 13'd1560});
+      expect_value("TIM0", 12'h020, {4'd0, 4'd6, 2'd0, 6'd28, 3'd0, 5'd11, 3'd0, 5'd11});
+      expect_value("TIM1", 12'h024, {6'd0, 10'd280, 3'd0, 5'd12, 1'd0, 7'd39});
+      expect_value("TIM2", 12'h028, {12'd0, 4'd5, 2'd0, 6'd28, 4'd6, 4'd5});
+      expect_value("TIM3", 12'h02C, {19'd0, 5'd8, 4'd6, 4'd2});
+      expect_value("LAT", 12'h030, {19'd0, 5'd9, 3'd0, 5'd11});
+    end
     expect_value("SCHED", 12'h014, 32'd16);
     expect_value("MAP", 12'h018, 32'h21);
-    expect_value("REFRESH", 12'h01C, {13'd0, 3'd7, 3'd0, 13'(trefi)});
     expect_value("INT_ENABLE", 12'h044, 32'd0);
     checks++;
     if (QDEPTH != 8) $error("PERF: QDEPTH is %0d", QDEPTH);
   endtask
+
+  // The PHY returns each line in the second cycle after the one with its last slot. Counted from the signals alone.
+  int  read_slots = 0, lines_back = 0, last_slot_of [$];
+  bit  fixed_return = 1'b0;
+  always @(posedge clk) if (rst_n && fixed_return) begin
+    if (phy_rddata_valid) begin
+      checks++;
+      lines_back++;
+      if (last_slot_of.size() == 0 || cycle - last_slot_of[0] != 2) $error("PERF: a line comes %0d cycles after its last slot, and not 2", last_slot_of.size() == 0 ? -1 : cycle - last_slot_of[0]);
+      if (last_slot_of.size() != 0) void'(last_slot_of.pop_front());
+    end
+    for (int p = 0; p < 4; p++) if (phy_rddata_en[p]) begin
+      read_slots++;
+      if (read_slots % 4 == 0) last_slot_of.push_back(cycle);
+    end
+  end
   function automatic void inside_interval();
     checks++;
     if (limited && intervals != 0) $error("PERF: the first interval ended during the measure");
@@ -794,7 +846,7 @@ module tb;
 
   task automatic performance();
     int worst;
-    fast = 1'b1; full_strobes = 1'b1; limited = option("SPEED", 1600) == 1600;
+    fast = 1'b1; full_strobes = 1'b1; fixed_return = 1'b1; limited = option("SPEED", 1600) == 1600;
     conditions();
     add(1'b0, 32'h0, 2, 0, 0);
     until_done(1, 0);
@@ -835,6 +887,8 @@ module tb;
     worst = 0;
     foreach (first_beat_at[n]) if (n >= 2000 && first_beat_at[n] - ar_at[n] > worst) worst = first_beat_at[n] - ar_at[n];
     measure("longest_latency", worst, 250);
+    checks++;
+    if (lines_back != reads) $error("PERF: %0d lines for %0d READ commands", lines_back, reads);
   endtask
 
   // Intervals that are shorter than a REFRESH takes. The debt grows to 9, and the block reports it (section 5.8). After
@@ -845,8 +899,8 @@ module tb;
     own = 1'b1;
     is_open = '0;
     put(12'h01C, {13'd0, 3'd0, 3'd0, 13'd64});
-    put(12'h024, {6'd0, 10'd1023, 3'd0, 5'(twr), 1'd0, 7'(trc)});
     trfc = 1023;
+    put_tim1();
     put(12'h044, 32'h2);
     expect_value("INT_STATUS before the overload", 12'h040, 32'h0, 32'h2);
     put(12'h004, 32'h1);
@@ -901,10 +955,15 @@ module tb;
           checks++;
           if (arready || awready) $error("DISABLE: the block still takes addresses");
           end_of_work();
-          repeat (between(0, 100)) @(posedge clk);
-          own = 1'b0;
-          put(12'h010, {12'(trfc / 4), 1'b0, 2'd1, 17'd0});   // a REFRESH of software
-          until_idle();
+          if (trfc_next != 0) begin   // at once: the last REFRESH keeps the TRFC of its time
+            trfc = trfc_next;
+            put_tim1();
+          end else begin
+            repeat (between(0, 100)) @(posedge clk);
+            own = 1'b0;
+            put(12'h010, {12'(trfc / 4), 1'b0, 2'd1, 17'd0});   // a REFRESH of software
+            until_idle();
+          end
           enable();
         end
         fork

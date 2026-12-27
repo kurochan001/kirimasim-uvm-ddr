@@ -140,3 +140,22 @@ Please look at these in particular:
 The rules above hold here too: no change of the RTL or the checks, no approval, and a push only when the maintainer says so.
 
 D3 does not wait for this review. The two sessions of D4 must read neither the record of the review nor this page.
+
+## The third look
+
+2026-12-28 · The points 22 to 26 are corrected.
+
+| | |
+| --- | --- |
+| Commit to look at | The one that adds this section, with `git log -1 -- docs/notes/d2-review-request.md` |
+| What became of each point | The record of D2, [After the second look](d2-rtl.md#after-the-second-look) |
+| Result | A section with the date in `docs/notes/review-d2.md` and `docs/notes/review-d2.ja.md` |
+
+Please look at these in particular:
+
+1. `tests/sims/mc/mc_check_pkg.sv`, the two judgements of the points 22 and 23. Does the short rule about pairs find every contradiction, and does `forget` drop only pairs that cannot matter any more?
+2. The point 7 of section 5.5, a read burst that ended before the address of a write burst. An end in the same cycle as the address does not count as earlier.
+3. The five new planted bugs of the RTL, `axi_write_order`, `queue_slot_port`, `sched_rest_short`, `stats_reset_one` and `top_refresh_after_debt`.
+4. The 11 rows of the sheet `strategy` that your notes led to.
+
+The rules above hold here too.

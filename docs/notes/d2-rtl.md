@@ -68,7 +68,7 @@ The ranges of the last two rows differ from those before the review because the 
 | `mc_limits` | 2, from any sound state | 8 of 8 | 5 of 5 | Both |
 | `mc_refresh` | 2, from any sound state | 11 of 11 | 3 of 3 | Both |
 | `mc_errlog` | 2, from any sound state | 4 of 4 | 2 of 2 | Both |
-| `mc_stats` | 2, from any state | 6 of 6 | 2 of 2 | Both |
+| `mc_stats` | 2, from any state | 7 of 7 | 2 of 2 | Both |
 | `mc_queue`, with 4 entries | 2, from any sound state | 8 of 8 | 3 of 3 | kirimasim-formal |
 | `mc_sched`, with 4 entries | 2, from any sound state | 17 of 17 | 7 of 7 | kirimasim-formal |
 | `mc_sched_reset`, with 4 entries | 7, from a reset | 17 of 17 | 7 of 7 | kirimasim-formal |
@@ -80,7 +80,7 @@ The ranges of the last two rows differ from those before the review because the 
 
 ## Planted bugs
 
-[mutants/](../../mutants/) has 25 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 16 that the review and its answers led to. For each of them the simulation fails with the expected report. 14 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
+[mutants/](../../mutants/) has 30 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 21 that the review, its answers and the second look led to. For each of them the simulation fails with the expected report. 16 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
 
 Before the review, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
 
@@ -124,6 +124,22 @@ Two more things came up during the corrections. A reset while a refresh is due w
 
 Not taken up yet are the proposals of the review beyond its points: properties for the control of `mc_axi`, `mc_init` and `mc_dfi`, and one for the deadline of a REFRESH across `mc_refresh` and `mc_sched`. Simulations check these today.
 
+### After the second look
+
+Codex [looked at the corrections](review-d2.md#second-look-2026-12-28) on 2026-12-28. It found no new fault of the design, and five more weak checks. This is what became of them.
+
+| # | What was changed |
+| --- | --- |
+| 22 | The deadline of a REFRESH ends with the command at the pins, and no longer when the debt falls. It also takes the `TRFC` of the REFRESH before, and not the current one. A planted bug lets the debt fall in time and sends the command in the cycle 41 |
+| 23 | The scoreboard looks for one order that suits the reads and the writes together: the order of the addresses in each direction, a response that came before an address, and the commands to each line. A planted bug lets two writes change places. Only two new runs, with single beats to 16 lines, find it by this check |
+| 24 | `mc_queue`: the properties look at the ports, and not at the vectors behind them. A bug of the port alone breaks `ap_new` and `ap_sound` |
+| 25 | `mc_stats`: `ap_reset` asks for five zeros after a reset, and `ddr_mc_edges` reads all five counters after one |
+| 26 | A run with `+PERF` compares the registers with the reset values of section 4.2, written into the bench, and the return of each line with the one of its last slot. With `+TREFI=1800`, or with a PHY that returns a line one cycle too late, the run fails |
+
+`mc_checks` tries the judgements of 22 and 23 by themselves. The one of the order is compared with a search through all pairs, in 3000 random cases. The four commands of the review are one case more, and so are the same four with the writes in the order that makes them legal.
+
+Two hints of the second look are taken up too. `TRFC` changes while the block is idle, from 64 to 300 and from 300 to 64, and the next enable follows at once. A planted bug that comes to rest before the end of `TRFC` breaks the limit in both runs. The clear of an interrupt at the time of its event is now tried for all three sources.
+
 ## What the tools do not take
 
 | What | Tool | Way around |
@@ -136,7 +152,7 @@ Not taken up yet are the proposals of the review beyond its points: properties f
 
 | What | How to check it |
 | --- | --- |
-| The corrections after the review, by somebody who did not write them | Codex looks at them ([request](d2-review-request.md#the-second-look)) |
+| The corrections after the second look, by somebody who did not write them | Codex looks at them ([request](d2-review-request.md#the-third-look)) |
 | That the bench does not share a misreading of the specification with the RTL. One session wrote both | The scoreboard, the model of the DRAM and `ddr_rules` of D4 to D6 |
 | The scheduler and the queue with 8 and 16 entries, in every order of events | Simulation runs them. A formal target with `QDEPTH` at 8 has not been tried |
 | After how many cycles a request is served at the latest | No property gives a number. The performance run measures the longest latency under the conditions of section 7.1 |
