@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Q-01 to Q-25 were answered as recommended. A-01 to A-04 still await the maintainer's review.
+2026-12-28 · Q-01 to Q-25 were answered as recommended. Q-26 to Q-31 wait for an answer. A-01 to A-04 still await the maintainer's review.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -45,6 +45,19 @@ For Q-13 and Q-17 I read the [public copy of Device Operations, Rev. 1.1](https:
 | ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
 | --- | --- | --- | --- | --- | --- |
 | Q-25 | 3#2, 9.1#2, Q-02 | A rising edge of CK for a slot coincides with the rising edge of clk that samples rst_n low. Does the DRAM accept the command that was on the pins just before that instant? | No. Reset takes effect at that instant. Count a command from before reset only if the DRAM sampled it strictly earlier. Drop the coincident slot and all slots still in flight | Count the coincident command before applying reset. This would allow one more command whenever the two edges coincide | Apply Q-02 to the coincident slot. Reset takes priority |
+
+### From the bench of D5
+
+These came up while the scoreboard was written ([record](d5-bench.md#questions-to-the-specification)). The RTL keeps every recommended answer already. Q-27, Q-28 and Q-31 would get a sentence in the specification.
+
+| ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
+| --- | --- | --- | --- | --- | --- |
+| Q-26 | 1.4#12, 5.1#9 | A request waits from the cycle of its handshake to the cycle of its command, both included. Is `STATUS.BUSY` 1 in these two cycles too? | At the latest from the cycle after the handshake on, since the block sees the handshake only at the end of its cycle. In the cycle of the command both values are right. No text | Also in the cycle of the handshake. `BUSY` would then depend on the inputs of the same cycle | |
+| Q-27 | 5.8#2, 5.10#7 | A REFRESH retires its unit of debt "in its issue cycle or up to 3 cycles earlier", and a counter changes "at most 3 cycles before or after". Which cycle is meant, the one whose last edge changes the value, or the first one that shows the new value? | The first one that shows it. With the command in the cycle c this is c - 3 to c for the debt, and c - 3 to c + 3 for a counter. Text: one sentence in each clause | The cycle whose last edge changes the value. The new value may then be visible one cycle later. The scoreboard accepts both today, and would become stricter with the recommended answer | |
+| Q-28 | 5.9#7 | "At most 2 cycles after the edge of the event." The events of `REF_LATE` and `IDLE` are changes of a value. From which edge do the 2 cycles count? | From the edge at which the debt or `BUSY` changes. The bit is 1 in the second cycle after this edge at the latest, so one cycle after the first one that shows the new value. This is the same rule as for a handshake. Text: one sentence | From the first cycle that shows the new value. This gives one cycle more, and the scoreboard takes it so today | |
+| Q-29 | 5.2#3, 5.2#4 | A command with `WAIT` 0 stands in the first cycle, and software writes the next one as soon as `BUSY` is 0. May the second command stand within the 4 cycles of the first write? "The other slots of these cycles have no command." | Yes. The sentence says that one write causes one command. 5.2#4 allows the next one after `WAIT` + 1 cycles. No text | No. The block would have to hold `BUSY` at 1 for all 4 cycles, also with a short wait | |
+| Q-30 | 5.6#3, 5.8#5 | All banks are closed for a REFRESH that is due, and a request comes before the REFRESH. May the block open a bank first? Q-19 says no for a row without a READ or WRITE. Does the same hold for a row that had one? | Yes, the same rule for both: after a PRECHARGE for a REFRESH, the REFRESH is the next command, apart from more PRECHARGE commands | The block may serve the request first, as 5.6#3 reads. The scoreboard would then have to know why a bank was closed | |
+| Q-31 | 5.6#6 | Q-19 and Q-30 are rules that no sentence of the specification has. Should it get one? | Yes, one sentence after 5.6#6 with the rule of Q-30, and a requirement for it. The items stay as they are, since CMD-03 has the check | No. The rule then stands only in this document, and a checker is stricter than the specification | |
 
 ## Decisions
 
