@@ -79,11 +79,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-- The approval of what `9a5051e` has changed in the specification, the item table and the plan workbook, and of what the points 19 and 20 of the review have changed: the row "A request waits" of section 1.4, the last two sentences of section 5.7, RQ-LIM-18, LIM-06 and REF-02.
-- The approval of the rows of the plan workbook that D2 has changed: 13 rows of strategy, which now say what was measured, 3 new ones for `mc_errlog`, `mc_stats` and `mc_sched_reset`, and the tasks T-02 to T-07. After the review 12 of the 16 rows of strategy have changed once more.
-- The limits of section 7.2: leave them, or make them tighter now that they are measured. Recommended: leave them. The specification needs no change then, and the checks of D6 can still show a design that has become slower.
-- The risks R-03 and R-07 of the plan workbook, which D2 has answered: close them, or leave them open. Recommended: leave them open until Codex has looked at the corrections.
-- Of the three [gaps of kirimasim](docs/notes/d0-trials.md#gaps) that D0 has found, kirimasim has an issue for gaps 1 and 3. Gap 2 is not filed. Recommended: only after somebody has read the clauses of the standard.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer: how to read four places of the specification, three decisions, three questions about the way of working, and what waits for approval.
 
 ## Not confirmed
 
