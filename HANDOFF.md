@@ -16,7 +16,7 @@ D0 is done:
 - version 2 of the [plan](docs/ddr/PLAN.md), which moved here from the template;
 - three [trials](docs/notes/d0-trials.md): the pins, the content of the DRAM in pages, and assertions with two clocks. The check `sims` runs short forms of them, `d0_pins`, `d0_pages`, `d0_two_clocks` and `d0_gaps`.
 
-The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
+The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)), and the checks passed on both systems [with it too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
 
 D1 is written and waits for the approval of the maintainer. Every row has the status `draft`:
 

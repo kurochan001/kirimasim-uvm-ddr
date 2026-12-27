@@ -75,7 +75,7 @@ A DRAM of 8 Gbit has 512 Mi words of 16 bits. The plainest model, one associativ
 - Not every late burst is reported: when bursts follow each other, a strobe of the neighbour comes at the right time.
 - With 20,000 bursts, the two assertions made the runs on `main` 0.6 and 0.8 s longer, from 3.4 to 3.9 s and from 3.9 to 4.7 s. The ranges of the runs overlap.
 
-On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`. The check `d0_two_clocks` passes with its archive for Linux x86-64: each planted bug is named by the right assertion alone. The project has moved to 0.7.4 on that day, so a refusal of two clocks is a failure of the check now.
+On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`. The check `d0_two_clocks` passes with its archive for Linux x86-64: each planted bug is named by the right assertion alone. It passes on macOS arm64 too, in [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281) on macos-26 and by hand on a Mac, where the two assertions reported the bugs 209 and 223 times, as in the table for DDR4-1600. The project has moved to 0.7.4 on that day, so a refusal of two clocks is a failure of the check now.
 
 ## Gaps
 
@@ -101,4 +101,3 @@ Each has a small example, which the check `d0_gaps` runs. 0.7.4 gives the same t
 | The trials with UVM 2020.3.2 | They use no UVM. The tests of the agents use this version in CI, and [pass there](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) |
 | Whether gap 2 is an error of kirimasim. The standard lets an argument stand after `##`, but nobody has compared the case of the local variable with its text | Read IEEE 1800-2023, 16.8 and 16.10, before filing it |
 | Gap 1 on `main` after its correction | Run `d0_gaps` on the release after 0.7.4. It reports a gap that has gone |
-| The two assertions on macOS | The first run of CI with 0.7.4 |

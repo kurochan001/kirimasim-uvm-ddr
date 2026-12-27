@@ -16,7 +16,7 @@ D0 は終わりました。
 - [計画](docs/ddr/PLAN.ja.md)の第 2 版。テンプレートからここへ移しました。
 - 3 つの[試行](docs/notes/d0-trials.ja.md)：端子、ページに分けた DRAM の内容、2 つのクロックのアサーション。検査 `sims` が、短くした形の `d0_pins`、`d0_pages`、`d0_two_clocks`、`d0_gaps` を動かします。
 
-検査は、最初の [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) で ubuntu-24.04 と macos-26 の両方に合格しました。使ったのは UVM 2020.3.2 と kirimasim 0.7.1 です。2026-12-27 に、計画の質問 6 のとおり、テンプレートに続いて kirimasim 0.7.4 に移しました（[確認結果](docs/notes/kirimasim-0.7.4.ja.md)）。スクリプトと共通の部品は、それ以外は `4f01bf7` のままです。テンプレートのその後の変更は取り込んでいません。
+検査は、最初の [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) で ubuntu-24.04 と macos-26 の両方に合格しました。使ったのは UVM 2020.3.2 と kirimasim 0.7.1 です。2026-12-27 に、計画の質問 6 のとおり、テンプレートに続いて kirimasim 0.7.4 に移しました（[確認結果](docs/notes/kirimasim-0.7.4.ja.md)）。0.7.4 でも、両方の環境で検査に[合格しました](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281)。スクリプトと共通の部品は、それ以外は `4f01bf7` のままです。テンプレートのその後の変更は取り込んでいません。
 
 D1 は書き終わり、保守者の承認を待っています。どの行の状態も `draft` です。
 
