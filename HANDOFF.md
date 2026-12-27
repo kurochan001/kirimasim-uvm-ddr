@@ -26,7 +26,7 @@ D1 is written and waits for the approval of the maintainer. Every row has the st
 - the item table [vplan/ddr_mc_items.xlsx](vplan/ddr_mc_items.xlsx): 167 requirements and 112 items, 33 of them with the priority 1. The specification leaves no text without a quote or a note, and there is no open question;
 - the plan workbook [vplan/ddr_mc_plan.xlsx](vplan/ddr_mc_plan.xlsx): 18 rows of strategy, 15 criteria, 12 risks and 37 tasks in 12 weeks.
 
-`dv.py vplan check` has no error and no warning.
+`dv.py vplan check` has no error and no warning. [The profile tests](tests/test_ddr_spec.py) recalculate the waits, settings and mode words of section 5.3 and compare the reset values. D1 remains a draft. In particular, review the active-low mask at the pins, both TRC paths, the refresh windows across disable and re-enable, and the separate synthetic tests in the workbooks.
 
 ### What the specification decides
 

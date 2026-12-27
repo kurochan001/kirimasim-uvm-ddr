@@ -1,7 +1,7 @@
 {
  "schema": "kirimasim-uvm-template.spec/1",
  "source": "docs/dut/ddr_mc_spec.docx",
- "source_sha256": "7067eca5ab3b341046ff87aa48d30fe85800dbe9d6978f315f0ecdc855a8ee5c",
+ "source_sha256": "0f8f6a4449322df2edc4cf6abd4628102acee446f6347dc906285dde5eec2627",
  "sections": [
   {
    "number": "1",
@@ -1985,22 +1985,22 @@
    "id": "2.3#6",
    "kind": "paragraph",
    "section": "2.3",
-   "text": "The block ignores the bits 2 to 0 of ARADDR and AWADDR. Beat k of a burst has the 8 bytes from the address A + 8 × k on. A is the address of the burst with these three bits at 0, and the first beat is beat 0.",
-   "sha256": "444c774b674730d110d737f27df62ae11d8bf981bde554395ac134ec088cfc12"
+   "text": "For a served burst, beat k uses the 8-byte word at A + 8 × k. A is ARADDR or AWADDR with bits 2 to 0 cleared and k starts at 0. The first transfer starts at the original byte address. Bursts stay within one 4 KiB region (section 9.1).",
+   "sha256": "09e6fd0603b7b5f47c0736e62e473052d3037fd384c42cddbc35fab6d5cfc211"
   },
   {
    "id": "2.3#7",
    "kind": "paragraph",
    "section": "2.3",
-   "text": "A write changes the bytes whose bit of WSTRB is 1, and no other byte. Each beat may have any WSTRB, also 0x00.",
-   "sha256": "36e4df20eed769e7e9ca2adf912f52082eaed60354113210566a83fd99f08d84"
+   "text": "A write changes exactly the bytes selected by WSTRB. Any subset of the valid lanes may be selected, including none. On the first beat the manager clears strobes for lanes below AWADDR[2:0].",
+   "sha256": "58194024dbcf793a823232224213df9da16163b611e3a2134f6e92e02e761a79"
   },
   {
    "id": "2.3#8",
    "kind": "paragraph",
    "section": "2.3",
-   "text": "RDATA has all 8 bytes of a beat.",
-   "sha256": "05b5cfb3c609adfe33ef54647fcbec9579cea051537e993e18fe019ff630b955"
+   "text": "RDATA carries all 8 bytes of the word. The manager ignores lanes below ARADDR[2:0] on the first beat.",
+   "sha256": "d23e0e3561c046c100b600fb92b2fe23b3e8a85739edef526cccf69eae078e35"
   },
   {
    "id": "2.3#9",
@@ -2090,8 +2090,8 @@
    "id": "2.4#4",
    "kind": "paragraph",
    "section": "2.4",
-   "text": "In a slot with a command phy_cs_n is 0. In every other slot phy_cs_n is 1, and phy_act_n, phy_bg, phy_ba and phy_a are not specified.",
-   "sha256": "9f920e15fa4c4d22d7eccc7dfa3b3ed62ce35890b2a9456592b590c9743ef958"
+   "text": "With a command, phy_cs_n is 0. Every bit of phy_act_n, phy_bg, phy_ba and phy_a is 0 or 1, even where the table leaves the choice open. Without a command, phy_cs_n is 1 (deselect, DES) and these other signals are unspecified.",
+   "sha256": "74d5f14869d8901ccaccf07f5824481cfba77fdac23674ae73622b8801fde9bd"
   },
   {
    "id": "2.4#5",
@@ -2119,13 +2119,13 @@
    "id": "2.4#7",
    "kind": "row",
    "section": "2.4",
-   "text": "ACTIVATE | 0 | Bit 16: 0. Bits 15 and 14: those of the row | The bank | Bits 13 to 0 of the row",
-   "sha256": "515bc1e37e7f9688d9699a8ee2a8c392f7142141ddbe162a5b7be44cf846213b",
+   "text": "ACTIVATE | 0 | Bit 16 is 0. Bits 15 and 14 come from the zero-extended row | The bank | Bits 13 to 0 of the row",
+   "sha256": "53b1e6e6412c969f915850ee3d728553adaaa0e911ac86c10647677879653470",
    "table": 3,
    "cells": [
     "ACTIVATE",
     "0",
-    "Bit 16: 0. Bits 15 and 14: those of the row",
+    "Bit 16 is 0. Bits 15 and 14 come from the zero-extended row",
     "The bank",
     "Bits 13 to 0 of the row"
    ],
@@ -2323,8 +2323,8 @@
    "id": "2.4#19",
    "kind": "paragraph",
    "section": "2.4",
-   "text": "In a slot with write data, each bit of phy_wrdata_mask stands for one byte of phy_wrdata, the lowest bit for the lowest byte. It is 1 for each byte that the request does not write.",
-   "sha256": "3bf6b747f9c0cae56208000dc6a60790d3b043b696a4f458943c95ab87433c80"
+   "text": "In each write data slot, a bit of phy_wrdata_mask is 1 for a byte to preserve and 0 for a byte to write. In phase p the PHY inverts bits 4p and 4p + 1 onto DML_n and DMU_n for the first transfer (rising DQS), then bits 4p + 2 and 4p + 3 for the second (falling DQS). The lower and upper bytes use DQSL and DQSU, respectively.",
+   "sha256": "3d9f4be07c85aa6b9278c217de5b0edd2cc3da3d3961f182744ffae4c1b0fed1"
   },
   {
    "id": "2.4#20",
@@ -3128,8 +3128,8 @@
    "id": "4.2#18",
    "kind": "row",
    "section": "4.2",
-   "text": "0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | Interval between two refreshes, in cycles of clk.",
-   "sha256": "07757d33328dc216e251df7e4c253302c447423fb3008f8188fcaf7de1ed085f",
+   "text": "0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | Cycles of clk per refresh due.",
+   "sha256": "349d17870004204b64cc056811f70b3b3c896ed6a48168a9f7134a40cbd26694",
    "table": 6,
    "cells": [
     "0x01C",
@@ -3138,7 +3138,7 @@
     "12:0",
     "RW",
     "0x618",
-    "Interval between two refreshes, in cycles of clk."
+    "Cycles of clk per refresh due."
    ],
    "header": [
     "Offset",
@@ -3284,8 +3284,8 @@
    "id": "4.2#24",
    "kind": "row",
    "section": "4.2",
-   "text": "0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE to ACTIVATE, same bank.",
-   "sha256": "3cf2e1c9d6117c09595a590c09d16a4ea8f93a30b7781c28298c4e1317c875f0",
+   "text": "0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE to ACTIVATE in the same bank or to REFRESH.",
+   "sha256": "9b398ef9c38deb7f37d2c622f65b32e1cff5b7493ca4b7f9735d5f63e14b98e2",
    "table": 6,
    "cells": [
     "0x024",
@@ -3294,7 +3294,7 @@
     "6:0",
     "RW",
     "0x27",
-    "ACTIVATE to ACTIVATE, same bank."
+    "ACTIVATE to ACTIVATE in the same bank or to REFRESH."
    ],
    "header": [
     "Offset",
@@ -4662,8 +4662,8 @@
    "id": "5.1#8",
    "kind": "list",
    "section": "5.1",
-   "text": "It waits until TRP has passed after the last PRECHARGE and TRFC after the last REFRESH",
-   "sha256": "2032afc50d94d37c0e7cab1b1c8046ae5137021d2145870d241d8302c5a0c583"
+   "text": "It waits for TRC from the last ACTIVATE, TRP from the last PRECHARGE and TRFC from the last REFRESH before handing control to software",
+   "sha256": "6bd9c57352fc77ef84e758011f223ba6c25a1a29fb0d943d3253541387627240"
   },
   {
    "id": "5.1#9",
@@ -4725,8 +4725,8 @@
    "id": "5.2#2",
    "kind": "paragraph",
    "section": "5.2",
-   "text": "Each write to SW_CMD makes the block send one command. SW_CMD.OP chooses the command. phy_bg, phy_ba and the bits 13 to 0 of phy_a have the values of SW_CMD.BG, SW_CMD.BA and SW_CMD.A, whatever the command is.",
-   "sha256": "560463eb00935729745181b635951cb634371d0c646276828aa3fe932abcfc5d"
+   "text": "Each accepted write to SW_CMD sends one command. OP selects the code. The block passes BG, BA and A unchanged to phy_bg, phy_ba and phy_a[13:0]. Software sets A[10] to 1 for ZQCL and selects only MR0 to MR6 for MRS.",
+   "sha256": "aa22f394bfc3cb881517e9ff511cb742471996f87a625d564d7e255548983633"
   },
   {
    "id": "5.2#3",
@@ -4746,8 +4746,8 @@
    "id": "5.2#5",
    "kind": "paragraph",
    "section": "5.2",
-   "text": "The block does not check the commands of software against the limits of section 5.7. Software keeps the limits with SW_CMD.WAIT.",
-   "sha256": "c2e250c8a80bd954f4c7fbe298e68a1c87689d8958a6f18dfc795c926cce1ea3"
+   "text": "Software enforces section 5.7 for its own commands. The block does not check them. For N DRAM clocks between two phase 0 commands, choose SW_CMD.WAIT so that 4 × (WAIT + 1) ≥ N. Count waits from the actual pin events, allowing for the delay from an APB write.",
+   "sha256": "c954e45eba695d7d4b9ec29985ded51b04f66eaf762669f14cf8832d1fa6238b"
   },
   {
    "id": "5.3#1",
@@ -4760,8 +4760,8 @@
    "id": "5.3#2",
    "kind": "paragraph",
    "section": "5.3",
-   "text": "After each reset of the block, software starts the DRAM with these steps:",
-   "sha256": "86cb6a6da784dab8c17c1a802e671c8f2f6687f08cdbf48045cd51c28fd746ac"
+   "text": "After reset, software follows the steps below. The waits are minima at the pins. Keep CK stable for at least the longer of 10 ns and 5 DRAM clocks before CKE rises. Drive DES on that edge and between commands. Keep CKE high through both TDLLK and TZQINIT and during normal operation.",
+   "sha256": "e59a4b6d6413bdc9bb10a73ac2269592b2ebc05a155bc6a1c8252a442aefc2a2"
   },
   {
    "id": "5.3#3",
@@ -4967,14 +4967,14 @@
    "id": "5.3#15",
    "kind": "row",
    "section": "5.3",
-   "text": "TMOD | 24 | 24 | MRS to another command",
-   "sha256": "444aa8dda987f6a7c9ccf0a10c65f732f6c79f2367b14c4a0a016e69e91ca8b7",
+   "text": "TMOD | 24 | 24 | MRS to the first command other than MRS or DES",
+   "sha256": "1a8a8ececb4614ba6d63c2a979d435ba4252f9e88b94e9861f9e293d9d9362f8",
    "table": 9,
    "cells": [
     "TMOD",
     "24",
     "24",
-    "MRS to another command"
+    "MRS to the first command other than MRS or DES"
    ],
    "header": [
     "Wait",
@@ -5007,14 +5007,14 @@
    "id": "5.3#17",
    "kind": "row",
    "section": "5.3",
-   "text": "TDLLK | 597 | 768 | MRS of MR0 to the first READ",
-   "sha256": "47ba120c2650148bda41ef6936a4f86e42179fcd93c65554c5a36fc5067ecee2",
+   "text": "TDLLK | 597 | 768 | DLL lock time from the MR0 write that resets the DLL",
+   "sha256": "3681cb968edaa7378676a9bc5b539e52bc245ecd2f7ccb23009428b0ad4ab1d6",
    "table": 9,
    "cells": [
     "TDLLK",
     "597",
     "768",
-    "MRS of MR0 to the first READ"
+    "DLL lock time from the MR0 write that resets the DLL"
    ],
    "header": [
     "Wait",
@@ -5188,8 +5188,8 @@
    "id": "5.3#27",
    "kind": "paragraph",
    "section": "5.3",
-   "text": "These values of the registers fit the DRAM of [1] with its two bank groups, for CL 11 at DDR4-1600 and CL 17 at DDR4-2400. A limit in nanoseconds is rounded up to whole DRAM clocks, and TREFI is rounded down to whole cycles. The values for DDR4-1600 are the reset values.",
-   "sha256": "ba9e9ee275f44f95745670fe4a1256827496d8612aecfda97655efd8e00ba739"
+   "text": "These settings are for [1] at 0 to 85 °C case temperature, 1× refresh, CL 11 at DDR4-1600 (reset values) and CL 17 at DDR4-2400. For a minimum time t use ceil(t / tCK − 0.025) DRAM clocks or the specified minimum clock count, whichever is greater ([1], section 14.5). For REFRESH.TREFI use floor(7.8 µs / (4 × tCK)) cycles of clk.",
+   "sha256": "90a0643fb7ff9e4388d091d8d33af3a9a1a64f6dcf214c6e838fabf4805b5521"
   },
   {
    "id": "5.3#28",
@@ -5690,8 +5690,8 @@
    "id": "5.4#12",
    "kind": "paragraph",
    "section": "5.4",
-   "text": "With map 0, 128 consecutive lines lie in one row of one bank. With the maps 1 and 2, consecutive lines alternate between the two bank groups. Map 2 also moves rows that are 16 KiB apart to other banks. This paragraph is informative.",
-   "sha256": "9ba85a075263d93691b2049f4c2ed92a83d0f6cf1f354006b0497d81e69b9352"
+   "text": "With map 0, each aligned 2 KiB block of 128 lines lies in one row of one bank. Map 1 alternates bank groups on every line. Map 2 alternates within each 64 KiB block. At the boundary both A[4] and A[16] change, so 0xFFF0 and 0x10000 both select group 1. This paragraph is informative.",
+   "sha256": "74e2b8dc50da13afe3fe31bb7925e5276547f68ca79ff19edaec9f973ae537f9"
   },
   {
    "id": "5.5#1",
@@ -5884,13 +5884,13 @@
    "id": "5.7#5",
    "kind": "row",
    "section": "5.7",
-   "text": "ACTIVATE | ACTIVATE | The same bank | TRC",
-   "sha256": "b9a933e4817fc960970eb1237fb73b5db6fc957d1fe480a61f5cabae7e60defd",
+   "text": "ACTIVATE | ACTIVATE or REFRESH | Same bank for ACTIVATE, all banks for REFRESH | TRC",
+   "sha256": "f0750f69bd8e7f93bee8cc578ebac6544aec77ce7a37c052760785f27908b018",
    "table": 14,
    "cells": [
     "ACTIVATE",
-    "ACTIVATE",
-    "The same bank",
+    "ACTIVATE or REFRESH",
+    "Same bank for ACTIVATE, all banks for REFRESH",
     "TRC"
    ],
    "header": [
@@ -6225,8 +6225,8 @@
    "id": "5.8#2",
    "kind": "paragraph",
    "section": "5.8",
-   "text": "Each REFRESH that the block sends on its own lowers the debt by 1, at most 3 cycles before the cycle in which the command stands at the PHY interface. When this falls on the end of an interval, the debt does not change.",
-   "sha256": "17afbc31a056e767c23a98bfa2d81429a72227bd95a3cf473616253eefb999d6"
+   "text": "Each automatic REFRESH retires one unit of debt in its issue cycle or up to 3 cycles earlier. The block cannot retire a unit before it is due. When an interval ends and a unit retires on the same edge, the debt stays unchanged, even at 9. No refresh is lost on that edge.",
+   "sha256": "f77d9012c845402028b9817e5b8b3c8ea7c9cfbfe42e9e07848212d94544b81a"
   },
   {
    "id": "5.8#3",
@@ -6274,15 +6274,15 @@
    "id": "5.8#9",
    "kind": "paragraph",
    "section": "5.8",
-   "text": "The debt is at most 9. When it becomes 9, the block sets INT_STATUS.REF_LATE to 1. If an interval ends while the debt is 9, the debt stays 9, and this refresh is lost.",
-   "sha256": "b1da948c1e2fc442dfc82cff718a372e01ef4a63d22e61b2297e18a3a8b2a9cf"
+   "text": "The debt saturates at 9. When it reaches 9, the block sets INT_STATUS.REF_LATE. If an interval ends at 9 without a simultaneous retirement, the debt stays at 9 and that refresh is lost.",
+   "sha256": "58523ad1d19158bff15f616c96b20835e677166be3a8d9c42284a1aef2308907"
   },
   {
    "id": "5.8#10",
    "kind": "paragraph",
    "section": "5.8",
-   "text": "When TRFC / 4 + 40 is less than TREFI, the debt never becomes 9. Two REFRESH commands are then less than 9 intervals apart, as the DRAM asks. With other settings a refresh can stay urgent, and requests wait as long as it does.",
-   "sha256": "be1d2686a4908f9197121a511e8b6e5a80fd6fb9d2f774c2f1a80ad1389e2600"
+   "text": "While automatic refresh runs with TRFC / 4 + 40 < TREFI, debt stays below 9. The gap from enable to the first REFRESH and between successive REFRESH commands is less than 9 programmed intervals. Otherwise urgency can persist and stall requests. For the device in section 5.3, 1× refresh allows up to 8 postponed refreshes, gaps up to 9 × tREFI and at most 16 REFRESH commands in any 2 × tREFI ([2], section 2.26). Close each row within 9 × tREFI of ACTIVATE ([1], Tables 31 and 34). These device limits use the physical tREFI of 7.8 µs.",
+   "sha256": "5d2fff79ec2b57eae34347ed27901888acff76db825050cdcfbf2e79232f3507"
   },
   {
    "id": "5.9#1",
@@ -6906,15 +6906,15 @@
    "id": "9.1#3",
    "kind": "list",
    "section": "9.1",
-   "text": "After rst_n is 1 for the first time, no input is X or Z when the block uses it. Read data of a line that nobody has written is an exception",
-   "sha256": "cae541b02186db9876746da9284128672e108106c2042f0824777b601ac746cb"
+   "text": "After rst_n first goes high, inputs are known when used, except for read data bytes that have not been written since reset",
+   "sha256": "12ae8041781c45b3a23d01ae99cf29d81bea361083dd1dddc4469222e5bd6474"
   },
   {
    "id": "9.2#1",
    "kind": "list",
    "section": "9.2",
-   "text": "Software starts the DRAM as section 5.3 describes before it changes CTRL.ENABLE from 0 to 1",
-   "sha256": "601c73f66d9be5bcb133f0987dadd9b6a71adebc5d3a932d9b4bc430458040f8"
+   "text": "Software completes section 5.3 before the first enable after each DRAM reset. A later enable without a DRAM reset resumes operation with all banks closed and the mode registers still valid",
+   "sha256": "13a8e8b02d38d77095610214321267710b879efac090db0f21c70a7bd57abee7"
   },
   {
    "id": "9.2#2",
@@ -6934,8 +6934,8 @@
    "id": "9.2#4",
    "kind": "list",
    "section": "9.2",
-   "text": "While CTRL.ENABLE is 0 and the content of the DRAM matters, software sends the REFRESH commands that the DRAM needs",
-   "sha256": "2e4b2942f0d3c3c0c8f4eddb5952dd9348b0be4fa9b4505660786f750953f7f1"
+   "text": "To retain data, software accounts for refresh across disable and re-enable. The block finishes section 5.1 first. Once idle, software issues any needed REFRESH commands through SW_CMD and waits for TRFC. Count both sources together against section 5.8, including partial intervals. Restarting the counter grants no extra time",
+   "sha256": "2bcd61268bdb5373fa3627a0c944c1f6f39d8dde29a8ab3b76f6f2d7ee1e5560"
   },
   {
    "id": "9.3#1",
@@ -6996,13 +6996,13 @@
    "id": "10.2#2",
    "kind": "row",
    "section": "10.2",
-   "text": "1.0 | 2026-12-27 | First version",
-   "sha256": "72e14fbcad21378741d9ea809e5233a486d7e62584733851e4ea40dc4ec06c0d",
+   "text": "1.0 | 2026-12-27 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes",
+   "sha256": "fc406f04de6c7515a088237bae59e644ed24ffbb4acd5aa5ceb8a9b5f7ba764a",
    "table": 20,
    "cells": [
     "1.0",
     "2026-12-27",
-    "First version"
+    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes"
    ],
    "header": [
     "Version",

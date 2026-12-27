@@ -24,13 +24,13 @@
 | 0x014 | SCHED | MAX_PASS | 7:0 | RW | 0x10 | ある要求より先に進める、後の要求の数の上限。0 は順番どおり。 |
 | 0x018 | MAP | MODE | 1:0 | RW | 0x1 | アドレスマップ。5.4 節で定義する。 |
 | 0x018 | MAP | ROWS | 5:4 | RW | 0x2 | DRAM の行アドレスのビット数。0 は 14、1 は 15、2 は 16。 |
-| 0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | リフレッシュの間隔。clk のサイクル数。 |
+| 0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | リフレッシュが 1 回必要になる周期。clk のサイクル数。 |
 | 0x01C | REFRESH | POSTPONE | 18:16 | RW | 0x7 | 待っている要求がある間、期限が来ても送らずにおけるリフレッシュの数。 |
 | 0x020 | TIM0 | TRCD | 4:0 | RW | 0xB | ACTIVATE から READ または WRITE まで。同じバンク。 |
 | 0x020 | TIM0 | TRP | 12:8 | RW | 0xB | PRECHARGE から、同じバンクの ACTIVATE まで、または REFRESH まで。 |
 | 0x020 | TIM0 | TRAS | 21:16 | RW | 0x1C | ACTIVATE から PRECHARGE まで。同じバンク。 |
 | 0x020 | TIM0 | TRTP | 27:24 | RW | 0x6 | READ から PRECHARGE まで。同じバンク。 |
-| 0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE から ACTIVATE まで。同じバンク。 |
+| 0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE から同じバンクの ACTIVATE または REFRESH まで。 |
 | 0x024 | TIM1 | TWR | 12:8 | RW | 0xC | 書き込みデータの終わりから PRECHARGE まで。同じバンク。 |
 | 0x024 | TIM1 | TRFC | 25:16 | RW | 0x118 | REFRESH から次のコマンドまで。 |
 | 0x028 | TIM2 | TRRD_S | 3:0 | RW | 0x5 | ACTIVATE から ACTIVATE まで。別のバンクグループ。 |

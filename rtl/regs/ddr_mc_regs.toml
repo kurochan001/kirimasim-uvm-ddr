@@ -85,7 +85,7 @@ field = [
 name = "REFRESH"
 offset = 0x01C
 field = [
-  { name = "TREFI", bits = "12:0", access = "RW", reset = 1560, min = 64, max = 8191, writable = "idle", text = "Interval between two refreshes, in cycles of clk.", text_ja = "リフレッシュの間隔。clk のサイクル数。" },
+  { name = "TREFI", bits = "12:0", access = "RW", reset = 1560, min = 64, max = 8191, writable = "idle", text = "Cycles of clk per refresh due.", text_ja = "リフレッシュが 1 回必要になる周期。clk のサイクル数。" },
   { name = "POSTPONE", bits = "18:16", access = "RW", reset = 7, writable = "idle", text = "Refreshes that may stay due while requests wait.", text_ja = "待っている要求がある間、期限が来ても送らずにおけるリフレッシュの数。" },
 ]
 
@@ -104,7 +104,7 @@ field = [
 name = "TIM1"
 offset = 0x024
 field = [
-  { name = "TRC", bits = "6:0", access = "RW", reset = 39, min = 20, max = 127, writable = "idle", text = "ACTIVATE to ACTIVATE, same bank.", text_ja = "ACTIVATE から ACTIVATE まで。同じバンク。" },
+  { name = "TRC", bits = "6:0", access = "RW", reset = 39, min = 20, max = 127, writable = "idle", text = "ACTIVATE to ACTIVATE in the same bank or to REFRESH.", text_ja = "ACTIVATE から同じバンクの ACTIVATE または REFRESH まで。" },
   { name = "TWR", bits = "12:8", access = "RW", reset = 12, min = 8, max = 31, writable = "idle", text = "End of the write data to PRECHARGE, same bank.", text_ja = "書き込みデータの終わりから PRECHARGE まで。同じバンク。" },
   { name = "TRFC", bits = "25:16", access = "RW", reset = 280, min = 64, max = 1023, writable = "idle", text = "REFRESH to the next command.", text_ja = "REFRESH から次のコマンドまで。" },
 ]

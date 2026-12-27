@@ -19,7 +19,7 @@ value = "docs/dut/ddr_mc_spec.docx"
 
 [[overview]]
 field = "source.spec_sha256"
-value = "7067eca5ab3b341046ff87aa48d30fe85800dbe9d6978f315f0ecdc855a8ee5c"
+value = "0f8f6a4449322df2edc4cf6abd4628102acee446f6347dc906285dde5eec2627"
 
 [[overview]]
 field = "source.items"
@@ -27,7 +27,7 @@ value = "vplan/ddr_mc_items.xlsx"
 
 [[overview]]
 field = "source.items_sha256"
-value = "6f2ee076c2a6b12ecfd827031889730cb3e0f55e0e605d09dc39351d9417a750"
+value = "221cf85993cfc34656bf8e805cd978b72551b1ead93f9592e79eaea6f2e37b2b"
 
 [[overview]]
 field = "scope.in"
@@ -35,7 +35,7 @@ value = "The RTL of ddr_mc with its registers, against version 1.0 of the specif
 
 [[overview]]
 field = "scope.out"
-value = "A real PHY with its delays and its training, signal integrity, termination, temperature and the loss of content over time: the models have none of them. Conformity to the standards of JEDEC and to DFI: nobody has read them. Synthesis, timing, power and netlists. Behaviour after the environment breaks an assumption of chapter 9, and every value that the specification calls not specified. The steps D7 to D9 of the project plan are in the schedule, but no item of the item table rests on them."
+value = "Real PHY delays, training, signal integrity, termination, thermal behaviour, retention modelling, JEDEC or DFI compliance, synthesis, timing, power and netlists are outside scope. Test synthetic settings and deliberately invalid inputs only in isolation or to exercise checkers. No device behaviour is inferred after a chapter 9 violation. D7 to D9 have no dependent items."
 
 [[overview]]
 field = "first_week"
@@ -169,7 +169,7 @@ drafted_by = "Claude, claude-opus-5-6"
 block_or_feature = "Start of the DRAM"
 methods = "simulation"
 reason = "One C driver starts the DRAM in every test, so its register accesses are the ones that a chip would make. Drivers with a planted mistake show that the checker sees a wrong start (INIT-04)."
-limits = "The power-up times are shortened in most tests. INIT-03 has the full ones once. The values of section 5.3 were read from public documents by a model and need the comparison of T-01."
+limits = "Most tests scale only the two power-up waits. INIT-03 runs both speeds with full waits. T-01 still requires comparison against the manufacturer documents."
 owner = "bench session"
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
@@ -177,7 +177,7 @@ drafted_by = "Claude, claude-opus-5-6"
 [[strategy]]
 block_or_feature = "Order and data"
 methods = "simulation; formal property; covergroup"
-reason = "Section 5.5 allows more than one result for a read that meets a write. The scoreboard keeps every value that a line may have and accepts those only (ORD-05). Few addresses and many IDs make such meetings frequent."
+reason = "A read can overlap a write. Use a single order across all lines, consistent with the bus handshakes and per-line DRAM commands, to detect cycles that independent line checks miss (ORD-05)."
 limits = "A scoreboard that accepts too much hides errors. The planted bugs of T-24 show whether it can fail."
 owner = "bench session"
 status = "draft"
@@ -186,8 +186,8 @@ drafted_by = "Claude, claude-opus-5-6"
 [[strategy]]
 block_or_feature = "Limits of time"
 methods = "assertion; formal property; covergroup; simulation"
-reason = "Every limit is checked in three ways: by the property of the block, by ddr_rules at the PHY interface, and by a second ddr_rules at the pins. The three come from different sessions."
-limits = "All three take the limits from the table of the specification. Whether the table fits a DRAM is a question of its source (R-01)."
+reason = "The RTL properties and ddr_rules are developed independently. Two instances of ddr_rules check the PHY interface and the pins. Comparing them can reveal a PHY connection error."
+limits = "Both instances share checker logic. Inject boundary faults in T-12 and compare the specification against its sources in T-01 to catch common mistakes."
 owner = "rules session"
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
@@ -266,7 +266,7 @@ drafted_by = "Claude, claude-opus-5-6"
 
 [[criteria]]
 id = "C-07"
-criterion = "Each limit of section 5.7 was met exactly at both speeds, and with each remainder by 4 (LIM-08, LIM-09)"
+criterion = "Meet each section 5.7 minimum at both speeds (LIM-08). Cover all four remainders separately with synthetic programmable limits (LIM-09)."
 measure = "functional coverage"
 target = "100 %"
 source = "Coverage report, covergroups of LIM-08 and LIM-09"
@@ -677,7 +677,7 @@ drafted_by = "Claude, claude-opus-5-6"
 
 [[schedule]]
 id = "T-12"
-task = "dfi_mon and the checker ddr_rules, with two directed streams for each limit: at the limit it is silent, one slot below it names this limit alone"
+task = "Test dfi_mon and ddr_rules at each limit and one slot early. Use isolated settings for overlapping limits so only the intended violation is reported. Include both TRC paths and the refresh window bounds."
 covers = "CMD-01; CMD-03; LIM-01; LIM-02; LIM-03; LIM-04; PHY-01; PHY-03; REF-07; EN-07"
 depends_on = "T-01"
 effort = 5

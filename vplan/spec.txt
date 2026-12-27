@@ -1,5 +1,5 @@
 Extracted from docs/dut/ddr_mc_spec.docx by dv.py vplan extract. Do not edit.
-SHA-256 7067eca5ab3b341046ff87aa48d30fe85800dbe9d6978f315f0ecdc855a8ee5c
+SHA-256 0f8f6a4449322df2edc4cf6abd4628102acee446f6347dc906285dde5eec2627
 Left out: 2 figures
   [0#1] (title) ddr_mc specification
   [0#2] Version 1.0, 2026-12-27
@@ -117,9 +117,9 @@ Left out: 2 figures
   [2.3#3] (list) ARSIZE or AWSIZE is 3, which is 8 bytes in each beat
   [2.3#4] (list) The address is inside the memory (section 5.4)
   [2.3#5] A burst has 1 to 256 beats.
-  [2.3#6] The block ignores the bits 2 to 0 of ARADDR and AWADDR. Beat k of a burst has the 8 bytes from the address A + 8 × k on. A is the address of the burst with these three bits at 0, and the first beat is beat 0.
-  [2.3#7] A write changes the bytes whose bit of WSTRB is 1, and no other byte. Each beat may have any WSTRB, also 0x00.
-  [2.3#8] RDATA has all 8 bytes of a beat.
+  [2.3#6] For a served burst, beat k uses the 8-byte word at A + 8 × k. A is ARADDR or AWADDR with bits 2 to 0 cleared and k starts at 0. The first transfer starts at the original byte address. Bursts stay within one 4 KiB region (section 9.1).
+  [2.3#7] A write changes exactly the bytes selected by WSTRB. Any subset of the valid lanes may be selected, including none. On the first beat the manager clears strobes for lanes below AWADDR[2:0].
+  [2.3#8] RDATA carries all 8 bytes of the word. The manager ignores lanes below ARADDR[2:0] on the first beat.
   [2.3#9] The response is OKAY for each burst that the block serves. The block never answers EXOKAY.
   [2.3#10] The beats of read bursts with the same ID come in the order of the address handshakes of the bursts. Between read bursts with different IDs the block keeps no order, and their beats may be interleaved.
   [2.3#11] The block takes the write data in the order of the address handshakes. WREADY is 0 while the block has not taken the address to which the next beat belongs.
@@ -134,10 +134,10 @@ Left out: 2 figures
   [2.4#1] The PHY interface works in the manner of DFI. In each cycle the block sends the commands and the write data of four DRAM clocks.
   [2.4#2] The slots are numbered. Cycle k has the slots 4 × k to 4 × k + 3. The phase of a slot is its number modulo 4. A signal with a part for each phase has the part of phase 0 in its lowest bits.
   [2.4#3] The PHY sends the slots to the DRAM in their order, one in each DRAM clock, with the same delay for commands and write data. The distance of two commands at the DRAM is therefore the distance of their slots.
-  [2.4#4] In a slot with a command phy_cs_n is 0. In every other slot phy_cs_n is 1, and phy_act_n, phy_bg, phy_ba and phy_a are not specified.
+  [2.4#4] With a command, phy_cs_n is 0. Every bit of phy_act_n, phy_bg, phy_ba and phy_a is 0 or 1, even where the table leaves the choice open. Without a command, phy_cs_n is 1 (deselect, DES) and these other signals are unspecified.
   [2.4#5] This table gives the code of each command. In the column for the bits 16 to 14, the number is the value of these three bits of phy_a.
   [2.4#6] (header) Command | phy_act_n | phy_a, bits 16 to 14 | phy_bg, phy_ba | phy_a, bits 13 to 0
-  [2.4#7] (row) ACTIVATE | 0 | Bit 16: 0. Bits 15 and 14: those of the row | The bank | Bits 13 to 0 of the row
+  [2.4#7] (row) ACTIVATE | 0 | Bit 16 is 0. Bits 15 and 14 come from the zero-extended row | The bank | Bits 13 to 0 of the row
   [2.4#8] (row) READ | 1 | 5 | The bank | Bits 9 to 0: the column. Bit 12: 1. Bits 13, 11 and 10: 0
   [2.4#9] (row) WRITE | 1 | 4 | The bank | As for READ
   [2.4#10] (row) PRECHARGE, one bank | 1 | 2 | The bank | Bit 10: 0. The others are not specified
@@ -149,7 +149,7 @@ Left out: 2 figures
   [2.4#16] The DRAM keeps a line in 8 columns of 16 bits. The column C + i holds the bytes 2 × i and 2 × i + 1 of the line, with byte 2 × i in the low 8 bits. C is the column of the command, and i is 0 to 7.
   [2.4#17] For a WRITE in slot s, phy_wrdata_en is 1 in the slots s + CWL to s + CWL + 3, where CWL is the value of LAT.CWL. The first of these slots has the bytes 0 to 3 of the line in phy_wrdata, the next one the bytes 4 to 7, and so on. The byte with the lowest address is in the lowest bits. Figure 2 shows an example.
   [2.4#18] (caption) Figure 2. A WRITE in phase 2 of cycle k with CWL 9, and the bytes of its line
-  [2.4#19] In a slot with write data, each bit of phy_wrdata_mask stands for one byte of phy_wrdata, the lowest bit for the lowest byte. It is 1 for each byte that the request does not write.
+  [2.4#19] In each write data slot, a bit of phy_wrdata_mask is 1 for a byte to preserve and 0 for a byte to write. In phase p the PHY inverts bits 4p and 4p + 1 onto DML_n and DMU_n for the first transfer (rising DQS), then bits 4p + 2 and 4p + 3 for the second (falling DQS). The lower and upper bytes use DQSL and DQSU, respectively.
   [2.4#20] For a READ in slot s, phy_rddata_en is 1 in the slots s + CL to s + CL + 3, where CL is the value of LAT.CL. The DRAM sends the line in these slots.
   [2.4#21] phy_wrdata_en and phy_rddata_en are 0 in every other slot. While phy_wrdata_en of a slot is 0, phy_wrdata and phy_wrdata_mask of this slot are not specified.
   [2.4#22] The PHY returns the line of each READ in one cycle, in the order of the READ commands. In this cycle phy_rddata_valid is 1, and phy_rddata has the line with byte 0 in the lowest bits. The block takes the line in this cycle and cannot delay it.
@@ -209,13 +209,13 @@ Left out: 2 figures
   [4.2#15] (row) 0x014 | SCHED | MAX_PASS | 7:0 | RW | 0x10 | How many later requests may go before a request. 0 keeps the order.
   [4.2#16] (row) 0x018 | MAP | MODE | 1:0 | RW | 0x1 | The address map, as section 5.4 defines.
   [4.2#17] (row) 0x018 | MAP | ROWS | 5:4 | RW | 0x2 | Row address bits of the DRAM: 0 is 14, 1 is 15, 2 is 16.
-  [4.2#18] (row) 0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | Interval between two refreshes, in cycles of clk.
+  [4.2#18] (row) 0x01C | REFRESH | TREFI | 12:0 | RW | 0x618 | Cycles of clk per refresh due.
   [4.2#19] (row) 0x01C | REFRESH | POSTPONE | 18:16 | RW | 0x7 | Refreshes that may stay due while requests wait.
   [4.2#20] (row) 0x020 | TIM0 | TRCD | 4:0 | RW | 0xB | ACTIVATE to READ or WRITE, same bank.
   [4.2#21] (row) 0x020 | TIM0 | TRP | 12:8 | RW | 0xB | PRECHARGE to ACTIVATE, same bank, and to REFRESH.
   [4.2#22] (row) 0x020 | TIM0 | TRAS | 21:16 | RW | 0x1C | ACTIVATE to PRECHARGE, same bank.
   [4.2#23] (row) 0x020 | TIM0 | TRTP | 27:24 | RW | 0x6 | READ to PRECHARGE, same bank.
-  [4.2#24] (row) 0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE to ACTIVATE, same bank.
+  [4.2#24] (row) 0x024 | TIM1 | TRC | 6:0 | RW | 0x27 | ACTIVATE to ACTIVATE in the same bank or to REFRESH.
   [4.2#25] (row) 0x024 | TIM1 | TWR | 12:8 | RW | 0xC | End of the write data to PRECHARGE, same bank.
   [4.2#26] (row) 0x024 | TIM1 | TRFC | 25:16 | RW | 0x118 | REFRESH to the next command.
   [4.2#27] (row) 0x028 | TIM2 | TRRD_S | 3:0 | RW | 0x5 | ACTIVATE to ACTIVATE, other bank group.
@@ -290,7 +290,7 @@ Left out: 2 figures
   [5.1#5] (list) It serves all outstanding bursts and all requests that wait. The refresh of section 5.8 goes on meanwhile
   [5.1#6] (list) It closes all banks that are open, and the refresh debt grows no more
   [5.1#7] (list) It sends one REFRESH for each refresh of the debt, so that the debt is 0
-  [5.1#8] (list) It waits until TRP has passed after the last PRECHARGE and TRFC after the last REFRESH
+  [5.1#8] (list) It waits for TRC from the last ACTIVATE, TRP from the last PRECHARGE and TRFC from the last REFRESH before handing control to software
   [5.1#9] STATUS.BUSY is 1 in each cycle in which at least one of these statements is true:
   [5.1#10] (list) A command of software is under way (section 5.2)
   [5.1#11] (list) An AXI burst is outstanding
@@ -301,14 +301,14 @@ Left out: 2 figures
 
 5.2 Commands of software
   [5.2#1] phy_reset_n has the value of PINS.RESET_N, and phy_cke that of PINS.CKE. They have the new values at the latest from the second cycle after the edge at which a write to PINS takes effect.
-  [5.2#2] Each write to SW_CMD makes the block send one command. SW_CMD.OP chooses the command. phy_bg, phy_ba and the bits 13 to 0 of phy_a have the values of SW_CMD.BG, SW_CMD.BA and SW_CMD.A, whatever the command is.
+  [5.2#2] Each accepted write to SW_CMD sends one command. OP selects the code. The block passes BG, BA and A unchanged to phy_bg, phy_ba and phy_a[13:0]. Software sets A[10] to 1 for ZQCL and selects only MR0 to MR6 for MRS.
   [5.2#3] The command stands in phase 0 of one of the first 4 cycles after the edge at which the write takes effect. The other slots of these cycles have no command.
   [5.2#4] The command is under way from the first cycle after this edge to the cycle that comes SW_CMD.WAIT cycles after the one in which the command stands at the PHY interface, both included. STATUS.BUSY is 1 during this time, so the next command of software comes at least WAIT + 1 cycles later.
-  [5.2#5] The block does not check the commands of software against the limits of section 5.7. Software keeps the limits with SW_CMD.WAIT.
+  [5.2#5] Software enforces section 5.7 for its own commands. The block does not check them. For N DRAM clocks between two phase 0 commands, choose SW_CMD.WAIT so that 4 × (WAIT + 1) ≥ N. Count waits from the actual pin events, allowing for the delay from an APB write.
 
 5.3 Start of the DRAM and its settings
   [5.3#1] The values of this section come from two public documents of a manufacturer of DRAMs: [1] Samsung K4A8G165WC, 8Gb C-die DDR4 SDRAM x16, Rev. 1.5, April 2017, and [2] Samsung DDR4 SDRAM Device Operations, Rev. 1.1, October 2014. A DRAM of another manufacturer or size can need other values.
-  [5.3#2] After each reset of the block, software starts the DRAM with these steps:
+  [5.3#2] After reset, software follows the steps below. The waits are minima at the pins. Keep CK stable for at least the longer of 10 ns and 5 DRAM clocks before CKE rises. Drive DES on that edge and between commands. Keep CKE high through both TDLLK and TZQINIT and during normal operation.
   [5.3#3] (header) Step | What software does | Wait before the next step
   [5.3#4] (row) 1 | Leaves PINS.RESET_N and PINS.CKE at 0, with stable power | 200 µs
   [5.3#5] (row) 2 | Writes 1 to PINS.RESET_N | 500 µs
@@ -321,9 +321,9 @@ Left out: 2 figures
   [5.3#12] (header) Wait | DDR4-1600 | DDR4-2400 | Meaning
   [5.3#13] (row) TXPR | 288 | 433 | From CKE at 1 to the first command
   [5.3#14] (row) TMRD | 8 | 8 | MRS to MRS
-  [5.3#15] (row) TMOD | 24 | 24 | MRS to another command
+  [5.3#15] (row) TMOD | 24 | 24 | MRS to the first command other than MRS or DES
   [5.3#16] (row) TZQINIT | 1024 | 1024 | ZQCL to the next command
-  [5.3#17] (row) TDLLK | 597 | 768 | MRS of MR0 to the first READ
+  [5.3#17] (row) TDLLK | 597 | 768 | DLL lock time from the MR0 write that resets the DLL
   [5.3#18] The block needs a DRAM with these settings: bursts of 8 with a fixed length and in sequential order, no additive latency, the read latency LAT.CL and the write latency LAT.CWL, the data mask on, no data bus inversion, no CRC, no parity, preambles of one DRAM clock, no gear-down mode, and refreshes at the normal rate. These values of the mode registers set them:
   [5.3#19] (header) Mode register | DDR4-1600 | DDR4-2400 | What the value sets
   [5.3#20] (row) MR0 | 0x0310 | 0x0964 | CL 11 or 17, the reset of the DLL, write recovery 12 or 18
@@ -333,7 +333,7 @@ Left out: 2 figures
   [5.3#24] (row) MR4 | 0x0000 | 0x0000 | Preambles of one DRAM clock
   [5.3#25] (row) MR5 | 0x0400 | 0x0400 | The data mask on
   [5.3#26] (row) MR6 | 0x0400 | 0x0800 | TCCD_L 5 or 6
-  [5.3#27] These values of the registers fit the DRAM of [1] with its two bank groups, for CL 11 at DDR4-1600 and CL 17 at DDR4-2400. A limit in nanoseconds is rounded up to whole DRAM clocks, and TREFI is rounded down to whole cycles. The values for DDR4-1600 are the reset values.
+  [5.3#27] These settings are for [1] at 0 to 85 °C case temperature, 1× refresh, CL 11 at DDR4-1600 (reset values) and CL 17 at DDR4-2400. For a minimum time t use ceil(t / tCK − 0.025) DRAM clocks or the specified minimum clock count, whichever is greater ([1], section 14.5). For REFRESH.TREFI use floor(7.8 µs / (4 × tCK)) cycles of clk.
   [5.3#28] (header) Field | DDR4-1600 | DDR4-2400
   [5.3#29] (row) TIM0.TRCD | 11 | 17
   [5.3#30] (row) TIM0.TRP | 11 | 17
@@ -366,7 +366,7 @@ Left out: 2 figures
   [5.4#9] (row) 1 | A[29:14] | A[13:12] | A[4] | A[11:5]
   [5.4#10] (row) 2 | A[29:14] | A[13:12] ^ A[15:14] | A[4] ^ A[16] | A[11:5]
   [5.4#11] With each map, two different lines never lie in the same place of the DRAM.
-  [5.4#12] With map 0, 128 consecutive lines lie in one row of one bank. With the maps 1 and 2, consecutive lines alternate between the two bank groups. Map 2 also moves rows that are 16 KiB apart to other banks. This paragraph is informative.
+  [5.4#12] With map 0, each aligned 2 KiB block of 128 lines lies in one row of one bank. Map 1 alternates bank groups on every line. Map 2 alternates within each 64 KiB block. At the boundary both A[4] and A[16] change, so 0xFFF0 and 0x10000 both select group 1. This paragraph is informative.
 
 5.5 Requests and their order
   [5.5#1] The block cuts each burst that it serves into requests, one for each line that has at least one beat of the burst. A burst of 4 beats from the address 0x08 on, for example, has three requests: beat 0 in the line 0x00, the beats 1 and 2 in the line 0x10, and beat 3 in the line 0x20.
@@ -395,7 +395,7 @@ Left out: 2 figures
   [5.7#2] (header) From | To | Bank of the second command | Smallest distance
   [5.7#3] (row) ACTIVATE | READ, WRITE | The same bank | TRCD
   [5.7#4] (row) ACTIVATE | PRECHARGE | The same bank | TRAS
-  [5.7#5] (row) ACTIVATE | ACTIVATE | The same bank | TRC
+  [5.7#5] (row) ACTIVATE | ACTIVATE or REFRESH | Same bank for ACTIVATE, all banks for REFRESH | TRC
   [5.7#6] (row) ACTIVATE | ACTIVATE | Another bank of the same group | TRRD_L
   [5.7#7] (row) ACTIVATE | ACTIVATE | A bank of the other group | TRRD_S
   [5.7#8] (row) ACTIVATE | The fourth ACTIVATE after it | Any | TFAW
@@ -416,15 +416,15 @@ Left out: 2 figures
 
 5.8 Refresh
   [5.8#1] While the block refreshes the DRAM, intervals of REFRESH.TREFI cycles follow each other. The first one begins at the edge at which the change of CTRL.ENABLE from 0 to 1 takes effect. At the edge that ends an interval, the refresh debt grows by 1.
-  [5.8#2] Each REFRESH that the block sends on its own lowers the debt by 1, at most 3 cycles before the cycle in which the command stands at the PHY interface. When this falls on the end of an interval, the debt does not change.
+  [5.8#2] Each automatic REFRESH retires one unit of debt in its issue cycle or up to 3 cycles earlier. The block cannot retire a unit before it is due. When an interval ends and a unit retires on the same edge, the debt stays unchanged, even at 9. No refresh is lost on that edge.
   [5.8#3] STATUS.REF_DEBT has the refresh debt.
   [5.8#4] The block sends a REFRESH only when all banks are closed.
   [5.8#5] When the debt is not 0 and no request waits, the block sends REFRESH commands until the debt is 0 or a request waits.
   [5.8#6] While requests wait, the block may leave a debt of up to REFRESH.POSTPONE. When the debt is greater than that, the refresh is urgent.
   [5.8#7] While a refresh is urgent, the block sends no ACTIVATE, READ or WRITE. This holds from the third cycle after the edge at which the refresh becomes urgent.
   [5.8#8] When a refresh is urgent, a REFRESH comes at most 40 cycles after the edge at which it has become urgent. When the debt is not 0 and for 40 cycles no request waits, a REFRESH comes within these 40 cycles. When less than TRFC has passed since the REFRESH before, the 40 cycles begin at the end of this time.
-  [5.8#9] The debt is at most 9. When it becomes 9, the block sets INT_STATUS.REF_LATE to 1. If an interval ends while the debt is 9, the debt stays 9, and this refresh is lost.
-  [5.8#10] When TRFC / 4 + 40 is less than TREFI, the debt never becomes 9. Two REFRESH commands are then less than 9 intervals apart, as the DRAM asks. With other settings a refresh can stay urgent, and requests wait as long as it does.
+  [5.8#9] The debt saturates at 9. When it reaches 9, the block sets INT_STATUS.REF_LATE. If an interval ends at 9 without a simultaneous retirement, the debt stays at 9 and that refresh is lost.
+  [5.8#10] While automatic refresh runs with TRFC / 4 + 40 < TREFI, debt stays below 9. The gap from enable to the first REFRESH and between successive REFRESH commands is less than 9 programmed intervals. Otherwise urgency can persist and stall requests. For the device in section 5.3, 1× refresh allows up to 8 postponed refreshes, gaps up to 9 × tREFI and at most 16 REFRESH commands in any 2 × tREFI ([2], section 2.26). Close each row within 9 × tREFI of ACTIVATE ([1], Tables 31 and 34). These device limits use the physical tREFI of 7.8 µs.
 
 5.9 Interrupt
   [5.9#1] irq is 1 in each cycle in which a bit of INT_STATUS and the same bit of INT_ENABLE are both 1. It is 0 in every other cycle.
@@ -503,13 +503,13 @@ Left out: 2 figures
 9.1 APB and AXI
   [9.1#1] (list) The APB requester and the AXI manager follow the rules of their protocols
   [9.1#2] (list) A reset of the block also resets the manager and the PHY. No beat of a burst from before the reset comes after it
-  [9.1#3] (list) After rst_n is 1 for the first time, no input is X or Z when the block uses it. Read data of a line that nobody has written is an exception
+  [9.1#3] (list) After rst_n first goes high, inputs are known when used, except for read data bytes that have not been written since reset
 
 9.2 Software
-  [9.2#1] (list) Software starts the DRAM as section 5.3 describes before it changes CTRL.ENABLE from 0 to 1
+  [9.2#1] (list) Software completes section 5.3 before the first enable after each DRAM reset. A later enable without a DRAM reset resumes operation with all banks closed and the mode registers still valid
   [9.2#2] (list) TIM0 to TIM3, LAT, REFRESH.TREFI and MAP.ROWS fit the DRAM, its clock and its mode registers
   [9.2#3] (list) Software keeps the limits of the DRAM for its own commands, and the time that they need has passed when it changes CTRL.ENABLE from 0 to 1
-  [9.2#4] (list) While CTRL.ENABLE is 0 and the content of the DRAM matters, software sends the REFRESH commands that the DRAM needs
+  [9.2#4] (list) To retain data, software accounts for refresh across disable and re-enable. The block finishes section 5.1 first. Once idle, software issues any needed REFRESH commands through SW_CMD and waits for TRFC. Count both sources together against section 5.8, including partial intervals. Restarting the counter grants no extra time
 
 9.3 PHY and DRAM
   [9.3#1] (list) The PHY sends the slots to the DRAM as section 2.4 describes, and it holds the pin for the termination, ODT, at 0
@@ -525,4 +525,4 @@ Left out: 2 figures
 
 10.2 Revision history
   [10.2#1] (header) Version | Date | Change
-  [10.2#2] (row) 1.0 | 2026-12-27 | First version
+  [10.2#2] (row) 1.0 | 2026-12-27 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes
