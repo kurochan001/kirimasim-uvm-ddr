@@ -1,0 +1,268 @@
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// A model of the PHY without training. It turns the four slots of a cycle into pins, and the pins back into lines
+// (sections 2.4 and 9.3 of the specification).
+//
+// CK rises for a slot 3 DRAM clocks after the beginning of the slot at the PHY interface, for commands and data alike. A
+// command changes half a clock before that edge. The strobes of a WRITE have their edges with those of CK, and its data
+// changes a quarter of a clock before them. The model reads the interface in the middle of a cycle, because a line could not
+// go back one cycle after its last slot otherwise. What drives the interface has to be stable by then.
+//
+// A line goes back delay_min to delay_max cycles after the cycle with its last read slot. With two different values each line
+// gets a random delay between them, and waits longer only for the line before it. With a delay of 1 the line appears within
+// its cycle, as soon as the DRAM has sent it. With a longer one it is there from the beginning of the cycle.
+//
+// A reset of the block empties the PHY at the same edge. Its pins then have the values that the block has after a reset. CK
+// runs on, and also runs before the first reset, once two edges of clk have shown its period.
+//
+// Reports go through $error and begin with one of these labels:
+//   PHY_CLOCK    the period of clk has changed
+//   PHY_LATE     the interface changed in the second half of a cycle
+//   PHY_PIN      phy_reset_n, phy_cke, phy_cs_n or an enable is X or Z
+//   PHY_SETTING  delay_min or delay_max is out of range
+//   PHY_SLOTS    phy_rddata_en was 1 for a number of slots that makes no whole line
+//   PHY_STROBE   the DRAM sent no strobe while phy_rddata_en was 1. The bytes are X
+module ddr_phy #(
+  parameter int DELAY_MIN = 2,            // 1 to 16 cycles. Section 7.1 of the specification measures with 2
+  parameter int DELAY_MAX = 2
+) (
+  dfi_if  dfi,
+  ddr4_if pins
+);
+  timeunit 1ns;
+  timeprecision 1ps;
+
+  int delay_min = DELAY_MIN, delay_max = DELAY_MAX;   // settings, which the bench may change at any time
+
+  // For the bench to look at
+  int unsigned reports = 0;               // calls of $error
+  int unsigned lines = 0;                 // lines that went back since the last reset
+
+  function automatic void report(input string label, input string text);
+    reports++;
+    $error("%s: %s", label, text);
+  endfunction
+
+  // Every edge at the pins is counted from the last edge of clk, in 16 steps of a cycle. So the rounding to 1 ps never adds
+  // up, and CK has exactly four periods in each cycle
+  realtime start = 0, period = 0;
+  bit      was_reset = 1'b0;              // before the first reset the outputs of the block mean nothing
+  bit      quiet = 1'b1;                  // this cycle has begun with a reset
+
+  // The slots --------------------------------------------------------------------------------------------
+
+  typedef struct packed {
+    logic        reset_n, cke, cs_n, act_n, bg;
+    logic [1:0]  ba;
+    logic [16:0] a;
+    logic        wr;                      // the slot has write data
+    logic [31:0] data;
+    logic [3:0]  mask;
+    logic        rd;                      // the slot has read data
+  } slot_t;
+  localparam slot_t QUIET = '{cs_n: 1'b1, act_n: 1'b1, default: '0};     // a slot after a reset
+
+  slot_t held [4];                        // the slots of the cycle that was read last
+  slot_t past, here, ahead;               // the slot of the CK period before, of this one, and of the next one
+
+  function automatic slot_t slot_of(input int phase);
+    automatic slot_t s;
+    s.reset_n = dfi.phy_reset_n;
+    s.cke     = dfi.phy_cke;
+    s.cs_n    = dfi.phy_cs_n[phase];
+    s.act_n   = dfi.phy_act_n[phase];
+    s.bg      = dfi.phy_bg[phase];
+    s.ba      = dfi.phy_ba[2 * phase +: 2];
+    s.a       = dfi.phy_a[17 * phase +: 17];
+    s.wr      = dfi.phy_wrdata_en[phase];
+    s.data    = dfi.phy_wrdata[32 * phase +: 32];
+    s.mask    = dfi.phy_wrdata_mask[4 * phase +: 4];
+    s.rd      = dfi.phy_rddata_en[phase];
+    return s;
+  endfunction
+
+  // Without a command or data the rest of a slot means nothing, and may change at any time
+  function automatic slot_t meaning(input slot_t s);
+    if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
+    if (s.wr === 1'b0) {s.data, s.mask} = '0;
+    return s;
+  endfunction
+
+  task automatic read_interface();
+    for (int phase = 0; phase < 4; phase++) held[phase] = quiet ? QUIET : slot_of(phase);
+    if (!quiet && $isunknown({dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_wrdata_en, dfi.phy_rddata_en}))
+      report("PHY_PIN", $sformatf("RESET_n %b, CKE %b, CS_n %b, phy_wrdata_en %b, phy_rddata_en %b",
+                                  dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_wrdata_en, dfi.phy_rddata_en));
+  endtask
+
+  // The pins ---------------------------------------------------------------------------------------------
+
+  logic [15:0] dq_out;
+  logic        dq_on = 1'b0, dqs_on = 1'b0, dqs_out = 1'b0;
+  assign pins.dq    = dq_on ? dq_out : 'z;
+  assign pins.dqs_t = dqs_on ? {2{dqs_out}} : 'z;
+  assign pins.dqs_c = dqs_on ? {2{!dqs_out}} : 'z;
+
+  function automatic void drive_command(input slot_t s);
+    pins.reset_n = s.reset_n;
+    pins.cke     = s.cke;
+    pins.cs_n    = s.cs_n;
+    pins.act_n   = s.act_n;
+    pins.bg      = s.bg;
+    pins.ba      = s.ba;
+    pins.a       = s.a;
+  endfunction
+
+  // The strobes of the DRAM have their edges with those of the data, so the PHY takes the data a quarter of a clock later.
+  // An edge goes from one level to the other at one time. A strobe that comes out of Z or X, as the preamble does, is none
+  wire [1:0]   dqs_1 = {pins.dqs_t[1] === 1'b1 && pins.dqs_c[1] === 1'b0, pins.dqs_t[0] === 1'b1 && pins.dqs_c[0] === 1'b0};
+  wire [1:0]   dqs_0 = {pins.dqs_t[1] === 1'b0 && pins.dqs_c[1] === 1'b1, pins.dqs_t[0] === 1'b0 && pins.dqs_c[0] === 1'b1};
+  bit [1:0]    rose, fell;                // an edge has come in this period of CK
+  logic [15:0] rise_dq, fall_dq;
+  for (genvar i = 0; i < 2; i++) begin : strobe
+    bit      was_1 = 1'b0, was_0 = 1'b0, take_rise = 1'b0, take_fall = 1'b0;
+    realtime lost = 0;                    // when the pair lost its level
+    always @(dqs_1[i], dqs_0[i]) begin
+      if (!dqs_1[i] && !dqs_0[i]) lost = $realtime;
+      else begin
+        if (lost != 0 && lost != $realtime) {was_1, was_0} = 2'b00;
+        if (dqs_1[i] && was_0) take_rise <= #(period / 16) !take_rise;
+        if (dqs_0[i] && was_1) take_fall <= #(period / 16) !take_fall;
+        was_1 = dqs_1[i];
+        was_0 = dqs_0[i];
+        lost = 0;
+      end
+    end
+    always @(take_rise) begin rise_dq[8 * i +: 8] = pins.dq[8 * i +: 8]; rose[i] = 1'b1; end
+    always @(take_fall) begin fall_dq[8 * i +: 8] = pins.dq[8 * i +: 8]; fell[i] = 1'b1; end
+  end
+
+  // The lines --------------------------------------------------------------------------------------------
+
+  int unsigned  cycle = 0, last_due = 0;
+  logic [127:0] line;                     // the line that is coming in, its slots so far, and its bytes without a strobe
+  int           slots = 0, lost_bytes = 0;
+  logic [127:0] line_q [$];               // whole lines on their way back, and the cycle in which each goes to the block
+  int unsigned  due_q [$];
+
+  // Half a slot of read data: the first or the second transfer
+  function automatic void take_read(input bit second, input bit [1:0] strobed, input logic [15:0] dq);
+    for (int i = 0; i < 2; i++) begin
+      line[32 * slots + 16 * second + 8 * i +: 8] = strobed[i] ? dq[8 * i +: 8] : 'x;
+      lost_bytes += int'(!strobed[i]);
+    end
+  endfunction
+
+  function automatic void end_slot();
+    automatic int unsigned due;
+    if (past.rd !== 1'b1) begin
+      if (slots != 0) report("PHY_SLOTS", $sformatf("phy_rddata_en was 1 for %0d slots after the last whole line", slots));
+      slots = 0;
+      lost_bytes = 0;
+      return;
+    end
+    slots++;
+    if (slots < 4) return;
+    slots = 0;
+    if (lost_bytes > 0) report("PHY_STROBE", $sformatf("the DRAM sent no strobe for %0d bytes of a line", lost_bytes));
+    lost_bytes = 0;
+    if (delay_min < 1 || delay_max > 16 || delay_min > delay_max) report("PHY_SETTING", $sformatf("delays from %0d to %0d", delay_min, delay_max));
+    due = cycle - 1 + $urandom_range(delay_max, delay_min);     // the period of CK for each slot ends in the cycle after that of the slot
+    if (due <= last_due) due = last_due + 1;
+    last_due = due;
+    line_q.push_back(line);
+    due_q.push_back(due);
+  endfunction
+
+  task automatic return_line();
+    if (due_q.size() == 0 || due_q[0] > cycle) return;
+    dfi.phy_rddata <= line_q.pop_front();
+    dfi.phy_rddata_valid <= 1'b1;
+    void'(due_q.pop_front());
+    lines++;
+  endtask
+
+  // The clock --------------------------------------------------------------------------------------------
+
+  task automatic flush();
+    held = '{default: QUIET};
+    past = QUIET;
+    here = QUIET;
+    ahead = QUIET;
+    drive_command(QUIET);
+    pins.dm_n = 2'b11;
+    {dq_on, dqs_on} = 2'b00;
+    line_q.delete();
+    due_q.delete();
+    slots = 0;
+    lost_bytes = 0;
+    lines = 0;
+  endtask
+
+  task automatic step(input int number);
+    case (number % 4)
+      0: begin                            // CK rises for the next slot, whose write data has its first strobe
+        if (number == 8) read_interface();
+        past = here;
+        here = ahead;
+        ahead = held[(number / 4 + 2) % 4];
+        pins.ck_t = 1'b1;
+        pins.ck_c = 1'b0;
+        dqs_out = here.wr === 1'b1;
+        dqs_on = here.wr === 1'b1 || ahead.wr === 1'b1;         // the clock before the data is the preamble, with the strobe at 0
+        if (past.rd === 1'b1) take_read(1'b1, fell, fall_dq);
+        fell = 2'b00;
+        end_slot();
+        return_line();
+      end
+      1: if (here.wr === 1'b1) begin      // the second transfer
+        dq_out = here.data[31:16];
+        pins.dm_n = ~here.mask[3:2];
+      end
+      2: begin                            // CK falls
+        pins.ck_t = 1'b0;
+        pins.ck_c = 1'b1;
+        dqs_out = 1'b0;
+        if (here.rd === 1'b1) take_read(1'b0, rose, rise_dq);
+        rose = 2'b00;
+        drive_command(ahead);
+      end
+      default: begin                      // the first transfer of the next slot
+        dq_on = ahead.wr === 1'b1;
+        dq_out = ahead.data[15:0];
+        pins.dm_n = dq_on ? ~ahead.mask[1:0] : 2'b11;
+      end
+    endcase
+  endtask
+
+  initial begin
+    pins.ck_t = 1'b0;
+    pins.ck_c = 1'b1;
+    pins.odt = 1'b0;
+    dfi.phy_rddata_valid = 1'b0;
+    flush();
+  end
+
+  always @(posedge dfi.clk) begin
+    automatic realtime now = $realtime;
+    automatic slot_t late;
+    if (period > 0 && !quiet && (now - start > period + 0.0025 || now - start < period - 0.0025))
+      report("PHY_CLOCK", $sformatf("a period of %0.3f ns after one of %0.3f ns", now - start, period));
+    if (start > 0) period = now - start;
+    start = now;
+    cycle++;
+    was_reset |= dfi.rst_n === 1'b0;
+    quiet = !was_reset || dfi.rst_n !== 1'b1;
+    dfi.phy_rddata_valid <= 1'b0;
+    dfi.phy_rddata <= 'x;
+    if (quiet) flush();
+    if (period > 0) for (int i = 0; i < 16; i++) begin
+      if (i > 0) #(start + period * i / 16 - $realtime);
+      step(i);
+    end
+    if (!quiet) for (int phase = 0; phase < 4; phase++) begin
+      late = slot_of(phase);
+      if (meaning(late) !== meaning(held[phase])) report("PHY_LATE", $sformatf("phase %0d changed in the second half of the cycle", phase));
+    end
+  end
+endmodule

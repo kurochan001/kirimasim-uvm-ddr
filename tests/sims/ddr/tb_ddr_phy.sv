@@ -1,0 +1,618 @@
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// The models of the PHY and of the DRAM together. This bench stands in the place of the controller: it plans commands for the
+// slots of the PHY interface, keeps the limits of section 5.3 between them, and knows what each READ has to return. It compares
+//
+//   - each line that comes back, the cycle in which it does, and the order,
+//   - the pins with the slots, in each clock of the DRAM, and the times of CK,
+//   - the content of the DRAM with its own, through the back door.
+//
+// With FAULTS at 0 all pairs of CL and CWL come up that the mode registers can encode with CWL up to CL (item INIT-05), with
+// the delays 1, 2, 7 and 16 and a changing one (item PHY-04), and resets at any time. With FAULTS at 1 the bench plays a
+// controller with a mistake in each part. "PART" lines say which reports of the models have to come until the next one.
+module tb;
+  import ddr_pkg::*;
+  parameter int PERIOD = 5000;                     // of clk, in ps: 5000 for DDR4-1600, 3332 or 3333 for DDR4-2400
+  parameter int PAIRS  = 90;                       // how many pairs of CL and CWL
+  parameter int BURSTS = 50;                       // for each of them
+  parameter int RESETS = 40;
+  parameter bit FAULTS = 1'b0;
+  localparam bit FAST = PERIOD < 4000;
+
+  logic clk = 1'b0, rst_n = 1'b1;
+  int   period = PERIOD;                           // only the last mistake changes it
+  always begin
+    #(period / 2 * 1ps) clk = 1'b1;
+    #((period - period / 2) * 1ps) clk = 1'b0;
+  end
+  dfi_if   dfi (.clk(clk), .rst_n(rst_n));
+  ddr4_if  pins ();
+  ddr_phy  phy (.dfi(dfi), .pins(pins));
+  ddr_dram dram (.pins(pins));
+
+  int checks = 0;
+  function automatic void check(input bit ok, input string what);
+    checks++;
+    if (!ok) $error("TB: %s", what);
+  endfunction
+
+  // The settings: section 5.3 of the specification, by hand ----------------------------------------------
+
+  localparam limits_t SLOW_LIMITS = '{trcd: 11, trp: 11, tras: 28, trtp: 6, trc: 39, twr: 12, trfc: 280, trrd_s: 5, trrd_l: 6, tfaw: 28, tccd_l: 5,
+    twtr_s: 2, twtr_l: 6, trtw: 8, cl: 11, cwl: 9, trefi: 1560, row_bits: 16, txpr: 288, tmrd: 8, tmod: 24, tzqinit: 1024, tdllk: 597};
+  localparam limits_t FAST_LIMITS = '{trcd: 17, trp: 17, tras: 39, trtp: 9, trc: 56, twr: 18, trfc: 421, trrd_s: 7, trrd_l: 8, tfaw: 36, tccd_l: 6,
+    twtr_s: 3, twtr_l: 9, trtw: 11, cl: 17, cwl: 12, trefi: 2340, row_bits: 16, txpr: 433, tmrd: 8, tmod: 24, tzqinit: 1024, tdllk: 768};
+  // The bits 12, 6, 5, 4 and 2 of MR0 for CL 9 to 24, and the values that MR2 can give to CWL
+  localparam bit [4:0] CL_CODE [16] = '{0, 1, 2, 3, 4, 5, 6, 7, 13, 8, 14, 9, 15, 10, 12, 11};
+  localparam int       CWL_OF [8] = '{9, 10, 11, 12, 14, 16, 18, 20};
+  localparam int       ORDER [7] = '{3, 6, 5, 4, 2, 1, 0};
+
+  limits_t   t;                                    // what the controller believes. cl and cwl may be wrong on purpose
+  bit [13:0] mr [7];
+
+  function automatic void settings(input int cl, input int cwl_code);
+    automatic bit [4:0] code = CL_CODE[cl - 9];
+    t = FAST ? FAST_LIMITS : SLOW_LIMITS;
+    t.cl = cl;
+    t.cwl = CWL_OF[cwl_code];
+    t.trtw = cl - t.cwl + 6;
+    mr = FAST ? '{14'h0964, 14'h0001, 14'h0018, 14'h0000, 14'h0000, 14'h0400, 14'h0800}
+              : '{14'h0310, 14'h0001, 14'h0000, 14'h0000, 14'h0000, 14'h0400, 14'h0400};
+    mr[0] = (mr[0] & ~14'h1074) | {1'b0, code[4], 5'd0, code[3:1], 1'b0, code[0], 2'd0};
+    mr[2] = 14'(cwl_code << 3);
+  endfunction
+
+  // The interface ----------------------------------------------------------------------------------------
+
+  localparam int SIZE = 4096;                      // slots that the bench can remember and plan
+  typedef struct packed {
+    logic        reset_n, cke, cs_n, act_n;
+    logic [2:0]  bank;
+    logic [16:0] a;
+    logic        wr;
+    logic [31:0] data;
+    logic [3:0]  mask;
+    logic        rd;
+  } slot_t;
+  // Without a command or data the other signals are not specified, so they are X here
+  localparam slot_t DES = '{reset_n: 1'b0, cke: 1'b0, cs_n: 1'b1, act_n: 1'bx, bank: 'x, a: 'x, wr: 1'b0, data: 'x, mask: 'x, rd: 1'b0};
+  slot_t tape [SIZE];
+  int    cycle = 0, first_cycle = 1 << 30;         // rising edges of clk, and the first one after the last reset
+  logic  want_reset_n = 1'b0, want_cke = 1'b0;     // phy_reset_n and phy_cke from the next cycle on
+
+  task automatic drive(input int from);
+    for (int p = 0; p < 4; p++) begin
+      automatic slot_t s = tape[(from + p) % SIZE];
+      dfi.phy_cs_n[p]              <= s.cs_n;
+      dfi.phy_act_n[p]             <= s.act_n;
+      dfi.phy_bg[p]                <= s.bank[2];
+      dfi.phy_ba[2 * p +: 2]       <= s.bank[1:0];
+      dfi.phy_a[17 * p +: 17]      <= s.a;
+      dfi.phy_wrdata_en[p]         <= s.wr;
+      dfi.phy_wrdata[32 * p +: 32] <= s.data;
+      dfi.phy_wrdata_mask[4 * p +: 4] <= s.mask;
+      dfi.phy_rddata_en[p]         <= s.rd;
+    end
+  endtask
+
+  // What waits for its line: the line, the cycle with its last slot, and whether the bench knows every byte of it
+  typedef struct packed {
+    logic [127:0] line;
+    int           last;
+  } wait_t;
+  wait_t waits [$];
+  bit    trusting = 1'b1;                          // 0 while the controller has a mistake: lines are counted, not compared
+  int    right = 0, wrong = 0;
+  int    delay_seen [18], in_a_row = 0, returned = 0, last_return = 0;
+
+  function automatic void take_line();
+    automatic wait_t w;
+    automatic int delay;
+    check(!$isunknown(dfi.phy_rddata_valid), "phy_rddata_valid is unknown");
+    if (dfi.phy_rddata_valid !== 1'b1) return;
+    check(waits.size() > 0, "a line comes back that nobody waits for");
+    if (waits.size() == 0) return;
+    w = waits.pop_front();
+    delay = cycle - w.last;
+    returned++;
+    if (dfi.phy_rddata === w.line) right++;
+    else wrong++;
+    if (trusting) check(dfi.phy_rddata === w.line, $sformatf("a line is %h, and %h was written", dfi.phy_rddata, w.line));
+    check(delay >= phy.delay_min && delay <= phy.delay_max, $sformatf("a line comes after %0d cycles", delay));
+    if (delay >= 1 && delay <= 16) delay_seen[delay]++;
+    if (last_return == cycle - 1) in_a_row++;
+    last_return = cycle;
+  endfunction
+
+  // The outputs of the block: unknown before the first reset, and as section 3 says after one
+  bit known = 1'b0;
+  always @(posedge clk) begin
+    if (known) take_line();
+    cycle++;
+    if (!rst_n) begin
+      known = 1'b1;
+      first_cycle = cycle + 1;
+      want_reset_n = 1'b0;
+      want_cke = 1'b0;
+      foreach (tape[i]) tape[i] = DES;
+      waits.delete();
+    end
+    if (known) begin
+      for (int p = 0; p < 4; p++) begin
+        tape[(4 * cycle + p) % SIZE].reset_n = want_reset_n;
+        tape[(4 * cycle + p) % SIZE].cke = want_cke;
+      end
+      dfi.phy_reset_n <= want_reset_n;
+      dfi.phy_cke <= want_cke;
+      drive(4 * cycle);
+    end
+  end
+
+  // The pins ---------------------------------------------------------------------------------------------
+
+  // A slot stands at the pins 3 clocks later: this is the one constant delay. Slots from before a reset are gone, and the
+  // pins are as after one
+  realtime clk_time = 0;
+  int      ck_edges = 0, pin_checks = 0;
+  always @(posedge clk) begin
+    if (known && clk_time > 0) check(ck_edges == 4, $sformatf("%0d periods of CK in a cycle", ck_edges));
+    ck_edges = 0;
+    clk_time = $realtime;
+  end
+
+  always @(posedge pins.ck_t) begin
+    automatic int here;
+    automatic slot_t s;
+    automatic realtime off;
+    #1ps;                                          // the edges of clk and of CK fall on one time. Let both have happened
+    ck_edges++;
+    off = $realtime - 0.001 - clk_time - (ck_edges - 1) * period / 4000.0;       // rounded to 1 ps, and never more than that
+    check((off < 0.0011 && off > -0.0011) || period != PERIOD, $sformatf("CK rises %0.3f ns after clk", $realtime - clk_time));
+    here = 4 * cycle + ck_edges - 1 - 3;
+    s = here >= 4 * first_cycle ? tape[here % SIZE] : DES;
+    if (known) begin
+      pin_checks++;
+      check(pins.odt === 1'b0 && pins.ck_c === 1'b0, "ODT is not 0, or CK_c not the opposite of CK_t");
+      check(pins.reset_n === s.reset_n && pins.cke === s.cke, "RESET_n or CKE is not that of the slot");
+      check(pins.cs_n === s.cs_n, "CS_n is not that of the slot");
+      if (!s.cs_n) check({pins.act_n, pins.bg, pins.ba, pins.a} === {s.act_n, s.bank, s.a}, "a command is not that of the slot");
+      check(s.wr ? pins.dq === s.data[15:0] && pins.dm_n === ~s.mask[1:0] && pins.dqs_t === 2'b11 && pins.dqs_c === 2'b00
+                 : pins.dm_n === 2'b11, "the first transfer of a slot with write data");
+      if (!s.wr && here >= 4 * first_cycle && tape[(here + 1) % SIZE].wr)
+        check(pins.dqs_t === 2'b00 && pins.dqs_c === 2'b11, "no preamble before write data");
+    end
+    @(negedge pins.ck_t);
+    #1ps;
+    if (known && s.wr && here >= 4 * first_cycle)
+      check(pins.dq === s.data[31:16] && pins.dm_n === ~s.mask[3:2] && pins.dqs_t === 2'b00 && pins.dqs_c === 2'b11,
+            "the second transfer of a slot with write data");
+    if (here > 0) tape[(here - 1) % SIZE] = DES;
+  end
+
+  // The plan ---------------------------------------------------------------------------------------------
+
+  // Slots of the last commands. FAR is long ago
+  localparam int FAR = 100000;
+  int           cursor;                            // no command before this slot
+  int           act_at [8], pre_at [8], read_at [8], write_at [8], ref_at, last_act, last_move;
+  int           faw [4];                           // the last four ACTIVATEs
+  bit   [7:0]   open;
+  bit   [15:0]  row_of [8];
+  logic [127:0] content [int unsigned];            // by bank, row and bits 9 to 3 of the column
+
+  int phase_seen [10][4], read_cross [4][4], write_cross [4][4], group_seen [2], cl_seen [25], cwl_seen [21];
+  int tight_reads = 0, tight_writes = 0, tight_turns = 0, tight_returns = 0, shared_cycles = 0;
+  bit drop_mask = 1'b0;                            // a mistake of the controller: the mask of the last slot is 0
+
+  function automatic int most(input int a, input int b);
+    return a > b ? a : b;
+  endfunction
+
+  function automatic void forget();
+    foreach (act_at[i]) begin
+      act_at[i] = -FAR; pre_at[i] = -FAR; read_at[i] = -FAR; write_at[i] = -FAR;
+    end
+    foreach (faw[i]) faw[i] = -FAR;
+    ref_at = -FAR;
+    last_act = -FAR;
+    last_move = -FAR;
+    open = '0;
+    content.delete();
+    cursor = 4 * (cycle + 3);
+  endfunction
+
+  // The command goes to the first free slot from at on
+  task automatic place(input command_e command, input int at, input logic act_n, input bit [2:0] bank, input bit [16:0] a, output int slot);
+    slot = most(at, 4 * (cycle + 2));
+    while (!tape[slot % SIZE].cs_n) slot++;
+    tape[slot % SIZE].cs_n = 1'b0;
+    tape[slot % SIZE].act_n = act_n;
+    tape[slot % SIZE].bank = bank;
+    tape[slot % SIZE].a = a;
+    phase_seen[command][slot % 4]++;
+    for (int p = 0; p < 4; p++) if (p != slot % 4 && !tape[(slot / 4 * 4 + p) % SIZE].cs_n) shared_cycles++;
+  endtask
+
+  // Do not plan further ahead than the tape remembers
+  task automatic pace(input int slot);
+    while (slot > 4 * cycle + 200) @(posedge clk);
+    #1ps;
+  endtask
+
+  task automatic close(input bit [2:0] bank);
+    automatic int at = most(most(act_at[bank] + t.tras, read_at[bank] + t.trtp), write_at[bank] + t.cwl + 4 + t.twr);
+    place(PRECHARGE, most(at, cursor), 1'b1, bank, {3'd2, 14'($urandom) & 14'h3BFF}, pre_at[bank]);
+    open[bank] = 1'b0;
+  endtask
+
+  task automatic refresh();
+    automatic int at = most(cursor, last_move + 1), slot;
+    for (int b = 0; b < 8; b++)
+      if (open[b]) at = most(at, most(most(act_at[b] + t.tras, read_at[b] + t.trtp), write_at[b] + t.cwl + 4 + t.twr));
+    place(PRECHARGE_ALL, at, 1'b1, 3'($urandom), {3'd2, 14'($urandom) | 14'h0400}, slot);
+    for (int b = 0; b < 8; b++) if (open[b]) pre_at[b] = slot;
+    open = '0;
+    at = slot + t.trp;
+    for (int b = 0; b < 8; b++) at = most(at, most(act_at[b] + t.trc, pre_at[b] + t.trp));
+    pace(at);
+    place(REFRESH, at, 1'b1, 3'($urandom), {3'd1, 14'($urandom)}, ref_at);
+    cursor = ref_at + t.trfc;
+    pace(cursor);
+  endtask
+
+  // One READ or WRITE of a line, with what its bank needs before
+  task automatic access(input bit write, input bit [2:0] bank, input bit [15:0] row, input bit [6:0] line, input logic [127:0] data,
+                        input bit [15:0] mask, input int rest);
+    automatic bit [2:0] other;
+    automatic int at, slot;
+    automatic int unsigned key = 32'({bank, row, line});
+    automatic logic [127:0] now = content.exists(key) ? content[key] : 'x;
+    automatic wait_t w;
+    if (open[bank] && row_of[bank] != row) close(bank);
+    if (!open[bank]) begin
+      at = most(most(cursor, pre_at[bank] + t.trp), most(act_at[bank] + t.trc, faw[0] + t.tfaw));
+      for (int b = 0; b < 8; b++) if (b != int'(bank)) at = most(at, act_at[b] + (b / 4 == int'(bank[2]) ? t.trrd_l : t.trrd_s));
+      place(ACTIVATE, most(at, last_act + 1), 1'b0, bank, {1'b0, row}, slot);
+      act_at[bank] = slot;
+      last_act = slot;
+      faw = '{faw[1], faw[2], faw[3], slot};
+      open[bank] = 1'b1;
+      row_of[bank] = row;
+    end
+    at = most(most(cursor, act_at[bank] + t.trcd), last_move + 1);
+    for (int b = 0; b < 8; b++) begin
+      other = 3'(b);
+      if (write) at = most(at, most(write_at[b] + (other[2] == bank[2] ? t.tccd_l : 4), read_at[b] + t.trtw));
+      else at = most(at, most(read_at[b] + (other[2] == bank[2] ? t.tccd_l : 4), write_at[b] + t.cwl + 4 + (other[2] == bank[2] ? t.twtr_l : t.twtr_s)));
+    end
+    place(write ? WRITE : READ, at + rest, 1'b1, bank, {2'b10, !write, 1'b0, 1'b1, 2'b00, line, 3'd0}, slot);
+    for (int b = 0; b < 8; b++) begin
+      if (write && write_at[b] == slot - 4) tight_writes++;
+      if (!write && read_at[b] == slot - 4) tight_reads++;
+      if (write && read_at[b] == slot - t.trtw) tight_turns++;
+      if (!write && write_at[b] == slot - t.cwl - 4 - t.twtr_s) tight_returns++;
+    end
+    last_move = slot;
+    group_seen[bank[2]]++;
+    pace(slot);
+    if (write) begin
+      write_at[bank] = slot;
+      write_cross[slot % 4][t.cwl % 4]++;
+      for (int i = 0; i < 4; i++) begin
+        tape[(slot + t.cwl + i) % SIZE].wr = 1'b1;
+        tape[(slot + t.cwl + i) % SIZE].data = data[32 * i +: 32];
+        tape[(slot + t.cwl + i) % SIZE].mask = mask[4 * i +: 4] & ~{4{drop_mask && i == 3}};
+      end
+      for (int i = 0; i < 16; i++) if (!mask[i]) now[8 * i +: 8] = data[8 * i +: 8];
+      content[key] = now;
+    end else begin
+      read_at[bank] = slot;
+      read_cross[slot % 4][t.cl % 4]++;
+      for (int i = 0; i < 4; i++) tape[(slot + t.cl + i) % SIZE].rd = 1'b1;
+      w.line = now;
+      w.last = (slot + t.cl + 3) / 4;
+      waits.push_back(w);
+    end
+  endtask
+
+  function automatic logic [127:0] random_line();
+    return {$urandom, $urandom, $urandom, $urandom};
+  endfunction
+
+  // Few rows and lines, so that most READs find written bytes, and rows change
+  bit [15:0] some_rows [3];
+  task automatic traffic(input int number, input bit full = 1'b0);
+    automatic bit [2:0] bank = 3'($urandom);
+    automatic bit write = 1'b1;
+    foreach (some_rows[i]) some_rows[i] = 16'($urandom);
+    for (int n = 0; n < number; n++) begin
+      if ($urandom_range(3) != 0) bank ^= 3'd4;    // mostly the other group, where the distances are the smallest
+      if ($urandom_range(3) == 0) bank = 3'($urandom);
+      if ($urandom_range(2) == 0) write = !write;
+      access(write, bank, some_rows[$urandom_range(9) == 0 ? $urandom_range(2) : 0], 7'($urandom_range(3) * 37), random_line(),
+             full || $urandom_range(1) == 0 ? '0 : 16'($urandom), $urandom_range(4) == 0 ? $urandom_range(7) : 0);
+    end
+  endtask
+
+  // Until every line is back and all data is at the pins
+  task automatic drain();
+    automatic int until_cycle = (most(last_move, cursor) + 60) / 4 + 24;
+    while (cycle < until_cycle) @(posedge clk);
+    #1ps;
+    check(waits.size() == 0, $sformatf("%0d lines have not come back", waits.size()));
+  endtask
+
+  // The DRAM has what the bench has written, byte by byte
+  int compared = 0;
+  task automatic compare_content();
+    foreach (content[key]) begin
+      compared++;
+      for (int i = 0; i < 16; i++)
+        check(dram.read_byte(key[25], key[24:23], key[22:7], {key[6:0], 3'(i / 2)}, i[0]) === content[key][8 * i +: 8],
+              $sformatf("the byte %0d of a line in the DRAM", i));
+    end
+  endtask
+
+  // The start: section 5.3, with 200 and 500 us cut short --------------------------------------------------
+
+  task automatic start(input int left_out = -1);
+    automatic int at, mr0_at = 0, slot;
+    forget();
+    repeat (20) @(posedge clk);
+    #1ps want_reset_n = 1'b1;
+    repeat (20) @(posedge clk);
+    #1ps want_cke = 1'b1;
+    at = 4 * (cycle + 1) + t.txpr + $urandom_range(3);
+    foreach (ORDER[i]) if (i != left_out) begin
+      pace(at);
+      place(MRS, at, 1'b1, 3'(ORDER[i]), {3'd0, mr[ORDER[i]]}, slot);
+      if (ORDER[i] == 0) mr0_at = slot;
+      at = slot + t.tmrd;
+    end
+    at = slot + t.tmod;
+    pace(at);
+    place(ZQCL, at, 1'b1, 3'($urandom), {3'd6, 14'($urandom) | 14'h0400}, slot);
+    cursor = most(slot + t.tzqinit, mr0_at + t.tdllk);
+    pace(cursor);
+  endtask
+
+  task automatic reset(input int cycles);
+    #1ps rst_n = 1'b0;
+    repeat (cycles) @(posedge clk);
+    #1ps rst_n = 1'b1;
+  endtask
+
+  // The legal parts --------------------------------------------------------------------------------------
+
+  localparam int DELAYS [5][2] = '{'{1, 1}, '{2, 2}, '{7, 7}, '{16, 16}, '{1, 16}};
+  int resets_with_lines = 0, resets_with_writes = 0, short_resets = 0;
+
+  task automatic all_pairs();
+    automatic int pair = 0;
+    for (int cl = 24; cl >= 9; cl--) for (int code = 0; code < 8; code++) if (CWL_OF[code] <= cl && pair < PAIRS) begin
+      @(posedge clk);
+      reset($urandom_range(3, 1));
+      settings(cl, code);
+      phy.delay_min = DELAYS[pair % 5][0];
+      phy.delay_max = DELAYS[pair % 5][1];
+      pair++;
+      cl_seen[cl]++;
+      cwl_seen[t.cwl]++;
+      start();
+      check(dram.cl == cl && dram.cwl == CWL_OF[code], "the latencies of the DRAM");
+      traffic(BURSTS / 2);
+      refresh();
+      traffic(BURSTS - BURSTS / 2);
+      drain();
+      compare_content();
+    end
+  endtask
+
+  task automatic random_resets();
+    automatic int in_flight;
+    for (int n = 0; n < RESETS; n++) begin
+      settings(FAST ? 17 : 11, FAST ? 3 : 0);
+      phy.delay_min = DELAYS[n % 5][0];
+      phy.delay_max = DELAYS[n % 5][1];
+      start();
+      traffic(20);
+      repeat ($urandom_range(40)) @(posedge clk);  // the plan reaches about 50 cycles ahead
+      in_flight = 0;
+      for (int i = 4 * cycle - 4; i < 4 * cycle + 4; i++) in_flight += int'(tape[i % SIZE].wr);
+      resets_with_lines += int'(waits.size() > 0 && waits[0].last < cycle);
+      resets_with_writes += int'(in_flight > 0);
+      short_resets += int'(n % 3 != 0);
+      reset(n % 3 == 0 ? 5 : 1);
+      repeat (2) @(posedge clk);
+      check(dram.page.size() == 0 && !dram.busy(), "a reset leaves the content of the DRAM");
+    end
+    start();
+    traffic(20);
+    drain();
+    compare_content();
+  endtask
+
+  // The two profiles of section 5.3 with a longer run for each delay
+  task automatic profile();
+    foreach (DELAYS[i]) begin
+      reset(1);
+      settings(FAST ? 17 : 11, FAST ? 3 : 0);
+      check(mr[0] == (FAST ? 14'h0964 : 14'h0310) && mr[2] == (FAST ? 14'h0018 : 14'h0000) && t.trtw == (FAST ? 11 : 8), "the settings of section 5.3");
+      phy.delay_min = DELAYS[i][0];
+      phy.delay_max = DELAYS[i][1];
+      start();
+      check(dram.wr == t.twr && dram.tccd_l == t.tccd_l, "write recovery and distance in the mode registers");
+      traffic(300);
+      drain();
+      compare_content();
+    end
+  endtask
+
+  task automatic cover_points();
+    if (PAIRS >= 90) begin
+      for (int i = 9; i <= 24; i++) check(cl_seen[i] > 0, $sformatf("cover: no CL %0d", i));
+      foreach (CWL_OF[i]) check(cwl_seen[CWL_OF[i]] > 0, $sformatf("cover: no CWL %0d", CWL_OF[i]));
+      foreach (read_cross[p, m]) check(read_cross[p][m] > 0, $sformatf("cover: no READ in phase %0d with CL modulo 4 = %0d", p, m));
+      foreach (write_cross[p, m]) check(write_cross[p][m] > 0, $sformatf("cover: no WRITE in phase %0d with CWL modulo 4 = %0d", p, m));
+    end
+    for (int p = 0; p < 4; p++) check(phase_seen[ACTIVATE][p] > 0 && phase_seen[READ][p] > 0 && phase_seen[WRITE][p] > 0 && phase_seen[PRECHARGE][p] > 0,
+                                      $sformatf("cover: a command was never in phase %0d", p));
+    for (int i = 1; i <= 16; i++) check(delay_seen[i] > 0, $sformatf("cover: no line after %0d cycles", i));
+    check(in_a_row > 0, "cover: no lines in cycles that follow each other");
+    check(group_seen[0] > 0 && group_seen[1] > 0, "cover: a bank group is missing");
+    check(tight_reads > 0 && tight_writes > 0 && tight_turns > 0 && tight_returns > 0, "cover: no bursts at their smallest distance");
+    check(shared_cycles > 0, "cover: no two commands in one cycle");
+    check(resets_with_lines > 0 && resets_with_writes > 0 && short_resets > 0, "cover: no reset with lines or write data under way");
+    check(returned > 1000 && compared > 100, "cover: hardly any traffic");
+    $display("lines %0d, compared through the back door %0d, clocks at the pins %0d", returned, compared, pin_checks);
+  endtask
+
+  // The mistakes -----------------------------------------------------------------------------------------
+
+  localparam int ZERO_AND_17 [2] = '{0, 17};
+  int reports_before = 0;
+
+  task automatic part(input string name, input string labels);
+    $display("PART %s: %s", name, labels);
+  endtask
+
+  // Every line is written once and then read, all bytes each time. late_read and late_write move the latencies of the
+  // controller against those of the mode registers. The answer is the number of lines that came back right and wrong
+  task automatic with_latency(input int cl, input int code, input int late_read, input int late_write, output int stored);
+    @(posedge clk);
+    reset(2);
+    settings(cl, code);
+    t.cl += late_read;
+    t.cwl += late_write;
+    t.trtw = t.cl - t.cwl + 6;
+    start();
+    right = 0;
+    wrong = 0;
+    for (int i = 0; i < 24; i++) access(1'b1, 3'(i * 5), 16'd77, 7'(i), random_line(), '0, i % 5 == 4 ? 3 : 0);
+    for (int i = 0; i < 24; i++) access(1'b0, 3'(i * 5), 16'd77, 7'(i), '0, '0, i % 5 == 4 ? 3 : 0);
+    drain();
+    stored = 0;
+    foreach (content[key]) stored += int'(dram.read_line(key[25], key[24:23], key[22:7], {key[6:0], 3'd0}) === content[key]);
+  endtask
+
+  task automatic wrong_latencies();
+    automatic int stored;
+    for (int cl = 10; cl <= 23; cl++) begin
+      automatic int code = cl % 7;                 // each CWL of the mode register but the last
+      if (CWL_OF[code] > cl) code = 0;
+      part($sformatf("CL %0d and CWL %0d", cl, CWL_OF[code]), "");
+      with_latency(cl, code, 0, 0, stored);
+      check(right == 24 && wrong == 0 && stored == 24, "the right latencies");
+      part($sformatf("the controller has CL %0d, the DRAM %0d", cl + 1, cl), "PHY_STROBE");
+      with_latency(cl, code, 1, 0, stored);
+      check(right == 0 && wrong == 24 && stored == 24, $sformatf("CL one clock too long: %0d lines come back right, %0d are stored right", right, stored));
+      part($sformatf("the controller has CL %0d, the DRAM %0d", cl - 1, cl), "PHY_STROBE");
+      with_latency(cl, code, -1, 0, stored);
+      check(right == 0 && wrong == 24 && stored == 24, $sformatf("CL one clock too short: %0d lines come back right, %0d are stored right", right, stored));
+      part($sformatf("the controller has CWL %0d, the DRAM %0d", CWL_OF[code] + 1, CWL_OF[code]), "DRAM_DATA");
+      with_latency(cl, code, 0, 1, stored);
+      check(right == 0 && wrong == 24 && stored == 0, $sformatf("CWL one clock too long: %0d lines come back right, %0d are stored right", right, stored));
+      part($sformatf("the controller has CWL %0d, the DRAM %0d", CWL_OF[code] - 1, CWL_OF[code]), "DRAM_DATA");
+      with_latency(cl, code, 0, -1, stored);
+      check(right == 0 && wrong == 24 && stored == 0, $sformatf("CWL one clock too short: %0d lines come back right, %0d are stored right", right, stored));
+    end
+  endtask
+
+  // The other planted bugs of the plan that these models have to show
+  task automatic wrong_controllers();
+    automatic int stored;
+    part("the mask of the last beat is ignored", "");
+    @(posedge clk);
+    reset(1);
+    settings(11, 0);
+    start();
+    for (int i = 0; i < 8; i++) access(1'b1, 3'(i), 16'd5, 7'd9, random_line(), '0, 0);
+    drop_mask = 1'b1;
+    for (int i = 0; i < 8; i++) access(1'b1, 3'(i), 16'd5, 7'd9, random_line(), 16'h1000 << (i % 4), 0);
+    drop_mask = 1'b0;
+    right = 0;
+    wrong = 0;
+    for (int i = 0; i < 8; i++) access(1'b0, 3'(i), 16'd5, 7'd9, '0, '0, 0);
+    drain();
+    check(wrong == 8, $sformatf("without the mask %0d of 8 lines are wrong", wrong));
+    for (int left_out = 0; left_out < 7; left_out++) begin
+      part($sformatf("the start forgets MR%0d", ORDER[left_out]), "DRAM_MRS DRAM_START PHY_STROBE");
+      @(posedge clk);
+      reset(1);
+      settings(11, 0);
+      start(left_out);
+      right = 0;
+      wrong = 0;
+      for (int i = 0; i < 4; i++) access(1'b1, 3'(i), 16'd5, 7'd9, random_line(), '0, 0);
+      for (int i = 0; i < 4; i++) access(1'b0, 3'(i), 16'd5, 7'd9, '0, '0, 0);
+      drain();
+      check(wrong == 4, $sformatf("the DRAM answers without MR%0d", ORDER[left_out]));
+    end
+  endtask
+
+  task automatic wrong_interface();
+    @(posedge clk);
+    reset(1);
+    settings(11, 0);
+    part("the block changes a command late", "PHY_LATE");
+    start();
+    @(posedge clk);
+    #(period * 0.7 * 1ps) dfi.phy_cs_n = 4'b1011;
+    repeat (4) @(posedge clk);
+    check(phy.reports == reports_before + 1, "one report for the late command");
+    part("an unspecified signal changes late", "");
+    @(posedge clk);
+    #(period * 0.7 * 1ps) dfi.phy_a = '0;
+    dfi.phy_wrdata = '0;
+    repeat (4) @(posedge clk);
+    part("an enable is unknown", "PHY_PIN");
+    @(posedge clk);
+    #(period * 0.2 * 1ps) dfi.phy_wrdata_en = 4'b0x00;
+    repeat (4) @(posedge clk);
+    part("read slots that make no line", "PHY_SLOTS");
+    #1ps;
+    for (int i = 0; i < 3; i++) tape[(4 * cycle + 40 + i) % SIZE].rd = 1'b1;
+    repeat (20) @(posedge clk);
+    foreach (ZERO_AND_17[i]) begin
+      part($sformatf("a delay of %0d cycles", ZERO_AND_17[i]), "PHY_SETTING");
+      phy.delay_min = 2;
+      phy.delay_max = 2;
+      if (i == 0) phy.delay_min = ZERO_AND_17[i];
+      else phy.delay_max = ZERO_AND_17[i];
+      forget();
+      access(1'b1, 3'd1, 16'd5, 7'd9, random_line(), '0, 0);
+      access(1'b0, 3'd1, 16'd5, 7'd9, '0, '0, 0);
+      while (waits.size() > 0) @(posedge clk);
+      refresh();
+    end
+    phy.delay_min = 2;
+    part("the period of clk changes", "PHY_CLOCK");
+    period = period + 100;
+    repeat (2) @(posedge clk);
+  endtask
+
+  initial begin
+    foreach (tape[i]) tape[i] = DES;
+    repeat (3) @(posedge clk);                     // the outputs of the block are X, and the DRAM must not see them
+    check(phy.reports == 0 && dram.reports == 0 && pins.reset_n === 1'b0 && pins.cs_n === 1'b1, "the pins before the first reset");
+    reset(1);
+    if (FAULTS) begin
+      trusting = 1'b0;
+      wrong_latencies();
+      wrong_controllers();
+      reports_before = phy.reports;
+      wrong_interface();
+    end else begin
+      all_pairs();
+      @(posedge clk);
+      reset(1);
+      random_resets();
+      @(posedge clk);
+      profile();
+      check(phy.reports == 0 && dram.reports == 0, "a report without a mistake");
+      cover_points();
+    end
+    $display("CHECKS %0d", checks);
+    $finish;
+  end
+endmodule
