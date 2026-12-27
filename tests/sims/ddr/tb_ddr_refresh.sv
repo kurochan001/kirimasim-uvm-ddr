@@ -1,0 +1,305 @@
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// The rules of the refresh (sections 5.1 and 5.8, item REF-07). At the PHY interface they count programmed intervals, at the
+// pins the interval of the device. Each largest value is tried at its limit and one clock or one event above, also with a
+// REFRESH that never comes. Where two rules would report the same delay, the bench switches one of them off.
+module tb;
+  timeunit 1ns; timeprecision 1ps;
+  import ddr_pkg::*;
+  import ddr_rules_pkg::*;
+  slot_driver d ();
+
+  longint enabled_at;   // the first slot with CTRL.ENABLE at 1
+  int     trefi;        // cycles
+
+  // At the PHY interface --------------------------------------------------------------------------------------
+
+  task automatic enable();
+    d.align();
+    d.next_enable = 1'b1; d.next_busy = 1'b0;
+    enabled_at = d.t;
+  endtask
+
+  // The enable goes back to 0. The block says that it is busy until done()
+  task automatic disable_block();
+    d.align();
+    d.next_enable = 1'b0; d.next_busy = 1'b1;
+  endtask
+
+  task automatic done();
+    d.align();
+    d.next_busy = 1'b0; d.idle(8); d.next_busy = 1'b1;
+  endtask
+
+  function automatic longint tick(int n);  // the first slot after the end of interval n, 1 for the first one
+    return enabled_at + 4 * longint'(trefi) * n;
+  endfunction
+
+  task automatic refreshes(int n);
+    repeat (n) begin d.cmd(REFRESH); d.idle(d.phy_lim.trfc - 1); end
+  endtask
+
+  // End a part without a report about what is still due
+  task automatic stop();
+    d.end_part();
+    d.next_enable = 1'b0; d.next_busy = 1'b1;
+  endtask
+
+  task automatic only(rules_t set);
+    d.rules_on(set | rules_from(TRFC, TRFC) | rules_from(IDLE_CMD, SW_ONLY));
+  endtask
+
+  task automatic programmed(string name, int phase);
+    only(refresh_rules() & ~rules_from(REF_GAP, REF_GAP));
+    // 8 refreshes are due and wait. The REFRESH after the ninth interval may stand up to 3 cycles after its end
+    d.want_exact(REF_DEBT, 1'b1, 1'b0);
+    d.begin_part({name, "_debt_9_paid_in_time"});
+    enable(); d.until_slot(tick(9) + 12 + phase); refreshes(9);
+    stop();
+    d.want(REF_DEBT, 1, 0);
+    d.begin_part({name, "_debt_9_paid_late"});
+    enable(); d.until_slot(tick(9) + 16 + phase); refreshes(9);
+    stop();
+    d.want(REF_DEBT, 1, 0);
+    d.begin_part({name, "_debt_never_paid"});
+    enable(); d.until_slot(tick(11) + phase);
+    stop();
+    d.want(REF_DEBT, 2, 0);                       // the debt falls below 9 and comes back
+    d.begin_part({name, "_debt_9_twice"});
+    enable(); d.until_slot(tick(9) + 40 + phase); refreshes(1); d.until_slot(tick(10) + 40);
+    stop();
+    only(refresh_rules() & ~rules_from(REF_DEBT, REF_DEBT));
+    for (int from = 0; from < 2; from++) begin    // from the enable, and from a REFRESH
+      automatic longint first;
+      for (int k = 0; k < 3; k++) begin           // the last slot in time, one clock later, never
+        if (k == 0) d.want_exact(REF_GAP, 1'b1, 1'b0); else d.want(REF_GAP, 1, 0);
+        d.begin_part($sformatf("%s_gap_%0d_%0d", name, from, k));
+        enable(); first = enabled_at;
+        if (from == 1) begin first = tick(1) + phase; d.cmd_at(first, REFRESH); end
+        d.until_slot(first + 36 * trefi - 1 + (k == 1 ? 1 : 0));
+        if (k == 2) d.idle(100); else refreshes(2);
+        stop();
+      end
+    end
+    only(refresh_rules());
+    d.want_exact(REF_EARLY, 1'b1, 1'b0);
+    d.begin_part({name, "_refresh_when_due"});
+    enable(); for (int n = 1; n < 5; n++) begin d.cmd_at(tick(n) + phase, REFRESH); end
+    stop();
+    d.want(REF_EARLY, 1, 0);
+    d.begin_part({name, "_refresh_before_due"});
+    enable(); d.cmd_at(tick(1) + phase, REFRESH); d.cmd_at(tick(2) - 4 + phase, REFRESH);
+    stop();
+    d.want(REF_EARLY, 1, 0);
+    d.begin_part({name, "_one_refresh_too_many"});
+    enable(); d.until_slot(tick(3) + phase); refreshes(4);
+    stop();
+  endtask
+
+  // The end of the work (5.1): one REFRESH for each refresh of the debt
+  task automatic drains(int phase);
+    only(refresh_rules());
+    for (int paid = 2; paid < 5; paid++) begin
+      if (paid == 2) d.want(REF_DRAIN, 1, 0);
+      if (paid == 4) d.want(REF_EARLY, 1, 0);
+      d.begin_part($sformatf("drain_3_paid_%0d_phase_%0d", paid, phase));
+      enable(); d.until_slot(tick(3) + 40); disable_block(); d.idle(4 + phase); refreshes(paid);
+      done();
+      stop();
+    end
+    // An interval ends after the disable. Without a later ACTIVATE, READ or WRITE both 1 and 2 refreshes are right
+    for (int k = 0; k < 4; k++) begin
+      if (k == 2) d.want(REF_DRAIN, 1, 0);
+      d.begin_part($sformatf("drain_over_an_interval_%0d_phase_%0d", k, phase));
+      enable(); d.cmd_at(tick(1) + 10, ACTIVATE, 1, 7); d.until_slot(tick(2) - 40); disable_block(); d.until_slot(tick(2) + 8 + phase);
+      if (k > 1) d.cmd(READ, 1, 8); d.idle(40); d.cmd(PRECHARGE, 1); d.idle(40);
+      refreshes(k == 0 || k == 2 ? 1 : 2);
+      done();
+      stop();
+    end
+    // A new enable begins with a debt of 0 and a new interval, and commands of software in between do not count
+    d.begin_part($sformatf("enable_again_phase_%0d", phase));
+    enable(); d.until_slot(tick(3) + 40); disable_block(); d.idle(4); refreshes(3); done(); d.idle(phase); refreshes(2);
+    enable(); d.cmd_at(tick(1) + phase, REFRESH); d.until_slot(tick(3)); refreshes(2);
+    stop();
+    d.want(REF_EARLY, 1, 0);
+    d.begin_part($sformatf("enable_again_too_early_phase_%0d", phase));
+    enable(); d.until_slot(tick(1) + 40); disable_block(); d.idle(4); refreshes(1); done(); d.idle(phase);
+    enable(); d.cmd_at(tick(1) - 4 + phase, REFRESH);
+    stop();
+    // After a disable the gap is still a rule when the block goes on with its work
+    only(refresh_rules() & ~rules_from(REF_DEBT, REF_DEBT));
+    for (int late = 0; late < 2; late++) begin
+      if (late) d.want(REF_GAP, 1, 0);
+      d.begin_part($sformatf("gap_after_disable_%0d_phase_%0d", late, phase));
+      enable(); d.cmd_at(tick(1), ACTIVATE, 1, 7); d.until_slot(tick(8)); disable_block();
+      d.cmd_at(tick(9) - 1 + late, READ, 1, 8); d.idle(40); d.cmd(PRECHARGE, 1); d.idle(40); refreshes(9);
+      stop();
+    end
+  endtask
+
+  // With TRFC / 4 + 40 at TREFI or above there is no limit (5.8). The debt stops at 9, and what is lost is not paid
+  task automatic without_limit();
+    automatic limits_t l = d.phy_lim, kept = l;
+    only(refresh_rules());
+    l.trfc = 4 * trefi - 160; d.set_limits(l);
+    d.begin_part("no_limit");
+    enable(); d.until_slot(tick(12) + 40);
+    l.trfc = 64; d.set_limits(l); d.phy_cfg.on[REF_DEBT] = 1'b0; d.phy_cfg.on[REF_GAP] = 1'b0;
+    refreshes(9);
+    stop();
+    only(refresh_rules());
+    l.trfc = 4 * trefi - 161; d.set_limits(l);
+    d.want(REF_DEBT, 1, 0); d.want(REF_GAP, 1, 0);
+    d.begin_part("limit");
+    enable(); d.until_slot(tick(9) + 40);
+    stop();
+    l.trfc = 4 * trefi - 160; d.set_limits(l);
+    d.want(REF_EARLY, 1, 0);
+    d.begin_part("lost_refresh_paid");
+    enable(); d.until_slot(tick(12) + 40);
+    l.trfc = 64; d.set_limits(l); d.phy_cfg.on[REF_DEBT] = 1'b0; d.phy_cfg.on[REF_GAP] = 1'b0;
+    refreshes(10);
+    stop();
+    // An interval ends while the debt is 9, and a unit retires at the same edge: nothing is lost
+    only(refresh_rules() & ~rules_from(REF_DEBT, REF_GAP));
+    for (int k = 0; k < 2; k++) begin
+      if (k == 1) d.want(REF_EARLY, 1, 0);
+      d.begin_part($sformatf("tick_and_refresh_at_9_%0d", k));
+      enable(); d.cmd_at(tick(10) + 12 + 4 * k, REFRESH); d.idle(d.phy_lim.trfc);
+      refreshes(9);
+      stop();
+    end
+    d.set_limits(kept);
+  endtask
+
+  // At the pins -------------------------------------------------------------------------------------------------
+
+  task automatic open_and_close();
+    d.cmd(ACTIVATE, 2, 9); d.idle(20); d.cmd(READ, 2, 8); d.idle(40); d.cmd(PRECHARGE, 2); d.idle(30);
+  endtask
+
+  // The slot of the last clock that is not later than n intervals after the slot `from`
+  function automatic longint device(longint from, int n);
+    return from + n * d.pin_cfg.trefi_ps / d.period;
+  endfunction
+
+  task automatic device_rules(string name, int phase);
+    automatic longint first;
+    // 9 intervals from one REFRESH to the next one: in time, one clock later, never. Two refreshes ahead of time keep the
+    // number of postponed ones below 9
+    for (int k = 0; k < 3; k++) begin
+      only(refresh_rules());
+      if (k == 0) d.want_exact(DEV_GAP, 1'b0, 1'b1); else d.want(DEV_GAP, 0, 1);
+      d.begin_part($sformatf("%s_device_gap_%0d", name, k));
+      d.align(); d.idle(phase); open_and_close(); refreshes(2); first = d.t; refreshes(1);
+      d.until_slot(device(first, 9) + (k == 1 ? 1 : 0));
+      if (k == 2) d.idle(100); else refreshes(1);
+      d.end_part();
+    end
+    // The ninth interval after the first ACTIVATE ends, and no REFRESH has come: 9 are postponed
+    only(refresh_rules() & ~rules_from(DEV_GAP, DEV_GAP));
+    for (int k = 0; k < 3; k++) begin
+      if (k == 0) d.want_exact(DEV_POSTPONED, 1'b0, 1'b1); else d.want(DEV_POSTPONED, 0, 1);
+      d.begin_part($sformatf("%s_device_postponed_%0d", name, k));
+      d.align(); d.idle(phase); first = d.t; open_and_close();
+      d.until_slot(device(first, 9) + (k == 1 ? 1 : 0));
+      if (k == 2) d.idle(100); else refreshes(4);
+      d.end_part();
+    end
+    // Refreshes ahead of time count for later ones, but no more than the setting says
+    for (int k = 0; k < 2; k++) begin
+      if (k == 1) d.want(DEV_POSTPONED, 0, 1);
+      d.pin_cfg.ahead = 3;
+      d.begin_part($sformatf("%s_device_ahead_%0d", name, k));
+      d.align(); d.idle(phase); first = d.t; open_and_close(); refreshes(6);
+      d.until_slot(device(first, 9 + 3) + k); refreshes(1);
+      d.end_part();
+      d.pin_cfg.ahead = 8;
+    end
+    // At most 16 in two intervals: the seventeenth when they are over, and one clock before
+    only(refresh_rules());
+    for (int k = 0; k < 3; k++) begin
+      automatic longint two = d.slots_for(2 * d.pin_cfg.trefi_ps);
+      if (k < 2) d.want_exact(DEV_WINDOW, 1'b0, 1'b1); else d.want(DEV_WINDOW, 0, 1);
+      d.begin_part($sformatf("%s_device_window_%0d", name, k));
+      d.align(); d.idle(phase); first = d.t;
+      if (k == 0) for (int n = 0; n < 36; n++) d.cmd_at(first + (n / 16) * two + (n % 16) * 21, REFRESH);
+      else begin refreshes(16); d.cmd_at(first + two - (k == 2 ? 1 : 0), REFRESH); end
+      d.end_part();
+    end
+    // A row stays open for at most 9 intervals. Three banks: closed in time, one clock too late, never
+    only(rules_from(DEV_ROW, DEV_ROW));
+    d.want_exact(DEV_ROW, 1'b0, 1'b1); d.want(DEV_ROW, 0, 2);
+    d.begin_part($sformatf("%s_device_row", name));
+    d.align(); d.idle(phase); first = d.t;
+    d.cmd(ACTIVATE, 7, 1); d.idle(9); d.cmd(ACTIVATE, 3, 1); d.idle(9); d.cmd(ACTIVATE, 0, 1);
+    d.cmd_at(device(first, 9), PRECHARGE, 7); d.cmd_at(device(first + 10, 9) + 1, PRECHARGE, 3); d.idle(100);
+    d.end_part();
+  endtask
+
+  // Whoever has the control, the count goes on at the pins, and it begins when there is something to keep
+  task automatic across_control();
+    automatic longint first;
+    only(refresh_rules());
+    for (int k = 0; k < 2; k++) begin
+      if (k == 1) d.want(DEV_POSTPONED, 0, 1); if (k == 1) d.want(DEV_GAP, 0, 1);
+      d.begin_part($sformatf("across_control_%0d", k));
+      enable(); d.idle(8); first = d.t; open_and_close();
+      for (int n = 1; n < 4; n++) begin d.until_slot(tick(n)); refreshes(1); end
+      disable_block(); d.idle(8); done();
+      d.until_slot(device(first, 8)); if (k == 0) refreshes(5);
+      d.until_slot(device(first, 12)); enable(); d.until_slot(tick(1)); if (k == 0) refreshes(1);
+      d.end_part();
+      d.next_enable = 1'b0; d.next_busy = 1'b1;
+    end
+    d.begin_part("nothing_to_keep");
+    d.until_slot(device(d.t, 12));
+    d.end_part();
+  endtask
+
+  // The interval of the device at its full length, once for each speed
+  task automatic full_length(int speed);
+    automatic longint first;
+    d.set_speed(speed); d.settle();
+    only(refresh_rules() & ~rules_from(DEV_POSTPONED, DEV_POSTPONED));
+    d.want_exact(DEV_GAP, 1'b0, 1'b1); d.want(DEV_GAP, 0, 1);
+    d.begin_part($sformatf("full_gap_%0d", speed));
+    open_and_close(); first = d.t; refreshes(1); d.cmd_at(device(first, 9), REFRESH); first = d.t - 1; d.cmd_at(device(first, 9) + 1, REFRESH);
+    d.end_part();
+    only(rules_from(DEV_ROW, DEV_ROW));
+    d.want_exact(DEV_ROW, 1'b0, 1'b1); d.want(DEV_ROW, 0, 1);
+    d.begin_part($sformatf("full_row_%0d", speed));
+    first = d.t; d.cmd(ACTIVATE, 6, 1); d.idle(9); d.cmd(ACTIVATE, 1, 1);
+    d.cmd_at(device(first, 9), PRECHARGE, 6); d.cmd_at(device(first + 10, 9) + 1, PRECHARGE, 1);
+    d.end_part();
+  endtask
+
+  task automatic interval(int cycles, int trfc = 64);  // of the register
+    automatic limits_t l = device_limits(1600);
+    l.trfc = trfc; l.trefi = cycles; trefi = cycles;
+    d.set_limits(l);
+  endtask
+
+  initial begin
+    automatic int full = 0;
+    d.set_speed(1600); interval(200);
+    d.first_reset();
+    if ($value$plusargs("FULL=%d", full)) begin full_length(1600); full_length(2400); d.finish(); end
+    for (int phase = 0; phase < 4; phase++) begin
+      interval(phase == 0 ? 64 : $urandom_range(150, 64));
+      programmed($sformatf("programmed_%0d_phase_%0d", trefi, phase), phase);
+      interval(200);
+      drains(phase);
+    end
+    without_limit();
+    d.pin_cfg.trefi_ps = 400_000; interval(80, 20);  // 80 cycles of 5 ns: both places have the same interval
+    for (int phase = 0; phase < 4; phase++) begin
+      d.period = phase[0] ? 833 : 1250; d.settle();
+      device_rules($sformatf("%0d_phase_%0d", d.period, phase), phase);
+    end
+    d.period = 1250; d.settle();
+    across_control();
+    d.finish();
+  end
+endmodule
