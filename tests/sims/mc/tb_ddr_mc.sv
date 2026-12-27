@@ -94,6 +94,7 @@ module tb;
 
   localparam longint NEVER = -1000000;
   longint t_act [8], t_pre [8], t_rd [8], t_wr [8], t_refresh = NEVER, last_acts [4], t_hold;
+  int     trfc_then = 0;  // TRFC when the last REFRESH was sent: software may change it once the block is idle
   bit [7:0]  is_open = '0, used = '0;
   bit [15:0] open_row [8];
   bit        own = 1'b0;         // the block sends the commands, not software
@@ -142,7 +143,7 @@ module tb;
     command_at = cycle;
     command_bits = {bank, a};
     if ($isunknown({act_n, bank, a})) $error("PHY_X: a command has an unknown bit");
-    apart("TRFC", t_refresh, now, trfc);
+    apart("TRFC", t_refresh, now, trfc_then);
     if (shut && !(act_n && code == 3'd1)) $error("SHUT: the block closes all banks for a REFRESH and sends another command");
     shut = own && act_n && code == 3'd2 && a[10] && dut.debt != 0;
     if (!act_n) begin
@@ -210,6 +211,7 @@ module tb;
         if (own) apart("TRP_REF", t_pre[b], now, trp);
       end
       t_refresh = now;
+      trfc_then = trfc;
     end else if (own) $error("STATE: the command code %0d from the block", code);
   endtask
 
@@ -404,6 +406,7 @@ module tb;
   burst_t ar_todo[$], aw_todo[$], w_bursts[$], r_open[16][$], b_open[16][$];
   int     ar_at [int], b_at [int], done_reads = 0, done_writes = 0, r_beat [16];
   int     w_beat = 0;
+  int     most_beats = 0;
   bit     full_strobes = 1'b0, fast = 1'b0, known_only = 1'b0;
 
   // What each byte of a block may hold: the writes to it in the order of their addresses, as {number of the burst, value}
@@ -418,8 +421,14 @@ module tb;
 
   function automatic burst_t some_burst(int number);
     burst_t b;
-    automatic int first = between(0, 31), beats = between(1, longest < 32 - first ? longest : 32 - first);
-    b.addr   = {block_at[between(0, block_at.size() - 1)], 5'(first), chance(80) ? 3'd0 : 3'(between(0, 7))};
+    // A burst stays inside its block of 256 bytes. A longer one goes on through the blocks of its 4 KiB, which the bench
+    // knows too (see the run).
+    automatic int        first = between(0, 31), room, beats;
+    automatic bit [23:0] at = block_at[between(0, block_at.size() - 1)];
+    room     = longest > 32 ? 512 - 32 * 32'(at[3:0]) - first : 32 - first;
+    beats    = between(1, longest < room ? longest : room);
+    if (beats > most_beats) most_beats = beats;
+    b.addr   = {at, 5'(first), chance(80) ? 3'd0 : 3'(between(0, 7))};
     b.len    = 8'(beats - 1);
     b.id     = 4'(between(0, chance(50) ? 1 : 15));
     b.size   = 3'd3;
@@ -645,6 +654,27 @@ module tb;
     measure("longest_latency", worst, 250);
   endtask
 
+  // Intervals that are shorter than a REFRESH takes. The debt grows to 9, and the block reports it (section 5.8). After
+  // the end of the work the debt is 0, and refreshes are missing. So this part looks at the registers alone.
+  task automatic overload();
+    int before_it = refreshes, patience = 0;
+    put(12'h01C, {13'd0, 3'd0, 3'd0, 13'd64});
+    put(12'h024, {6'd0, 10'd1023, 3'd0, 5'(twr), 1'd0, 7'(trc)});
+    trfc = 1023;
+    put(12'h044, 32'h2);
+    expect_value("INT_STATUS before the overload", 12'h040, 32'h0, 32'h2);
+    put(12'h004, 32'h1);
+    while (irq !== 1'b1 && patience < 5000) begin @(posedge clk); patience++; end
+    expect_value("REF_LATE", 12'h040, 32'h2, 32'h2);
+    repeat (300) @(posedge clk);
+    expect_value("REF_DEBT", 12'h008, 32'(9 << 4), 32'hF0);
+    put(12'h004, 32'h0);
+    until_idle();
+    expect_value("STATUS after the overload", 12'h008, 32'h0);
+    checks++;
+    if (refreshes - before_it < 9) $error("OVERLOAD: only %0d REFRESH commands", refreshes - before_it);
+  endtask
+
   // The run ---------------------------------------------------------------------------------------
 
   initial begin
@@ -656,13 +686,14 @@ module tb;
     start();
     if ($test$plusargs("PERF")) performance();
     else begin
-      // Half of the blocks share rows and banks, so that requests meet
+      // Half of the blocks share rows and banks, so that requests meet. For long bursts, 16 blocks make up 4 KiB.
       block_at = new[spread];
       history  = new[256 * spread];
       for (int n = 0; n < spread; n++) begin
         bit [23:0] at;
         do at = 24'($urandom) & (24'h0fffff << rows) & 24'h3fffff & ((24'd1 << (20 + rows)) - 24'd1); while (blocks.exists(at));
         if (n % 2 == 1 && !blocks.exists({block_at[n-1][23:3], block_at[n-1][2:0] ^ 3'd1})) at = block_at[n-1] ^ 24'd1;
+        if (longest > 32) at = n % 16 == 0 ? at & ~24'd15 : block_at[n-1] + 24'd1;
         block_at[n] = at;
         blocks[at] = n;
       end
@@ -695,6 +726,9 @@ module tb;
       expect_value("ERR_INFO", 12'h048, log_info | {30'd0, log_overflow, log_valid});
       expect_value("ERR_ADDR", 12'h04C, log_addr);
       stop();
+      overload();
+      checks++;
+      if (longest > 32 && most_beats < 200) $error("COVER: the longest burst has only %0d beats", most_beats);
     end
     $write("EXACT");
     foreach (exact[name]) $write(" %s", name);

@@ -142,7 +142,7 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
     "ddr_mc_rand": _design("ddr_mc_rand", "--seed=1 +SPEED=0 +MAX_PASS=2", "--seed=2 +SPEED=0", "--seed=3", "--seed=4 +SPEED=2400"),
     # Other depths of the queue, bursts of up to 256 beats, a slow PHY with a slow manager, and many requests to few lines
     "ddr_mc_shapes": _design("ddr_mc_shapes", "--seed=1 -GQDEPTH=4 +SPEED=0 +BURSTS=200", "--seed=2 -GQDEPTH=16 +SPEED=0 +BURSTS=200",
-                             "--seed=3 +SPEED=0 +BURSTS=60 +LONGEST=256 +SPREAD=200", "--seed=4 +SPEED=0 +BURSTS=150 +READY=15 +DELAY=60",
+                             "--seed=3 +SPEED=0 +BURSTS=60 +LONGEST=256 +SPREAD=64", "--seed=4 +SPEED=0 +BURSTS=150 +READY=15 +DELAY=60",
                              "--seed=5 +SPEED=0 +BURSTS=200 +SPREAD=2 +LONGEST=3 +REFUSED=20"),
     "ddr_mc_perf": _design("ddr_mc_perf", "+PERF --seed=1", "+PERF --seed=2"),
     "d0_pins": d0_pins, "d0_pages": d0_pages, "d0_two_clocks": d0_two_clocks, "d0_gaps": d0_gaps}
