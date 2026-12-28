@@ -27,7 +27,7 @@ value = "vplan/ddr_mc_items.xlsx"
 
 [[overview]]
 field = "source.items_sha256"
-value = "d342f85e9d91e10a2a0bc45a47028c3798970079255588439efcdbe7ae102923"
+value = "21f49476e45f6ab639bb8e4399a4e5db6158868ce6448e1d7c2f1370f72b8262"
 
 [[overview]]
 field = "scope.in"
@@ -52,8 +52,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "Both candidates. The FIFO comes from the template with its properties, and both checkers have shown them there to a depth of 16 samples. The simulation of the template compares it with a queue."
 limits = "A bounded result shows nothing beyond its depth. Both checkers show the properties here too. In one run of the review, kirimasim-formal alone answered for ap_order in time. kirimasim-unr gives no answer about the covers (tool gap G19)."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "ddr_mc_regs"
@@ -63,8 +65,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "Goes beyond the candidate, as the project plan asks for mc_regs. The block is generated from the register description, and the generator writes properties of the W1C bits into it, so a checker covers every order of a set and a clear (T-04). A simulation without UVM writes each field at and beside its limits while the block is idle, busy and enabled. The register model of UVM, and a covergroup with the reasons of refusals (ACC-05), come with the UVM bench."
 limits = "The test takes its values from the same description as the RTL, so an error of the description stays hidden. The item table compares the description with the specification. The properties are about the W1C bits alone, and the generator of the RTL writes them too. They also run in every simulation. kirimasim-formal shows them to a depth of 8 samples. kirimasim-formal-native refuses the block (tool gap G24)."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "ddr_mc"
@@ -74,8 +78,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "Bursts, commands and data run through all blocks in long sequences, which a simulation with a scoreboard and checkers can follow. Assertions watch the ports in every cycle of every test. Covergroups show what the random tests have reached. Review for the port list and the clock, where no test shows that something is absent."
 limits = "Only the sequences that ran are shown, and a number of seeds is no proof. The PHY and the DRAM are models. The two first benches, of D2, come from the session that wrote the RTL, so both can share a misreading. Their scoreboard compares the order of reads and writes only where a response or a command to the same line shows it."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_axi"
@@ -85,8 +91,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "The block joins five channels, 16 outstanding bursts and all data. Its rules are those of the ports (AXI-05, AXI-09), and the scoreboard sees each byte. Assertions say that WREADY waits for an address and that a completed read burst gives up its turn. No formal property: the data buffers are large, and a proof of the order would need a model of the queue and of the PHY."
 limits = "Waits and orders that no test had are not shown, also not by the assertions. The order of the IDs did not become a part of its own, so no property shows it. The review of D2 proposes a target for the control logic without the data."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_map"
@@ -96,8 +104,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "A small function without state. Two free addresses show that no two lines share a place (MAP-02), for every map and size, which tests can only sample. The simulation compares the place at the PHY interface with the table (MAP-01), because data cannot show a wrong map."
 limits = "The property compares the block with a second description of the same table. Both can have the same misreading, so MAP-01 compares with a third one in the scoreboard. Both checkers show the properties."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_queue"
@@ -107,8 +117,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "Small control logic whose rule must hold for every order of requests: none is lost, and none overtakes an older one to the same line (ORD-06). Each entry at the ports is compared with what came in. The scoreboard shows the same from outside, with data (ORD-01, ORD-05)."
 limits = "The property takes the queue alone. That the scheduler asks it correctly is shown by CMD-06 and by the simulation. It holds for any number of cycles, with 4 entries. The depths 8 and 16 run in simulation alone. Only kirimasim-formal takes the block."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_sched"
@@ -118,8 +130,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "The limit on passes joins reads and writes in one order, which the pins do not show (CMD-06). A second property compares each command with its request. The simulation counts what the pins show (CMD-04), and the performance is measured there."
 limits = "The property holds for any number of cycles, with 4 entries, as long as the blocks around keep their contract. The simulation checks the contract. Only kirimasim-formal takes the block. The oldest request gets a command or is passed only while no wait is left and nothing stops the block. It does not show that the choice is a good one, and it gives no number of cycles after which a request is served."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_bank"
@@ -129,8 +143,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "Counters of up to 127 slots that have to be right to one slot, for every value of the registers and in every phase. A property shows it for all of them (LIM-07). The checker ddr_rules, which another session writes, shows it at the ports in every test (LIM-01), and a covergroup that the limits were met exactly (LIM-08, LIM-09)."
 limits = "The property looks at the waits at the ports of the block, and holds for the block alone. That the scheduler obeys the answer is shown at the ports. Both checkers show it for any number of cycles, as long as the settings stay the same while the block is enabled."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_limits"
@@ -140,8 +156,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "As for mc_bank, for the limits between banks, among them the window of four ACTIVATE commands (LIM-02, LIM-07)."
 limits = "The property looks at the waits at the ports of the block. Both checkers show it for every legal TFAW and any number of cycles, as long as the settings stay the same while the block is enabled. They also show that no wait ends early over a disable and an enable, whatever happens to the settings meanwhile. The bench of the block once shared a misreading of this with the RTL, and the bench of D5 found it. The covers use one set of short limits."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_refresh"
@@ -151,8 +169,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "A small counter, whose rule must hold for every order of intervals and commands (REF-08). The assertion on the distance of two REFRESH commands (REF-07) looks at what the DRAM needs."
 limits = "A counter of the property itself measures the interval. Both checkers show the property for every interval and any number of cycles. It says nothing about the 40 cycles until the REFRESH stands at the pins, which the benches measure. The covers use the shortest interval."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_init"
@@ -162,8 +182,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "The block sends one command for each write of software. The tests compare it field by field (SW-02), and the C driver uses it at every start."
 limits = "No formal property: the block has one counter and one state, and a simulation runs all four operations with the waits 0, 1, 7, 255, 256 and 4095. That a sequence of software is right is a question of the driver, which the checker answers (INIT-01)."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_dfi"
@@ -173,8 +195,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "The block places commands and data into phases. An assertion compares the data slots with the commands in every cycle (PHY-03). The model of the DRAM gives wrong data when a slot is wrong, and a covergroup shows that lines began in every phase (PHY-06)."
 limits = "No formal property: the block has no choice to make, only delays. A property with a tag for each quarter of the data would be possible. The model of the PHY stands for a real one. Its delays are whole cycles, and a run with 60 of them is stress beyond the 1 to 16 of the specification."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "Error log and counters"
@@ -182,8 +206,10 @@ methods = "formal property; simulation; assertion"
 reason = "The error log is small and has rules for events in one cycle, so a property covers every order (LOG-06). The counters are compared with the monitor at the end of every test (STAT-01)."
 limits = "Both need modules of their own in the RTL, so that a checker can take them. They are the blocks mc_errlog and mc_stats."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "Start of the DRAM"
@@ -191,8 +217,10 @@ methods = "simulation"
 reason = "One C driver starts the DRAM in every test, so its register accesses are the ones that a chip would make. Drivers with a planted mistake show that the checker sees a wrong start (INIT-04)."
 limits = "Most tests scale only the two power-up waits. INIT-03 runs both speeds with full waits. T-01 has compared the tables of section 5.3 with the manufacturer documents, but not the texts added after it."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "Order and data"
@@ -200,8 +228,10 @@ methods = "simulation; formal property; covergroup"
 reason = "A read can overlap a write. Use a single order across all lines, consistent with the bus handshakes and per-line DRAM commands, to detect cycles that independent line checks miss (ORD-05)."
 limits = "A scoreboard that accepts too much hides errors. The planted bugs of T-24 show whether it can fail."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "Limits of time"
@@ -209,8 +239,10 @@ methods = "assertion; formal property; covergroup; simulation"
 reason = "The RTL properties and ddr_rules are developed independently. Two instances of ddr_rules check the PHY interface and the pins. Comparing them can reveal a PHY connection error."
 limits = "Both instances share checker logic. Inject boundary faults in T-12 and compare the specification against its sources in T-01 to catch common mistakes."
 owner = "rules session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "Performance (chapter 7)"
@@ -242,8 +274,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "The part of the row Error log and counters that has the log. Its rules for events in one cycle are properties (LOG-06)."
 limits = "The bits VALID and OVERFLOW stand in ddr_mc_regs, so the block alone does not show what software reads."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_sched_reset"
@@ -253,8 +287,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "The scheduler once more, from a reset on. The replay cannot set the registers of the queue inside mc_sched, so a counterexample of the target mc_sched cannot be confirmed in simulation. One of this target can."
 limits = "7 samples from the reset. The proof is that of the target mc_sched."
 owner = "formal session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[strategy]]
 block_or_feature = "mc_stats"
@@ -264,8 +300,10 @@ open_facts = "accepts.unr; missed_covers"
 reason = "Five counters without a condition of their own. Properties compare each step, the clear, the wrap and the zero after a reset for every value. The simulation compares them with the pins, and the monitor does so at the end of every test (STAT-01)."
 limits = "The properties take the events as given. That the block gets the right ones is shown in simulation."
 owner = "bench session"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[criteria]]
 id = "C-01"
@@ -339,8 +377,10 @@ criterion = "Meet each section 5.7 minimum at both speeds (LIM-08). Cover all fo
 measure = "functional coverage"
 target = "100 %"
 source = "Coverage report, covergroups of LIM-08 and LIM-09"
-status = "draft"
+status = "reviewed"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[criteria]]
 id = "C-08"
@@ -678,6 +718,8 @@ start_week = 1
 end_week = 2
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-03"
@@ -691,6 +733,8 @@ start_week = 2
 end_week = 3
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-04"
@@ -703,6 +747,8 @@ start_week = 1
 end_week = 1
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-05"
@@ -716,6 +762,8 @@ start_week = 2
 end_week = 3
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-06"
@@ -729,6 +777,8 @@ start_week = 3
 end_week = 3
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-07"
@@ -741,6 +791,8 @@ start_week = 3
 end_week = 3
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-08"
@@ -750,10 +802,10 @@ effort = 0
 owner = "maintainer"
 start_week = 3
 end_week = 3
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
 reviewed_by = "maintainer"
-review_date = "2026-12-27"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-09"
@@ -765,6 +817,8 @@ start_week = 1
 end_week = 2
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-10"
@@ -774,10 +828,10 @@ effort = 0
 owner = "maintainer"
 start_week = 2
 end_week = 2
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
 reviewed_by = "maintainer"
-review_date = "2026-12-27"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-11"
@@ -790,6 +844,8 @@ start_week = 1
 end_week = 3
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-12"
@@ -803,6 +859,8 @@ start_week = 1
 end_week = 3
 status = "done"
 drafted_by = "Claude, claude-opus-5-6"
+reviewed_by = "maintainer"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-13"
@@ -812,10 +870,10 @@ effort = 0
 owner = "maintainer"
 start_week = 3
 end_week = 3
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
 reviewed_by = "maintainer"
-review_date = "2026-12-27"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-14"
