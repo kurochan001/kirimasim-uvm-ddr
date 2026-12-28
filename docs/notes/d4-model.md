@@ -127,18 +127,20 @@ Codex reviewed the models at `9a7bab7` and left its findings about them in a fil
 | Where the bytes lie | 2.4#16 to 2.4#23 | The place was right. The bench compared the back door with its own content, but no value came by hand, and nobody looked at the lines beside | The model did not change. `ddr_phy` writes a line with values by hand: all bytes, some bytes on both lanes and both edges of the strobes, and none, and then the line in the other bank group. Seven places beside it have other bytes and have to keep them |
 | Stability of the interface | 2.4#4, 2.4#5, 2.4#22 | A gap. The PHY compared the interface once, at 15/16 of the cycle. It missed each pulse that was over by then, and each change after it | The PHY watches the interface from its reading to the next edge of clk. `ddr_phy_reports` puts a pulse on each of the 11 outputs in four parts of the second half. The model of before missed all 44 at both speeds, and now each has its one report |
 
-The third point led to one more gap in the bench. Its outputs changed at the edge of clk alone, so a PHY that reads too early would have passed. In one cycle of four of `ddr_phy` the outputs are now wrong for a part of the first half. In another one of four the signals that mean nothing change in the second half.
+The third point led to one more gap in the bench. Its outputs changed at the edge of clk alone, so a PHY that reads too early passed. In one cycle of four of `ddr_phy` the outputs are now wrong for a part of the first half. In another one of four the signals that mean nothing change in the second half.
 
 The six new planted bugs, and the simulation that finds each:
 
 | Planted bug | What it does | Found by |
 | --- | --- | --- |
-| `phy_reset_after_ck` | CK rises first at the edge that takes the reset, and the reset follows at the same time | `ddr_phy` |
-| `phy_reads_early` | The PHY reads the interface after a quarter of the cycle | `ddr_phy` |
+| `phy_reset_after_ck` | CK rises first at the edge that takes the reset, and the command leaves the pins only after it, at the same time | `ddr_phy` |
+| `phy_reads_early` | The PHY reads the interface at 5/16 of the cycle | `ddr_phy` |
 | `phy_late_pulse` | A late change that is taken back is forgotten | `ddr_phy_reports` |
 | `phy_late_window` | The PHY stops watching at 15/16 of the cycle | `ddr_phy_reports` |
 | `phy_late_unused` | A late change of the address counts without a command | `ddr_phy` |
 | `dram_groups_swapped` | Each command goes to the other bank group | `ddr_phy` |
+
+The bench of before passes with `phy_reset_after_ck` and with `phy_reads_early`. It finds `dram_groups_swapped` through the back door. The three about late changes were not tried with it.
 
 The review also compared the codes of CL 9 to 24 and of the eight values of CWL with a public copy of document [2], section 1.5, and found them the same. The original was not available to it, and this session has not compared them itself. It names as not checked: the combinations with the speed of the device, the bits of `FOREIGN`, and the electrical timing. It ran the test of the places after the full waits of 200 and 500 us. The bench cuts them short, and the models check no time.
 
@@ -153,9 +155,9 @@ Three things the specification does not say. They are questions to the maintaine
 What the session saw for these corrections, beyond the [list](#what-this-session-has-seen) below:
 
 - The file with the findings, the changed specification, and the questions Q-11 to Q-25. A search in the file of the questions also showed the beginnings of Q-09, Q-10 and A-01.
-- Some of these questions say in passing how the RTL works: that it keeps what is left of each limit (Q-11), how soon and in which order it sends a REFRESH (Q-14, Q-18, Q-19), and when its refresh debt stops (Q-20). Others say what `ddr_rules` does or leaves out (Q-11, Q-17, Q-20 to Q-23). None of the three corrections is about these things.
+- Some of these questions say in passing how the RTL works: that it keeps what is left of each limit (Q-11), how soon and in which order it sends a REFRESH (Q-14, Q-18, Q-19), and when its refresh debt stops (Q-20). Others say what `ddr_rules` does or leaves out (Q-11, Q-17, Q-20 to Q-23). None of the three points is about these things.
 - With the request came a newer `HANDOFF.md`, and the state of git in the original repository: names of changed files of the RTL and its benches, and first lines of commits. The session listed the names of the planted bugs on `main`, which hint at faults of the RTL. It opened none of these files.
-- From the original repository it took seven files by name: the text of the specification in two forms, its two Word files, the questions in both languages, and `tests/test_mutate.py`. It fetched no history.
+- From the original repository it took eight files by name: the text of the specification in two forms, its two Word files, the questions in both languages, and `scripts/mutate.py` with its test. It fetched no history.
 
 ## What this session has seen
 
