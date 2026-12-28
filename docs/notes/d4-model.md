@@ -2,7 +2,7 @@
 
 [日本語](d4-model.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections three times. Nobody has looked at the changes [after the fourth look](#after-the-fourth-look) yet.
+2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections four times. Nobody has looked at the changes [after the fifth look](#after-the-fifth-look) yet.
 
 Checked with: kirimasim 0.7.4.
 
@@ -114,17 +114,17 @@ On macOS arm64, on a machine with much other work, so the CPU time counts and no
 | `ddr_dram_reports` | 106 parts, nearly all with one mistake each, and the switch `attached` | Pass: the announced labels alone, and in the right number |
 | `ddr_phy` | All 90 pairs with CWL up to CL and 50 bursts for each, the delays 1, 2, 7, 16 and a changing one, 40 resets with traffic under way, 5 at a chosen phase, the places of the bytes, and outputs that move within a cycle | Pass, 1,910,286 checks, 3,040 lines |
 | `ddr_phy_2400` | The same with clk at 3.332 ns, and 20 pairs at 3.333 ns, where a DRAM clock is no whole number of ps | Pass, 2,172,495 and 802,220 checks |
-| `ddr_phy_reports` | 123 parts, each with clk at 5 ns, 3.332 ns and 3.333 ns, and at 3.333 ns once more with the first edge after 1.1 s: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 1,142,014, 1,223,928, 1,223,840 and 1,224,060 checks |
+| `ddr_phy_reports` | 124 parts, each with clk at 5 ns, 3.332 ns and 3.333 ns, and at 3.333 ns once more with a clock that begins after 4500 s. Two of the four runs begin with an edge of clk at time 0: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 1,142,053, 1,223,967, 1,223,879 and 1,224,099 checks |
 
 `ddr_phy` took about 6 s of CPU time and 21 MB before the review, and has not been measured since.
 
 The latency test of D4 is a part of `ddr_phy_reports`. For CL 10 to 23, with CWL values from 9 to 18, the controller is one clock too long and one clock too short, first in CL and then in CWL. In each of these 56 cases at each speed all 24 lines came back wrong. With a wrong CWL none was stored right, and with a wrong CL all were. With the right latencies all were right.
 
-Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After each round of corrections one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` gave the announced reports alone. After the second and the third look four runs of it with `--race-seed`, two at 5 ns and two at 3.332 ns, did so too, and after the fourth look three, one at each clock. With the switch of the DRAM two more seeds of `ddr_dram_reports`, one of them at 0.833 ns, three runs of it with `--race-seed` and one of `ddr_dram` had no error of the bench. After the fourth look two more seeds of `ddr_dram_reports` and two runs with `--race-seed`, one of each at 0.833 ns, and one more seed and one run with `--race-seed` of `ddr_dram` had none either. The same holds for `ddr_phy` and `ddr_phy_reports` at 3.333 ns with the first edge of clk after 2 s.
+Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After each round of corrections one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` gave the announced reports alone. After the second and the third look four runs of it with `--race-seed`, two at 5 ns and two at 3.332 ns, did so too, and after the fourth look three, one at each clock. With the switch of the DRAM two more seeds of `ddr_dram_reports`, one of them at 0.833 ns, three runs of it with `--race-seed` and one of `ddr_dram` had no error of the bench. After the fourth look two more seeds of `ddr_dram_reports` and two runs with `--race-seed`, one of each at 0.833 ns, and one more seed and one run with `--race-seed` of `ddr_dram` had none either. The same holds for `ddr_phy` and `ddr_phy_reports` at 3.333 ns with the first edge of clk after 2 s. After the fifth look `ddr_phy_reports` also ran with both beginnings of clk at each of the three clocks, and after 1.1 s and 4500 s, besides more seeds and runs with `--race-seed` as before. None had an error of the bench.
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/<new directory>` finds all 35: 19 in the PHY and 16 in the DRAM. Six of them came with the [corrections](#after-the-review), three with the [answers](#the-answers-to-q-35-to-q-37), two after the [second look](#after-the-second-look), and two with the [switch](#a-bench-without-the-dram): `dram_back_with_state` comes back with its old state, and `dram_back_after_reset` misses that RESET_n was not at 0 since the return. Three came [after the third look](#after-the-third-look), and the last three [after the fourth](#after-the-fourth-look). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
+`python3 scripts/mutate.py --out work/<new directory>` finds all 37: 21 in the PHY and 16 in the DRAM. Six of them came with the [corrections](#after-the-review), three with the [answers](#the-answers-to-q-35-to-q-37), two after the [second look](#after-the-second-look), and two with the [switch](#a-bench-without-the-dram): `dram_back_with_state` comes back with its old state, and `dram_back_after_reset` misses that RESET_n was not at 0 since the return. Three came [after the third look](#after-the-third-look), three [after the fourth](#after-the-fourth-look), and the last two [after the fifth](#after-the-fifth-look). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
 
 ## Answers to the questions
 
@@ -270,6 +270,25 @@ The first fault did not need the switch. It was there at the first power-up too,
 The models of before fail in these parts, the PHY in 115 places. With an early clk the PHY of before still passes. Three planted bugs came with this: `dram_no_reset_needed`, `dram_x_is_a_reset` and `phy_real_time`, which counts in real numbers again. `phy_middle_early` now reads too early in every cycle, since no error decides about it any more.
 
 For this the session read the part of the fourth look that is about the models. Its copy was already as `main` in the files that it shares.
+
+## After the fifth look
+
+Codex found the two faults of the fourth look corrected, and reproduced two more in the way the PHY keeps its time. The part about the models came to this session on 2026-12-28. Both hold.
+
+| Point | Clause | What was wrong | What changed |
+| --- | --- | --- | --- |
+| An edge of clk at time 0 | 2.4#3, 3#1, 3#2 | Two edges of clk show the PHY its period, and one edge with rst_n at 0 is a reset. The PHY kept 0 for an edge that has not been yet. So an edge at time 0 did not count, and if it took the reset, the first cycle at work had no CK, no new value at the pins and no `PHY_LATE` | Time 0 counts as any other time, and -1 says that there was no edge yet |
+| The time very late in a simulation | 2.4#4 | The steps were whole ps, but the time of an edge still came from a real number of ns. After 4500 s this number misses some times by 1 ps, so the period was wrong in some cycles, and the PHY read too early again | The unit of time of the PHY is 1 ps, and it takes the time as a whole number. No real number is left in it |
+
+Nobody will simulate this block for 4500 s. The point is that the result does not depend on the time any more, so that there is no first time at which it goes wrong.
+
+The bench could not see the first fault. It gave three edges of clk before the first reset, and it kept 0 for no edge itself. `ddr_phy_reports` now begins with a reset at the first edge of clk. The cycle after it needs four periods of CK, the new phy_reset_n at the pin, and a `PHY_LATE` for a pulse of 1 ps in its second half. Two of the runs begin with the rising edge at time 0, the others with half a cycle before it. The simulations `ddr_phy` and `ddr_phy_2400` keep their three edges before the first reset. The late run now begins after 4500 s in the place of 1.1 s, and the bench counts in whole ps too. With the PHY of before the runs from time 0 show 8 faults and the late one 493, and the others none.
+
+Two planted bugs came with this: `phy_edge_at_zero` and `phy_time_from_ns` take the two corrections back. `phy_real_time` stays, and only the late run finds it. In a trial of 20,003 cycles it read too early in 4,641 after 1.1 s and in 19,843 after 4500 s, so the later beginning is the stricter one. The model read at 1667 ps in all of them, also from time 0 and after 2 s.
+
+The model of the DRAM keeps one time, at which a strobe has lost its level, as a real number of ns with 0 for none. It is only compared with the present time for being the same, and no strobe has a level at time 0, so the session left it.
+
+For this the session read the part of the fifth look that is about the models. A newer `HANDOFF.md` came into its context without a request. It says how far D5 is, and that Codex found no open point in D2 and D3. Its copy was already as `main` in the files that it shares.
 
 ## What this session has seen
 
