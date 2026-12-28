@@ -286,6 +286,29 @@ module tb;
     end
   endtask
 
+  // A bit of a REFRESH in phase 1 that is X for 1 ps in the second half of its cycle. 0: A0, which the table leaves open, 1: A0 is X up to
+  // the exact middle, 2: just before it, so it is legal, 3: A14, which also has to be stable, 4: A0 without a command
+  task automatic vague_bits();
+    for (int k = 0; k < 5; k++) begin
+      automatic int bit_no = 17 + (k == 3 ? 14 : 0), middle = 2 * d.period;
+      if (k inside {0, 1, 3}) d.want(CMD_X, 1, 0);
+      if (k == 3) d.want(STABLE, 1, 0);
+      d.begin_part($sformatf("vague_bit_%0d", k));
+      d.align();
+      fork
+        begin
+          automatic logic was;
+          if (k == 4) repeat (3) @(posedge d.clk); else begin wait (d.dfi.phy_cs_n[1] === 1'b0); end
+          #1ps; was = d.dfi.phy_a[bit_no];
+          #((k == 1 ? middle - 2 : k == 2 ? middle - 3 : middle + 199) * 1ps); d.dfi.phy_a[bit_no] = 1'bx;
+          #1ps; d.dfi.phy_a[bit_no] = was;
+        end
+        begin d.quiet_bits = 1'b1; d.idle(9); if (k < 4) d.cmd(REFRESH); d.idle(400); d.quiet_bits = 1'b0; end
+      join
+      d.end_part();
+    end
+  endtask
+
   // Who sends (2.4, 5.1) --------------------------------------------------------------------------------------------
 
   task automatic senders(int phase);
@@ -404,7 +427,7 @@ module tb;
     d.first_reset();
     for (int phase = 0; phase < 4; phase++) begin codes(phase); data(phase); lines(phase); senders(phase); hands_over(phase); end
     line_switches();
-    pulses();
+    pulses(); vague_bits();
     unknown_bits();
     unknown_pins();
     for (int b = 0; b < 8; b++) banks(b);

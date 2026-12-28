@@ -27,6 +27,7 @@ module dfi_mon (dfi_if dfi, ddr_cmd_if out);
   } outputs_t;
   typedef struct { longint from; outputs_t value; } stood_t;
   outputs_t outputs, moved = '0;
+  bit [3:0] vague = '0;                            // the phases whose code had an X or Z in this half
   stood_t   stood[$];
   longint   edge_before = 0;
 
@@ -41,14 +42,26 @@ module dfi_mon (dfi_if dfi, ddr_cmd_if out);
 
   function automatic void second_half(longint now);
     automatic outputs_t first = 'x;
-    moved = '0;
-    while (stood.size() > 0 && stood[0].from < now) begin
-      if (2 * stood[0].from < edge_before + now) first = stood[0].value;
-      else if (stood[0].value !== first) for (int k = 0; k < $bits(outputs_t); k++) if (stood[0].value[k] !== first[k]) moved[k] = 1'b1;
-      if (stood.size() == 1 || stood[1].from >= now) break;  // the value that goes on into the next cycle stays
-      void'(stood.pop_front());
+    automatic bit       more = 1'b1;
+    moved = '0; vague = '0;
+    while (more && stood.size() > 0 && stood[0].from < now) begin
+      more = stood.size() > 1 && stood[1].from < now;
+      if (2 * stood[0].from < edge_before + now) begin
+        first = stood[0].value;
+        if (!more || 2 * stood[1].from >= edge_before + now) unknown(first);  // it stands in the middle
+      end
+      else begin
+        unknown(stood[0].value);
+        if (stood[0].value !== first) for (int k = 0; k < $bits(outputs_t); k++) if (stood[0].value[k] !== first[k]) moved[k] = 1'b1;
+      end
+      if (more) void'(stood.pop_front());          // the value that goes on into the next cycle stays
     end
     edge_before = now;
+  endfunction
+
+  // With a command each bit of its code is 0 or 1, also a bit that may change because the table leaves it open (2.4)
+  function automatic void unknown(outputs_t v);
+    for (int p = 0; p < 4; p++) if ((^{v.act_n[p], v.bg[p], v.ba[2*p +: 2], v.a[17*p +: 17]}) === 1'bx) vague[p] = 1'b1;
   endfunction
 
   // The bits of BG, BA and A that the table of section 2.4 specifies for a command. The others have a value, but no meaning
@@ -69,6 +82,7 @@ module dfi_mon (dfi_if dfi, ddr_cmd_if out);
       out.pins_are(dfi.phy_reset_n, dfi.phy_cke, now);
       for (int p = 0; p < 4; p++) begin
         s = decode(1'b1, dfi.phy_cs_n[p], dfi.phy_act_n[p], dfi.phy_bg[p], dfi.phy_ba[2*p +: 2], dfi.phy_a[17*p +: 17]);
+        if (s.cs_n !== 1'b1 && vague[p]) s.known = 1'b0;
         s.slot = 64'(4 * cycle + p); s.at_ps = 64'(now);
         s.reset_n = dfi.phy_reset_n; s.cke = dfi.phy_cke;
         s.wrdata_en = dfi.phy_wrdata_en[p]; s.rddata_en = dfi.phy_rddata_en[p]; s.mask = dfi.phy_wrdata_mask[4*p +: 4];

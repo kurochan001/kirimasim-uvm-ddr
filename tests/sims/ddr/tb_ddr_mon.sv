@@ -118,8 +118,10 @@ module tb;
 
   // The PHY interface: one cycle after the other, with <= after the rising edge ------------------------------------------
 
+  logic glitch_bit = 1'b0;                         // X or Z: the value of the pulse. 0: the other one
+
   function automatic logic other(logic b);  // also for an X
-    return b === 1'b0;
+    return glitch_bit === 1'b0 || $isunknown(b) ? b === 1'b0 : glitch_bit;
   endfunction
 
   // A bit that changes for a while. field: 0 to 4 are signals that always count, 5 to 8 the code, 9 and 10 the data. RDDATA_VALID,
@@ -144,9 +146,10 @@ module tb;
     return 1'b1;
   endfunction
 
-  task automatic pulse(int field, int k, int from, int upto);
+  task automatic pulse(int field, int k, int from, int upto, logic glitch);  // glitch: X or Z, or 0 for the other value
     automatic logic was;
     #(from * 1ps);
+    glitch_bit = glitch;
     case (field)
       0: begin was = dfi.phy_reset_n; dfi.phy_reset_n = other(was); end           1: begin was = dfi.phy_cke; dfi.phy_cke = other(was); end
       2: begin was = dfi.phy_cs_n[k]; dfi.phy_cs_n[k] = other(was); end           3: begin was = dfi.phy_wrdata_en[k]; dfi.phy_wrdata_en[k] = other(was); end
@@ -166,6 +169,7 @@ module tb;
 
   int pulses[12][2];  // for each field: how often nothing had to be said, and how often something
   int shapes[6][2];   // the same for each shape of a pulse
+  int vague = 0;      // commands with an X or Z in the second half that is gone at its end
 
   task automatic phy_side(int cycles);
     automatic longint cycle = 0;
@@ -184,6 +188,7 @@ module tb;
       // the exact middle, 4 in the first half, 5 without a width. The value just before the middle is the one that has to stay
       automatic int          first_half = (period_ps - 1) / 2, shape = $urandom_range(5), from, upto;
       automatic bit          late = 1'($urandom), counts;
+      automatic logic        glitch = $urandom_range(2) > 0 ? 1'b0 : $urandom_range(1) ? 1'bx : 1'bz;
       automatic bit          told = 1'b0;
       // The first cycle is the one that begins with the edge in reset. rst_n may be 0 again later
       if (late && shape inside {2, 3, 4}) shape = 0;  // the outputs settle at the end of the first half
@@ -206,6 +211,7 @@ module tb;
         s.moved[MOVED_SIGNAL] = counts && ((p == at && field inside {2, 3, 4}) || (p == 0 && field inside {0, 1}));
         s.moved[MOVED_CODE] = counts && p == at && field inside {5, 6, 7, 8} && has_meaning(s, field, k - 17 * p);
         s.moved[MOVED_DATA] = counts && p == at && field inside {9, 10} && wr[p];
+        if (counts && p == at && field inside {5, 6, 7, 8} && s.cs_n === 1'b0 && $isunknown(glitch)) begin s.known = 1'b0; vague++; end
         told |= s.moved != '0;
         open_row(rows, s);
         phy_want.push_back(s);
@@ -222,7 +228,7 @@ module tb;
       dfi.phy_wrdata_en <= wr; dfi.phy_rddata_en <= rd; dfi.phy_wrdata_mask <= mask; dfi.phy_rddata_valid <= line;
       dfi.phy_reset_n <= reset_n; dfi.phy_cke <= cke; rst_n <= $urandom_range(30) > 0;
       for (int w = 0; w < 4; w++) dfi.phy_wrdata[32 * w +: 32] <= $urandom;
-      if (field < 12) begin pulse(field, k, from, upto); pulses[field][told]++; shapes[shape][told]++; end
+      if (field < 12) begin pulse(field, k, from, upto, glitch); pulses[field][told]++; shapes[shape][told]++; end
       @(posedge clk); cycle++;
     end
     clk_stands = 1'b1;                             // the last cycle has been sampled
@@ -374,6 +380,7 @@ module tb;
     foreach (shapes[f, k]) if (shapes[f][k] == 0 && !(k == 1 && f > 3)) $error("WRONG the pulses of shape %0d never had the result %0d", f, k);
     foreach (pulses[f, k]) if (pulses[f][k] == 0 && !(k == 1 && f == 11))
       $error("WRONG the pulses of field %0d never had the result %0d", f, k);
+    if (vague < 20) $error("WRONG only %0d commands with an X or Z in the second half", vague);
     if (checks_of_rows < 20 || dropped < 10) $error("WRONG only %0d open rows and %0d commands at a reset", checks_of_rows, dropped);
     $display("%0d open rows, %0d commands at a reset", checks_of_rows, dropped);
     $display("CHECKS %0d", checks);

@@ -12,7 +12,7 @@ package ddr_rules_pkg;
     logic [63:0] at_ps;      // when it was sampled
     logic        reset_n, cke, cs_n, act_n;
     logic [16:0] a;          // the address pins as they were
-    logic        known;      // every bit of act_n, the bank and a is 0 or 1
+    logic        known;      // every bit of act_n, the bank and a is 0 or 1, at the PHY interface from the middle of the cycle on
     command_e    cmd;        // DES without a command, NONE for a code that is not in the table of section 2.4
     logic [2:0]  bank;       // bank group and bank address, or the number of the mode register
     logic [15:0] row;        // for ACTIVATE. For READ and WRITE: the row that is open in the bank, X when there is none

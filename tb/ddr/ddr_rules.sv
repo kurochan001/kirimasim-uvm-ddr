@@ -364,8 +364,10 @@ module ddr_rules
   endfunction
 
   function automatic void code();
+    automatic string when_x = " at the end of the cycle, and X or Z before";
+    if ((^{s.act_n, s.bank, s.a}) === 1'bx) when_x = "";
     look(CMD_X); look(CODE);
-    if (!s.known) report(CMD_X, $sformatf("a command with X or Z: ACT_n %b, bank %b, A %b", s.act_n, s.bank, s.a));
+    if (!s.known) report(CMD_X, $sformatf("a command with X or Z: ACT_n %b, bank %b, A %b%s", s.act_n, s.bank, s.a, when_x));
     else case (s.cmd)
       NONE: report(CODE, $sformatf("ACT_n %b, bank %b and A 0x%h are no command", s.act_n, s.bank, s.a));
       ACTIVATE: if ((s.a >> lim.row_bits) != 0)
