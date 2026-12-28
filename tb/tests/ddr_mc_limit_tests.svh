@@ -26,7 +26,7 @@ class t_limits extends ddr_mc_base_test;
 
   virtual task body();
     int unsigned reads[3] = '{50, 11, 89};             // 1 to 1, 1 to 8 and 8 to 1
-    goals.need("TRC was longer than TRAS and TRP together"); goals.need("a REFRESH came"); goals.need("the limits of this test were met exactly");
+    goals.need("TRC was longer than TRAS and TRP together"); goals.need("a REFRESH came"); goals.need("the per-run minimum of exact limits was met");
     start_dram();
     reads.shuffle();
     for (part = 0; part < 3; part++) begin
@@ -46,8 +46,21 @@ class t_limits extends ddr_mc_base_test;
       wait_served();
     end
     goals.hit("a REFRESH came", env.scoreboard.commands.exists(ddr_pkg::REFRESH));
-    goals.hit("the limits of this test were met exactly", enough_met(rules.log(1'b0)));
+    goals.hit("the per-run minimum of exact limits was met", enough_met(rules.log(1'b0)));
   endtask
+
+  // Take the same final sample as the RULES line, including commands during finish(). The per-run goal is unchanged.
+  // check_ddr_limits.py combines the four tests by speed and path.
+  virtual function void report_phase(uvm_phase phase);
+    rule_log log = rules.log(1'b0);
+    string counts = "";
+    super.report_phase(phase);
+    for (int r = int'(TRCD); r <= int'(TRFC); r++) begin
+      rule_e path = rule_e'(r);
+      counts = {counts, $sformatf(" %s=%0d", path.name(), log.exact[r])};
+    end
+    `uvm_info("EXACT", $sformatf("%s %s%s", get_type_name(), settings.speed.name(), counts), UVM_LOW)
+  endfunction
 
   // For a test that needs other bursts in one of its three sets
   protected virtual function void shape(ddr_mc_traffic_seq traffic);
