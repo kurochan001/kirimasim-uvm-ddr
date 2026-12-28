@@ -156,3 +156,34 @@ A. With `Check: axi4_rules` and `Expects: ready_known: missing ap_ready_known` a
 B. With `Check: mc_map` and `Expects: ap_map2` insert `assert property (@(posedge clk) rst_n |-> mode != 2'd1);` at `rtl/mc_map.sv:56`. Only the new assertion failed. The result was `detected  unlabelled  ap_map2`. Adding `ap_control:` to that line gave `MISSED` with the same 6,000 failures. The existing `map_bank_or` gave 2,824 failures on line 54 and was correctly detected.
 
 I used `python3 scripts/mutate.py --only` in copies under `work/` with kirimasim 0.7.4. For `mgr_read_after_end`, after making the local UVM release available, the clean control ran both seeds. The patch ran only seed 1 and gave the expected address-cycle error at wait 9. I did not rerun the full mutation suite or CI. Add A and B to the regression and check both the result and the stop decision.
+
+## Fifth look, 2026-12-28
+
+I checked point 14 at `1f6fcce`. The new counts catch the lost AR. The submitted driver also restarted its silence count on a handshake at the limit. I found one more gap in the self-test of that boundary.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 17 | check | `tb_axi4_mgr.sv:512–528` | D3, `axi4_mgr_cfg.svh:18–21` | With replies muted, timing out on the very edge that accepts the last timely transfer satisfies both counts and the upper bounds on the cycles. The transfer should restart the wait. | Four cases per seed below. With replies enabled a successful read becomes a timeout in the changed copy. | In these single-burst cases with READY high, check that `t.end_cycle` is `max_silence` cycles after the last observed handshake, including W before AW. Add a read answered one cycle after the boundary handshake. |
+
+### Point 14
+
+I recorded AR, AW and W at the bus, separately from the queues used by the checks. I counted consecutive empty cycles, restarting on any handshake before testing the limit. At `max_silence=10` the first acceptance of the channel without a wait moves the deadline by two cycles in cases 0 and 1. These are the observed acceptances with waits 7–13 on both seeds.
+
+| Case | Waits 7–8 | Waits 9–10 | Waits 11–13 |
+| --- | --- | --- | --- |
+| 0, AW delayed | W then AW | W then AW | W only |
+| 1, W delayed | AW then W | AW then W | AW only |
+| 2, both delayed | AW and W together | none | none |
+| 3, AR delayed | AR only | none | none |
+
+Each seed gave 13 AW, 13 W and 2 AR across 28 cases. I also varied the limit from 3 through 16 and the wait from three below to three above each limit. All 392 cases per seed matched the channels, handshake cycles and end cycles calculated separately. The extended run gave `CHECKS 1960` on each seed.
+
+`python3 tests/sims/run.py --only axi4_mgr axi4_rules` gave two pass lines, with `CHECKS 74436` and `CHECKS 76360` for the manager. `python3 scripts/mutate.py --only` detected `mgr_read_lost_at_end`, `mgr_offer_after_end`, `mgr_read_after_end`, `mgr_silence_long` and `mgr_offer_frozen`. The first stopped after seed 1. Running it separately on both seeds gave a single unexpected `CHECK` each, case 3 wait 8, zero addresses instead of one. The later runner at `64d3ef8` also detected this patch on seed 1.
+
+### Reproduction for 17
+
+In a copy at `axi4_mgr_driver.svh:186` replace `moved` in the update of `silence` with `(moved && (cfg.max_silence == 0 || silence + 1 < cfg.max_silence))`. This gives expiry priority over a simultaneous handshake. The unchanged self-test still printed `pass axi4_mgr` with the same check counts. In cases 0 and 1 at wait 10 and cases 2 and 3 at wait 8, the end coincided with the last acceptance. Adding the elapsed-cycle check in a copy caught exactly these four per seed. The submitted driver passed with `CHECKS 74454` and `CHECKS 76378`.
+
+In a separate one-beat read with wait 8, READY high, limit 10 and replies enabled, both versions accepted AR at 15 and R at 16 on both seeds. The submitted item completed at 16. The changed one timed out at 15 and returned no data.
+
+I used kirimasim 0.7.4 in copies under `work/`. I did not rerun all manager patches or full CI. For stalled READY, record the first VALID separately and restart the count only on an actual handshake. No approval is recorded.
