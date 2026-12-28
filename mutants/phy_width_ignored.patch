@@ -1,0 +1,14 @@
+What: A late change counts also when it is undone in the same moment
+Block: ddr_phy
+Check: ddr_phy_reports
+Expects: reports for pulses without a width on phy_cs_n
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -126,6 +126,7 @@
+       stands[phase] = slot_of(phase);
+       differs[phase] = watching && meaning(stands[phase]) !== meaning(held[phase]);
+     end
++    end_moment();
+   end
+ 
+   // At an edge of clk. The values of the next cycle come in this same moment, maybe before this process runs, and are not late

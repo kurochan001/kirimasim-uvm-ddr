@@ -156,15 +156,17 @@ module tb;
     if (known && !FAULTS) case ($urandom_range(7))
       0, 1: move_early();
       2, 3: move_unused();
+      4: move_and_back();
       default: ;
     endcase
   end
 
-  // Each output is wrong for a part of the first half of the cycle. The PHY may use none of it before the middle
-  int moved_early = 0, moved_unused = 0;
+  // Each output is wrong for a part of the first half of the cycle, up to 1 ps before the middle. The PHY may use none of it
+  int moved_early = 0, moved_unused = 0, moved_back = 0;
   task automatic move_early();
-    automatic int from = $urandom_range(20, 1), till = $urandom_range(49, 21);       // in percent of the cycle
-    #(period * from / 100.0 * 1ps);
+    automatic int from = period * $urandom_range(20, 1) / 100;
+    automatic int till = $urandom_range(3) == 0 ? period / 2 - 1 : period * $urandom_range(49, 21) / 100;
+    #(from * 1ps);
     dfi.phy_reset_n = !dfi.phy_reset_n;
     dfi.phy_cke = !dfi.phy_cke;
     dfi.phy_cs_n = ~dfi.phy_cs_n;
@@ -176,16 +178,38 @@ module tb;
     dfi.phy_wrdata = ~dfi.phy_wrdata;
     dfi.phy_wrdata_mask = ~dfi.phy_wrdata_mask;
     dfi.phy_rddata_en = ~dfi.phy_rddata_en;
-    #(period * (till - from) / 100.0 * 1ps);
+    #((till - from) * 1ps);
     dfi.phy_reset_n <= want_reset_n_now;
     dfi.phy_cke <= want_cke_now;
     drive(4 * cycle);
     moved_early++;
   endtask
 
+  // Every output changes at any time and changes back in the same moment, as in a circuit without delays
+  bit turn = 1'b0;
+  task automatic move_and_back();
+    #(period * $urandom_range(98, 1) / 100 * 1ps);
+    repeat (2) begin
+      dfi.phy_reset_n = !dfi.phy_reset_n;
+      dfi.phy_cke = !dfi.phy_cke;
+      dfi.phy_cs_n = ~dfi.phy_cs_n;
+      dfi.phy_act_n = ~dfi.phy_act_n;
+      dfi.phy_bg = ~dfi.phy_bg;
+      dfi.phy_ba = ~dfi.phy_ba;
+      dfi.phy_a = ~dfi.phy_a;
+      dfi.phy_wrdata_en = ~dfi.phy_wrdata_en;
+      dfi.phy_wrdata = ~dfi.phy_wrdata;
+      dfi.phy_wrdata_mask = ~dfi.phy_wrdata_mask;
+      dfi.phy_rddata_en = ~dfi.phy_rddata_en;
+      turn <= !turn;
+      @(turn);
+    end
+    moved_back++;
+  endtask
+
   // The signals of a slot without a command or without write data are not specified, so they may change up to the end
   task automatic move_unused();
-    #(period * $urandom_range(98, 51) / 100.0 * 1ps);
+    #(period * $urandom_range(98, 50) / 100 * 1ps);
     for (int p = 0; p < 4; p++) begin
       if (dfi.phy_cs_n[p]) begin
         dfi.phy_act_n[p] = 1'($urandom);
@@ -621,7 +645,7 @@ module tb;
     check(resets_with_lines > 0 && resets_with_writes > 0 && short_resets > 0, "cover: no reset with lines or write data under way");
     check(unwritten > 0 && unwritten < returned / 2, "cover: no unwritten bytes, or hardly anything else");
     check(returned > 1000 && compared > 100, "cover: hardly any traffic");
-    check(moved_early > 1000 && moved_unused > 1000, "cover: the outputs hardly move within a cycle");
+    check(moved_early > 1000 && moved_unused > 1000 && moved_back > 1000, "cover: the outputs hardly move within a cycle");
     check(at_the_edge == 2, "cover: no command at the pins up to the edge that takes a reset");
     check(places == 32, "cover: no lines with bytes that were worked out by hand");
     $display("lines %0d, %0d with unwritten bytes, compared through the back door %0d, clocks at the pins %0d", returned, unwritten, compared, pin_checks);
@@ -713,6 +737,7 @@ module tb;
   // The outputs of the block one after the other: 0 to 4 always mean something, 5 to 8 with a command, 9 and 10 with write data
   localparam string OUTPUT_NAMES [11] = '{"phy_cs_n", "phy_wrdata_en", "phy_rddata_en", "phy_reset_n", "phy_cke", "phy_act_n", "phy_bg", "phy_ba", "phy_a",
                                           "phy_wrdata", "phy_wrdata_mask"};
+  localparam int BIT_5 = 11, BIT_10 = 12;          // two more bits of phy_a
   function automatic void flip(input int which, input int p);
     case (which)
       0: dfi.phy_cs_n[p]                = dfi.phy_cs_n[p] !== 1'b1;
@@ -724,33 +749,39 @@ module tb;
       6: dfi.phy_bg[p]                  = dfi.phy_bg[p] !== 1'b1;
       7: dfi.phy_ba[2 * p + 1]          = dfi.phy_ba[2 * p + 1] !== 1'b1;
       8: dfi.phy_a[17 * p + 16]         = dfi.phy_a[17 * p + 16] !== 1'b1;
+      BIT_5: dfi.phy_a[17 * p + 5]      = dfi.phy_a[17 * p + 5] !== 1'b1;
+      BIT_10: dfi.phy_a[17 * p + 10]    = dfi.phy_a[17 * p + 10] !== 1'b1;
       9: dfi.phy_wrdata[32 * p + 31]    = dfi.phy_wrdata[32 * p + 31] !== 1'b1;
       default: dfi.phy_wrdata_mask[4 * p + 3] = dfi.phy_wrdata_mask[4 * p + 3] !== 1'b1;
     endcase
   endfunction
 
-  // A WRITE, and in the cycle of its command or of its data a pulse on one output, between two parts of the cycle in percent. With
-  // used at 0 the pulse is in a slot to which the signal means nothing. At 100 the next cycle takes the pulse back
-  task automatic pulse(input int which, input bit used, input int from, input int till);
-    automatic int slot;
+  // A WRITE, and the slot in which an output means something for it, 1 ps after the beginning of its cycle. With used at 0 it is a
+  // slot of the same cycle to which the signal means nothing
+  task automatic write_until(input int which, input bit used, output int slot);
     access(1'b1, 3'($urandom), 16'd5, 7'd9, random_line(), '0, 0);
     slot = last_move + (which >= 9 ? t.cwl : 0);
     if (!used || which < 5) slot = last_move / 4 * 4 + (last_move + 2) % 4;          // no command and no data in this slot
     while (cycle < slot / 4) begin @(posedge clk); #1ps; end
+  endtask
+
+  // A pulse on one output between two parts of its cycle in percent. At 100 the next cycle takes it back
+  task automatic pulse(input int which, input int slot, input int from, input int till);
     #((period * from / 100 - 1) * 1ps) flip(which, slot % 4);
     if (till < 100) #((period * till / 100 - period * from / 100) * 1ps) flip(which, slot % 4);
     @(posedge clk);
     #1ps;
   endtask
 
-  localparam int LATE [4][2] = '{'{51, 52}, '{65, 75}, '{95, 98}, '{97, 100}};       // the third and the fourth after 15/16 of the cycle
+  localparam int LATE [5][2] = '{'{51, 52}, '{65, 75}, '{95, 98}, '{97, 100}, '{60, 100}};       // two of them after 15/16 of the cycle
   task automatic late_pulses();
-    automatic int earlier;
+    automatic int earlier, slot;
     foreach (OUTPUT_NAMES[which]) begin
       part($sformatf("%s has a pulse in the second half of a cycle", OUTPUT_NAMES[which]), "PHY_LATE");
       foreach (LATE[i]) begin
         earlier = phy.reports;
-        pulse(which, 1'b1, LATE[i][0], LATE[i][1]);
+        write_until(which, 1'b1, slot);
+        pulse(which, slot, LATE[i][0], LATE[i][1]);
         check(phy.reports == earlier + 1, $sformatf("%0d reports for a pulse on %s from %0d to %0d percent",
                                                     phy.reports - earlier, OUTPUT_NAMES[which], LATE[i][0], LATE[i][1]));
       end
@@ -758,12 +789,100 @@ module tb;
     part("pulses that the specification allows", "");
     earlier = phy.reports;
     foreach (OUTPUT_NAMES[which]) begin
-      pulse(which, 1'b1, 5, 15);
-      pulse(which, 1'b1, 20, 49);
-      if (which >= 5) foreach (LATE[i]) pulse(which, 1'b0, LATE[i][0], LATE[i][1]);
+      write_until(which, 1'b1, slot);
+      pulse(which, slot, 5, 15);
+      write_until(which, 1'b1, slot);
+      pulse(which, slot, 20, 49);
+      check(phy.reports == earlier, $sformatf("a report for a pulse on %s in the first half", OUTPUT_NAMES[which]));
+      if (which >= 5) for (int i = 0; i <= 5; i++) begin
+        write_until(which, 1'b0, slot);
+        if (i < 5) pulse(which, slot, LATE[i][0], LATE[i][1]);
+        else pulse(which, slot, 50, 100);
+      end
+      check(phy.reports == earlier, $sformatf("a report for a pulse on %s in a slot to which it means nothing", OUTPUT_NAMES[which]));
     end
-    check(phy.reports == earlier, "a report for a pulse that the specification allows");
-    refresh();                                     // the next part begins with closed banks
+    refresh();                                     // the next parts begin with closed banks
+    drain();
+  endtask
+
+  // With a command, too, some bits mean nothing. The bits are those of the table of section 2.4, by hand: 1 for the signals 5 to
+  // 8, then the bits 5 and 10 of phy_a, where the table specifies the value
+  localparam command_e OPEN_COMMANDS [4] = '{PRECHARGE, PRECHARGE_ALL, REFRESH, ZQCL};
+  localparam bit [16:0] OPEN_CODES [4] = '{17'h08000, 17'h08400, 17'h04000, 17'h18400};
+  localparam int       OPEN_BITS [6] = '{5, 6, 7, 8, BIT_5, BIT_10};
+  localparam bit       SPECIFIED [4][6] = '{'{1, 1, 1, 1, 0, 1}, '{1, 0, 0, 1, 0, 1}, '{1, 0, 0, 1, 0, 0}, '{1, 0, 0, 1, 0, 1}};
+  task automatic open_bits();
+    automatic int earlier, slot;
+    for (int used = 0; used < 2; used++) begin
+      part(used == 1 ? "a bit that the command specifies changes late" : "a bit that the command leaves open changes late", used == 1 ? "PHY_LATE" : "");
+      foreach (OPEN_COMMANDS[c]) foreach (OPEN_BITS[b]) if (SPECIFIED[c][b] == 1'(used)) for (int i = 1; i < 5; i += 3) begin
+        place(OPEN_COMMANDS[c], cursor, 1'b1, 3'($urandom), OPEN_CODES[c], slot);
+        cursor = slot + 16;                        // the models check no limit of time
+        while (cycle < slot / 4) begin @(posedge clk); #1ps; end
+        earlier = phy.reports;
+        pulse(OPEN_BITS[b], slot, LATE[i][0], LATE[i][1]);
+        check(phy.reports == earlier + used, $sformatf("%0d reports for a pulse on the signal %0d of %s",
+                                                       phy.reports - earlier, OPEN_BITS[b], OPEN_COMMANDS[c].name()));
+      end
+    end
+  endtask
+
+  // Exactly in the middle a change is late, whether it comes before the PHY has read the interface in this moment or after it. The
+  // PHY plans its reading at 7/16 of the cycle, so what is planned earlier comes first. It has to send what stood there before
+  int orders [2];
+  task automatic to_the_middle(input bit first);
+    if (first) #((period / 2 - 1) * 1ps);
+    else begin
+      #((period / 2 - 2) * 1ps);
+      #1ps;
+    end
+    orders[phy.watching]++;
+  endtask
+
+  task automatic in_the_middle();
+    automatic int earlier, slot;
+    orders = '{0, 0};
+    foreach (OUTPUT_NAMES[which]) begin
+      part($sformatf("%s changes in the middle of a cycle", OUTPUT_NAMES[which]), "PHY_LATE");
+      for (int first = 0; first < 2; first++) begin
+        write_until(which, 1'b1, slot);
+        earlier = phy.reports;
+        to_the_middle(1'(first));
+        flip(which, slot % 4);
+        @(posedge clk);
+        #1ps;
+        check(phy.reports == earlier + 1, $sformatf("%0d reports for a change of %s in the middle, %s the PHY reads",
+                                                    phy.reports - earlier, OUTPUT_NAMES[which], first == 1 ? "before" : "after"));
+      end
+    end
+    check(orders[0] >= 11 && orders[1] >= 11, $sformatf("cover: %0d changes came before the reading of the PHY and %0d after it", orders[0], orders[1]));
+  endtask
+
+  // A change that is undone in the same moment has no width. It is undone at once, or after some rounds of nonblocking assignments
+  localparam int MOMENTS [5] = '{25, 50, 50, 75, 97};           // the middle in both orders
+  task automatic without_width();
+    automatic int earlier, slot;
+    part("changes that are undone in the same moment", "");
+    earlier = phy.reports;
+    foreach (OUTPUT_NAMES[which]) begin
+      foreach (MOMENTS[m]) for (int rounds = 0; rounds < 4; rounds++) begin
+        write_until(which, 1'b1, slot);
+        if (MOMENTS[m] == 50) to_the_middle(m == 1);
+        else #((period * MOMENTS[m] / 100 - 1) * 1ps);
+        flip(which, slot % 4);
+        #0;
+        repeat (rounds) begin
+          turn <= !turn;
+          @(turn);
+        end
+        flip(which, slot % 4);
+        @(posedge clk);
+        #1ps;
+      end
+      check(phy.reports == earlier, $sformatf("%0d reports for pulses without a width on %s", phy.reports - earlier, OUTPUT_NAMES[which]));
+      earlier = phy.reports;
+    end
+    refresh();
     drain();
   endtask
 
@@ -783,6 +902,9 @@ module tb;
     dfi.phy_wrdata = '0;
     repeat (4) @(posedge clk);
     late_pulses();
+    open_bits();
+    in_the_middle();
+    without_width();
     part("an enable is unknown", "PHY_PIN");
     @(posedge clk);
     #(period * 0.2 * 1ps) dfi.phy_wrdata_en = 4'b0x00;

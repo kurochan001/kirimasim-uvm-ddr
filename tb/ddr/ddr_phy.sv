@@ -6,7 +6,8 @@
 // CK rises for a slot 3 DRAM clocks after the beginning of the slot at the PHY interface, for commands and data alike. A
 // command changes half a clock before that edge. The strobes of a WRITE have their edges with those of CK, and its data
 // changes a quarter of a clock before them. The model reads the interface in the middle of a cycle, because a line could not
-// go back one cycle after its last slot otherwise. What drives the interface has to be stable from then to the end of the cycle.
+// go back one cycle after its last slot otherwise. It takes what has stood there before this moment. What drives the interface
+// has to be stable from then to the end of the cycle, and a change exactly in the middle is late.
 //
 // A line goes back delay_min to delay_max cycles after the cycle with its last read slot. With two different values each line
 // gets a random delay between them, and waits longer only for the line before it. With a delay of 1 the line appears within
@@ -17,7 +18,7 @@
 //
 // Reports go through $error and begin with one of these labels:
 //   PHY_CLOCK    the period of clk has changed
-//   PHY_LATE     the interface changed in the second half of a cycle, if only for a moment. The next edge of clk brings the report
+//   PHY_LATE     the interface changed in the second half of a cycle, also if it changed back. The next edge of clk brings the report
 //   PHY_PIN      phy_reset_n, phy_cke, phy_cs_n or an enable is X or Z
 //   PHY_SETTING  delay_min or delay_max is out of range
 //   PHY_SLOTS    phy_rddata_en was 1 for a number of slots that makes no whole line
@@ -81,40 +82,72 @@ module ddr_phy #(
     return s;
   endfunction
 
-  // Without a command or data the rest of a slot means nothing, and may change at any time
+  // What a slot does not specify means nothing, and may change at any time: the rest of a slot without a command or data, and
+  // with a command the bits that the table of section 2.4 leaves open
   function automatic slot_t meaning(input slot_t s);
-    if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
     if (s.wr === 1'b0) {s.data, s.mask} = '0;
+    if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
+    else if (s.act_n === 1'b1) case (s.a[16:14])
+      3'd1: {s.bg, s.ba, s.a[13:0]} = '0;                                 // REFRESH
+      3'd2: begin                                                         // PRECHARGE. Bit 10 chooses all banks
+        {s.a[13:11], s.a[9:0]} = '0;
+        if (s.a[10] === 1'b1) {s.bg, s.ba} = '0;
+      end
+      3'd6: {s.bg, s.ba, s.a[13:11], s.a[9:0]} = '0;                      // ZQCL
+      default: ;
+    endcase
     return s;
   endfunction
 
-  // From the moment at which the PHY has read the interface to the next edge of clk nothing that means something may change
-  // (section 2.4), also not for a time that ends before that edge. Each change is looked at when all others of its moment are done
-  bit       watching = 1'b0;
+  // A moment is one time of the simulation, in which a signal may change more than once. What counts is what it leaves behind:
+  // a change that is undone in the same moment has no width and is none. So each change brings a look after all else that is
+  // planned, a later change of this moment brings another one, and the last look holds
+  slot_t    stands [4];                   // the interface at the last look
+  realtime  looked_at = 0;
   bit       look = 1'b0;
-  bit [3:0] late = '0;                    // the phases that have changed in this cycle, and when the first of them did
+  bit       watching = 1'b0;              // from the middle of a cycle to the next edge of clk nothing with a meaning may change
+  bit [3:0] differs = '0;                 // the phases that the last look found changed since the middle
+  bit [3:0] late = '0;                    // the same for all moments of this cycle that are over, and the first such moment
   realtime  late_at = 0;
+
+  function automatic void end_moment();
+    if (late == 0) late_at = looked_at;
+    late |= differs;
+    differs = '0;
+  endfunction
+
+  initial look <= 1'b1;
   always @(dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_act_n, dfi.phy_bg, dfi.phy_ba, dfi.phy_a,
            dfi.phy_wrdata_en, dfi.phy_wrdata, dfi.phy_wrdata_mask, dfi.phy_rddata_en) look <= !look;
-  always @(look) if (watching) for (int phase = 0; phase < 4; phase++) if (meaning(slot_of(phase)) !== meaning(held[phase])) begin
-    if (late == 0) late_at = $realtime;
-    late[phase] = 1'b1;
+  always @(look) begin
+    if (looked_at < $realtime) end_moment();
+    looked_at = $realtime;
+    for (int phase = 0; phase < 4; phase++) begin
+      stands[phase] = slot_of(phase);
+      differs[phase] = watching && meaning(stands[phase]) !== meaning(held[phase]);
+    end
   end
 
-  // At an edge of clk. The new values of the next cycle come at this same time, maybe before this process runs, and are not late
+  // At an edge of clk. The values of the next cycle come in this same moment, maybe before this process runs, and are not late
   function automatic void end_watch();
-    if (late != 0 && late_at < $realtime)
+    if (looked_at < $realtime) end_moment();
+    if (late != 0)
       report("PHY_LATE", $sformatf("the phases %b changed in the second half of the cycle, %0.3f ns after its beginning", late, late_at - start));
     late = '0;
+    differs = '0;
     watching = 1'b0;
   endfunction
 
+  // In the middle of a cycle. The looks at the changes of this moment are still to come, so stands has what was there before
   task automatic read_interface();
-    for (int phase = 0; phase < 4; phase++) held[phase] = quiet ? QUIET : slot_of(phase);
+    automatic logic [3:0] cs_n, wr, rd;
+    for (int phase = 0; phase < 4; phase++) begin
+      held[phase] = quiet ? QUIET : stands[phase];
+      {cs_n[phase], wr[phase], rd[phase]} = {held[phase].cs_n, held[phase].wr, held[phase].rd};
+    end
     watching = !quiet;
-    if (!quiet && $isunknown({dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_wrdata_en, dfi.phy_rddata_en}))
-      report("PHY_PIN", $sformatf("RESET_n %b, CKE %b, CS_n %b, phy_wrdata_en %b, phy_rddata_en %b",
-                                  dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_wrdata_en, dfi.phy_rddata_en));
+    if ($isunknown({held[0].reset_n, held[0].cke, cs_n, wr, rd}))
+      report("PHY_PIN", $sformatf("RESET_n %b, CKE %b, CS_n %b, phy_wrdata_en %b, phy_rddata_en %b", held[0].reset_n, held[0].cke, cs_n, wr, rd));
   endtask
 
   // The pins ---------------------------------------------------------------------------------------------

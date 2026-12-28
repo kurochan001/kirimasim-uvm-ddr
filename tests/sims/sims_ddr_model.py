@@ -75,8 +75,8 @@ def ddr_phy_2400(work: Path) -> list[str]:
 
 
 def ddr_phy_reports(work: Path) -> list[str]:
-    return (announced(work, "ddr_phy_reports", [*BOTH, "-GFAULTS=1", "--seed=1"], 97)
-            + announced(work, "ddr_phy_reports_2400", [*BOTH, "-GFAULTS=1", "-GPERIOD=3332", "--seed=2"], 97))
+    return (announced(work, "ddr_phy_reports", [*BOTH, "-GFAULTS=1", "--seed=1"], 111)
+            + announced(work, "ddr_phy_reports_2400", [*BOTH, "-GFAULTS=1", "-GPERIOD=3332", "--seed=2"], 111))
 
 
 SIMS: dict[str, Callable[[Path], list[str]]] = {

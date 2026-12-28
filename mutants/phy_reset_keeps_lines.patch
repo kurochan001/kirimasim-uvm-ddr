@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: a line comes back that nobody waits for
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -214,8 +214,6 @@
+@@ -247,8 +247,6 @@
      drive_command(QUIET);
      pins.dm_n = 2'b11;
      {dq_on, dqs_on} = 2'b00;

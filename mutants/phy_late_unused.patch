@@ -4,11 +4,12 @@ Check: ddr_phy
 Expects: PHY_LATE: the phases
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -83,7 +83,6 @@
- 
-   // Without a command or data the rest of a slot means nothing, and may change at any time
+@@ -86,7 +86,7 @@
+   // with a command the bits that the table of section 2.4 leaves open
    function automatic slot_t meaning(input slot_t s);
--    if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
      if (s.wr === 1'b0) {s.data, s.mask} = '0;
-     return s;
-   endfunction
+-    if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
++    if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba} = '0;
+     else if (s.act_n === 1'b1) case (s.a[16:14])
+       3'd1: {s.bg, s.ba, s.a[13:0]} = '0;                                 // REFRESH
+       3'd2: begin                                                         // PRECHARGE. Bit 10 chooses all banks
