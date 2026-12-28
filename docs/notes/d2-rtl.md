@@ -190,7 +190,7 @@ Codex [repeated the cases of both points](review-d2.md#follow-up-on-35-and-36-20
 
 ### After the review of D5
 
-The [review of D5](review-d5.md) planted a fault in the wiring of the counters, which counts one cycle too many when the block becomes idle, and all 46 tests of the bench passed. `ddr_mc_edges` of D2 finds this fault: it counts the cycles with BUSY inside the block for itself, and compares `STAT_CYCLES` with this count. A second fault of the same wiring, a REFRESH of software that `STAT_REF` leaves out, passed there. The bench checked this counter only with the refreshes of the block. It now sends three REFRESH commands of software and reads the counter after each. The planted bug `stats_software_refresh` stays. The RTL has not changed.
+The [review of D5](review-d5.md) planted a fault in the wiring of the counters, which counts one cycle too many when the block becomes idle, and all 46 tests of the bench passed. `ddr_mc_edges` of D2 finds this fault: it counts the cycles with BUSY inside the block for itself, and compares `STAT_CYCLES` with this count. A second fault of the same wiring, a REFRESH of software that `STAT_REF` leaves out, passed there. `ddr_mc_rand`, `ddr_mc_again`, `ddr_mc_shapes` and `t_counters` of D5 find it. `ddr_mc_edges` checked this counter only with the refreshes of the block. It now sends three REFRESH commands of software and reads the counter after each. The planted bug `stats_software_refresh` stays. The RTL has not changed.
 
 ## What the tools do not take
 
