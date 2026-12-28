@@ -20,7 +20,7 @@ D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session
 
 D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 21 planted faults are found. Codex has [reviewed](docs/notes/review-d3.md) it twice, with six and four findings about the bench, which are corrected. Nobody has looked at the last corrections yet.
 
-D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions have corrected what it found, each with its own part of the findings. Nobody has looked at the corrections yet. Three questions of each session, Q-32 to Q-37, wait for an answer. The session of D2 has read neither the files nor this review.
+D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions have corrected what it found, each with its own part of the findings. Nobody has looked at the corrections yet. Three questions of each session, Q-32 to Q-37, are answered, and the sessions put the answers into their files. The session of D2 has read neither the files nor this review.
 
 D0 is done:
 
@@ -57,8 +57,8 @@ The plan had left these points open:
 
 ## Next work
 
-1. Codex looks at the last corrections of D2 ([request](docs/notes/d2-review-request.md#the-fourth-look)), D3 and D4 ([request](docs/notes/d3-d4-review-request.md#the-next-look)), and answers Q-32 to Q-37. The maintainer then decides about D2 and the rows of the plan workbook.
-2. Put the answers to Q-32 to Q-37 into the checker, the models and CMD-03. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
+1. Codex looks at the last corrections of D2 ([request](docs/notes/d2-review-request.md#the-fourth-look)) and at those of D3 and D4 ([request](docs/notes/d3-d4-review-request.md#the-next-look)). The maintainer then decides about D2 and the rows of the plan workbook.
+2. Put the answers to Q-32 to Q-37 into the checker and the models. CMD-03 has the one to Q-34. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
 3. Go on with D5, the UVM bench of the whole design. The go for it is given. D6 needs one of its own.
 4. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
@@ -82,7 +82,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-31 are answered, and Q-32 to Q-37 are open. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-37 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
 
 ## Not confirmed
 
