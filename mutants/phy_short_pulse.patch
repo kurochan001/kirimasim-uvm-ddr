@@ -4,7 +4,7 @@ Check: ddr_phy_reports
 Expects: 0 reports for 1 ps on phy_cs_n
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -121,7 +121,7 @@
+@@ -123,7 +123,7 @@
    always @(dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_act_n, dfi.phy_bg, dfi.phy_ba, dfi.phy_a,
             dfi.phy_wrdata_en, dfi.phy_wrdata, dfi.phy_wrdata_mask, dfi.phy_rddata_en) look <= !look;
    always @(look) begin

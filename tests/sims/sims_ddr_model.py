@@ -7,7 +7,7 @@
 
 `ddr_phy` has both models behind the PHY interface: all pairs of CL and CWL, every delay of the PHY, and resets at any time.
 `ddr_phy_2400` does so with the clock of the faster device, and once more with a clock that four periods of CK do not divide.
-`ddr_phy_reports` plays a controller with mistakes, at both speeds. With a latency that is wrong by one clock no line may be right.
+`ddr_phy_reports` plays a controller with mistakes, at all three clocks. With a latency that is wrong by one clock no line may be right.
 """
 
 from __future__ import annotations
@@ -75,8 +75,9 @@ def ddr_phy_2400(work: Path) -> list[str]:
 
 
 def ddr_phy_reports(work: Path) -> list[str]:
-    return (announced(work, "ddr_phy_reports", [*BOTH, "-GFAULTS=1", "--seed=1"], 122)
-            + announced(work, "ddr_phy_reports_2400", [*BOTH, "-GFAULTS=1", "-GPERIOD=3332", "--seed=2"], 122))
+    return (announced(work, "ddr_phy_reports", [*BOTH, "-GFAULTS=1", "--seed=1"], 123)
+            + announced(work, "ddr_phy_reports_2400", [*BOTH, "-GFAULTS=1", "-GPERIOD=3332", "--seed=2"], 123)
+            + announced(work, "ddr_phy_reports_3333", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "--seed=3"], 123))
 
 
 SIMS: dict[str, Callable[[Path], list[str]]] = {

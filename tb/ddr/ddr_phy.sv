@@ -46,7 +46,9 @@ module ddr_phy #(
   endfunction
 
   // Every edge at the pins is counted from the last edge of clk, in 16 steps of a cycle. So the rounding to 1 ps never adds
-  // up, and CK has exactly four periods in each cycle
+  // up, and CK has exactly four periods in each cycle. Half a ps is rounded up: with 3333 ps the middle of a cycle is at 1666.5,
+  // and the PHY may not read before it. HALF_UP lets no error of the floating point decide this
+  localparam realtime HALF_UP = 1.0e-7;
   realtime start = 0, period = 0;
   bit      was_reset = 1'b0;              // before the first reset the outputs of the block mean nothing
   bit      quiet = 1'b1;                  // this cycle has begun with a reset
@@ -313,7 +315,7 @@ module ddr_phy #(
     dfi.phy_rddata <= 'x;
     if (quiet) flush();
     if (period > 0) for (int i = 0; i < 16; i++) begin
-      if (i > 0) #(start + period * i / 16 - $realtime);
+      if (i > 0) #(start + period * i / 16 + HALF_UP - $realtime);
       step(i);
     end
   end

@@ -161,11 +161,16 @@ module tb;
     endcase
   end
 
+  // The first whole ps that is not before the middle of a cycle. With 3333 ps the middle is at 1666.5, so 1666 is still in time
+  function automatic int middle();
+    return (period + 1) / 2;
+  endfunction
+
   // Each output is wrong for a part of the first half of the cycle, up to 1 ps before the middle. The PHY may use none of it
   int moved_early = 0, moved_unused = 0, moved_back = 0;
   task automatic move_early();
     automatic int from = period * $urandom_range(20, 1) / 100;
-    automatic int till = $urandom_range(3) == 0 ? period / 2 - 1 : period * $urandom_range(49, 21) / 100;
+    automatic int till = $urandom_range(3) == 0 ? middle() - 1 : period * $urandom_range(49, 21) / 100;
     #(from * 1ps);
     dfi.phy_reset_n = !dfi.phy_reset_n;
     dfi.phy_cke = !dfi.phy_cke;
@@ -1014,7 +1019,7 @@ module tb;
   // The shortest change that the time of the simulation can show is no change without a width
   task automatic one_ps();
     automatic int earlier, slot;
-    automatic int from [4] = '{period / 2 - 2, period / 2 + 1, period * 54 / 100, period - 2};
+    automatic int from [4] = '{middle() - 2, middle() + 1, period * 54 / 100, period - 2};
     foreach (from[i]) begin
       part($sformatf("pulses of 1 ps, %0d ps after the edge", from[i]), i == 0 ? "" : "PHY_LATE");
       foreach (OUTPUT_NAMES[which]) begin
@@ -1031,9 +1036,9 @@ module tb;
   // PHY plans its reading at 7/16 of the cycle, so what is planned earlier comes first. It has to send what stood there before
   int orders [2];
   task automatic to_the_middle(input bit first);
-    if (first) #((period / 2 - 1) * 1ps);
+    if (first) #((middle() - 1) * 1ps);
     else begin
-      #((period / 2 - 2) * 1ps);
+      #((middle() - 2) * 1ps);
       #1ps;
     end
     orders[phy.watching]++;
@@ -1056,6 +1061,13 @@ module tb;
       end
     end
     check(orders[0] >= 11 && orders[1] >= 11, $sformatf("cover: %0d changes came before the reading of the PHY and %0d after it", orders[0], orders[1]));
+    part("outputs that get their value in the last ps before the middle", "");
+    foreach (OUTPUT_NAMES[which]) for (int i = 0; i < 4; i++) begin
+      write_until(which, 1'b1, slot);
+      earlier = phy.reports;
+      pulse_ps(which, slot, period * 20 / 100, middle() - 1);
+      check(phy.reports == earlier, $sformatf("%0d reports for a value of %s that comes 1 ps before the middle", phy.reports - earlier, OUTPUT_NAMES[which]));
+    end
   endtask
 
   // A change that is undone in the same moment has no width. It is undone at once, or after some rounds of nonblocking assignments
