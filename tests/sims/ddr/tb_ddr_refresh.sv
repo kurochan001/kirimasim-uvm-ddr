@@ -129,13 +129,14 @@ module tb;
     enable(); d.until_slot(tick(1) + 40); disable_block(); d.idle(4); refreshes(1); done(); d.idle(phase);
     enable(); d.cmd_at(tick(1) - 4 + phase, REFRESH);
     stop();
-    // After a disable the gap is still a rule when the block goes on with its work
+    // After a disable the gap is still a rule when the block goes on with its work. In time there are 8 refreshes to pay: a ninth REFRESH
+    // would show that the refresh ran for 9 intervals without one
     only(refresh_rules() & ~rules_from(REF_DEBT, REF_DEBT));
     for (int late = 0; late < 2; late++) begin
       if (late) d.want(REF_GAP, 1, 0);
       d.begin_part($sformatf("gap_after_disable_%0d_phase_%0d", late, phase));
       enable(); d.cmd_at(tick(1), ACTIVATE, 1, 7); d.until_slot(tick(8)); disable_block();
-      d.cmd_at(tick(9) - 1 + late, READ, 1, 8); d.idle(40); d.cmd(PRECHARGE, 1); d.idle(40); refreshes(9);
+      d.cmd_at(tick(9) - 1 + late, READ, 1, 8); d.idle(40); d.cmd(PRECHARGE, 1); d.idle(40); refreshes(8 + late);
       stop();
     end
   endtask
@@ -258,6 +259,56 @@ module tb;
     d.until_slot(tick(2) + 4 * 60); refreshes(2); d.align();
     stop();
     done(); d.settle(); d.postpone = 3'd7;
+  endtask
+
+  // An interval ends after a disable, and nobody outside sees whether the debt still grows (5.1#6). A limit goes by, a REFRESH comes, and
+  // only then something shows that the refresh had gone on. proof: 0 nothing, the control goes to software. 1 an ACTIVATE for a request.
+  // 2 the REFRESH for this interval, which is not the first one when an interval before the disable is unpaid
+  task automatic proven(longint at, int proof, int more);
+    d.cmd_at(at, REFRESH);
+    if (proof == 1) d.cmd_at(at + d.phy_lim.trfc + 8, ACTIVATE, 1, 7);
+    if (proof == 2) begin d.idle(d.phy_lim.trfc - 1); refreshes(more); end
+    d.idle(8);
+    if (proof != 1) begin d.idle(d.phy_lim.trfc); done(); end
+    stop();
+  endtask
+
+  task automatic late_before_proof(int phase);
+    interval(100);
+    d.rules_on(rules_from(TRFC, TRFC) | rules_from(REF_EARLY, REF_EARLY) | rules_from(REF_URGENT, URGENT_CMD));
+    for (int p = 0; p < 2; p++) for (int proof = 0; proof < 3; proof++) for (int late = 0; late < 3; late++) begin
+      done(); d.settle(); d.postpone = 3'(p);
+      // With POSTPONE 0 the late REFRESH itself pays for the interval after the disable. With 1 it may pay for the one before
+      if (late > 0 && (p == 0 || proof > 0)) d.want(REF_URGENT, 1, 0);
+      d.begin_part($sformatf("urgent_then_proof_%0d_%0d_%0d_phase_%0d", p, proof, late, phase));
+      enable(); d.next_busy = 1'b1; d.until_slot(tick(p + 1) - 40); disable_block();
+      proven(tick(p + 1) + 4 * (39 + late) + phase, proof, p);
+    end
+    // What nobody has proven is forgotten with the next enable
+    done(); d.settle(); d.postpone = 3'd1;
+    d.begin_part($sformatf("urgent_never_proven_phase_%0d", phase));
+    enable(); d.next_busy = 1'b1; d.until_slot(tick(2) - 40); disable_block(); d.cmd_at(tick(2) + 4 * 41 + phase, REFRESH); d.idle(d.phy_lim.trfc);
+    done(); d.idle(8);
+    enable(); d.next_busy = 1'b1; d.idle(40); disable_block(); d.cmd_at(tick(1) - 40, ACTIVATE, 1, 7);
+    stop();
+    done(); d.settle(); d.postpone = 3'd7;
+    interval(64);
+    only(rules_from(REF_GAP, REF_GAP));            // the 9 intervals end one slot after the first REFRESH, with it, one slot before it
+    for (int proof = 0; proof < 3; proof++) for (int late = 0; late < 3; late++) begin
+      if (late > 0 && proof > 0) d.want(REF_GAP, 1, 0);
+      d.begin_part($sformatf("gap_then_proof_%0d_%0d_phase_%0d", proof, late, phase));
+      enable(); d.next_busy = 1'b1; d.until_slot(tick(8) + 4 * phase); disable_block();
+      proven(tick(9) - 1 + late, proof, 8);
+    end
+    only(rules_from(REF_DEBT, REF_DEBT));          // a debt of 9, paid in the third cycle after the end of the interval, and in the fourth
+    for (int proof = 0; proof < 3; proof++) for (int late = 0; late < 2; late++) begin
+      if (late > 0 && proof > 0) d.want(REF_DEBT, 1, 0);
+      d.begin_part($sformatf("debt_then_proof_%0d_%0d_phase_%0d", proof, late, phase));
+      enable(); d.next_busy = 1'b1; d.until_slot(tick(8) + 40); disable_block();
+      proven(tick(9) + 12 + 4 * late + phase, proof, 8);
+    end
+    done(); d.settle();
+    interval(200);
   endtask
 
   // A reset of the block in the cycle of the next slot: RESET_n, CKE, CTRL.ENABLE and STATUS.BUSY are 0, and POSTPONE is 7 again
@@ -494,7 +545,7 @@ module tb;
     d.set_speed(1600); interval(200);
     d.first_reset();
     if ($value$plusargs("FULL=%d", full)) begin full_length(1600); full_length(2400); d.finish(); end
-    if ($test$plusargs("DEADLINES")) begin for (int phase = 0; phase < 4; phase++) begin deadlines(phase); resets(phase); end d.finish(); end
+    if ($test$plusargs("DEADLINES")) begin for (int phase = 0; phase < 4; phase++) begin deadlines(phase); resets(phase); late_before_proof(phase); end d.finish(); end
     for (int phase = 0; phase < 4; phase++) begin
       interval(phase == 0 ? 64 : $urandom_range(150, 64));
       programmed($sformatf("programmed_%0d_phase_%0d", trefi, phase), phase);

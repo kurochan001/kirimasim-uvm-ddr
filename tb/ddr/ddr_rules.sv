@@ -396,7 +396,7 @@ module ddr_rules
       if (s.cmd == REFRESH) vain = '0; else rows_in_vain($sformatf("%s follows, not a REFRESH", s.cmd.name()));
     end
     if (!AT_PINS) next_is_refresh();
-    if (draining && s.cmd inside {ACTIVATE, READ, WRITE}) still_running();
+    if (draining && s.cmd inside {ACTIVATE, READ, WRITE}) refresh_ran(now);
     if (running && s.cmd inside {ACTIVATE, READ, WRITE}) urgent_command();
     case (s.cmd)
       ACTIVATE:      activate(b);
@@ -451,6 +451,7 @@ module ddr_rules
     // The first interval begins with this cycle, and the debt is 0 (5.1, 5.8)
     owed = 0; owed_sure = 0; next_tick = cycle + lim.trefi; tick_at = NEVER; gap_from = now;
     gap_told = 1'b0; debt_told = 1'b0; idle_told = 1'b0; urgent_told = 1'b0; draining = 1'b0; quiet_since = NEVER;
+    unsure.delete(); open_findings.delete();       // what the drain before left open is never known
   endfunction
 
   // The end of the work (5.1#8): these waits are over before the first cycle in which the block is not busy any more (5.1#13)
@@ -482,10 +483,10 @@ module ddr_rules
       if (vain != '0) rows_in_vain("no REFRESH follows");
     end
     if (running && cycle == next_tick) begin
-      // After a disable nobody outside knows whether the debt still grows. A later ACTIVATE, READ or WRITE shows that it did
+      // After a disable nobody outside knows whether the debt still grows. A later command may show that it did
       next_tick += lim.trefi; tick_at = cycle;
       owed++;
-      if (on) owed_sure++;
+      if (on) owed_sure++; else unsure.push_back(now);
       if (owed == 1) owed_since = cycle;
       if (owed == int'(postpone) + 1) urgent_since = cycle;
       if (fits) look(REF_DEBT, on && owed_sure == 8);
@@ -539,9 +540,28 @@ module ddr_rules
 
   // Refresh against the programmed interval (5.8) ---------------------------------------------------------------
 
-  function automatic void still_running();
-    owed_sure = owed;
-    gap_due(now);
+  // After a disable the refresh goes on until the last request has been served and the banks are closed (5.1#5, #6), and nobody outside
+  // sees when that is. So a limit may have gone by, or the refresh may have ended before. The finding stays open, with the slot in which
+  // the refresh must still have run, until a command shows that it did. A REFRESH that comes too late does not take it away
+  typedef struct { rule_e rule; string text; longint ran_in; } finding_t;
+  finding_t open_findings[$];
+  longint   unsure[$];                             // the first slots after the intervals that owed counts and owed_sure does not
+
+  function automatic void found(rule_e r, string text, longint ran_in);
+    if (ran_in == NEVER) report(r, text); else open_findings.push_back('{r, text, ran_in});
+  endfunction
+
+  // The slot in which the refresh must have run for a debt of n, NEVER when the debt is that large in any case
+  function automatic longint needs(int n);
+    return owed_sure >= n ? NEVER : unsure[n - owed_sure - 1];
+  endfunction
+
+  function automatic void refresh_ran(longint in_slot);
+    while (unsure.size() > 0 && unsure[0] <= in_slot) begin void'(unsure.pop_front()); owed_sure++; end
+    for (int n = 0; n < open_findings.size(); n++) if (open_findings[n].ran_in <= in_slot) begin
+      report(open_findings[n].rule, $sformatf("%s. This %s shows that the refresh went on after the disable", open_findings[n].text, named()));
+      open_findings.delete(n); n--;
+    end
   endfunction
 
   // The first cycle of the 40 in which a REFRESH has to come. They begin after TRFC when this comes later than their reason
@@ -563,8 +583,9 @@ module ddr_rules
       report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from() + 1));
       idle_told = 1'b1;
     end
-    if (running && owed_sure > int'(postpone) && !urgent_told && cycle >= wait_from(urgent_since) + DEADLINE) begin
-      report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since) + 1, urgent_since));
+    if (running && owed > int'(postpone) && !urgent_told && cycle >= wait_from(urgent_since) + DEADLINE) begin
+      found(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since) + 1, urgent_since),
+        needs(int'(postpone) + 1));
       urgent_told = 1'b1;
     end
   endfunction
@@ -613,14 +634,16 @@ module ddr_rules
     end
   endfunction
 
-  // Before the slot that comes next, or, for a command that shows that the refresh went on after a disable, before this one
+  // Before the slot that comes next. After a disable the limit holds only when the refresh runs in this slot
   function automatic void gap_due(longint before_slot);
     if (!fits || gap_told || before_slot - gap_from < 36 * longint'(lim.trefi)) return;
-    report(REF_GAP, $sformatf("no REFRESH for %0d clocks since slot %0d, 9 intervals are %0d", before_slot - gap_from, gap_from, 36 * lim.trefi));
+    found(REF_GAP, $sformatf("no REFRESH for %0d clocks since slot %0d, 9 intervals are %0d", before_slot - gap_from, gap_from, 36 * lim.trefi),
+      draining ? before_slot : NEVER);
     gap_told = 1'b1;
   endfunction
 
   function automatic void programmed_refresh();
+    if (owed_sure == 0 && unsure.size() > 0) refresh_ran(unsure[0]);  // it can only pay for this interval, so the debt grew at its end (5.8#2)
     excuse();
     look(REF_EARLY, owed == 1 && tick_at == cycle);
     if (quiet_since != NEVER && owed_sure > 0) look(REF_IDLE, cycle == idle_from() + DEADLINE);
@@ -637,8 +660,9 @@ module ddr_rules
     if (!running || cycle < tick_at + EARLY) return;
     if (owed > 9) owed = 9;                  // the debt stays at 9, and the refresh is lost
     if (owed_sure > 9) owed_sure = 9;
-    if (owed_sure < 9) debt_told = 1'b0;
-    else if (fits && !debt_told) begin report(REF_DEBT, $sformatf("the refresh debt is 9 since cycle %0d", tick_at)); debt_told = 1'b1; end
+    while (unsure.size() > owed - owed_sure) void'(unsure.pop_back());
+    if (owed < 9) debt_told = 1'b0;
+    else if (fits && !debt_told) begin found(REF_DEBT, $sformatf("the refresh debt is 9 since cycle %0d", tick_at), needs(9)); debt_told = 1'b1; end
   endfunction
 
   // Refresh against the limits of the device (5.8), whoever sends the commands --------------------------------------
@@ -753,7 +777,7 @@ module ddr_rules
     if (AT_PINS) device_time();
     else begin
       data_slots();
-      if (was_enabled) gap_due(now + 1);
+      if (running) gap_due(now + 1);
       if (s.slot[1:0] == 2'd3) begin debt(); judge_hasty(); deadlines(); end
     end
     was_reset_n = s.reset_n === 1'b1;
