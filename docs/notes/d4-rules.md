@@ -249,7 +249,7 @@ Codex has looked at the monitors and the checker again, before the answers to Q-
 | 14 | 2.4#4, Q-37 | A change that is taken back in the same moment was reported | Of the values within one moment only the last one counts |
 | 15 | none | A planted bug could count as found by a report that its part had announced | Settled with the place at the start of each report. With the Expects of the reviewer's experiment `scripts/mutate.py` now says MISSED |
 
-Point 11 follows the words of 5.6#9, which name no exception. One case is hard on the block: it closes a used row for a refresh that is not due yet, and is then disabled. It may send no REFRESH for a debt of 0 (5.8#2), and after the enable the next one is due only after a whole interval. Until then it would have to leave all requests waiting. The question to the specification is whether 5.6#9 holds there too. The recommended answer is yes: a block that closes a row for a refresh only when one is due never meets this case. Until an answer comes, the checker reports it.
+Point 11 follows the words of 5.6#9, which name no exception. One case is hard on the block: it closes a used row for a refresh that is not due yet, and is then disabled. It may send no REFRESH for a debt of 0 (5.8#2), and after the enable the next one is due only after a whole interval. Until then it would have to leave all requests waiting. This session asked whether 5.6#9 holds there too, which is Q-38. The answer is yes, as recommended: the REFRESH is still the next command. A block that closes a row for a refresh only when one is due never meets this case. The specification needs no new text, and the checker reports it.
 
 `postpone` has to be connected in the bench of D5. Without it the checker looks only at a debt of 8.
 
@@ -273,7 +273,8 @@ After the second summary of the context, this was new:
 - the list of tools and skills on offer once more, none of which was used but the shell and the reader of files;
 - a third HANDOFF.md of the original repository, shown without being asked for, after the corrections of the review and before the answers to Q-32 to Q-34 went into the checker. It says that D2 had a second fault, `TFAW` not held over a quick disable and enable, which the bench of D5 found. The checker had tests of TFAW over a disable before that, and nothing was changed for it. It also says that D2 has 33 planted bugs and D3 21, and how often each step was reviewed. The state of git there came with it: the names of four changed files, of the RTL and of its benches, and the first lines of five commits about D2, D3 and the models;
 - the messages of the coordinating session with the answers to Q-32 to Q-34, on how `scripts/verdict.py` reads the logs of this checker, and with the questions Q-35 to Q-37 and their answers;
-- the part of the second look about the monitors and the checker, in a file outside the copy. No other file of this look was opened. The part names the commit that was reviewed, and what the reviewer ran.
+- the part of the second look about the monitors and the checker, in a file outside the copy. No other file of this look was opened. The part names the commit that was reviewed, and what the reviewer ran;
+- the answer to Q-38, in a message of the coordinating session, and with it a fourth HANDOFF.md, shown without being asked for. It has newer numbers of looks and planted bugs of D2 and D3. For this answer the copy was brought up to the main branch, with only those files in its working tree that it had before. Git showed the names and the lengths of two benches of the models, and no content of them.
 
 Opened in the copy:
 
