@@ -123,3 +123,30 @@ C. In a copy of `ddr_phy.sv`, keep the XOR in the REFRESH arm of `meaning` for B
 I used kirimasim 0.7.4 under `work/`. The same 16 simulations as in the second look gave 16 pass lines. The expanded limit test again gave 1,552 parts and `CHECKS 3056`. I used the passing controls and called `mutate.judge` serially on the new patches. All ten from `40ebae6` and both from `464403b` matched their requested failures. The joined masked data and three unwritten neighbours matched at both speeds, including when a consistent bank-group inversion moved the data. The need for an independent physical address check remains.
 
 I used shortened startup in directed probes and the full waits in the dedicated suites. I disabled the software phase check for synthetic traffic in the joined tests. I did not repeat full CI, audit D5, verify every simulator event ordering or reread external publications. Repeat A varying the phase of the last command before reset, B with all command masks, and C with the single-bit fault. The earlier limits on verifying session independence still apply. No approval is recorded.
+
+## Fourth look at the models, 2026-12-28
+
+I checked `4a6174b`, `47e757d`, `9a3f89e` and `ab8669c` in a copy of `ab8669c`. This part covers the DRAM, the PHY and their tests. Point 18 is addressed. The two further findings below concern model behaviour. The first already produces a diagnostic. The second requires a much later simulation time than the supplied tests reach.
+
+### Findings
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 19 | check | `ddr_dram.sv:219–220,448–464`, `tb_ddr_dram.sv:921–924` | 5.3#4–9, [model record](d4-model.md#a-bench-without-the-dram) | Reconnecting with RESET_n high reports the missing reset. Sending all mode words and ZQCL then lets WRITE store and READ return data without ever taking RESET_n low. This contradicts the stated behaviour after reconnection. | A below | Require `was_reset` in `started`. Exercise the missing reset alone and verify storage, DQ and DQS, including recovery after a real reset. |
+| 20 | check | `ddr_phy.sv:48–52,304–319` | 2.4#3–4, Q-36 | At a large absolute time, adding `HALF_UP` can leave the target unchanged. At 3333 ps the PHY can again read a legal last change too early, report it as late and drive the old value. | B below | Round the measured period to whole ps. Compute each offset in integer ps from the cycle origin, then delay by differences of successive offsets. Add a short test with a delayed first edge. |
+
+### Reproductions
+
+A. After normal operation, disconnect away from CK, hold RESET_n high and CKE low while absent, then reconnect. Observe one immediate `DRAM_START`. Raise CKE with DES, write all seven registers in order with DLL reset, send ZQCL, ACT, WRITE and READ to bank 1, row 3, column 8. With the short waits of the model bench at both 1250 and 833 ps, `was_reset` stayed zero. The back door and all eight transfers returned the new line. The current reconnect test omits the mode writes too, which independently prevents the access. In a copy with the extra condition, the first attempted access gave a second `DRAM_START`, the line stayed X and DQ and DQS stayed Z. Reconnecting low and then starting gave eight correct transfers without reports in both versions.
+
+B. Use a 1 ps test clock resolution, a time limit of 2 s and an initial delay of 1.1 s before the first rising edge. No clock runs during that delay. Give three reset cycles, then 32 cycles of DES with both data enables low. Toggle `phy_cke` at 1666 ps in each 3333 ps cycle. Count the rising edges of `watching` relative to the cycle start and sample CKE at the phase 0 CK rise plus 1 ps. In 16 cycles the read was at 1666 ps, the pin was wrong and `PHY_LATE` came. At 1 ns initial delay all three counts were zero. Moving the toggle to 1667 ps correctly gave 32 reports and kept the previous value on the pin at both offsets.
+
+In 20,003 cycles each, the 1666 ps case gave zero early samples at initial delays of 1 ns, 700 µs, 50 ms and 500 ms, and 10,081 at 1.1 s and 2 s. At 1.1 s the spacing of adjacent double values in ns exceeds twice the bias of 0.0000001 ns. In a copy I used `(period_ps * i + 8) / 16` with integer division for the 16 target offsets. This removed the early samples at all six offsets and retained the 1667 ps reports. The ordinary model runs have a 1 ms limit.
+
+### Tests and limits
+
+- At each of 5000, 3332 and 3333 ps, the five single-bit parts gave 0, 496, 1,272, 492 and 0 reports for 3,192 changes. Repeating the independent sweep from point 18 gave 744 changes, 496 late reports and no DRAM report or difference at each period. `phy_open_a0` now fails on A0 of REFRESH in phase 0.
+- The SW-01 walks over all 12 transitions gave 8, 0 and 8 reports with the DRAM present, absent and back. I also disconnected 1 ps after each of the eight WRITE transfers in separate runs. At both speeds the partial write was discarded, the old line was unknown after restart and a fresh write and read agreed. Each speed gave 19,740 checks and zero reports.
+- With kirimasim 0.7.4 under `work/` the six model suites listed in the request printed six `pass` lines across nine runs, both on the submitted files and on the copy with the two trial changes. The DRAM report run had 104 parts and each PHY report run had 123. On the submitted files `mutate.py` detected `dram_back_after_reset`, `dram_back_with_state`, `phy_late_one_byte`, `phy_open_a0` and `phy_middle_early`. The last one failed at 3333 ps.
+
+I did not test a switch at a CK edge, exhaust simultaneous signal changes or determine the first affected absolute time. To narrow that boundary, repeat B around 2³⁰ ns. The checker, D5 and full CI were outside this run. No approval is recorded.
