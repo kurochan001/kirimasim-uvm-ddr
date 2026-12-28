@@ -311,3 +311,15 @@ At `eb14229` with kirimasim 0.7.4, `python3 tests/sims/run.py --only mc_waits mc
 - 36. The new `ap_sums` compares all three derived inputs with nine-bit sums. The new run `--seed=16 +SPEED=0 +SUMS=1 +BURSTS=100` requires an exact observation of each maximum. It gave `CHECKS 89093` and exit 0. With `top_twtr_short` the same run gave exit 1, failures of `ap_sums` and 35 reports of `LIMIT TWTR_L: 38 slots, at least 39`. CWL is now forced to 20 in this run.
 
 I ran the two selected variants through the simulation harness. I did not rerun the other variants, full CI or a formal proof at the top. To check the remaining integration assumption, prove the sums at the register boundary for every legal configuration.
+
+## Same-cycle PRE and the next command, 2026-12-28
+
+I rechecked `62fcc63` as requested. The results for 35 and 36 above stand. The answer to [Q-38](questions.md) exposes a separate assumption in the bench at the end of work.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 37 | other | `tb_ddr_mc.sv:570–578`, `mc_check_pkg.sv:151–155` | 5.1#7, 5.6#9, 5.8#1–2, Q-38 | With no debt, a disable can finish while the next command is still constrained. `end_of_work` calls `other(1'b0)` even though no command came. It reports a violation immediately and clears the obligation. | Probe below, one REFRESH as the only command after re-enable. | Keep the queue-empty check. Preserve the obligation through the idle interval and decide it on an actual command. Test both possible next commands. |
+
+I injected a PRE event into the bench only. With TREFI 100, four clocks after `start()`, I called `refresh_next.saw(1,0,1,0)` for a used row with no request waiting. The falling edge set `due=1`. I disabled over APB before any interval elapsed, called `end_of_work` and enabled again. With debt 0 the bench gave `END: a PRECHARGE was for a REFRESH that has not come` and cleared the flag. After 104 clocks the only command had been REFRESH. Omitting just the call at line 578 in a copy preserved the flag and the same run exited 0. Injecting a non-PRE, non-REF command event after re-enable instead gave `SHUT`. This tests the bench state. I did not observe the submitted design issuing that early PRE.
+
+I also isolated lines 171–176 of `rtl/ddr_mc.sv` with the declared widths. An integer reference checked all 64,800 legal tuples of CWL, TWR, TWTR_S and TWTR_L from 4.3. The run printed `CHECKS 64800`, exit 0. Shortening each sum separately by one only at `(20,31,14,15)` broke both the reference check and `ap_sums` in each of three runs. These tests used kirimasim 0.7.4 in `work/`. They cover the arithmetic. A top-level proof of the paths from the registers to the consumers remains open.
