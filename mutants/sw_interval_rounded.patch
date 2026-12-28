@@ -1,0 +1,15 @@
+What: The software of the bench pays a whole interval for each disable, however short the time was, and does not look at the last REFRESH commands
+Block: tb/tests
+Check: REF-07
+Expects: 17 REFRESH commands in
+--- a/tb/tests/ddr_mc_base_test.svh
++++ b/tb/tests/ddr_mc_base_test.svh
+@@ -69,3 +69,3 @@
+   function bit has_room();
+-    return sent.size() < 14 || cycle - sent[sent.size()-14] > 2 * interval;
++    return 1'b1 || cycle - sent[sent.size()-14] > 2 * interval;
+   endfunction
+@@ -251,2 +251,3 @@
+     trfc = int'(env.scoreboard.register_value(R_TIM1) >> 16);
++    env.sw.refresh(settings.speed, 2, error, trfc);
+     left = 9 * account.interval - (postpone + 1) * trefi - 40 - 20;                                             // 20 for the accesses until the enable

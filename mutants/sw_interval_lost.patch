@@ -1,0 +1,10 @@
+What: The software of the bench forgets the part of an interval that a disable cuts off
+Block: tb/tests
+Check: REF-07
+Expects: no REFRESH for
+--- a/tb/tests/ddr_mc_base_test.svh
++++ b/tb/tests/ddr_mc_base_test.svh
+@@ -264,2 +264,3 @@
+     enable_block();
++    account.start();
+   endtask
