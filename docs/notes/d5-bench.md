@@ -117,7 +117,7 @@ On a Mac with Apple silicon, on 2026-12-28, with kirimasim 0.7.4 and UVM 2020.3.
 | Goals | 44 tests name 1 to 6 goals each, and every one was reached in every run. The two tests of the performance have limits in the place of goals |
 | `ddr_rules` | No report at either place. Of the limits between commands only TRP before MRS or ZQCL was never met exactly |
 | Performance | PERF-01: 14 cycles, the limit is 20. PERF-03: 957 cycles, the limit is 1280 |
-| Coverage, which the runner measures. No goal is set for it before D6 | Lines 898 of 901, branches 565 of 568, toggles 15,867 of 16,772, covergroups 103 of 131, covers of the RTL 17 of 70 |
+| Coverage measured by the runner | Lines 898 of 901, branches 565 of 568, toggles 15,867 of 16,772, covergroups 103 of 131, covers of the RTL 17 of 70 |
 
 The summary of the tool calls the source changed. The only file outside the commit was the link to the directory with the UVM library.
 
@@ -152,7 +152,7 @@ On 2026-12-28 the reviewer ran the [functional regression and limit checks](#che
 | Goals | 46 tests declared goals. Counting each goal once per run, all 299 were met. The two performance tests checked limits directly |
 | `ddr_rules` | Zero reports at both the PHY interface and the pins in every run |
 | Performance | PERF-01 took 14 cycles against a limit of 20. PERF-03 took 957 cycles against a limit of 1,280 |
-| Coverage measured by the runner | Lines 898 of 901, branches 565 of 568, toggles 15,866 of 16,772, covergroups 103 of 131, RTL covers 17 of 70. D6 sets the goals |
+| Coverage measured by the runner | Lines 898 of 901, branches 565 of 568, toggles 15,866 of 16,772, covergroups 103 of 131, RTL covers 17 of 70. D6 checks the coverage goals |
 
 LIM-05 passed at both DDR4-1600 and DDR4-2400. All 19 integrated paths hit their limits exactly at each speed. The separate TRP_MRS check passed 20 pairs at each speed, each pair comprising one exact case and one a slot below the limit.
 
