@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: one pass too many: missing SCB_PASS
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -519,7 +519,7 @@
+@@ -531,7 +531,7 @@
    protected function void passed(ddr_mc_request r, int limit, string what);
      if (r.served) return;
      r.passes++;

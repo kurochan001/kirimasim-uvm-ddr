@@ -1,0 +1,15 @@
+What: The scoreboard gives a burst one cycle too many
+Block: tb/env
+Check: ddr_scoreboard
+Expects: a burst ends after its deadline: missing SCB_DEADLINE
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -241,7 +241,7 @@
+   endfunction
+ 
+   protected function void check_deadline(ref ddr_mc_burst bursts[$]);
+-    if (bursts.size() == 0 || bursts[0].told || cycle - bursts[0].address_cycle <= burst_deadline) return;
++    if (bursts.size() == 0 || bursts[0].told || cycle - bursts[0].address_cycle <= burst_deadline + 1) return;
+     bursts[0].told = 1'b1;
+     problem("SCB_DEADLINE", $sformatf("%s has not ended after %0d cycles", bursts[0].name(), burst_deadline));
+   endfunction

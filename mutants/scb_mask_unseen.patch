@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: mask lost: missing SCB_WRDATA
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -533,7 +533,7 @@
+@@ -545,7 +545,7 @@
          if (part < 0 || part > 3) continue;
          for (int k = 0; k < 4; k++) begin
            logic keep = s.phy_wrdata_mask[4*phase + k];

@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: write passes a finished read: missing SCB_ORDER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -256,7 +256,7 @@
+@@ -267,7 +267,7 @@
          // Section 5.5: a write stands before a read whose address comes after its response
          r.number = write ? order.add_write() : order.add_read(answered_writes);
          if (write) begin

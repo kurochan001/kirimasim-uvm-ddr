@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: a REFRESH counts after a clear 2 cycles later: missing SCB_REGISTER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -689,7 +689,7 @@
+@@ -701,7 +701,7 @@
          cleared_least[n] = total[n];
          for (int k = 1; k <= COUNT_NEAR + 1; k++) cleared_least[n] += counted_in(cycle + k, n);
          cleared_most[n] = total[n];

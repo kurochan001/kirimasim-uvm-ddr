@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: REF_LATE too late: missing SCB_IRQ
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -582,7 +582,7 @@
+@@ -594,7 +594,7 @@
        if (tick) next_tick += int'(stored[R_REFRESH][12:0]);
        if (unsure && unsure_ticks > BUSY_FALLS + 1) tick = 1'b0;
        if (!debt.step(cycle, tick, tick && unsure, refresh_ahead())) problem("SCB_REFRESH", "a REFRESH stands at the PHY interface, and no refresh was due");

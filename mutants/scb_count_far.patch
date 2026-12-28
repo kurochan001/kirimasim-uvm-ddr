@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: counted 4 cycles early: missing SCB_REGISTER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -40,7 +40,7 @@
+@@ -41,7 +41,7 @@
  class ddr_mc_scoreboard extends uvm_component;
    localparam int AHEAD = 4;        // cycles that the check looks ahead
    localparam int BUSY_FALLS = 4;   // STATUS.BUSY becomes 0 within so many cycles (section 5.1)
