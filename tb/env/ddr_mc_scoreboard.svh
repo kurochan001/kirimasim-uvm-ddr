@@ -31,6 +31,7 @@ class ddr_mc_burst;
   int            address_cycle, last_cycle = -1;       // the handshakes of the address and of the last beat of data
   int            beats;            // beats of data so far
   ddr_mc_request requests[$];
+  bit            told;             // that it takes too long
 
   function string name();
     return $sformatf("the %0s with ID %0d at %h and %0d beats, taken in cycle %0d", write ? "write" : "read", at.id, at.addr, int'(at.len) + 1, address_cycle);
@@ -48,6 +49,9 @@ class ddr_mc_scoreboard extends uvm_component;
   int unsigned expected, completed, extra, missing, duplicate, dropped;
   int unsigned refused_bursts, most_reads, most_writes, commands[ddr_pkg::command_e];
   int unsigned passes_seen[int];   // how often a request was passed so many times
+  int unsigned posted_reads;       // reads of a line whose write has its answer, but not its command
+  int unsigned burst_deadline = 20000;     // cycles from the address of a burst to its end. No limit of the specification: it
+                                   // finds a burst that starves while others go on, which a limit on silence cannot see
 
   // The registers, as the accesses on APB have left them
   bit [31:0]   stored[bit [11:0]];
@@ -153,6 +157,7 @@ class ddr_mc_scoreboard extends uvm_component;
     judge_status();
     check_pins();
     check_ready();
+    check_deadline(reads); check_deadline(writes);
     if (s.arvalid === 1'b1 && s.arready === 1'b1) take_address(1'b0, '{s.arid, s.araddr, s.arlen, s.arsize, s.arburst});
     if (s.awvalid === 1'b1 && s.awready === 1'b1) take_address(1'b1, '{s.awid, s.awaddr, s.awlen, s.awsize, s.awburst});
     if (s.wvalid === 1'b1 && s.wready === 1'b1) take_write_data();
@@ -235,6 +240,12 @@ class ddr_mc_scoreboard extends uvm_component;
     if (s.wready === 1'b1 && need_data.size() == 0) problem("SCB_READY", "WREADY is 1 and the block has taken no address for the next beat");
   endfunction
 
+  protected function void check_deadline(ref ddr_mc_burst bursts[$]);
+    if (bursts.size() == 0 || bursts[0].told || cycle - bursts[0].address_cycle <= burst_deadline) return;
+    bursts[0].told = 1'b1;
+    problem("SCB_DEADLINE", $sformatf("%s has not ended after %0d cycles", bursts[0].name(), burst_deadline));
+  endfunction
+
   protected function void take_address(bit write, burst_t at);
     ddr_mc_burst b = new;
     bit inside_it = inside_memory(stored[R_MAP][5:4], at.addr);
@@ -262,6 +273,7 @@ class ddr_mc_scoreboard extends uvm_component;
         end else begin
           read_queue.push_back(r);
           start_waiting(r);
+          foreach (write_queue[n]) if (write_queue[n].number < answered_writes && !write_queue[n].served && write_queue[n].place == r.place) begin posted_reads++; break; end
         end
         unserved++;
         b.requests.push_back(r);

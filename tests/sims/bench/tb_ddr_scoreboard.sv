@@ -194,7 +194,8 @@ module tb;
       end else p.apb(76, 1'b0, R_STAT_RD, p.bad("STAT_RD one more") ? 32'd3 : 32'd2);
       if (!p.bad("read data before its READ")) p.beat(69, 4'd3, p.bad("wrong byte read") ? word(1)[63:0] ^ 64'h100 : word(1)[63:0] ^ (p.bad("byte without a strobe differs") ? 64'hff00_0000 : 64'h0), p.bad("RLAST too early"));
       p.beat(70, p.bad("beat with another ID") ? 4'd4 : 4'd3, word(1)[127:64], !p.bad("RLAST missing"), p.bad("RRESP is an error") ? SLVERR : OKAY);
-      if (!p.bad("burst never ends")) p.beat(71, 4'd3, word(2)[127:64], 1'b1);
+      // The last burst has its address in cycle 61. The parts about the deadline set it to 10 cycles
+      if (!p.bad("burst never ends")) p.beat(p.bad("legal, a burst ends at its deadline") ? 71 : p.bad("a burst ends after its deadline") ? 72 : 71, 4'd3, word(2)[127:64], 1'b1);
       if (p.bad("one beat too many")) p.beat(72, 4'd3, 64'h0, 1'b1);
     end
 
@@ -605,6 +606,10 @@ module tb;
       play("first", "RLAST missing", "SCB_LAST");
       play("first", "RRESP is an error", "SCB_RESP");
       play("first", "burst never ends", "SCB_MISSING SCB_REGISTER SCB_IRQ");
+      scoreboard.burst_deadline = 10;
+      play("first", "legal, a burst ends at its deadline", "");
+      play("first", "a burst ends after its deadline", "SCB_DEADLINE");
+      scoreboard.burst_deadline = 20000;
       play("first", "one beat too many", "SCB_STRAY");
       play("first", "STAT_WR one short", "SCB_REGISTER");
       play("first", "STAT_RD one more", "SCB_REGISTER");
