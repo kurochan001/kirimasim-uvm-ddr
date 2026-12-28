@@ -327,6 +327,8 @@ Codex has looked at the corrections of the fourth look. The points 21 and 22 and
 
 The checker calculates with whole numbers everywhere, so nothing had to change there. With `+AFTER=<seconds>` the bench of the monitors and those of the checker now begin that much later. The bench of the monitors compares the time of each slot with a clock in whole ps.
 
+Codex has looked at this correction too, in the sixth look. Point 26 is settled, and there is no new finding. No point about the monitors and the checker is open.
+
 ## What this session has seen
 
 The context of this session was four times replaced by a summary. For the time before, this list relies on these summaries and may miss a file. The full transcript lies outside the copy and was not opened.
@@ -353,7 +355,8 @@ After the second summary of the context, this was new:
 - the points of the fourth look for the monitors and the checker, in the same file. For them the copy was brought up to `9b4787e` in the same way. The fault that the bench of D5 found came in a message of the coordinating session;
 - a fifth HANDOFF.md, shown without being asked for. It says that later looks at D2 found 18 more points of its checks and that none is open, that D2 has 37 planted bugs, of which 20 also break a property, and D3 24, and it names the directories of D5 and its 12 tests. The first lines of five commits came with it. Two are about the models: one counts the steps of the PHY in whole ps, one answers no READ of a DRAM that was never reset;
 - by mistake, a few lines about a file of the models. This session listed the processes of the machine to see its own runs, and the list had the command of another session in it. It changes the unit of time in `ddr_phy.sv` and says why. The file was not opened, and nothing here was changed for it. The fifth look later asked the same change of the monitors, with the reason and the way to do it;
-- the point of the fifth look for the monitors, in the same file, and the answer to Q-40 in a message of the coordinating session. It also says that the test `t_registers` of D5 now starts the DRAM first. The copy was brought up to `f9cb710` in the same way. Git showed the names of the two benches of the models once more, and how many of their lines had changed.
+- the point of the fifth look for the monitors, in the same file, and the answer to Q-40 in a message of the coordinating session. It also says that the test `t_registers` of D5 now starts the DRAM first. The copy was brought up to `f9cb710` in the same way. Git showed the names of the two benches of the models once more, and how many of their lines had changed;
+- the part of the sixth look for the monitors and the checker, in the same file. For it the copy was brought up to `b6439fe` in the same way.
 
 Opened in the copy:
 
@@ -375,7 +378,6 @@ Outside the copy:
 | The checker with the RTL and with the models of the PHY and of the DRAM | Connect it in the bench of D4 or D5 and run it |
 | Use from UVM. A plain class reads the streams in `ddr_mon` | The first UVM monitor of D5 |
 | Data and strobes at the pins, the address of a command, and what row 7 of the review leaves for D5 | These parts do not check them. The model of the DRAM, the scoreboard or properties have to |
-| The correction after the fifth look | Another session looks at it |
 | The deadlines, the handover and the phase of software with random streams. Only the directed tests break them. The random bench keeps STATUS.BUSY at 1 and does without SW_PHASE | The bench of D5 with the RTL |
 | Mode values for other settings than the two of section 5.3 | Give them in `cfg.mode`, or switch them off in `cfg.mode_on` |
 | The simulations `apb`, `axi4_mem`, `irq`, `new_agent` and `reuse`, and the checks that need UVM. The copy has no UVM library | Run `python3 tools/local_ci.py` in the full repository |
