@@ -181,3 +181,29 @@ C. At the pins use CK of 1250 ps and tREFI of 7.8 µs. Enable only `DEV_POSTPONE
 - With kirimasim 0.7.4 under `work/`, all ten suites printed `pass`, including the full waits at both speeds and full refresh. The monitor had 194,438 comparisons, the limit suite 2,077 parts and the deadline suite 232 parts. With those controls I ran `mutate.judge` serially. All eight new patches from `eac3ab9` and both updated expectations from `8bade15` matched their own failures. `ddr_rules_handover_trp` found one HANDOVER where two were expected. `ddr_rules_window` found zero DEV_WINDOW where one was expected.
 
 The directed probes shorten startup. I did not test every reset ordering, D5 or full CI. For further checks vary the number of uncertain ticks before REF and the phase of the first reset fall relative to CK. No approval is recorded.
+
+## Fifth look at the models, 2026-12-28
+
+I reviewed `4b4399b`, `201d216` and `967f13a`, including the limit argument in `tests/sims/harness.py`. The original reproductions for 19 and 20 now give the expected results. I found one more startup case and a precision limit far beyond the time reached by these tests. Both concern the PHY model.
+
+### Findings
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 23 | check | `ddr_phy.sv:52,314–328` | 2.4#3–4, 3#1–2, 9.3#1 | A first rising edge at time zero counts as a reset but leaves `start` equal to the initial value. The second edge gives no period. With one reset edge the first active cycle has no CK edges or midpoint check. | A below | Keep an explicit first-edge flag or start at −1 and accept a previous time of zero. Test the first two edges with one cycle of reset. |
+| 24 | other | `ddr_phy.sv:34–35,54–60,314–319` | 2.4#3–4 | The steps use integers, but `now_ps` still converts absolute ns from `$realtime`. At a synthetic offset of 4,500 seconds it can mismeasure a fixed 3333 ps period as 3332 ps. This is outside all supplied runs. | B below | For long runs use a 1 ps local time unit and read `$time` directly. Keep the integer step differences. |
+
+### Reproductions
+
+A. Start clk at 0 and schedule its first rise with a nonblocking assignment at time zero. Hold reset for that edge alone. Keep the interface deselected and data enables low. The model records the first edge and reset. At the second edge it still has period 0. At each of 3332, 3333 and 5000 ps the first active cycle gave zero rising CK edges and no rise of `watching`. Delaying the first edge by just 1 ps gave four CK edges and one sample. Inserting a 1 ps pulse on `phy_cke` at half a period plus an eighth of a period gave zero and one `PHY_LATE` respectively. A separate early change of `phy_reset_n` also failed to reach the pin in that cycle with the zero start. The guard predates `201d216`. In a copy, using `start = -1` and `start >= 0` restored the four edges, the sample and the report at both offsets. The six suites still passed.
+
+B. Repeat the point 20 probe with a single initial wait of 4,500 s, a simulation limit of 4,501 s, three reset cycles and 256 active cycles. No clocks run during the initial wait. Toggle CKE 1666 ps after each rising edge of clk. On cycles 61 and 186 the measured period was 3332 ps. Both samples came at 1666 ps, both gave `PHY_LATE` and both drove stale CKE. With a 1 ps local time unit and integer timestamps the counts were zero. Changing at 1667 ps still gave the expected 256 reports. This stress case does not affect the 1.1 s regression. I did not determine the first affected time.
+
+### Earlier points and runs
+
+- 19. At 1250 and 833 ps, reconnecting high with CKE low, then programming all modes and sending ZQCL without a reset gave two `DRAM_START` reports, X in storage and no driven beat. Reconnecting low and starting gave all eight correct beats with no reports. Missing reset at power-up and an X or Z in place of reset after a good start also blocked the accesses. A fresh reset and start restored read and write in all six cases. Disconnecting during each WRITE beat still gave 19,740 checks and zero reports per speed.
+- 20. At 3333 ps, 20,003 cycles per initial delay of 1 ns, 700 µs, 50 ms, 500 ms, 1.1 s and 2 s gave no early or late samples. At 1 ns, 1.1 s and 2 s, changing CKE at 1666 and 1667 ps gave 0 and 20,003 reports respectively, with the correct pin values. A period change of ±2 ps remained silent and ±3 ps gave one `PHY_CLOCK`.
+- The six suites on `967f13a` printed six `pass` lines across ten simulations under `work/` with kirimasim 0.7.4. Nine used `1ms` and only `ddr_phy_reports_3333_late` used `1101ms`. The DRAM report run had 106 parts and each PHY report run had 123. A probe that printed a part and a check count before finishing at 1001 µs stopped with exit 4 and `time_limit` at 1 ms by default and at 500 µs when requested. Extending the limit let it finish. A subsequent default run again stopped at 1 ms. `announced` rejected both default runs despite the early check count.
+- Using those controls I ran `mutate.judge` for all 35 DRAM and PHY patches. Each produced its named failure. These included `dram_no_reset_needed` and `dram_x_is_a_reset`. The first three PHY report runs had no bench error for `phy_real_time`. Only `3333_late` exposed it. Both 3333 ps runs detected `phy_middle_early`. All three PHY suites passed in a copy with both trial changes from A and B.
+
+The directed DRAM probes used short startup waits. I did not repeat D5, the scoreboard, the checker or full CI. No approval is recorded.
