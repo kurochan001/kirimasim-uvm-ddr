@@ -1,0 +1,17 @@
+What: a reset hides that a line has not come in time
+Block: ddr_rules
+Check: ddr_rules_state
+Expects: WRONG line_reset_1_phase_0: LINE_LATE reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -701,8 +701,7 @@
+   // reset may come between two slots, or long after the last one, when CK stands still
+   function automatic void before_reset();
+     automatic longint slot_at = at;
+-    if (!AT_PINS) line_missing();
+-    else if (kept) begin
++    if (AT_PINS && kept) begin
+       if (in.reset_fell > before_last_ps && in.reset_fell < at) at = in.reset_fell;
+       device_ticks(at - 1);
+       device_late();

@@ -5,7 +5,7 @@ Expects: WRONG software_in_phase_1: SW_PHASE reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -383,7 +383,7 @@
+@@ -386,7 +386,7 @@
      if (!AT_PINS && enable === 1'b0 && busy === 1'b0) report(IDLE_CMD, $sformatf("%s while the block is disabled and idle", named()));
      else if (!AT_PINS && !running) begin          // a command of software (5.2)
        look(SW_PHASE);

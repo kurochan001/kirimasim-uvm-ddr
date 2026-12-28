@@ -1,0 +1,15 @@
+What: the limits of the device are judged at the slot after the reset, not at its time
+Block: ddr_rules
+Check: ddr_rules_refresh
+Expects: WRONG device_reset_0: DEV_GAP reported 1 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -703,7 +703,6 @@
+     automatic longint slot_at = at;
+     if (!AT_PINS) line_missing();
+     else if (kept) begin
+-      if (in.reset_fell > before_last_ps && in.reset_fell < at) at = in.reset_fell;
+       device_ticks(at - 1);
+       device_late();
+       at = slot_at;

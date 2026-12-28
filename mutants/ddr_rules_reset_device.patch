@@ -1,0 +1,16 @@
+What: a reset hides that a limit of the device had gone by
+Block: ddr_rules
+Check: ddr_rules_refresh
+Expects: WRONG device_reset_1: DEV_GAP reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -704,8 +704,6 @@
+     if (!AT_PINS) line_missing();
+     else if (kept) begin
+       if (in.reset_fell > before_last_ps && in.reset_fell < at) at = in.reset_fell;
+-      device_ticks(at - 1);
+-      device_late();
+       at = slot_at;
+     end
+   endfunction

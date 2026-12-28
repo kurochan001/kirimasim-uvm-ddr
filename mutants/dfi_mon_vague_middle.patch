@@ -1,0 +1,15 @@
+What: an X in the code of a command that goes exactly in the middle of the cycle is in time
+Block: dfi_mon
+Check: ddr_mon
+Expects: known: 0x0000000000000001, wanted 0x0000000000000000
+
+--- a/tb/ddr/dfi_mon.sv
++++ b/tb/ddr/dfi_mon.sv
+@@ -48,7 +48,6 @@
+       more = stood.size() > 1 && stood[1].from < now;
+       if (2 * stood[0].from < edge_before + now) begin
+         first = stood[0].value;
+-        if (!more || 2 * stood[1].from >= edge_before + now) unknown(first);  // it stands in the middle
+       end
+       else begin
+         unknown(stood[0].value);

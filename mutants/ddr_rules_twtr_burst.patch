@@ -5,7 +5,7 @@ Expects: WRONG 1600_TWTR_L_0_phase_0_below: TWTR_L reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -96,7 +96,7 @@
+@@ -97,7 +97,7 @@
        TRRD_L: return lim.trrd_l;        TRRD_S: return lim.trrd_s;        TFAW: return lim.tfaw;
        TRP, TRP_REF, TRP_MRS, ENABLE_EARLY: return lim.trp;                // ENABLE_EARLY: from a PRECHARGE of software
        TCCD_L_RD, TCCD_L_WR: return lim.tccd_l;                            TCCD_S_RD, TCCD_S_WR: return 4;

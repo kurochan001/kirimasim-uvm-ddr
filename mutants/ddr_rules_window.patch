@@ -5,7 +5,7 @@ Expects: WRONG 1250_phase_0_device_window_2: DEV_WINDOW reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -652,7 +652,7 @@
+@@ -659,7 +659,7 @@
      if (ref_n >= 16) begin
        d = at - ref_ps[ref_n % 16];
        look(DEV_WINDOW, d >= 2 * cfg.trefi_ps && d - step_ps < 2 * cfg.trefi_ps);

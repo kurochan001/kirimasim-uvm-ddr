@@ -5,7 +5,7 @@ Expects: WRONG closed_then_disabled_0_phase_0: REF_NEXT reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -468,7 +468,7 @@
+@@ -471,7 +471,7 @@
      if (on && !was_enabled) enabled();
      else if (!on && was_enabled) draining = s.reset_n === 1'b1;
      else if (draining && idle) begin

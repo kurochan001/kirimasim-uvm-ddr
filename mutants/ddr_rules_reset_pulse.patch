@@ -5,12 +5,12 @@ Expects: WRONG 1600_ck_never: CK_STABLE reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -711,7 +711,7 @@
+@@ -735,7 +735,7 @@
    function automatic void slot();
      now = longint'(s.slot); at = longint'(s.at_ps); cycle = now / 4;
      // A reset between two slots, while CK stood still
--    if (s.reset_n !== 1'b0 && in.reset_fell >= before_ps && in.reset_fell < at && was_reset_n) begin forget(); was_reset_n = 1'b0; was_cke = 1'b0; end
-+    if (s.reset_n !== 1'b0 && in.reset_fell >= before_ps && in.reset_fell < at && was_reset_n && 0) begin forget(); was_reset_n = 1'b0; was_cke = 1'b0; end
+-    if (s.reset_n !== 1'b0 && in.reset_fell >= before_ps && in.reset_fell < at && was_reset_n) begin
++    if (s.reset_n !== 1'b0 && in.reset_fell >= before_ps && in.reset_fell < at && was_reset_n && 0) begin
+       before_last_ps = before_ps; before_reset(); forget(); was_reset_n = 1'b0; was_cke = 1'b0;
+     end
      if (before_ps != NEVER && at > before_ps) step_ps = at - before_ps;
-     before_ps = at;
-     known();

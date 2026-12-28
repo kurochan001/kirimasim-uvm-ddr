@@ -5,12 +5,12 @@ Expects: moved: 0x0000000000000000, wanted 0x0000000000000001
 
 --- a/tb/ddr/dfi_mon.sv
 +++ b/tb/ddr/dfi_mon.sv
-@@ -44,7 +44,7 @@
-     moved = '0;
-     while (stood.size() > 0 && stood[0].from < now) begin
-       if (2 * stood[0].from < edge_before + now) first = stood[0].value;
--      else if (stood[0].value !== first) for (int k = 0; k < $bits(outputs_t); k++) if (stood[0].value[k] !== first[k]) moved[k] = 1'b1;
-+      else if (stood[0].value !== first && stood.size() == 1) for (int k = 0; k < $bits(outputs_t); k++) if (stood[0].value[k] !== first[k]) moved[k] = 1'b1;
-       if (stood.size() == 1 || stood[1].from >= now) break;  // the value that goes on into the next cycle stays
-       void'(stood.pop_front());
+@@ -52,7 +52,7 @@
+       end
+       else begin
+         unknown(stood[0].value);
+-        if (stood[0].value !== first) for (int k = 0; k < $bits(outputs_t); k++) if (stood[0].value[k] !== first[k]) moved[k] = 1'b1;
++        if (stood[0].value !== first && !more) for (int k = 0; k < $bits(outputs_t); k++) if (stood[0].value[k] !== first[k]) moved[k] = 1'b1;
+       end
+       if (more) void'(stood.pop_front());          // the value that goes on into the next cycle stays
      end

@@ -5,10 +5,10 @@ Expects: WRONG phy slot 25 number
 
 --- a/tb/ddr/dfi_mon.sv
 +++ b/tb/ddr/dfi_mon.sv
-@@ -69,7 +69,7 @@
-       out.pins_are(dfi.phy_reset_n, dfi.phy_cke, now);
+@@ -83,7 +83,7 @@
        for (int p = 0; p < 4; p++) begin
          s = decode(1'b1, dfi.phy_cs_n[p], dfi.phy_act_n[p], dfi.phy_bg[p], dfi.phy_ba[2*p +: 2], dfi.phy_a[17*p +: 17]);
+         if (s.cs_n !== 1'b1 && vague[p]) s.known = 1'b0;
 -        s.slot = 64'(4 * cycle + p); s.at_ps = 64'(now);
 +        s.slot = 64'(4 * cycle); s.at_ps = 64'(now);
          s.reset_n = dfi.phy_reset_n; s.cke = dfi.phy_cke;

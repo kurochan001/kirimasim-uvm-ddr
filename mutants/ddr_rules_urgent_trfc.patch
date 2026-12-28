@@ -5,12 +5,12 @@ Expects: WRONG urgent_deadline_after_trfc_0_0_phase_0: REF_URGENT reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -558,7 +558,7 @@
+@@ -564,7 +564,7 @@
+       report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from() + 1));
        idle_told = 1'b1;
      end
-     if (!on || busy !== 1'b0) begin quiet_since = NEVER; idle_told = 1'b0; end else if (quiet_since == NEVER) quiet_since = cycle;
--    if (running && owed_sure > int'(postpone) && !urgent_told && cycle > wait_from(urgent_since) + DEADLINE) begin
-+    if (running && owed_sure > int'(postpone) && !urgent_told && cycle > urgent_since + DEADLINE) begin
-       report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since), urgent_since));
+-    if (running && owed_sure > int'(postpone) && !urgent_told && cycle >= wait_from(urgent_since) + DEADLINE) begin
++    if (running && owed_sure > int'(postpone) && !urgent_told && cycle >= urgent_since + DEADLINE) begin
+       report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since) + 1, urgent_since));
        urgent_told = 1'b1;
      end

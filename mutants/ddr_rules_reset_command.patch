@@ -1,0 +1,16 @@
+What: the verdict about a command while a refresh is urgent comes one cycle late, so that a reset hides it
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG reset_after_command_1_phase_0: URGENT_CMD reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -608,7 +608,7 @@
+   endfunction
+ 
+   function automatic void judge_hasty();          // at the end of a cycle
+-    while (hasty.size() > 0 && cycle >= hasty[0].in_cycle + EARLY) begin
++    while (hasty.size() > 0 && cycle > hasty[0].in_cycle + EARLY) begin
+       report(URGENT_CMD, hasty[0].text, hasty[0].bank);
+       void'(hasty.pop_front());
+     end

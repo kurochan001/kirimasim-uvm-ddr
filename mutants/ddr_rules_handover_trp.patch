@@ -5,7 +5,7 @@ Expects: WRONG handover_both_phase_0: HANDOVER reported 1 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -471,7 +471,7 @@
+@@ -474,7 +474,7 @@
        draining = 1'b0;
        look(REF_DRAIN);
        if (owed_sure > 0) report(REF_DRAIN, $sformatf("the block has ended its work, and %0d refreshes are still due", owed_sure));

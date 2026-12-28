@@ -5,7 +5,7 @@ Expects: WRONG retired_early_3_phase_0: URGENT_CMD reported 1 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -581,7 +581,7 @@
+@@ -587,7 +587,7 @@
      automatic bit     wrong = 1'b1;
      look(URGENT_CMD, owed_sure > int'(postpone) && cycle == urgent_since + STOP - 1);
      for (int k = 0; k <= STOP; k++) begin         // the last interval may have ended after this cycle, and TREFI is longer than this time

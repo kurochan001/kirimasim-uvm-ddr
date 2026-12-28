@@ -1,0 +1,15 @@
+What: an X in the code of a command counts only at the end of the cycle
+Block: dfi_mon
+Check: ddr_mon
+Expects: known: 0x0000000000000001, wanted 0x0000000000000000
+
+--- a/tb/ddr/dfi_mon.sv
++++ b/tb/ddr/dfi_mon.sv
+@@ -82,7 +82,6 @@
+       out.pins_are(dfi.phy_reset_n, dfi.phy_cke, now);
+       for (int p = 0; p < 4; p++) begin
+         s = decode(1'b1, dfi.phy_cs_n[p], dfi.phy_act_n[p], dfi.phy_bg[p], dfi.phy_ba[2*p +: 2], dfi.phy_a[17*p +: 17]);
+-        if (s.cs_n !== 1'b1 && vague[p]) s.known = 1'b0;
+         s.slot = 64'(4 * cycle + p); s.at_ps = 64'(now);
+         s.reset_n = dfi.phy_reset_n; s.cke = dfi.phy_cke;
+         s.wrdata_en = dfi.phy_wrdata_en[p]; s.rddata_en = dfi.phy_rddata_en[p]; s.mask = dfi.phy_wrdata_mask[4*p +: 4];

@@ -5,12 +5,12 @@ Expects: moved: 0x0000000000000000, wanted 0x0000000000000001
 
 --- a/tb/ddr/dfi_mon.sv
 +++ b/tb/ddr/dfi_mon.sv
-@@ -43,7 +43,7 @@
-     automatic outputs_t first = 'x;
-     moved = '0;
-     while (stood.size() > 0 && stood[0].from < now) begin
--      if (2 * stood[0].from < edge_before + now) first = stood[0].value;
-+      if (2 * stood[0].from <= edge_before + now) first = stood[0].value;
-       else if (stood[0].value !== first) for (int k = 0; k < $bits(outputs_t); k++) if (stood[0].value[k] !== first[k]) moved[k] = 1'b1;
-       if (stood.size() == 1 || stood[1].from >= now) break;  // the value that goes on into the next cycle stays
-       void'(stood.pop_front());
+@@ -46,7 +46,7 @@
+     moved = '0; vague = '0;
+     while (more && stood.size() > 0 && stood[0].from < now) begin
+       more = stood.size() > 1 && stood[1].from < now;
+-      if (2 * stood[0].from < edge_before + now) begin
++      if (2 * stood[0].from <= edge_before + now) begin
+         first = stood[0].value;
+         if (!more || 2 * stood[1].from >= edge_before + now) unknown(first);  // it stands in the middle
+       end

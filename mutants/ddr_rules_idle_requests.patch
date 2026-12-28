@@ -5,7 +5,7 @@ Expects: WRONG idle_deadline_after_requests_0_phase_0: REF_IDLE reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -546,7 +546,7 @@
+@@ -552,7 +552,7 @@
    endfunction
  
    function automatic longint idle_from();
