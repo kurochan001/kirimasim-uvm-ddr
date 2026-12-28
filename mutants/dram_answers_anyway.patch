@@ -4,7 +4,7 @@ Check: ddr_phy_reports
 Expects: the DRAM answers without MR3
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -208,7 +208,7 @@
+@@ -217,7 +217,7 @@
  
    // Without the whole start the latencies and the content would be a guess, so READ and WRITE have no effect
    function automatic bit started(input string command);

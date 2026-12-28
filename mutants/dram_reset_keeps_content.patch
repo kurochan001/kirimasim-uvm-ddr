@@ -4,7 +4,7 @@ Check: ddr_dram
 Expects: RESET_n leaves the content
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -67,7 +67,6 @@
+@@ -74,7 +74,6 @@
    endfunction
  
    function automatic void clear();

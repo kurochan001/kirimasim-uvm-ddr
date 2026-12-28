@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: DRAM_DATA: the WRITE
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -134,7 +134,7 @@
+@@ -143,7 +143,7 @@
    function automatic int cwl_of(input bit [2:0] code);
      case (code)
        3'd0: return 9;    3'd1: return 10;   3'd2: return 11;   3'd3: return 12;

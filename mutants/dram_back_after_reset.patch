@@ -1,0 +1,15 @@
+What: A DRAM that comes back takes it that RESET_n was at 0 before, so a missing reset goes unreported
+Block: ddr_dram
+Check: ddr_dram_reports
+Expects: while RESET_n and CKE are 1: 4 reports in the place of 5
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -459,7 +459,7 @@
+ 
+   // The DRAM goes from the pins, or comes to them. It knows nothing from before
+   always @(attached) begin
+-    was_reset = 1'b0;
++    was_reset = 1'b1;
+     clear();
+     if (attached) new_reset();
+   end

@@ -1,0 +1,17 @@
+What: The DRAM comes back to the pins with its old state and its old content, as if it had been there all the time
+Block: ddr_dram
+Check: ddr_dram_reports
+Expects: while RESET_n and CKE are 1: 0 reports in the place of 5
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -459,9 +459,7 @@
+ 
+   // The DRAM goes from the pins, or comes to them. It knows nothing from before
+   always @(attached) begin
+-    was_reset = 1'b0;
+-    clear();
+-    if (attached) new_reset();
++    {dq_on, dqs_on} = '0;
+   end
+ 
+   assign pins.dq    = dq_on ? dq_out : 'z;

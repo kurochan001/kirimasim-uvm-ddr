@@ -845,6 +845,113 @@ module tb;
     expect_reports(2);
   endtask
 
+  // The switch that takes the DRAM off the pins ------------------------------------------------------------
+
+  // RESET_n in bit 0 and CKE in bit 1: all 12 changes between the four values. A DRAM forbids those from 0 to 3, 3 to 1 and 2 to 3
+  localparam bit [1:0] WALK [13] = '{0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3, 0};
+  localparam string WALK_LABELS = "DRAM_CKE DRAM_MRS DRAM_CMD DRAM_PIN DRAM_BANK DRAM_DATA";
+  localparam int    WALK_REPORTS = 8;              // 3 for CKE, and one for each of the five wrong commands
+
+  // These changes, then a start, a WRITE and a READ that are right, and five wrong commands. An answer comes only from a DRAM
+  // that is there. Without one look() wants Z at every clock
+  task automatic walk(input bit there);
+    automatic bit [15:0] changed = '0;
+    foreach (WALK[i]) begin
+      catch_up();
+      if (i > 0) changed[{next_cke, next_reset_n, WALK[i]}] = 1'b1;
+      {next_cke, next_reset_n} = WALK[i];
+      cursor += 8;
+    end
+    check($countones(changed) == 12, "cover: a change of RESET_n and CKE is missing");
+    start();
+    activate(3'd1, 16'd3);
+    write(3'd1, 10'h008, random_line(), '0, 40);
+    if (there) read(3'd1, 10'h008, 40);
+    else send(1'b1, 3'd1, {3'd5, 14'h1008}, 40);
+    precharge_all();
+    mrs(7, 14'h0000);
+    send(1'b1, 3'd0, {3'd3, 14'h0000}, 8);         // no command has this code
+    send(1'b1, 3'd0, {3'd2, 14'bx}, 8);
+    if (there) expect_line('x, 4);
+    send(1'b1, 3'd5, {3'd5, 14'h1008}, 40);        // the bank is closed
+    activate(3'd1, 16'd3);
+    if (there) content[place(3'd1, 10'h010)] = 'x;
+    send(1'b1, 3'd1, {3'd4, 14'h1010}, 40);        // no strobes come
+    precharge(3'd1);
+  endtask
+
+  // 1 ps after an edge of the clock, so that nothing else happens at the same time
+  task automatic set_attached(input bit there);
+    catch_up();
+    #1ps dram.attached = there;
+    foreach (rd_on[i]) rd_on[i] = 1'b0;
+    content.delete();
+    #1ps;
+    cursor += 8;
+  endtask
+
+  task automatic no_state();
+    automatic int unsigned commands = 0;
+    foreach (dram.seen[i]) commands += dram.seen[i];
+    check(pins.dq === 'z && pins.dqs_t === 'z && pins.dqs_c === 'z, "the DRAM has gone and drives a pin");
+    check(dram.mode_set == 0 && dram.open == 0 && dram.cl == 0 && dram.cwl == 0 && commands == 0 && !dram.busy(), "the DRAM has gone and keeps a state");
+    dram.write_line(1'b0, 2'd1, 16'd3, 10'h008, '1);
+    dram.write_byte(1'b0, 2'd1, 16'd3, 10'h008, 1'b0, 8'h55);
+    check(dram.read_line(1'b0, 2'd1, 16'd3, 10'h008) === 'x, "the DRAM has gone and keeps content");
+  endtask
+
+  task automatic off_the_pins();
+    settings(11, 0);
+    part("all changes of RESET_n and CKE, and wrong commands, with the DRAM", WALK_LABELS);
+    walk(1'b1);
+    expect_reports(WALK_REPORTS);
+    part("the DRAM goes in the middle of a READ, and all this comes again", "");
+    start();
+    activate(3'd1, 16'd3);
+    write(3'd1, 10'h008, random_line(), '0, 40);
+    read(3'd1, 10'h008, cl + 3);
+    catch_up();
+    #1ps check(pins.dq !== 'z && pins.dqs_t === 2'b11, "cover: the DRAM does not drive the pins when it goes");
+    set_attached(1'b0);
+    no_state();
+    walk(1'b0);
+    expect_reports(0);
+    no_state();
+    // The DRAM comes to pins that look as if it had been at work all the time. It was not, and a READ gets no answer
+    part("the DRAM comes back while RESET_n and CKE are 1", "DRAM_START DRAM_CKE DRAM_MRS");
+    set_attached(1'b1);
+    check(dram.reports - reports_before == 2, "RESET_n and CKE at 1 are reported at once when the DRAM comes back");
+    deaf_read(5);
+    for (int whole = 1; whole >= 0; whole--) begin
+      part(whole == 1 ? "the DRAM comes back while RESET_n is 0" : "the DRAM comes back while RESET_n is 0, and the start has no MRS",
+           whole == 1 ? "" : "DRAM_MRS DRAM_START");
+      start();
+      activate(3'd1, 16'd3);
+      write(3'd1, 10'h008, random_line(), '0, 40);
+      set_attached(1'b0);
+      next_reset_n = 1'b0;
+      next_cke = 1'b0;
+      cursor += 8;
+      set_attached(1'b1);
+      next_reset_n = 1'b1;                         // RESET_n was 0 before this for a DRAM that is there
+      cursor += 8;
+      catch_up();
+      next_cke = 1'b1;
+      cursor += 8;
+      if (whole == 1) foreach (ORDER[i]) mrs(ORDER[i], mr[ORDER[i]]);
+      zqcl();
+      if (whole == 1) begin
+        activate(3'd1, 16'd3);
+        read(3'd1, 10'h008, 40);                   // X: the content from before is gone
+        precharge(3'd1);
+        sound(0);
+      end else deaf_read(2);
+    end
+    part("all changes and wrong commands once more, with the DRAM", WALK_LABELS);
+    walk(1'b1);
+    expect_reports(WALK_REPORTS);
+  endtask
+
   task automatic mistakes();
     catch_up();
     part("power without RESET_n at 0", "DRAM_START");
@@ -857,6 +964,7 @@ module tb;
     wrong_modes();
     wrong_commands();
     wrong_data();
+    off_the_pins();
     part("the end", "");
     settings(11, 0);
     start();

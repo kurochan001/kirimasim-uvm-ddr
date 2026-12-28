@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: step 0: the place 0 in the DRAM has
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -340,10 +340,10 @@
+@@ -349,10 +349,10 @@
      endcase
      seen[command]++;
      case (command)

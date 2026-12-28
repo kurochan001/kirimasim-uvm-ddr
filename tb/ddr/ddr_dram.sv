@@ -17,6 +17,12 @@
 //   DRAM_ADDR   a row or a column that the model does not serve
 //   DRAM_DATA   a WRITE without all its strobes, or with unknown data or mask
 // It does not check the limits of time. That is the work of ddr_rules.
+//
+// A bench may take the DRAM off the pins while it runs, for a test that a DRAM forbids, such as every change of phy_reset_n and
+// phy_cke: dram.attached = 1'b0. The model then reports nothing, drives nothing and keeps no state, and the back door writes
+// nothing. dram.attached = 1'b1 is a power-up: the content is unknown, and the whole start is due again, with RESET_n at 0 first.
+// If RESET_n is 1 at that moment, this is reported. So the switch turns off all rules together, and none for a DRAM in use.
+// Leave it at 0 for some time, and do not change it at an edge of CK. The number of the reports runs on, and row_bits stays.
 module ddr_dram #(
   parameter int ROW_BITS = 16             // 14, 15 or 16
 ) (
@@ -27,6 +33,7 @@ module ddr_dram #(
   import ddr_pkg::*;
 
   int row_bits = ROW_BITS;                // a setting, which the bench may change while RESET_n is 0
+  bit attached = 1'b1;                    // 0: no DRAM is at the pins. The bench may change it at any time, see above
 
   // For the bench to look at
   int unsigned reports = 0;               // calls of $error
@@ -90,6 +97,7 @@ module ddr_dram #(
 
   function automatic void write_line(input bit bg, input bit [1:0] ba, input bit [15:0] row, input bit [9:0] col, input logic [127:0] value);
     automatic int unsigned at = 32'({bg, ba, row});
+    if (!attached) return;
     if (!page.exists(at)) page[at] = 'x;
     page[at][{col[9:3], 7'b0} +: 128] = value;
   endfunction
@@ -102,6 +110,7 @@ module ddr_dram #(
 
   function automatic void write_byte(input bit bg, input bit [1:0] ba, input bit [15:0] row, input bit [9:0] col, input bit high, input logic [7:0] value);
     automatic int unsigned at = 32'({bg, ba, row});
+    if (!attached) return;
     if (!page.exists(at)) page[at] = 'x;
     page[at][{col, high, 3'b0} +: 8] = value;
   endfunction
@@ -396,8 +405,11 @@ module ddr_dram #(
   for (genvar i = 0; i < 2; i++) begin : strobe
     bit [1:0] last = 2'b00;               // the last level: bit 1 for 1, bit 0 for 0
     realtime  lost = 0;                   // when the pair lost it
-    always @(dqs_1[i], dqs_0[i]) begin
-      if (!dqs_1[i] && !dqs_0[i]) lost = $realtime;
+    always @(dqs_1[i], dqs_0[i], attached) begin
+      if (!attached) begin
+        {last, rose[i], fell[i]} = '0;
+        lost = 0;
+      end else if (!dqs_1[i] && !dqs_0[i]) lost = $realtime;
       else begin
         if (lost != $realtime && lost != 0) last = 2'b00;
         if (dqs_1[i] && last[0]) begin rose[i] = 1'b1; rise_dq[8 * i +: 8] = pins.dq[8 * i +: 8]; rise_dm[i] = pins.dm_n[i]; end
@@ -410,7 +422,7 @@ module ddr_dram #(
 
   // The first transfer of a clock comes with the rising edge of ck, the second one with the falling edge. The data of a
   // WRITE is taken half a clock after its strobe, so a strobe may come up to half a clock too early or too late
-  always @(posedge ck) begin
+  always @(posedge ck) if (attached) begin
     if (pins.reset_n === 1'b0) was_reset = 1'b1;
     if (pins.reset_n === 1'b1) begin
       if (wr_on[now]) take(now, 1'b1, fell, fall_dq, fall_dm);
@@ -424,7 +436,7 @@ module ddr_dram #(
     end
   end
 
-  always @(negedge ck) if (pins.reset_n === 1'b1) begin
+  always @(negedge ck) if (attached && pins.reset_n === 1'b1) begin
     if (wr_on[now]) take(now, 1'b0, rose, rise_dq, rise_dm);
     rose = 2'b00;
     dqs_out = 1'b0;
@@ -432,15 +444,24 @@ module ddr_dram #(
     rd_on[now] = 1'b0;
   end
 
-  always @(pins.reset_n) begin
+  // RESET_n has a new value, or the DRAM finds this value when its power comes
+  function automatic void new_reset();
     if (pins.reset_n === 1'b1) begin
-      if (!was_reset) report("DRAM_START", "RESET_n rises, and was not 0 before");
+      if (!was_reset) report("DRAM_START", "RESET_n is 1, and was not 0 since the power came");
       if (pins.cke !== 1'b0) report("DRAM_CKE", $sformatf("CKE is %b when RESET_n rises", pins.cke));
     end else begin
       if (was_reset && pins.reset_n !== 1'b0) report("DRAM_PIN", $sformatf("RESET_n is %b", pins.reset_n));
       was_reset |= pins.reset_n === 1'b0;
       clear();
     end
+  endfunction
+  always @(pins.reset_n) if (attached) new_reset();
+
+  // The DRAM goes from the pins, or comes to them. It knows nothing from before
+  always @(attached) begin
+    was_reset = 1'b0;
+    clear();
+    if (attached) new_reset();
   end
 
   assign pins.dq    = dq_on ? dq_out : 'z;

@@ -2,7 +2,7 @@
 
 [日本語](d4-model.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections. Nobody has looked at the [last one](#after-the-second-look) yet.
+2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections. Nobody has looked at the [last one](#after-the-second-look) and at the [switch](#a-bench-without-the-dram) that came after it yet.
 
 Checked with: kirimasim 0.7.4.
 
@@ -31,6 +31,7 @@ The order of the files is `ddr_pkg.sv`, `ddr4_if.sv`, `dfi_if.sv`, `ddr_phy.sv`,
 | --- | --- |
 | `phy.delay_min`, `phy.delay_max` | Cycles from the last read slot of a line to its return, 1 to 16. Two different values give each line a random delay, and the order stays |
 | `dram.row_bits` | 14, 15 or 16, as MAP.ROWS says. Change it while RESET_n is 0 |
+| `dram.attached` | 1: the DRAM is at the pins, as always before a bench changes it. 0: [no DRAM is there](#a-bench-without-the-dram) |
 
 What a bench may ask the DRAM:
 
@@ -44,6 +45,27 @@ What a bench may ask the DRAM:
 | `reports` | The number of reports, which the PHY has too | INIT-04 |
 
 A class cannot name an instance, so a UVM bench needs a small class in the top module that calls these functions. A trial with an abstract class in a package and its child in the module ran.
+
+### A bench without the DRAM
+
+The item SW-01 wants all 12 changes between the four values of `PINS.RESET_N` and `PINS.CKE` (5.2#1). A DRAM forbids three of them, and the model reports these with `DRAM_CKE`: both rise together, RESET_n rises while CKE is 1, and CKE falls while RESET_n is 1. For such a test the bench takes the DRAM off the pins:
+
+```systemverilog
+dram.attached = 1'b0;                          // from here on nobody listens at the pins
+// the changes of PINS, and whatever else a DRAM would report
+dram.attached = 1'b1;                          // a power-up, best with RESET_n and CKE at 0
+// the whole start of section 5.3, with the wait of its step 1
+```
+
+- At 0 the model reports nothing and drives nothing, also in the middle of a READ. It keeps no state: the commands in `seen`, the mode registers and the content are gone, and `write_line` and `write_byte` have no effect.
+- The change to 1 is a power-up. The content is unknown, no mode register is set, and RESET_n has to be 0 before it is 1. If RESET_n is 1 at this moment, `DRAM_START` comes at once, and `DRAM_CKE` too unless CKE is 0.
+- There is no way to turn off a single rule with it. A DRAM that has been away answers no READ before a whole start.
+- `reports` counts on, so a report from before does not get lost, and `row_bits` keeps its value.
+- Leave it at 0 for some time, and change it away from the edges of CK. If it goes to 0 and back at one moment, it depends on the simulator whether the model sees that. kirimasim 0.7.4 does, and the model then begins with a power-up.
+
+The switch belongs to the model of the DRAM alone. The model of the PHY has no report about the values of phy_reset_n and phy_cke, except `PHY_PIN` for X and Z and `PHY_LATE` for a late change. In a trial with all 12 changes it reported nothing, with the DRAM and without it. A READ without the DRAM brings `PHY_STROBE`, because no strobe comes back. The checker and the monitors at the same pins do not know the switch.
+
+`ddr_dram_reports` has six parts for it. The same sequence, with the 12 changes, a start, a WRITE, a READ and five wrong commands, brings 8 reports with the DRAM, none without it, and 8 again after its return. The other parts bring it back while RESET_n is 1, and while RESET_n is 0 with a whole start and with one that has no MRS.
 
 ## The reports
 
@@ -89,7 +111,7 @@ On macOS arm64, on a machine with much other work, so the CPU time counts and no
 | --- | --- | --- |
 | `ddr_dram` | All 128 pairs of CL 9 to 24 and the 8 values of CWL, each address bit, masks, the back door, bursts of 4, 24 starts that write each mode register twice, resets | Pass, 346,911 checks |
 | `ddr_dram_2400` | The same with a clock of 0.833 ns | Pass, 346,659 checks |
-| `ddr_dram_reports` | 98 parts, nearly all with one mistake each | Pass: the announced labels alone, and in the right number |
+| `ddr_dram_reports` | 104 parts, nearly all with one mistake each, and the switch `attached` | Pass: the announced labels alone, and in the right number |
 | `ddr_phy` | All 90 pairs with CWL up to CL and 50 bursts for each, the delays 1, 2, 7, 16 and a changing one, 40 resets with traffic under way, 5 at a chosen phase, the places of the bytes, and outputs that move within a cycle | Pass, 1,910,286 checks, 3,040 lines |
 | `ddr_phy_2400` | The same with clk at 3.332 ns, and 20 pairs at 3.333 ns, where a DRAM clock is no whole number of ps | Pass, 2,172,495 and 802,220 checks |
 | `ddr_phy_reports` | 117 parts at each speed: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 913,059 and 993,213 checks |
@@ -98,11 +120,11 @@ On macOS arm64, on a machine with much other work, so the CPU time counts and no
 
 The latency test of D4 is a part of `ddr_phy_reports`. For CL 10 to 23, with CWL values from 9 to 18, the controller is one clock too long and one clock too short, first in CL and then in CWL. In each of these 56 cases at each speed all 24 lines came back wrong. With a wrong CWL none was stored right, and with a wrong CL all were. With the right latencies all were right.
 
-Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After each round of corrections one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` gave the announced reports alone. After the last correction four runs of it with `--race-seed`, two at each speed, did so too. The DRAM and its bench have not changed since, so their seeds were not repeated.
+Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After each round of corrections one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` gave the announced reports alone. After the last correction four runs of it with `--race-seed`, two at each speed, did so too. The switch of the DRAM came later. With it two more seeds of `ddr_dram_reports`, one of them at 0.833 ns, three runs of it with `--race-seed` and one of `ddr_dram` had no error of the bench.
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/<new directory>` finds all 27: 15 in the PHY and 12 in the DRAM. Six of them came with the [corrections](#after-the-review), three with the [answers](#the-answers-to-q-35-to-q-37), and two after the [second look](#after-the-second-look). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
+`python3 scripts/mutate.py --out work/<new directory>` finds all 29: 15 in the PHY and 14 in the DRAM. Six of them came with the [corrections](#after-the-review), three with the [answers](#the-answers-to-q-35-to-q-37), two after the [second look](#after-the-second-look), and two with the [switch](#a-bench-without-the-dram): `dram_back_with_state` comes back with its old state, and `dram_back_after_reset` misses that RESET_n was not at 0 since the return. The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
 
 ## Answers to the questions
 

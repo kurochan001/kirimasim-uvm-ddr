@@ -4,7 +4,7 @@ Check: ddr_dram_reports
 Expects: a start without MR3: 2 reports in the place of 3
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -195,7 +195,7 @@
+@@ -204,7 +204,7 @@
    // The end of the start: ZQCL or the first command that belongs after it. Each thing that is missing is reported once
    function automatic void after_modes(input string command);
      automatic bit [6:0] never = ~mode_set & ~never_told;

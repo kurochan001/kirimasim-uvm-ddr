@@ -3,7 +3,7 @@
 """The simulations of the models of the PHY and of the DRAM.
 
 `ddr_dram` drives the pins of the model of the DRAM with legal commands, and `ddr_dram_2400` does so with the other clock.
-`ddr_dram_reports` makes one mistake after the other and sees that the model names each of them.
+`ddr_dram_reports` makes one mistake after the other and sees that the model names each of them. It also takes the DRAM off the pins.
 
 `ddr_phy` has both models behind the PHY interface: all pairs of CL and CWL, every delay of the PHY, and resets at any time.
 `ddr_phy_2400` does so with the clock of the faster device, and once more with a clock that four periods of CK do not divide.
@@ -62,7 +62,7 @@ def ddr_dram_2400(work: Path) -> list[str]:
 
 
 def ddr_dram_reports(work: Path) -> list[str]:
-    return announced(work, "ddr_dram_reports", [*DRAM, "-GFAULTS=1", "--seed=1"], 90)
+    return announced(work, "ddr_dram_reports", [*DRAM, "-GFAULTS=1", "--seed=1"], 104)
 
 
 def ddr_phy(work: Path) -> list[str]:

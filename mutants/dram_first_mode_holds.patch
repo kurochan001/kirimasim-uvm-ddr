@@ -4,7 +4,7 @@ Check: ddr_dram
 Expects: the last value of a mode register does not hold
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -169,7 +169,7 @@
+@@ -178,7 +178,7 @@
      bad = |(value & FOREIGN[number]);
      case (number)
        0: begin
