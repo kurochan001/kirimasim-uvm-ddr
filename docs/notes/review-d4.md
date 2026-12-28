@@ -207,3 +207,27 @@ B. Repeat the point 20 probe with a single initial wait of 4,500 s, a simulation
 - Using those controls I ran `mutate.judge` for all 35 DRAM and PHY patches. Each produced its named failure. These included `dram_no_reset_needed` and `dram_x_is_a_reset`. The first three PHY report runs had no bench error for `phy_real_time`. Only `3333_late` exposed it. Both 3333 ps runs detected `phy_middle_early`. All three PHY suites passed in a copy with both trial changes from A and B.
 
 The directed DRAM probes used short startup waits. I did not repeat D5, the scoreboard, the checker or full CI. No approval is recorded.
+
+## Sixth look at the models, 2026-12-28
+
+I reviewed `b216321` and `257a45a`. Points 23 and 24 are addressed. I also tested the remaining use of real time that the record mentions. One low-priority case remains under synthetic conditions far beyond the supplied runs.
+
+### Finding
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 25 | other | `ddr_dram.sv:401–420`, `d4-model.md`, fifth look | 2.4#20, model's strobe check | At a large absolute time two different instants can compare equal as `$realtime` in ns. A DQS pair that goes through Z between low and high can then count as a valid strobe. The model stores and returns a known byte without reporting the missing edge. | A below | Use a 1 ps local unit with integer `$time` for the loss of a level, as in the PHY, or document the limit. |
+
+A. In `tb_ddr_dram.sv` wait 8800 s with CK stopped before the usual 10 ns delay. Use a limit of 8801 s, TCK 833 ps, CL 17 and CWL 12. Run `start()`, activate bank 1 row 3, write column 8 with `beef` on the first transfer and read it 40 CK later. Put the lower DQS pair at Z for the last 1 ps of the preamble. A separate observer with a 1 ps unit saw Z and high at 141613 and 141614 ps after the wait. Both gave the same real time in ns. The first read transfer was `beef` with no report. With no initial wait or with 4500 s the same gap gave one `DRAM_DATA` and `bexx`.
+
+I ran both speeds with four start shifts (0 to 3 ps) at each of 0, 4500, 8800 and 9100 s. All 32 intact writes were clean. Of the eight 1 ps gaps at each offset, the model missed 0, 0, 3 and 4 respectively. For 2 ps the counts were 0, 0, 0 and 2. Each miss gave all eight expected transfers on the pins despite the gap. In a copy, using integer ps and −1 for no loss gave one report and an unknown low byte in all 64 broken cases. All 32 controls stayed clean. All six suites passed with this change in the copy.
+
+### Earlier points and runs
+
+- 23. For each of 3332, 3333 and 5000 ps, start clk at 0 and schedule the first rise by nonblocking assignment at 0 or 1 ps. Hold reset for just that edge. With no change, a late 1 ps pulse on `phy_cke` or an early rise of `phy_reset_n`, all 18 cases had four CK rises and one sample in the first active cycle. Only the pulse gave `PHY_LATE`. The reset output reached the pin in that cycle.
+- 24. At 3333 ps the original 256 cycles after a 4500 s wait now sample at 1667 ps throughout. Over 20,003 cycles after each of 4500 and 9100 s, CKE changes at 1666 and 1667 ps gave 0 and 20,003 reports respectively. No pin value or sample time differed from the expectation. I also checked 3332 and 5000 ps after 4500 s, the 3333 ps midpoint after 1 ns, 1.1 s and 2 s, and period changes from −3 to +3 ps. Only ±3 ps gave `PHY_CLOCK`.
+- On the PHY read path, 396 trials covered all three periods and the same four offsets as A. The 12 clean lines came back intact. A 1 ps gap through X or Z on either byte at any of the eight transfers gave one `PHY_STROBE` and X in just that byte in all 384 trials.
+- With kirimasim 0.7.4 under `work/`, six suites printed `pass` across ten simulations. Each of the four PHY report runs had 124 parts. With the previous PHY each time-zero run had seven bench errors and a missing `PHY_LATE`. The 3332 ps run had no bench errors and the late run had 493.
+- I ran `mutate.judge` on all 37 model patches at `257a45a` and found each expected error in a finished simulation log. Both time-zero runs detected `phy_edge_at_zero`. Only `3333_late` detected `phy_time_from_ns` and `phy_real_time`. Applying the 37 patches again with `--fuzz=0` at `3125808` gave byte-for-byte identical models.
+
+The directed DRAM tests shorten startup. I did not seek the earliest offset for 25. To narrow it, vary the initial delay around 8800 s with the same 1 ps gap and shifts. I did not repeat D5, the checker or full CI. No approval is recorded.
