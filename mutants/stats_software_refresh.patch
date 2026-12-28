@@ -1,0 +1,15 @@
+What: STAT_REF does not count a REFRESH of software
+Block: ddr_mc
+Check: ddr_mc_edges
+Expects: STAT_REF after a REFRESH of software:
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -241,7 +241,7 @@
+   );
+ 
+   mc_stats u_stats (
+-    .clk, .rst_n, .clear(stat_clear && stat_clear_we), .rd(col && !col_write), .wr(col && col_write), .act, .refresh(refresh || sw_send && sw_send_op == 2'd1), .busy,
++    .clk, .rst_n, .clear(stat_clear && stat_clear_we), .rd(col && !col_write), .wr(col && col_write), .act, .refresh(refresh), .busy,
+     .rd_count(count_rd), .wr_count(count_wr), .act_count(count_act), .refresh_count(count_refresh), .busy_count(count_busy)
+   );
+ endmodule

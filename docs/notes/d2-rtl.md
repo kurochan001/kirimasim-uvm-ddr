@@ -80,7 +80,7 @@ The ranges of the last two rows differ from those before the review because the 
 
 ## Planted bugs
 
-[mutants/](../../mutants/) has 37 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 28 that the review, its answers, the later looks and the bench of D5 led to. For each of them the simulation fails with the expected report. 20 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
+[mutants/](../../mutants/) has 38 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 29 that the review, its answers, the later looks and D5 led to. For each of them the simulation fails with the expected report. 20 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
 
 Before the review, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
 
@@ -187,6 +187,10 @@ Codex [looked at these corrections](review-d2.md#fifth-look-2026-12-28) on the s
 | 36 | The property `ap_sums` at the top compares the three sums of `CWL`, 4 and another limit with the registers. The properties of the blocks cannot see a wrong sum. A new run of `ddr_mc_rand` uses the longest sums and has to meet each of them exactly. `top_twtr_short` is the planted bug |
 
 Codex [repeated the cases of both points](review-d2.md#follow-up-on-35-and-36-2026-12-28) with these corrections, and found both gaps closed. It then found one more point of the bench (37): the end of the work ended the duty to refresh after a PRECHARGE, against the answer to [Q-38](questions.md). The duty now lasts over a disable, and the first command of the block after it decides. `mc_checks` tries both possible commands. Its last point (38) asked for the same in the bench itself: `ddr_mc_again` has a third run, which takes the duty through the end of the work and a command of software, up to the REFRESH or to an ACTIVATE that has to be reported. It judges the first command of the block in the cycle of that command (39), and finds both faults that the bench had here. The design closes a row only for a refresh that is due, so it never gets there. Two properties say so now, as the review asked: `ap_why` of `mc_sched` names the reasons to close a row, and `ap_due` of `mc_refresh` says that a REFRESH is wanted only with a debt. `refresh_wanted_early` is the planted bug.
+
+### After the review of D5
+
+The [review of D5](review-d5.md) planted a fault in the wiring of the counters, which counts one cycle too many when the block becomes idle, and all 46 tests of the bench passed. `ddr_mc_edges` of D2 finds this fault: it counts the cycles with BUSY inside the block for itself, and compares `STAT_CYCLES` with this count. A second fault of the same wiring, a REFRESH of software that `STAT_REF` leaves out, passed there. The bench checked this counter only with the refreshes of the block. It now sends three REFRESH commands of software and reads the counter after each. The planted bug `stats_software_refresh` stays. The RTL has not changed.
 
 ## What the tools do not take
 

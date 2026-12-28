@@ -239,6 +239,7 @@ module automatic tb;
 
   task counters();
     int from;
+    logic [31:0] refreshes;
     string names [4] = '{"RD", "WR", "ACT", "REF"};
     fork
       begin
@@ -269,6 +270,14 @@ module automatic tb;
     expect_value("STAT_RD after a clear", 12'h050, 32'd0);
     expect_value("STAT_WR after a clear", 12'h054, 32'd0);
     expect_value("STAT_ACT after a clear", 12'h058, 32'd0);
+    // A REFRESH of software counts as one of the block does, and adds to no other counter
+    apb(1'b0, 12'h05c, 32'd0, refreshes);
+    for (int n = 1; n <= 3; n++) begin
+      put(12'h010, {12'd60, 1'b0, 2'd1, 17'd0});
+      until_idle();
+      expect_value("STAT_REF after a REFRESH of software", 12'h05c, refreshes + 32'(n));
+    end
+    expect_value("STAT_ACT after a REFRESH of software", 12'h058, 32'd0);
   endtask
 
   // Interrupts (section 5.9) -----------------------------------------------------------------------
