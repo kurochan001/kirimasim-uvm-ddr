@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Q-01 to Q-41 were answered as recommended. A-01 to A-04 still await the maintainer's review.
+2026-12-29 · Q-01 to Q-41 were answered as recommended. A-01 to A-04 still await the maintainer's review.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -101,6 +101,6 @@ The maintainer reads the changed texts and rows for A-01 to A-03 and decides on 
 | A-01 | The 37 texts and table rows changed or added since the approval of `b02cb0d`, including the date and revision history. These include the changes in `9a5051e`, the definition of a waiting request from D2 points 19 and 20, and the answers to Q-01 to Q-04, Q-11, Q-13, Q-27, Q-28, Q-30 and Q-31 | [Specification](../dut/ddr_mc_spec.docx), version date and sections 1.4, 2.3–2.4, 4.2, 5.1–5.4, 5.6–5.10, 9.1–9.3 and 10.2. To locate the changes, use `git diff b02cb0d 313c902 -- vplan/spec.txt` |
 | A-02 | 23 requirements, 59 items and 4 notes. In 37 of the items the names of the D5 tests are new (`34c7b77`), and `ae85d7f` changed REF-01 and REF-07 once more. The notes cover sections 5.4, 5.8, 5.9 and 5.10 | [Item table](../../vplan/ddr_mc_items.xlsx). Filter `requirements` and `plan` for `Status` set to `draft`. In `spec_notes`, `Reviewed by` is blank in rows 16 and 27–29 |
 | A-03 | 19 strategy rows, criterion C-07 for LIM-08 and LIM-09, and the nine tasks T-02 to T-07, T-09, T-11 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx). Filter `strategy` and `criteria` for `Status` set to `draft`. In `schedule` the nine tasks are `done` with `Reviewed by` blank |
-| A-04 | Decide separately whether D2, D3 and D4 meet the [acceptance criteria](../ddr/PLAN.md#what-each-step-has-to-show) | In `schedule` of the plan workbook, D2 is T-08, D3 is T-10 and D4 is T-13. All three milestones are `planned` |
+| A-04 | Decide separately whether D2, D3, D4 and D5 meet the [acceptance criteria](../ddr/PLAN.md#what-each-step-has-to-show) | In `schedule` of the plan workbook, D2 is T-08, D3 is T-10, D4 is T-13 and D5 is T-17. All four milestones are `planned` |
 
-As of 2026-12-28 the reviews of [D2](review-d2.md), [D3](review-d3.md) and [D4](review-d4.md) have no open findings. The maintainer can decide on each now.
+As of 2026-12-28 the reviews of [D2](review-d2.md), [D3](review-d3.md), [D4](review-d4.md) and [D5](review-d5.md) have no open findings. The maintainer can decide on D2, D3 and D4 now. The plan puts T-14 before the end of D5, the review of the ports and the clocking (PORT-01 and CLK-01), and it is still `planned`.

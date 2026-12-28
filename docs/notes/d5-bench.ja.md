@@ -310,4 +310,4 @@ LIM-05 は DDR4-1600、DDR4-2400 ともに合格しました。各速度でブ�
 | 2 の 32 乗を越えるカウンタ | カウンタの値を外から与えるテスト |
 | 7.2 節の残り 4 つの値、カバレッジの目標、長いランダムな実行 | D6 |
 | kirimasim 0.7.4 の内部エラー `SIR verifier: foreign objects: empty or duplicate reflected name`。macOS の 0.7.5 でも起きる。ビルドが止まる。条件は 2 つ。`context` を付けた `import "DPI-C"` が設計のどこかにあること（呼ばなくてもよい）と、`localparam` のアンパック配列を持つクラスのメソッドが、変数の添字でその配列を読むこと | [issue 460](https://github.com/kurochan001/kirimasim/issues/460) として報告済み。縮めて 0.7.5 で試したのは D2 のセッション。Linux では試していない。ベンチでは、クラスの普通の変数を使っている。`const static` の配列や、パッケージの `localparam` にした配列でもビルドできる。直ったリリースで、issue の縮めたファイルをビルドする |
-| Linux とリモートの CI での実行 | メンテナの指示のあとに push |
+| Linux での埋め込んだバグ。`0cc197e` の CI では、Ubuntu の `sims` と `smoke` は合格したが、`mutants` は `scripts/mutate.py` の時間切れで、1 つも判定する前に止まった | 制限時間を延ばした後の CI で、ubuntu-24.04 の `mutants` を見る |
