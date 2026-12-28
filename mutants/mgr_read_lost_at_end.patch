@@ -1,0 +1,15 @@
+What: The address of a read that is due in the last cycle before the driver gives up does not come
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: giving up with an offer due, case 3, wait 8: unexpected CHECK
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -144,7 +144,7 @@
+     axi4_mgr_item t;
+     if (!waits(cfg.vif.cb.arvalid, cfg.vif.cb.arready)) begin
+       cfg.vif.arvalid <= 1'b0;
+-      if (ar_todo.size() > 0 && ar_waited++ >= ar_todo[0].address_wait) begin
++      if (ar_todo.size() > 0 && ar_waited++ >= ar_todo[0].address_wait && (cfg.max_silence == 0 || silence + 1 < cfg.max_silence)) begin
+         t = ar_todo[0]; t.valid_cycle = next;
+         cfg.vif.arvalid <= 1'b1; cfg.vif.arcache <= t.cache; cfg.vif.arprot <= t.prot;
+         cfg.vif.arid <= t.at.id; cfg.vif.araddr <= t.at.addr; cfg.vif.arlen <= t.at.len; cfg.vif.arsize <= t.at.size; cfg.vif.arburst <= t.at.burst;

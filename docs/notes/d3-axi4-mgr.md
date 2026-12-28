@@ -40,7 +40,7 @@ On a Mac with Apple silicon, on 2026-12-28. The simulations also run in the chec
 | Forbidden bursts, sent on purpose | Six kinds, each reported by its assertion: over a page as a write and as a read, a wrong length of WRAP and FIXED, AxCACHE, strobes outside the beat |
 | Faults of the subordinate while the agent drives | Seven kinds, each reported |
 | `axi4_rules`, which breaks each of the assertions of the interface without an agent | Pass. It is as in the template |
-| 22 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
+| 23 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
 
 The first form of the self-test had two weak places. A burst that a reset ended could look as if it had its answer, and nobody would have seen it. And two of the planted faults counted as found by a report that the self-test provokes itself. `scripts/mutate.py` now also takes the reports of UVM and the name of the part.
 
@@ -75,6 +75,10 @@ Three planted faults came with this: `mgr_offer_after_end`, `mgr_stuck_once` and
 ### After the third look
 
 Codex [looked once more](review-d3.md#third-look-2026-12-28) and had one more finding about the self-test, and none about the agent. All the offers around the edge of giving up were writes (11). The self-test now has seven more cases with the address of a read, and `mgr_read_after_end` is the planted fault.
+
+### After the fourth look
+
+Codex [looked at that correction](review-d3.md#fourth-look-2026-12-28) and had one finding about the self-test, and none about the agent. The cases only looked at offers that did come, so an agent that left out the last one before it gives up went through (14). Each of the 28 cases now requires the exact number of addresses and beats: all that is due in time, and nothing later. `mgr_read_lost_at_end` is the planted fault.
 
 ## Not confirmed
 

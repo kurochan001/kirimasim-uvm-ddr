@@ -18,7 +18,7 @@ D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session
 - a simulation of each small block and of the whole design with random inputs, `mc_*` and `ddr_mc_*`. They are no UVM bench;
 - the first measurement of section 7.2: every limit holds.
 
-D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 22 planted faults are found. Codex has [looked at it](docs/notes/review-d3.md) three times, with 11 findings about the bench and two about the script for planted bugs, which are corrected. Nobody has looked at the last corrections yet.
+D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 23 planted faults are found. Codex has [looked at it](docs/notes/review-d3.md) four times, with 12 findings about the bench and two about the script for planted bugs, which are corrected. Nobody has looked at the last corrections yet.
 
 D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions have corrected what it found, each with its own part of the findings. Nobody has looked at the corrections yet. Three questions of each session, Q-32 to Q-37, are answered, and the sessions put the answers into their files. The session of D2 has read neither the files nor this review.
 
@@ -82,7 +82,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-37 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-38 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
 
 ## Not confirmed
 

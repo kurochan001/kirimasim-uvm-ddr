@@ -277,6 +277,7 @@ module tb;
       axi4_mgr_random_seq s = axi4_mgr_random_seq::type_id::create("s");
       axi4_mgr_item t, u;
       int kinds[string], limits[$] = '{1, 2, 3, 7, 16}, all_or_none[2] = '{0, 100}, wraps = 0, noted;
+      bit in_time;
       string wanted[$] = '{"type 0", "type 1", "type 2", "size 0", "size 1", "size 2", "size 3", "one beat", "long", "unaligned", "to the end of the page", "overtaken"};
       phase.raise_objection(this);
       repeat (3) @(posedge clk);
@@ -515,6 +516,11 @@ module tb;
         send(t); t.wait_end();
         same("given up", t.timed_out, 1);
         repeat (20) @(posedge clk);
+        // The driver gives up 10 cycles after the last thing that moved: the burst itself, which leaves room for waits up to 8, or two
+        // cycles later the channel of a write that did not wait. What is due before comes, and what is due after does not.
+        in_time = 1'(late <= (which inside {0, 1} ? 10 : 8));
+        same("addresses that were taken", all_reads.size() + all_writes.size(), 32'(which == 1 || in_time));
+        same("beats that were taken", early.size() + (all_writes.size() > 0 ? all_writes[0].data.size() : 0), 32'(which == 0 || (which != 3 && in_time)));
         if (all_writes.size() > 0) in_range("the cycle of the address", all_writes[0].valid, 0, t.end_cycle);
         if (all_reads.size() > 0) in_range("the cycle of the address", all_reads[0].valid, 0, t.end_cycle);
         if (all_writes.size() > 0 && all_writes[0].data.size() > 0) in_range("the cycle of the data", all_writes[0].last, 0, t.end_cycle);
