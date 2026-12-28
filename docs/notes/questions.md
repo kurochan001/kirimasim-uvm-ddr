@@ -59,6 +59,19 @@ These came up while the scoreboard was written ([record](d5-bench.md#questions-t
 | Q-30 | 5.6#3, 5.8#5 | All banks are closed for a REFRESH that is due, and a request comes before the REFRESH. May the block open a bank first? Q-19 says no for a row without a READ or WRITE. Does the same hold for a row that had one? | Yes, the same rule for both: after a PRECHARGE for a REFRESH, the REFRESH is the next command, apart from more PRECHARGE commands | The block may serve the request first, as 5.6#3 reads. The scoreboard would then have to know why a bank was closed | As recommended for Q-30 |
 | Q-31 | 5.6#6 | Q-19 and Q-30 are rules that no sentence of the specification has. Should it get one? | Yes, one sentence after 5.6#6 with the rule of Q-30, and a requirement for it. The items stay as they are, since CMD-03 has the check | No. The rule then stands only in this document, and a checker is stricter than the specification | As recommended for Q-31 |
 
+### After the review of D4
+
+The checker and the models asked these when they had corrected what the [review of D4](review-d4.md) found. None of the recommended answers changes the RTL.
+
+| ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
+| --- | --- | --- | --- | --- | --- |
+| Q-32 | 5.8#7, 5.8#8 | A refresh becomes urgent at an edge. Does this edge begin the first cycle with the greater debt, or end it? | It begins it, as 5.8#11 says for the debt itself. The checker then drops the cycle that it allows on top. No text | It ends it. Each rule of an urgent refresh then holds one cycle later | |
+| Q-33 | 5.8#8 | The block may retire a refresh up to 3 cycles before its REFRESH. Do the 40 cycles hold for the command at the PHY interface, or for the retirement? | For the command: "a REFRESH comes" names it. The checker then drops the 3 cycles that it allows on top. No text | For the retirement. The command may then come 43 cycles after the edge | |
+| Q-34 | 5.6#3, 5.6#9 | The check of CMD-03 says that the REFRESH follows whenever the block closes all banks while a refresh is due. But 5.6 does not say that it closes all banks for a REFRESH alone. What has to hold? | What 5.6#9 says, and the item follows it: after a PRECHARGE of a row without a READ or WRITE, and after one while no request waits and the block is enabled, the REFRESH is the next command apart from more PRECHARGE commands. A PRECHARGE of all banks for waiting requests stays legal | The specification says that the block closes all banks at once only for a REFRESH and at the end of the work. The RTL does this, and the check of today could stay | |
+| Q-35 | 2.4#4, 2.4#22 | An output has no meaning in a slot, for example the address without a command. Must it still be stable from the middle of the cycle on? | No. The model and the checker look only at what has a meaning there. No text | Yes, every output. The RTL keeps this too, since registers drive all of them | |
+| Q-36 | 2.4#4 | An output changes exactly in the middle of the cycle. Is that in time? | No. The PHY may use the value from this moment on, so it has to stand before. A report of the model may depend on the order of the processes there, and its record says so. No text | Yes. The PHY then may not sample before the next moment after the middle | |
+| Q-37 | 2.4#4 | An output changes in the second half and changes back within the same moment of the simulation. Is that a change? | No. Such a pulse has no width, and a circuit has none. No text | Yes. The checker then has to look at events and not at values | |
+
 ## Decisions
 
 | ID | Question | Recommended | Reason | Answer |
@@ -74,19 +87,6 @@ These came up while the scoreboard was written ([record](d5-bench.md#questions-t
 | Q-08 | The plan asks for a go of its own for D5. It has begun on the strength of the approval in advance, before D2 to D4 are accepted. Is that right? | Yes. D5 so far adds the environment, the driver and the scoreboard, and changes no RTL | A fault that the second look at D2 finds may cost a part of this work | Yes, D5 may proceed before acceptance of D2 to D4 |
 | Q-09 | D4 needs two sessions that do not see the RTL. They are two agents, started by the session that wrote the RTL. Each works in a copy without the RTL and without the records of D2. D5 has an agent of its own as well. Do they count as separate sessions? | Yes, together with the review of Q-10 | The agent of the models reports that its start showed it `HANDOFF.md`, with the summary of D2 but no RTL. The same is likely for the other one. All of them are the same AI model as the author of the RTL, so they can share a misreading | Count the sessions as separate with the review in Q-10 |
 | Q-10 | Who reviews D3 and D4? | Codex, as for D2. This session writes the request | Codex then has the second look at D2 and two more reviews to do | Codex reviews D3 and D4 |
-
-### After the review of D4
-
-The checker and the models asked these when they had corrected what the [review of D4](review-d4.md) found. None of the recommended answers changes the RTL.
-
-| ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
-| --- | --- | --- | --- | --- | --- |
-| Q-32 | 5.8#7, 5.8#8 | A refresh becomes urgent at an edge. Does this edge begin the first cycle with the greater debt, or end it? | It begins it, as 5.8#11 says for the debt itself. The checker then drops the cycle that it allows on top. No text | It ends it. Each rule of an urgent refresh then holds one cycle later | |
-| Q-33 | 5.8#8 | The block may retire a refresh up to 3 cycles before its REFRESH. Do the 40 cycles hold for the command at the PHY interface, or for the retirement? | For the command: "a REFRESH comes" names it. The checker then drops the 3 cycles that it allows on top. No text | For the retirement. The command may then come 43 cycles after the edge | |
-| Q-34 | 5.6#3, 5.6#9 | The check of CMD-03 says that the REFRESH follows whenever the block closes all banks while a refresh is due. But 5.6 does not say that it closes all banks for a REFRESH alone. What has to hold? | What 5.6#9 says, and the item follows it: after a PRECHARGE of a row without a READ or WRITE, and after one while no request waits and the block is enabled, the REFRESH is the next command apart from more PRECHARGE commands. A PRECHARGE of all banks for waiting requests stays legal | The specification says that the block closes all banks at once only for a REFRESH and at the end of the work. The RTL does this, and the check of today could stay | |
-| Q-35 | 2.4#4, 2.4#22 | An output has no meaning in a slot, for example the address without a command. Must it still be stable from the middle of the cycle on? | No. The model and the checker look only at what has a meaning there. No text | Yes, every output. The RTL keeps this too, since registers drive all of them | |
-| Q-36 | 2.4#4 | An output changes exactly in the middle of the cycle. Is that in time? | No. The PHY may use the value from this moment on, so it has to stand before. A report of the model may depend on the order of the processes there, and its record says so. No text | Yes. The PHY then may not sample before the next moment after the middle | |
-| Q-37 | 2.4#4 | An output changes in the second half and changes back within the same moment of the simulation. Is that a change? | No. Such a pulse has no width, and a circuit has none. No text | Yes. The checker then has to look at events and not at values | |
 
 ## What waits for somebody to read it
 
