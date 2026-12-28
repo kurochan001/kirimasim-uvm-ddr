@@ -1,0 +1,18 @@
+What: The debt falls in the cycle after the one with the REFRESH
+Block: mc_refresh
+Check: ddr_mc_rand
+Expects: DEBT:
+Formal: ap_falls
+--- a/rtl/mc_refresh.sv
++++ b/rtl/mc_refresh.sv
+@@ -40,7 +40,9 @@
+   assign late     = tick && !paid && debt_q == 4'd8;
+   assign urgent   = debt_q > 4'(postpone);
+   assign want     = debt_q != 4'd0 && (urgent || !waiting);
+-  assign debt     = debt_q;
++  logic [1:0] paid_q;
++  always_ff @(posedge clk) paid_q <= rst_n && run ? {paid_q[0], paid && !tick} : 2'd0;
++  assign debt     = debt_q + 4'(|paid_q);
+ 
+   always_ff @(posedge clk) begin
+     if (!rst_n) begin

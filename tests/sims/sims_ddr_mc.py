@@ -4,9 +4,9 @@
 
 `regs_limits` checks the generated register block without UVM. Those that start with `mc_` give a block of rtl/ random
 inputs and compare it with a model of the bench. Those that start with `ddr_mc_` do so with the whole design, and
-`ddr_mc_perf` measures section 7.2 of the specification. `mc_checks` tries two judgements that they use by themselves.
-Those that start with `d0_` are the trials of step D0
-(docs/notes/d0-trials.md), in a short form.
+`ddr_mc_perf` measures section 7.2 of the specification. `mc_checks` tries the judgements that they use by themselves.
+In `ddr_mc_again`, software disables the block and enables it again as soon as it can. Those that start with `d0_` are the
+trials of step D0 (docs/notes/d0-trials.md), in a short form.
 """
 
 from __future__ import annotations
@@ -156,5 +156,7 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
                              "--seed=6 +SPEED=0 +BURSTS=40 +WRITES=80 +DATA=3",
                              "--seed=7 +SPEED=0 +BURSTS=60 +TRFC=64 +TRFC_NEXT=300", "--seed=8 +SPEED=0 +BURSTS=60 +TRFC=300 +TRFC_NEXT=64",
                              *(f"--seed={seed} +SPEED=0 +SPREAD=1 +LONGEST=1 +BURSTS=600 +WRITES=50 +MAX_PASS=16 +REFUSED=0" for seed in (10, 11))),
+    # A disable and an enable at once, so that the limits have to hold over both
+    "ddr_mc_again": _design("ddr_mc_again", "--seed=1 +AGAIN=150", "--seed=2 +AGAIN=150"),
     "ddr_mc_perf": _design("ddr_mc_perf", "+PERF --seed=1", "+PERF --seed=2"),
     "d0_pins": d0_pins, "d0_pages": d0_pages, "d0_two_clocks": d0_two_clocks, "d0_gaps": d0_gaps}

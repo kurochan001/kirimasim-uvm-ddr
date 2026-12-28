@@ -159,3 +159,23 @@ Please look at these in particular:
 4. The 11 rows of the sheet `strategy` that your notes led to.
 
 The rules above hold here too.
+
+## The fourth look
+
+2026-12-28 · The points 27 to 31 are corrected. The bench of D5 found a fault of the design, which is corrected too.
+
+| | |
+| --- | --- |
+| Commits to look at | The one that adds this section, with `git log -1 -- docs/notes/d2-review-request.md`, and the one before it |
+| What became of each point | The record of D2, [After the third look](d2-rtl.md#after-the-third-look) and [A fault that the bench of D5 found](d2-rtl.md#a-fault-that-the-bench-of-d5-found) |
+| Result | A section with the date in `docs/notes/review-d2.md` and `docs/notes/review-d2.ja.md` |
+
+Please look at these in particular:
+
+1. The waits of `mc_limits` run on while `run` is 0. Does every distance of section 5.7 now hold over a disable, an enable and a change of the settings, also those that `mc_bank` keeps?
+2. The properties of `mc_limits`. After a change of the settings they forget the commands of before, and `ap_runs_down` with `old_left` takes over. Is there a wait that is too short and breaks none of them?
+3. The misreading had been the same in the RTL, in its properties and in the bench of the block. Is there another place where all three rest on one sentence that the specification does not have? Good candidates are other states that end with `run`.
+4. `serve` in `tests/sims/mc/mc_check_pkg.sv`: does one pair for each command say all that the limit on passes asks for, also with the list cut to the last requests?
+5. `ddr_mc_again` and the three new planted bugs, `limits_lost_at_rest`, `sched_pass_one_way` and `refresh_debt_after_command`.
+
+The rules above hold here too.

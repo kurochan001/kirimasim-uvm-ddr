@@ -1,0 +1,16 @@
+What: A disable drops the waits between the banks, so TFAW does not hold over a quick enable
+Block: mc_limits
+Check: ddr_mc_again
+Expects: LIMIT TFAW: 62 slots
+Formal: ap_runs_down
+--- a/rtl/mc_limits.sv
++++ b/rtl/mc_limits.sv
+@@ -79,7 +79,7 @@
+                   : wr ? 5'(col_phase) + (col_bg ? 5'(tccd_l) - 5'd4 : 5'd0) : 5'd0;
+ 
+   always_ff @(posedge clk) begin
+-    if (!rst_n) begin
++    if (!rst_n || !run) begin
+       rrd0_q    <= 4'd0;
+       rrd1_q    <= 4'd0;
+       faw1_q    <= 6'd0;

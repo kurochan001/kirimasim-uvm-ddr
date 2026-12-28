@@ -46,6 +46,10 @@ module tb;
       twtr_s = between(1, 15); twtr_l = between(1, 15); cl = between(9, 24); cwl = between(9, 20);
       trtw = between(cl - cwl + 6 > 4 ? cl - cwl + 6 : 4, 31); trefi = between(200, 400);
     end
+    if (option("AGAIN", 0) != 0) begin   // the last ACTIVATE commands still count after a disable and an enable
+      trcd = 5; trp = 4; tras = 16; trtp = 4; trc = 20; twr = 8; trfc = 64; trrd_s = 4; trrd_l = 6; tfaw = 63; tccd_l = 4;
+      twtr_s = 1; twtr_l = 1; cl = 11; cwl = 9; trtw = 8; trefi = 8191;
+    end
     trefi    = option("TREFI", trefi);
     trfc     = option("TRFC", trfc);
     trfc_next = option("TRFC_NEXT", 0);   // the value after the disable in the middle of the run
@@ -128,14 +132,15 @@ module tb;
   endfunction
 
   // The requests of each line, numbered in the order of section 5.5, and how many of them the block has taken (asked),
-  // got the data of (filled) and sent (sent). settled counts the writes that every later read has to see.
+  // got the data of (filled) and sent (sent)
   typedef struct packed {logic [127:0] data; logic [15:0] strb;} write_t;
-  typedef struct packed {int number; int part; int settled; int order;} read_t;
+  typedef struct packed {int number; int part; int order;} read_t;
   write_t       write_of [bit [57:0]];     // by line and number
   read_t        read_of [bit [57:0]];
-  int           asked_w [bit [25:0]], filled_w [bit [25:0]], sent_w [bit [25:0]], settled_w [bit [25:0]], asked_r [bit [25:0]], sent_r [bit [25:0]];
+  int           asked_w [bit [25:0]], filled_w [bit [25:0]], sent_w [bit [25:0]], asked_r [bit [25:0]], sent_r [bit [25:0]];
   int           owed = 0;                  // requests without a command
   int           bare = 0;                  // writes among them whose data has not all come: they do not wait yet (section 1.4)
+  waiting_count waits = new();
   int           outstanding_reads = 0, outstanding_writes = 0;   // bursts
   logic [127:0] found [bit [63:0]];        // what a READ has found, by burst and part
   logic [127:0] truth [bit [25:0]], store [bit [25:0]];   // the memory as the requests and as the pins make it
@@ -150,14 +155,18 @@ module tb;
     return {32'h9e3779b9 * {line, 6'd3}, 32'h9e3779b9 * {line, 6'd2}, 32'h9e3779b9 * {line, 6'd1}, ~{line, 6'd0}};
   endfunction
 
-  // How often a request was passed by younger ones of its direction. The order between the directions is not known here.
+  // How often a request was passed by younger ones of its direction
   typedef struct packed {int order; int passed;} place_t;
   place_t       line_up [2][$];
   int           order_w [bit [57:0]];
   int           orders = 0, most_passed = 0;
+  order_check   one_order = new();         // for the reads and the writes together, by the numbers of orders
   function automatic void leaves(bit write, int order);
     for (int n = 0; n < line_up[write].size(); n++) begin
       if (line_up[write][n].order == order) begin
+        checks++;
+        if (one_order.serve(write, order, line_up[write][n].passed, max_pass)) $error("PASSED: no order of all requests lets others pass the %s %0d at most %0d times", write ? "write" : "read", order, max_pass);
+        tidy();
         line_up[write].delete(n);
         return;
       end
@@ -168,13 +177,15 @@ module tb;
     end
   endfunction
 
-  // One order has to suit the reads and the writes together (section 5.5). The numbers of the requests are those of orders.
-  order_check   one_order = new();
+  // One order has to suit the reads and the writes together (section 5.5)
   int           last_order_w [bit [25:0]], last_order_r [bit [25:0]];   // of the last command to a line
+  function automatic void tidy();
+    one_order.forget(line_up[1].size() != 0 ? line_up[1][0].order : orders, line_up[0].size() != 0 ? line_up[0][0].order : orders);
+  endfunction
   function automatic void stands_before(bit write, int first, int second);
     checks++;
     if (one_order.put_before(write, first, second)) $error("ORDER: the %s %0d comes after the %s %0d, and no order of all requests allows this", write ? "write" : "read", second, write ? "read" : "write", first);
-    one_order.forget(line_up[1].size() != 0 ? line_up[1][0].order : orders, line_up[0].size() != 0 ? line_up[0][0].order : orders);
+    tidy();
   endfunction
 
   typedef struct packed {logic [25:0] place; longint slot; int number;} moving_t;
@@ -254,7 +265,7 @@ module tb;
             if (last_order_r.exists(line)) stands_before(1'b1, last_order_r[line], order_w[{line, number}]);
             last_order_w[line] = order_w[{line, number}];
             leaves(1'b1, order_w[{line, number}]);
-            owed--;
+            owed--; waits.went++;
           end
         end
       end else begin
@@ -267,13 +278,12 @@ module tb;
           if (number >= count_of(asked_r, line)) $error("REQUEST: a READ of the line %h that nobody asked for", {line, 4'h0});
           else begin
             read_t asked = read_of[{line, number}];
-            if (count_of(sent_w, line) < asked.settled) $error("ORDER: a READ of the line %h before a write that had its response", {line, 4'h0});
             found[{asked.number, asked.part}] = truth.exists(line) ? truth[line] : fresh(line);
             read_of.delete({line, number});
             if (last_order_w.exists(line)) stands_before(1'b0, last_order_w[line], asked.order);
             last_order_r[line] = asked.order;
             leaves(1'b0, asked.order);
-            owed--;
+            owed--; waits.went++;
           end
         end
       end
@@ -348,15 +358,24 @@ module tb;
 
   // Refresh: the rules of section 5.8 -------------------------------------------------------------
   //
-  // The bench counts the intervals from the enable on and the REFRESH commands at the pins. A REFRESH pays in its cycle or
-  // up to 3 cycles before it. So the debt of the block in a cycle lies between two numbers, which are known 2 cycles later.
+  // The bench counts the intervals from the enable on and the REFRESH commands at the pins
   int  intervals = 0, since_enable = 0, urgent_for = 0, longest_gap = 0, since_refresh = 0, intervals_at_end = 0;
   int  bare_refreshes = 0;   // REFRESH commands while the only requests are writes without all of their data
-  int  debt_then [3], due_then [3], sent_then [3], refreshes_now = 0;
-  bit  enabled = 1'b0, sure_then [3];
+  debt_check debt_now = new();
+  bit  enabled = 1'b0;
   deadline_check urgent_end = new(), idle_end = new();
   bit  enable_now = 1'b0;    // CTRL.ENABLE
   bit  lossy = 1'b0;         // the intervals are shorter than a REFRESH takes
+  bit  unfinished = 1'b0;    // a burst or a request was open at the end of the cycle before
+  int  bare_by = 0;
+  always @(negedge clk) begin
+    waits.settle();
+    unfinished = outstanding_reads + outstanding_writes + owed != 0;
+    bare_by    = bare;
+  end
+  // The values of the cycle before, for the rule about requests that wait
+  bit     debt_before = 1'b0, refresh_before = 1'b0;
+  longint rest_before = 0;
   always @(posedge clk) if (rst_n) begin
     automatic bit any = 1'b0, seen_refresh = 1'b0, working;
     automatic longint rest_until = (t_refresh + longint'(trfc_then) + 3) / 4 - 1;   // the last cycle of TRFC
@@ -364,20 +383,10 @@ module tb;
       if (!phy_act_n[p] || phy_a[17*p + 14 +: 3] inside {3'd4, 3'd5}) any = 1'b1;
       if (phy_act_n[p] && phy_a[17*p + 14 +: 3] == 3'd1) seen_refresh = 1'b1;
     end
-    working = enable_now || outstanding_reads + outstanding_writes + owed != 0;
+    working = enable_now || unfinished;
     if (own && !lossy) begin
-      // The debt of this cycle: the intervals that had ended, less the REFRESH commands up to the cycle before at least, and
-      // those up to 2 cycles later at most
-      if (sure_then[1]) begin
-        automatic int most = due_then[1] - sent_then[1], least = due_then[1] - refreshes_now - 32'(seen_refresh);
-        checks++;
-        if (debt_then[1] > most || debt_then[1] < least) $error("DEBT: %0d, expected %0d to %0d", debt_then[1], least, most);
-      end
-      debt_then = '{32'(dut.debt), debt_then[0], debt_then[1]};
-      due_then  = '{intervals, due_then[0], due_then[1]};
-      sent_then = '{refreshes_now, sent_then[0], sent_then[1]};
-      sure_then = '{enabled && working, sure_then[0], sure_then[1]};
-      refreshes_now += 32'(seen_refresh);
+      checks++;
+      if (debt_now.step(32'(dut.debt), intervals, seen_refresh, enabled && working)) $error("DEBT: %0d, expected %0d to %0d", debt_now.was, debt_now.least, debt_now.most);
 
       since_refresh++;
       if (since_refresh > longest_gap) longest_gap = since_refresh;
@@ -389,9 +398,12 @@ module tb;
       if (urgent_for >= 3 && any) $error("URGENT: a command for a request in the cycle %0d of an urgent refresh", urgent_for);
 
       if (urgent_end.step(cycle, urgent_for != 0, 1'b0, seen_refresh, rest_until)) $error("REFRESH: an urgent refresh waits for more than 40 cycles");
-      if (idle_end.step(cycle, dut.debt != 0, owed != bare, seen_refresh, rest_until)) $error("REFRESH: none in 40 cycles without a request");
-      if (seen_refresh && bare != 0 && owed == bare) bare_refreshes++;
+      if (idle_end.step(cycle - 1, debt_before, waits.any(), refresh_before, rest_before)) $error("REFRESH: none in 40 cycles without a request");
+      if (refresh_before && bare_by != 0 && !waits.any()) bare_refreshes++;
     end
+    debt_before    = dut.debt != 0;
+    refresh_before = seen_refresh;
+    rest_before    = rest_until;
     if (own && enabled) begin
       since_enable++;
       if (since_enable % trefi == 0) intervals++;
@@ -496,11 +508,29 @@ module tb;
     put(12'h044, 32'(irq_on) << 2);
     enable();
   endtask
+  // An enable as early as the block takes one: it refuses the write as long as BUSY is 1 (section 4.3), and software tries again
+  task automatic enable_soon();
+    bit refused = 1'b1;
+    @(posedge clk) #1;
+    while (refused) begin
+      psel = 1'b1; penable = 1'b0; pwrite = 1'b1; paddr = 12'h004; pwdata = 32'h1; pstrb = 4'hf;
+      @(posedge clk) #1 penable = 1'b1;
+      @(posedge clk) refused = pslverr;
+      checks++;
+      if (refused !== dut.busy) $error("APB: PSLVERR is %b for an enable, and BUSY is %b", refused, dut.busy);
+      #1;
+    end
+    psel = 1'b0; penable = 1'b0; enable_now = 1'b1;
+    begin_work();
+  endtask
   task automatic enable();
     put(12'h004, 32'h1);
-    own = 1'b1; enabled = 1'b1; since_enable = 0; intervals = 0; own_refreshes = 0; since_refresh = 0;
-    refreshes_now = 0; urgent_end.due = 1'b0; idle_end.due = 1'b0; sure_then = '{default: 1'b0};
+    begin_work();
   endtask
+  function automatic void begin_work();
+    own = 1'b1; enabled = 1'b1; since_enable = 0; intervals = 0; own_refreshes = 0; since_refresh = 0;
+    debt_now.clear(); urgent_end.due = 1'b0; idle_end.due = 1'b0;
+  endfunction
 
 
   // The end of the work: every request has its command, all banks are closed, and each refresh that was due was sent
@@ -592,7 +622,6 @@ module tb;
     last_of[write].delete(number);
   endfunction
 
-  int number_w [bit [63:0]];   // the number of a write request in its line, by burst and part
   function automatic void owe(burst_t b, bit write);
     int lines;
     int first = orders, earlier = ended_at[!write] == cycle ? ended_before[!write] : ended[!write];
@@ -604,28 +633,18 @@ module tb;
       if (write) begin
         order_w[{line, count_of(asked_w, line)}] = orders;
         write_of[{line, count_of(asked_w, line)}] = '0;
-        number_w[{b.number, n}] = count_of(asked_w, line);
         asked_w[line] = count_of(asked_w, line) + 1;
         bare++;
       end else begin
-        read_of[{line, count_of(asked_r, line)}] = '{b.number, n, count_of(settled_w, line), orders};
+        read_of[{line, count_of(asked_r, line)}] = '{b.number, n, orders};
         asked_r[line] = count_of(asked_r, line) + 1;
+        waits.came++;
       end
       orders++;
       owed++;
     end
     last_of[write][b.number] = orders - 1;
     if (earlier >= 0) stands_before(write, earlier, first);
-  endfunction
-
-  // The response of a write has come: every read whose address comes later has to see it
-  function automatic void settle(burst_t b);
-    if (b.resp != 0) return;
-    for (int n = 0; n < (int'(b.addr[3]) + int'(b.len) + 2) / 2; n++) begin
-      bit [25:0] line = b.addr[29:4] + 26'(n);
-      if (number_w[{b.number, n}] + 1 > count_of(settled_w, line)) settled_w[line] = number_w[{b.number, n}] + 1;
-      number_w.delete({b.number, n});
-    end
   endfunction
 
   // The error log, as section 6.3 describes it
@@ -690,7 +709,7 @@ module tb;
       if (!write_of.exists(key)) $error("BENCH: no request for the data of the line %h", {line, 4'h0});
       write_of[key].data[64*(half % 2) +: 64] = wdata;
       write_of[key].strb[8*(half % 2) +: 8]   = wstrb;
-      if (half % 2 == 1 || wlast) begin filled_w[line] = count_of(filled_w, line) + 1; bare--; end
+      if (half % 2 == 1 || wlast) begin filled_w[line] = count_of(filled_w, line) + 1; bare--; waits.came++; end
     end
     if (wlast) begin
       w_end[b.number] = cycle;
@@ -738,7 +757,6 @@ module tb;
       else begin
         automatic burst_t b = b_open[bid].pop_front();
         if (bresp !== b.resp) $error("BRESP: %0d for the address %h, expected %0d", bresp, b.addr, b.resp);
-        settle(b);
         ends(1'b1, b.number);
         w_end.delete(b.number);
         if (b.resp == 0 && b.len == 8'd255) full_length[{1'b1, b.addr[3]}]++;
@@ -878,6 +896,7 @@ module tb;
     stop();
     postpone = 0;
     put(12'h01C, {13'd0, 3'd0, 3'd0, 13'(trefi)});
+    if (limited) expect_value("REFRESH", 12'h01C, {13'd0, 3'd0, 3'd0, 13'd1560});   // what section 7.2 names for this measure
     enable();
     for (int n = 0; n < 3500; n++) add(1'b0, {2'd0, 26'($urandom), 4'd0}, 2, n % 8, 2000 + n);
     while (intervals < 4) @(posedge clk);
@@ -889,6 +908,41 @@ module tb;
     measure("longest_latency", worst, 250);
     checks++;
     if (lines_back != reads) $error("PERF: %0d lines for %0d READ commands", lines_back, reads);
+  endtask
+
+  // A disable right after a few writes, an enable as soon as BUSY is 0, and reads that wait for it. The distances of section
+  // 5.7 hold over both. The last ACTIVATE before and the fourth one after can stand as close as TFAW allows.
+  int over_enable = 1000;        // the least distance of such two ACTIVATE commands
+  task automatic again(int rounds);
+    int     number = 0, reads_then = 0, writes_then = 0, activates_then;
+    longint last_act;
+    fast = 1'b1; delay = 1;
+    for (int round = 0; round < rounds; round++) begin
+      // One request for each bank, so that each one needs an ACTIVATE. The writes come one in each cycle, and TRRD_L moves the
+      // ACTIVATE commands to other phases.
+      int count = between(1, 6);
+      for (int n = 0; n < count; n++) add(1'b1, {2'd0, line_of(3'(n + round), 16'($urandom) & 16'h3fff, 7'($urandom)), 4'd0}, 1, n, number++);
+      writes_then += count;
+      while (aw_todo.size() != 0) @(posedge clk);
+      put(12'h004, 32'h0);
+      for (int n = 0; n < 4; n++) add(1'b0, {2'd0, line_of({n[0], 2'(n / 2 + round)}, 16'($urandom) & 16'h3fff, 7'($urandom)), 4'd0}, 2, n, number++);
+      repeat (between(0, 1)) @(posedge clk);
+      enable_soon();
+      last_act       = last_acts[0];
+      activates_then = activates;
+      reads_then += 4;
+      until_done(reads_then, writes_then);
+      checks++;
+      if (activates != activates_then + 4) $error("AGAIN: %0d ACTIVATE commands for 4 reads of closed banks", activates - activates_then);
+      if (last_acts[0] - last_act < over_enable) over_enable = 32'(last_acts[0] - last_act);
+      put(12'h004, 32'h0);
+      end_of_work();
+      enable();
+    end
+    stop();
+    checks++;
+    if (over_enable != tfaw) $error("COVER: the least distance over an enable is %0d slots, and TFAW is %0d", over_enable, tfaw);
+    $display("AGAIN %0d", over_enable);
   endtask
 
   // Intervals that are shorter than a REFRESH takes. The debt grows to 9, and the block reports it (section 5.8). After
@@ -926,6 +980,7 @@ module tb;
     #1 rst_n = 1'b1;
     start();
     if ($test$plusargs("PERF")) performance();
+    else if (option("AGAIN", 0) != 0) again(option("AGAIN", 0));
     else begin
       // Half of the blocks share rows and banks, so that requests meet. For long bursts, 16 blocks make up 4 KiB.
       block_at = new[spread];

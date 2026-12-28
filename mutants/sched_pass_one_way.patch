@@ -1,0 +1,15 @@
+What: The limit on passes holds back only the requests of the direction of the oldest one
+Block: mc_sched
+Check: ddr_mc_rand
+Expects: PASSED: no order of all
+--- a/rtl/mc_sched.sv
++++ b/rtl/mc_sched.sv
+@@ -101,7 +101,7 @@
+     assign b           = bank[3*i +: 3];
+     assign open[i]     = bank_open[b];
+     assign hit[i]      = valid[i] && open[i] && bank_row[16*b +: 16] == row[16*i +: 16];
+-    assign may[i]      = hit[i] && ready[i] && (i == 0 || !only_oldest);
++    assign may[i]      = hit[i] && ready[i] && (i == 0 || !only_oldest || write[i] != write[0]);
+     assign wait_act    = b[2] ? act_wait1 : act_wait0;
+     assign wait_col    = write[i] ? 6'(b[2] ? wr_wait1 : wr_wait0) : b[2] ? rd_wait1 : rd_wait0;
+     assign own_act     = bank_act_wait[7*b +: 7];

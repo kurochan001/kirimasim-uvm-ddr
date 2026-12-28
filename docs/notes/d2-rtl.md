@@ -65,7 +65,7 @@ The ranges of the last two rows differ from those before the review because the 
 | `ddr_mc_regs` | 8 | 15 of 15 | 5 of 5 | kirimasim-formal |
 | `mc_map` | 4 | 4 of 4 | 2 of 2 | Both |
 | `mc_bank` | 2, from any sound state | 11 of 11 | 5 of 5 | Both |
-| `mc_limits` | 2, from any sound state | 8 of 8 | 5 of 5 | Both |
+| `mc_limits` | 2, from any sound state | 9 of 9 | 5 of 5 | Both, but `ap_sound` from kirimasim-formal alone in one run |
 | `mc_refresh` | 2, from any sound state | 11 of 11 | 3 of 3 | Both |
 | `mc_errlog` | 2, from any sound state | 4 of 4 | 2 of 2 | Both |
 | `mc_stats` | 2, from any state | 7 of 7 | 2 of 2 | Both |
@@ -80,7 +80,7 @@ The ranges of the last two rows differ from those before the review because the 
 
 ## Planted bugs
 
-[mutants/](../../mutants/) has 30 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 21 that the review, its answers and the second look led to. For each of them the simulation fails with the expected report. 16 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
+[mutants/](../../mutants/) has 33 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 24 that the review, its answers, the later looks and the bench of D5 led to. For each of them the simulation fails with the expected report. 18 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
 
 Before the review, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
 
@@ -140,6 +140,31 @@ Codex [looked at the corrections](review-d2.md#second-look-2026-12-28) on 2026-1
 
 Two hints of the second look are taken up too. `TRFC` changes while the block is idle, from 64 to 300 and from 300 to 64, and the next enable follows at once. A planted bug that comes to rest before the end of `TRFC` breaks the limit in both runs. The clear of an interrupt at the time of its event is now tried for all three sources.
 
+### After the third look
+
+Codex [looked again](review-d2.md#third-look-2026-12-28) on the same day, found no new fault of the design, and named five points of the bench. This is what became of them.
+
+| # | What was changed |
+| --- | --- |
+| 27 | The search for one order also takes the limit on passes. At each command, the requests of the other direction that have theirs and stand behind may only be so many as the limit still allows. A planted bug, `sched_pass_one_way`, breaks the limit between a read and a write alone |
+| 28 | With a REFRESH in the cycle c, the first cycle with the lower debt has to be one of c - 3 to c. The bench had one cycle less before and one more after. `refresh_debt_after_command` is the planted bug |
+| 29 | The performance run reads `REFRESH` back before the last measure, and compares it with the settings that section 7.2 names |
+| 30 | The old check of a READ against a write that had its response is gone. The search for one order says the same, without a wrong report when both come at one edge |
+| 31 | The bench counts the requests that wait at the edges, and looks at the count between two edges. So the order of its processes does not matter |
+
+`mc_checks` compares the search with another one through a grid of reads and writes, in 6000 random cases, 3000 of them with a limit of 0 to 2 passes. It also tries both sides of each window of 28 and 31.
+
+## A fault that the bench of D5 found
+
+After a disable and a quick enable, the fourth ACTIVATE after the last one of before could come 62 clocks after it, with `TFAW` at 63. The session of D5 found this on 2026-12-28 with the first test that looked for it.
+
+- The cause: `mc_limits` dropped its waits when `run` became 0. Section 5.1 names `TRC`, `TRP` and `TRFC` as what the block waits for before it hands over. The session of the RTL took this for all limits, but 5.7 holds without an exception.
+- Why nothing had found it: `mc_waits` forgot the commands of before at the same moment, so the block and its bench shared the misreading. The properties looked only at the time while `run` is 1. The bench of the whole design had the right check, but its enable never came soon enough.
+- The correction: the waits run on while `run` is 0, with the limits of the time of their commands. Nothing changes in the steps of section 5.1 or in `STATUS.BUSY`.
+- The checks: the properties of `mc_limits` hold in every cycle now, and `ap_runs_down` says that no wait loses more than the 4 slots of a cycle. `mc_waits` has pauses of 1 to 6 cycles, in which the limits may change, and counts 105 cases in place of 87. `ddr_mc_again` lets software try the enable again until the block takes it. Its least distance was 62 with the old block and is 63 now. The old fault is a planted bug, `limits_lost_at_rest`.
+
+`TFAW` at 63 is far above the 28 and 36 of section 5.3. By a count of the least limits, the other limits between the banks cannot break this way in the whole design. `mc_waits` tries them all in the block.
+
 ## What the tools do not take
 
 | What | Tool | Way around |
@@ -152,9 +177,9 @@ Two hints of the second look are taken up too. `TRFC` changes while the block is
 
 | What | How to check it |
 | --- | --- |
-| The corrections after the second look, by somebody who did not write them | Codex looks at them ([request](d2-review-request.md#the-third-look)) |
+| The corrections after the third look and of the fault that D5 found, by somebody who did not write them | Codex looks at them ([request](d2-review-request.md#the-fourth-look)) |
 | That the bench does not share a misreading of the specification with the RTL. One session wrote both | The scoreboard, the model of the DRAM and `ddr_rules` of D4 to D6 |
-| The scheduler and the queue with 8 and 16 entries, in every order of events | Simulation runs them. A formal target with `QDEPTH` at 8 has not been tried |
+| The scheduler with 16 entries, in every order of events | Simulation runs it. In a trial on 2026-12-28 with kirimasim-formal alone, all properties and covers of the queue with 8 and 16 entries and of the scheduler with 8 held, with up to 21 minutes for a target. With 16, the 17 properties of the scheduler held, but 4 of its 7 covers were not reached in 20 samples. That is no pass |
 | After how many cycles a request is served at the latest | No property gives a number. The performance run measures the longest latency under the conditions of section 7.1 |
 | The order of the IDs in `mc_axi`, in every order of events | Simulation runs it. There is no formal target |
 | That the RTL can be built as a circuit, and how fast it is | Not part of this project |

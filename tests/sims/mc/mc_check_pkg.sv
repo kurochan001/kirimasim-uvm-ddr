@@ -1,6 +1,6 @@
 // Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-// Two judgements of tb_ddr_mc that are easy to get wrong. tb_mc_checks tries them by themselves.
+// The judgements of tb_ddr_mc that are easy to get wrong. tb_mc_checks tries them by themselves.
 package mc_check_pkg;
 
   // The one order of section 5.5. The requests of each direction stand in the order of their numbers. What else is known
@@ -13,6 +13,7 @@ package mc_check_pkg;
     typedef struct {int first; int second;} pair_t;
     pair_t to_read[$];    // a write before a read
     pair_t to_write[$];   // a read before a write
+    int    served[2][$];  // the reads and the writes that have their commands, in the order of their numbers
 
     // The request first stands before second, which is a write or a read. The result is 1 when this contradicts the rest.
     function bit put_before(bit second_is_write, int first, int second);
@@ -26,11 +27,72 @@ package mc_check_pkg;
       end
     endfunction
 
+    // The request gets its command. passed: how many younger ones of its direction have theirs already. Those of the other
+    // direction that stand behind it may only be so many that limit holds (section 5.6). They are the last ones of a row in
+    // a fixed order, so all but these have to stand before the request, and one pair says so. The result is 1 when no order
+    // allows this.
+    function bit serve(bit write, int number, int passed, int limit);
+      int free = limit - passed, others = served[!write].size(), at;
+      serve = free < 0;
+      if (!serve && others > free) serve = put_before(write, served[!write][others - 1 - free], number);
+      at = served[write].size();
+      while (at > 0 && served[write][at - 1] > number) at--;
+      served[write].insert(at, number);
+      if (served[write].size() > limit + 1) void'(served[write].pop_front());
+    endfunction
+
     // A later pair ends in a request that has no command yet or gets it now. So a pair that begins before all of these
     // requests of its direction cannot contradict a later one.
     function void forget(int oldest_write, int oldest_read);
       for (int n = to_read.size() - 1; n >= 0; n--) if (to_read[n].first < oldest_write) to_read.delete(n);
       for (int n = to_write.size() - 1; n >= 0; n--) if (to_write[n].first < oldest_read) to_write.delete(n);
+    endfunction
+  endclass
+
+  // The debt of the block against the intervals and the REFRESH commands at the pins. With a REFRESH in the cycle c, the
+  // first cycle with the lower debt is one of c - 3 to c (section 5.8). So a cycle is judged 3 cycles later.
+  class debt_check;
+    int debt_then[3], due_then[3], paid_then[3], paid = 0;
+    bit sure_then[3];
+    int was, least, most;
+
+    function void clear();
+      paid = 0;
+      sure_then = '{default: 1'b0};
+    endfunction
+
+    // Called once in each cycle with its values. due: the intervals that had ended. sure: the numbers count in this cycle.
+    // The result is 1 when the debt was wrong 3 cycles ago.
+    function bit step(int debt, int due, bit refresh, bit sure);
+      was   = debt_then[2];
+      most  = due_then[2] - paid_then[1];           // less the commands up to that cycle
+      least = due_then[2] - paid - 32'(refresh);    // and less those of the 3 cycles after it
+      step  = sure_then[2] && (was > most || was < least);
+      debt_then = '{debt, debt_then[0], debt_then[1]};
+      due_then  = '{due, due_then[0], due_then[1]};
+      paid_then = '{paid, paid_then[0], paid_then[1]};
+      sure_then = '{sure, sure_then[0], sure_then[1]};
+      paid += 32'(refresh);
+    endfunction
+  endclass
+
+  // The requests that wait (section 1.4). Several processes count at the same edge, in an order that nobody knows. So a
+  // cycle is judged at the edge after its last one, with the numbers as they were between the two edges.
+  class waiting_count;
+    int came = 0, went = 0;                         // the requests that began to wait, and those that got their command
+    int came_by = 0, went_by = 0, went_earlier = 0;
+
+    // Called between two edges
+    function void settle();
+      came_by      = came;
+      went_earlier = went_by;
+      went_by      = went;
+    endfunction
+
+    // Called at an edge: a request waited in the cycle that ended at the edge before. The cycles of its address, or its last
+    // data, and of its command both belong to the time.
+    function bit any();
+      return came_by != went_earlier;
     endfunction
   endclass
 

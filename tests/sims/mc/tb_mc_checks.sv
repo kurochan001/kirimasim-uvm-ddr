@@ -1,7 +1,8 @@
 // Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-// The two judgements of mc_check_pkg by themselves: the order of the requests against a search through all pairs, and the
-// deadline of a REFRESH in every place around its end.
+// The judgements of mc_check_pkg by themselves: the order of the requests and the limit on passes against a search for an
+// order, the debt and the deadline of a REFRESH in every place around their ends, and the requests that wait with the
+// processes of an edge in both orders.
 module automatic tb;
   import mc_check_pkg::*;
   int checks = 0;
@@ -27,16 +28,47 @@ module automatic tb;
     return 1'b0;
   endfunction
 
+  // The same question with the limit on passes, by looking for one order. The requests of each direction stand in a fixed row, so
+  // an order is a way through a grid: the next one is a write or a read. A request fits behind so many of its own direction and so
+  // many of the other one when stands allows it, and when at most limit of those that had their command before it come later.
+  int command_no [N];   // when a request got its command, -1 without one
+  function automatic bit fits(int request, bit put [N], int limit);
+    int passes = 0;
+    for (int n = 0; n < N; n++) if (n != request) begin
+      if (stands[n][request] && !put[n]) return 1'b0;
+      if (stands[request][n] && put[n]) return 1'b0;
+      if (command_no[request] >= 0 && command_no[n] >= 0 && command_no[n] < command_no[request] && !put[n]) passes++;
+    end
+    return passes <= limit;
+  endfunction
+  function automatic bit any_order(int limit);
+    int row [2][$];
+    bit reach [N+1][N+1], put [N];
+    for (int n = 0; n < N; n++) row[write_of[n]].push_back(n);
+    reach[0][0] = 1'b1;
+    for (int r = 0; r <= row[0].size(); r++) for (int w = 0; w <= row[1].size(); w++) if (reach[r][w]) begin
+      put = '{default: 1'b0};
+      for (int k = 0; k < r; k++) put[row[0][k]] = 1'b1;
+      for (int k = 0; k < w; k++) put[row[1][k]] = 1'b1;
+      if (r < row[0].size() && fits(row[0][r], put, limit)) reach[r+1][w] = 1'b1;
+      if (w < row[1].size() && fits(row[1][w], put, limit)) reach[r][w+1] = 1'b1;
+    end
+    return reach[row[0].size()][row[1].size()];
+  endfunction
+
   function automatic int oldest_unsent(bit write, int next);
     for (int n = 0; n < next; n++) if (write_of[n] == write && !sent[n]) return n;
     return next;
   endfunction
 
-  function automatic void order_round(output bit wrong);
+  // With the limit N nobody passes too often
+  function automatic void order_round(int limit, output bit wrong, output bit by_passes);
     order_check book = new();
     int next = 0, left = N, lines = between(1, 3), last [2];
     bit told, changed;
     wrong = 1'b0;
+    by_passes = 1'b0;
+    command_no = '{default: -1};
     last = '{-1, -1};
     stands = '{default: 1'b0};
     sent = '{default: 1'b0};
@@ -56,15 +88,20 @@ module automatic tb;
         next++;
       end else if (what < 8) begin                           // a command
         pick = between(0, N - 1);
+        if (limit < N && between(0, 1) != 0) pick = oldest_unsent(1'($urandom), next);     // few passes, or no round is right
         if (pick < next && !sent[pick]) begin
           bit free = 1'b1;
-          int newest = -1;
+          int newest = -1, passed = 0;
           for (int n = 0; n < pick; n++) if (!sent[n] && write_of[n] == write_of[pick] && line_of[n] == line_of[pick]) free = 1'b0;
           if (free) begin
             for (int n = 0; n < next; n++) if (sent[n] && write_of[n] != write_of[pick] && line_of[n] == line_of[pick]) begin stands[n][pick] = 1'b1; newest = n; changed = 1'b1; end
-            sent[pick] = 1'b1;
+            for (int n = pick + 1; n < next; n++) if (sent[n] && write_of[n] == write_of[pick]) passed++;
+            command_no[pick] = N - left;
             left--;
             if (newest >= 0) told = book.put_before(write_of[pick], newest, pick);
+            told |= book.serve(write_of[pick], pick, passed, limit);
+            sent[pick] = 1'b1;
+            changed = 1'b1;
           end
         end
       end else begin                                         // a response: of a read only after its command
@@ -72,7 +109,14 @@ module automatic tb;
         if (pick < next && (write_of[pick] || sent[pick])) done[pick] = 1'b1;
       end
       book.forget(oldest_unsent(1'b1, next), oldest_unsent(1'b0, next));
-      wrong = changed && no_order();
+      if (changed) begin
+        wrong = !any_order(limit);
+        by_passes = wrong && !no_order();
+        if (limit == N) begin
+          checks++;
+          if (wrong !== no_order()) begin $error("BENCH: the two searches for an order differ"); return; end
+        end
+      end
       checks++;
       if (told !== wrong) begin $error("ORDER_CHECK: said %b, expected %b", told, wrong); return; end
     end
@@ -87,6 +131,59 @@ module automatic tb;
     four |= book.put_before(1'b1, rb, wb);
   endfunction
 
+  // Two requests to different lines, where the younger one passes. The write 0 has its response before the address of the
+  // read 1 comes, or in the same cycle, which leaves the order open.
+  function automatic bit read_passes(bit earlier, int limit);
+    order_check book = new();
+    read_passes = 1'b0;
+    if (earlier) read_passes |= book.put_before(1'b0, 0, 1);
+    read_passes |= book.serve(1'b0, 1, 0, limit);
+    read_passes |= book.serve(1'b1, 0, 0, limit);
+  endfunction
+  // The read 1 passes the read 0 and ends. Then the write 2 comes and passes the read 0 too.
+  function automatic bit write_passes(bit earlier, int limit);
+    order_check book = new();
+    write_passes = book.serve(1'b0, 1, 0, limit);
+    if (earlier) write_passes |= book.put_before(1'b1, 1, 2);
+    write_passes |= book.serve(1'b1, 2, 0, limit);
+    write_passes |= book.serve(1'b0, 0, 1, limit);
+  endfunction
+
+  // The debt ----------------------------------------------------------------------------------------
+  //
+  // One interval ends just before the cycle 10 and another one just before the cycle second. The REFRESH stands in the cycle 40,
+  // and the debt counts it from the cycle from on.
+  function automatic bit debt_wrong(int from, int second);
+    debt_check check = new();
+    debt_wrong = 1'b0;
+    for (int cycle = 1; cycle < 60; cycle++) begin
+      int due = 32'(cycle >= 10) + 32'(cycle >= second);
+      debt_wrong |= check.step(due - 32'(cycle >= from), due, cycle == 40, 1'b1);
+    end
+  endfunction
+
+  // The requests that wait --------------------------------------------------------------------------
+  //
+  // A request comes in the cycle first and has its command in the cycle last. The process that counts runs before or after the
+  // one that asks. The debt is there from the cycle 100 on, and no REFRESH comes.
+  function automatic void wait_round(int first, int last, bit counts_first, bit deadline);
+    waiting_count waits = new();
+    deadline_check check = new();
+    bit told = 1'b0;
+    for (int cycle = 90; cycle <= 141; cycle++) begin          // the edge at the end of the cycle
+      if (counts_first) begin waits.came += 32'(cycle == first); waits.went += 32'(cycle == last); end
+      if (cycle > 90) begin
+        checks++;
+        if (waits.any() !== (cycle - 1 >= first && cycle - 1 <= last)) $error("WAITS: %b in the cycle %0d of a request from %0d to %0d", waits.any(), cycle - 1, first, last);
+        told |= check.step(cycle - 1, cycle - 1 >= 100, waits.any(), 1'b0, 0);
+      end
+      if (!counts_first) begin waits.came += 32'(cycle == first); waits.went += 32'(cycle == last); end
+      waits.settle();
+    end
+    checks++;
+    if (told !== deadline) $error("WAITS: a request from %0d to %0d, late is %b", first, last, told);
+  endfunction
+
   // The deadline ------------------------------------------------------------------------------------
   //
   // The reason starts in the cycle 100. The command stands in the cycle 100 + place, and the block retires the refresh up to
@@ -99,13 +196,35 @@ module automatic tb;
   endfunction
 
   initial begin
-    int legal = 0, illegal = 0;
-    bit wrong;
+    int legal = 0, illegal = 0, legal_limit = 0, passes = 0;
+    bit wrong, by_passes;
     for (int n = 0; n < 3000; n++) begin
-      #1 order_round(wrong);
+      #1 order_round(N, wrong, by_passes);
       if (wrong) illegal++; else legal++;
     end
-    checks += 3;
+    for (int n = 0; n < 3000; n++) begin
+      #1 order_round(n % 3, wrong, by_passes);
+      if (!wrong) legal_limit++;
+      if (by_passes) passes++;
+    end
+    checks += 4;
+    if (legal_limit < 300 || passes < 300) $error("COVER: %0d rounds keep a limit on passes, %0d break it alone", legal_limit, passes);
+    for (int limit = 0; limit < 3; limit++) for (int earlier = 0; earlier < 2; earlier++) begin
+      checks += 2;
+      if (read_passes(1'(earlier), limit) !== (earlier == 1 && limit < 1)) $error("ORDER_CHECK: a read passes a write, with the limit %0d", limit);
+      if (write_passes(1'(earlier), limit) !== (limit < 1 + earlier)) $error("ORDER_CHECK: a write passes a read, with the limit %0d", limit);
+    end
+    for (int from = 34; from < 46; from++) for (int second = 34; second < 50; second++) begin
+      checks++;
+      if (debt_wrong(from, second) !== !(from inside {[37:40]})) $error("DEBT_CHECK: the debt falls in the cycle %0d, an interval ends before %0d", from, second);
+    end
+    for (int order = 0; order < 2; order++) begin
+      wait_round(139, 145, 1'(order), 1'b0);    // it comes in the last of the 40 cycles
+      wait_round(140, 145, 1'(order), 1'b1);    // and one cycle later
+      wait_round(95, 100, 1'(order), 1'b0);     // its command stands in the first cycle of the debt
+      wait_round(95, 99, 1'(order), 1'b1);
+      wait_round(120, 120, 1'(order), 1'b0);    // both in one cycle
+    end
     if (!four(1'b1)) $error("ORDER_CHECK: four commands without a common order pass");
     if (four(1'b0)) $error("ORDER_CHECK: four commands with a common order do not pass");
     if (legal < 300 || illegal < 300) $error("COVER: %0d rounds with an order, %0d without", legal, illegal);
@@ -118,6 +237,7 @@ module automatic tb;
       if (late(95, 95 - cancel, 0, cancel) !== (cancel >= 40)) $error("DEADLINE: the reason goes in the cycle %0d", cancel + 1);
     end
     $display("ORDERS %0d with an order, %0d without", legal, illegal);
+    $display("PASSES %0d keep the limit, %0d break it alone", legal_limit, passes);
     $display("CHECKS %0d", checks);
     $finish;
   end
