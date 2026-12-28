@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: phase 1: a command is accepted at the edge that takes the reset
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -256,7 +256,7 @@
+@@ -257,7 +257,7 @@
      past = QUIET;
      here = QUIET;
      ahead = QUIET;
@@ -13,7 +13,7 @@ Expects: phase 1: a command is accepted at the edge that takes the reset
      pins.dm_n = 2'b11;
      {dq_on, dqs_on} = 2'b00;
      line_q.delete();
-@@ -326,6 +326,7 @@
+@@ -327,6 +327,7 @@
      if (period > 0) for (int i = 0; i < 16; i++) begin
        if (i > 0) #((after_steps(i) - after_steps(i - 1)) * 1ps);
        step(i);

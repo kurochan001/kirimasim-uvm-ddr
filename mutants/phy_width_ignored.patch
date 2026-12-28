@@ -4,7 +4,7 @@ Check: ddr_phy_reports
 Expects: reports for pulses without a width on phy_cs_n
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -138,6 +138,7 @@
+@@ -139,6 +139,7 @@
        stands[phase] = slot_of(phase);
        differs[phase] = watching && meaning(stands[phase]) !== meaning(held[phase]);
      end

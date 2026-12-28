@@ -31,7 +31,7 @@ module ddr_phy #(
   dfi_if  dfi,
   ddr4_if pins
 );
-  timeunit 1ns;
+  timeunit 1ps;                           // so $time is a whole number of ps
   timeprecision 1ps;
 
   int delay_min = DELAY_MIN, delay_max = DELAY_MAX;   // settings, which the bench may change at any time
@@ -47,12 +47,13 @@ module ddr_phy #(
 
   // Every edge at the pins is counted from the last edge of clk, in 16 steps of a cycle. So the rounding to 1 ps never adds
   // up, and CK has exactly four periods in each cycle. Half a ps is rounded up: with 3333 ps the middle of a cycle is at 1666.5,
-  // and the PHY may not read before it. The numbers are whole ps, because a real number of ns has less room behind the point the
-  // later it is, and its error would decide about the half
-  longint start = 0, period = 0;
+  // and the PHY may not read before it. All times are whole ps and never real numbers, which become less exact the later it is.
+  // Time 0 is a time like any other, so NEVER says that something has not happened yet
+  localparam longint NEVER = -1;
+  longint start = NEVER, period = 0;
 
   function automatic longint now_ps();
-    return longint'($realtime * 1000.0);
+    return longint'($time);
   endfunction
 
   function automatic longint after_steps(input int number);     // ps from the edge of clk to a step
@@ -188,16 +189,16 @@ module ddr_phy #(
   logic [15:0] rise_dq, fall_dq;
   for (genvar i = 0; i < 2; i++) begin : strobe
     bit      was_1 = 1'b0, was_0 = 1'b0, take_rise = 1'b0, take_fall = 1'b0;
-    realtime lost = 0;                    // when the pair lost its level
+    longint  lost = NEVER;                // when the pair lost its level
     always @(dqs_1[i], dqs_0[i]) begin
-      if (!dqs_1[i] && !dqs_0[i]) lost = $realtime;
+      if (!dqs_1[i] && !dqs_0[i]) lost = now_ps();
       else begin
-        if (lost != 0 && lost != $realtime) {was_1, was_0} = 2'b00;
+        if (lost != NEVER && lost != now_ps()) {was_1, was_0} = 2'b00;
         if (dqs_1[i] && was_0) take_rise <= #(after_steps(1) * 1ps) !take_rise;
         if (dqs_0[i] && was_1) take_fall <= #(after_steps(1) * 1ps) !take_fall;
         was_1 = dqs_1[i];
         was_0 = dqs_0[i];
-        lost = 0;
+        lost = NEVER;
       end
     end
     always @(take_rise) begin rise_dq[8 * i +: 8] = pins.dq[8 * i +: 8]; rose[i] = 1'b1; end
@@ -315,7 +316,7 @@ module ddr_phy #(
     end_watch();
     if (period > 0 && !quiet && (now - start > period + 2 || now - start < period - 2))
       report("PHY_CLOCK", $sformatf("a period of %0d ps after one of %0d ps", now - start, period));
-    if (start > 0) period = now - start;
+    if (start != NEVER) period = now - start;
     start = now;
     cycle++;
     was_reset |= dfi.rst_n === 1'b0;

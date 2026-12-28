@@ -4,7 +4,7 @@ Check: ddr_phy_reports
 Expects: 0 reports for the bit 21 of a slot with write data in phase 0, change 0
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -98,6 +98,7 @@
+@@ -99,6 +99,7 @@
    // with a command the bits that the table of section 2.4 leaves open. But these bits still have to be 0 or 1, and x ^ x is X
    function automatic slot_t meaning(input slot_t s);
      if (s.wr === 1'b0) {s.data, s.mask} = '0;

@@ -4,7 +4,7 @@ Check: ddr_phy_reports
 Expects: that comes 1 ps before the middle
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -56,7 +56,7 @@
+@@ -57,7 +57,7 @@
    endfunction
  
    function automatic longint after_steps(input int number);     // ps from the edge of clk to a step

@@ -8,7 +8,8 @@
 `ddr_phy` has both models behind the PHY interface: all pairs of CL and CWL, every delay of the PHY, and resets at any time.
 `ddr_phy_2400` does so with the clock of the faster device, and once more with a clock that four periods of CK do not divide.
 `ddr_phy_reports` plays a controller with mistakes, at all three clocks. With a latency that is wrong by one clock no line may be right.
-One more run has the first edge of clk after 1.1 s, when a real number of ns is too coarse to decide about half a ps.
+Two of its four runs begin with a rising edge at time 0, and one has a clock that begins after 4500 s, when a real number of ns no longer
+tells one ps from the next.
 """
 
 from __future__ import annotations
@@ -77,10 +78,10 @@ def ddr_phy_2400(work: Path) -> list[str]:
 
 def ddr_phy_reports(work: Path) -> list[str]:
     # A name that goes on with a digit, since scripts/mutate.py reads no other log beside the first one
-    return (announced(work, "ddr_phy_reports", [*BOTH, "-GFAULTS=1", "--seed=1"], 123)
-            + announced(work, "ddr_phy_reports_2400", [*BOTH, "-GFAULTS=1", "-GPERIOD=3332", "--seed=2"], 123)
-            + announced(work, "ddr_phy_reports_3333", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "--seed=3"], 123)
-            + announced(work, "ddr_phy_reports_3333_late", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "-GSTART=1100", "--seed=4"], 123, "1101ms"))
+    return (announced(work, "ddr_phy_reports", [*BOTH, "-GFAULTS=1", "-GAT_ONCE=1", "--seed=1"], 124)
+            + announced(work, "ddr_phy_reports_2400", [*BOTH, "-GFAULTS=1", "-GPERIOD=3332", "--seed=2"], 124)
+            + announced(work, "ddr_phy_reports_3333", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "-GAT_ONCE=1", "--seed=3"], 124)
+            + announced(work, "ddr_phy_reports_3333_late", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "-GSTART=4500000", "--seed=4"], 124, "4501s"))
 
 
 SIMS: dict[str, Callable[[Path], list[str]]] = {

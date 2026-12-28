@@ -1,0 +1,15 @@
+What: An edge of clk at time 0 counts as none, so CK stands still for one cycle more
+Block: ddr_phy
+Check: ddr_phy_reports
+Expects: 0 periods of CK in the first cycle after the reset
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -316,7 +316,7 @@
+     end_watch();
+     if (period > 0 && !quiet && (now - start > period + 2 || now - start < period - 2))
+       report("PHY_CLOCK", $sformatf("a period of %0d ps after one of %0d ps", now - start, period));
+-    if (start != NEVER) period = now - start;
++    if (start > 0) period = now - start;
+     start = now;
+     cycle++;
+     was_reset |= dfi.rst_n === 1'b0;

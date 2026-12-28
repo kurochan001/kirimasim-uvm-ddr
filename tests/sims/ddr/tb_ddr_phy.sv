@@ -12,19 +12,26 @@
 // just before the middle of some cycles, and those that mean nothing move at any time (section 2.4). With FAULTS at 1 the bench
 // plays a controller with a mistake in each part. "PART" lines say which reports of the models have to come until the next one.
 module tb;
+  timeunit 1ps;                                    // so $time is a whole number of ps, however late it is
+  timeprecision 1ps;
   import ddr_pkg::*;
   parameter int PERIOD = 5000;                     // of clk, in ps: 5000 for DDR4-1600, 3332 or 3333 for DDR4-2400
   parameter int PAIRS  = 90;                       // how many pairs of CL and CWL
   parameter int BURSTS = 50;                       // for each of them
   parameter int RESETS = 40;
   parameter bit FAULTS = 1'b0;
-  parameter int START  = 0;                        // ms before the first edge of clk. A late cycle has the same edges as an early one
+  parameter int START  = 0;                        // ms before clk begins. A late cycle has the same edges as an early one
+  parameter bit AT_ONCE = 1'b0;                    // clk begins with its rising edge, and not with the half of a cycle before it
   localparam bit FAST = PERIOD < 4000;
 
-  logic clk = 1'b0, rst_n = 1'b1;
+  logic clk = 1'b0, rst_n = !FAULTS;               // with FAULTS the first edge of clk takes a reset
   int   period = PERIOD;                           // only the last mistake changes it
   initial begin
     if (START > 0) #(START * 1ms);
+    if (AT_ONCE) begin
+      clk <= 1'b1;                                 // at time 0 all processes wait for it by then
+      #((period - period / 2) * 1ps) clk = 1'b0;
+    end
     forever begin
       #(period / 2 * 1ps) clk = 1'b1;
       #((period - period / 2) * 1ps) clk = 1'b0;
@@ -238,22 +245,24 @@ module tb;
 
   // A slot stands at the pins 3 clocks later: this is the one constant delay. Slots from before a reset are gone, and the
   // pins are as after one
-  realtime clk_time = 0;
-  int      ck_edges = 0, pin_checks = 0;
+  longint  clk_time = 0;
+  int      clk_edges = 0, ck_edges = 0, pin_checks = 0;
   always @(posedge clk) begin
-    if (known && clk_time > 0) check(ck_edges == 4, $sformatf("%0d periods of CK in a cycle", ck_edges));
+    // Two edges of clk show the PHY its period, so CK stands still in the first cycle alone
+    if (known && clk_edges > 1) check(ck_edges == 4, $sformatf("%0d periods of CK in a cycle", ck_edges));
+    clk_edges++;
     ck_edges = 0;
-    clk_time = $realtime;
+    clk_time = $time;
   end
 
   always @(posedge pins.ck_t) begin
     automatic int here;
     automatic slot_t s;
-    automatic realtime off;
+    automatic real off;
     #1ps;                                          // the edges of clk and of CK fall on one time. Let both have happened
     ck_edges++;
-    off = $realtime - 0.001 - clk_time - (ck_edges - 1) * period / 4000.0;       // rounded to 1 ps, and never more than that
-    check((off < 0.0011 && off > -0.0011) || period != PERIOD, $sformatf("CK rises %0.3f ns after clk", $realtime - clk_time));
+    off = longint'($time) - 1 - clk_time - (ck_edges - 1) * period / 4.0;        // rounded to 1 ps, and never more than that
+    check((off < 1.1 && off > -1.1) || period != PERIOD, $sformatf("CK rises %0d ps after clk", longint'($time) - 1 - clk_time));
     here = 4 * cycle + ck_edges - 1 - 3;
     s = here >= 4 * first_cycle ? tape[here % SIZE] : DES;
     if (known) begin
@@ -667,6 +676,23 @@ module tb;
 
   task automatic part(input string name, input string labels);
     $display("PART %s: %s", name, labels);
+  endtask
+
+  // One edge with rst_n at 0 is enough for a reset, also when it is the first one of clk. The block is at work from the second
+  // edge on, which shows the PHY the period, so this cycle already has everything: CK, the pins, and the watch for late changes
+  task automatic first_cycles();
+    part("the first edge of clk takes the reset, and the next cycle has a pulse in its second half", "PHY_LATE");
+    @(posedge clk);
+    #1ps rst_n = 1'b1;
+    want_reset_n = 1'b1;
+    @(posedge clk);
+    #(period * 5 / 8 * 1ps) dfi.phy_cke = !dfi.phy_cke;
+    #1ps dfi.phy_cke = !dfi.phy_cke;
+    #((period - period * 5 / 8 - 2) * 1ps);
+    check(clk_edges == 2 && ck_edges == 4, $sformatf("%0d periods of CK in the first cycle after the reset", ck_edges));
+    check(pins.reset_n === 1'b1, "phy_reset_n of the first cycle after the reset does not reach the pin");
+    @(posedge clk);
+    #1ps check(phy.reports == 1, $sformatf("%0d reports for a pulse in the first cycle after the reset", phy.reports));
   endtask
 
   // Every line is written once and then read, all bytes each time. late_read and late_write move the latencies of the
@@ -1152,8 +1178,11 @@ module tb;
 
   initial begin
     foreach (tape[i]) tape[i] = DES;
-    repeat (3) @(posedge clk);                     // the outputs of the block are X, and the DRAM must not see them
-    check(phy.reports == 0 && dram.reports == 0 && pins.reset_n === 1'b0 && pins.cs_n === 1'b1, "the pins before the first reset");
+    if (FAULTS) first_cycles();
+    else begin
+      repeat (3) @(posedge clk);                   // the outputs of the block are X, and the DRAM must not see them
+      check(phy.reports == 0 && dram.reports == 0 && pins.reset_n === 1'b0 && pins.cs_n === 1'b1, "the pins before the first reset");
+    end
     reset(1);
     if (FAULTS) begin
       trusting = 1'b0;

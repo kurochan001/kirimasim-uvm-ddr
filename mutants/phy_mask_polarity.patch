@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: the second transfer of a slot with write data
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -284,7 +284,7 @@
+@@ -285,7 +285,7 @@
        end
        1: if (here.wr === 1'b1) begin      // the second transfer
          dq_out = here.data[31:16];

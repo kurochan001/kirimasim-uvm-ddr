@@ -1,0 +1,15 @@
+What: The time in ps comes from a real number of ns, which misses it by 1 ps very late in a simulation
+Block: ddr_phy
+Check: ddr_phy_reports
+Expects: CK rises 2501 ps after clk
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -53,7 +53,7 @@
+   longint start = NEVER, period = 0;
+ 
+   function automatic longint now_ps();
+-    return longint'($time);
++    return longint'($realtime / 1000.0 * 1000.0);
+   endfunction
+ 
+   function automatic longint after_steps(input int number);     // ps from the edge of clk to a step
