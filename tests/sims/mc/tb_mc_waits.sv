@@ -126,13 +126,55 @@ module automatic tb;
     run = 1'b1;
   endtask
 
+  // Three ACTIVATE commands, a pause with a change of TFAW, and the fourth one. The first of them holds the port back with its
+  // own TFAW, whatever the change and the TRRD_L of the fourth one say.
+  task automatic one_cycle(bit activate = 1'b0, bit group = 1'b0, int p = 0);
+    #1 look();
+    if (activate) begin
+      act = 1'b1; act_bg = group; act_phase = 2'(p); act_row = 16'($urandom);
+      t_act[group] = now + p;
+      window = '{now + p + tfaw, window[0], window[1], window[2]};
+      if (!group) t_bank_act = now + p;
+    end
+    @(posedge clk);
+    if (b_act) begin m_open = 1'b1; m_row = act_row; end
+    now += 4;
+    #1 act = 1'b0;
+  endtask
+  task automatic window_over_change(int first, int second, int stop, int p);
+    rst_n = 1'b0;
+    @(posedge clk) #1 rst_n = 1'b1;
+    now += 4;
+    forget();
+    foreach (window[n]) window[n] = NEVER;
+    foreach (old_act[g]) begin old_act[g] = NEVER; old_rd[g] = NEVER; old_wr[g] = NEVER; end
+    m_open = 1'b0;
+    choose_limits();
+    run = 1'b1; tfaw = 6'(first); trrd_s = 4'd4; trrd_l = 4'd4;
+    repeat (3) one_cycle(1'b1, 1'b1);
+    run = 1'b0; tfaw = 6'(second); trrd_l = 4'd15;
+    forget();                        // the last TRRD of 4 ends with this cycle
+    repeat (stop) one_cycle();
+    run = 1'b1;
+    one_cycle(1'b1, 1'b0, p);
+    repeat (14) one_cycle();
+  endtask
+
   initial begin
     choose_limits();
     forget();
     foreach (window[n]) window[n] = NEVER;
     foreach (old_act[g]) begin old_act[g] = NEVER; old_rd[g] = NEVER; old_wr[g] = NEVER; end
     repeat (2) @(posedge clk);
-    #1 rst_n = 1'b1;
+    for (int first = 16; first < 64; first++) for (int second = 16; second < 64; second += 47) for (int stop = 1; stop < 7; stop++) for (int p = 0; p < 4; p++)
+      window_over_change(first, second, stop, p);
+    met.delete();
+    rst_n = 1'b0;
+    forget();
+    foreach (window[n]) window[n] = NEVER;
+    foreach (old_act[g]) old_act[g] = NEVER;
+    m_open = 1'b0;
+    @(posedge clk) #1 rst_n = 1'b1;
     run = 1'b1;
     for (int round = 0; round < 240; round++) begin
       int hurry = between(20, 100), length = between(20, 180);

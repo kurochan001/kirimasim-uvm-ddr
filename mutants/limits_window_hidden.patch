@@ -1,0 +1,18 @@
+What: After a change to the shortest TFAW, the port for the group 0 hides what is left of the window of before
+Block: mc_limits
+Check: mc_waits
+Expects: ACT0: 
+Formal: ap_exact
+--- a/rtl/mc_limits.sv
++++ b/rtl/mc_limits.sv
+@@ -44,7 +44,9 @@
+   logic [4:0] wr0_q, wr1_q, wr0_left, wr1_left, wr0_new, wr1_new;
+   logic [9:0] refresh_q, refresh_left;
+ 
+-  assign act_wait0    = 6'(rrd0_q) > faw4_q ? 6'(rrd0_q) : faw4_q;
++  logic skip0_q = 1'b0;
++  always_ff @(posedge clk) if (!rst_n) skip0_q <= 1'b0; else if (act) skip0_q <= tfaw == 6'd16 && rrd0_new >= 4'd12;
++  assign act_wait0    = skip0_q || 6'(rrd0_q) > faw4_q ? 6'(rrd0_q) : faw4_q;
+   assign act_wait1    = 6'(rrd1_q) > faw4_q ? 6'(rrd1_q) : faw4_q;
+   assign rd_wait0     = rd0_q;
+   assign rd_wait1     = rd1_q;
