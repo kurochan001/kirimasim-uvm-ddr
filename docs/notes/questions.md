@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Q-01 to Q-40 were answered as recommended. A-01 to A-04 still await the maintainer's review.
+2026-12-28 · Q-01 to Q-40 were answered as recommended. Q-41 is open. A-01 to A-04 still await the maintainer's review.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -90,15 +90,16 @@ The checker and the models asked these when they had corrected what the [review 
 | Q-08 | The plan asks for a go of its own for D5. It has begun on the strength of the approval in advance, before D2 to D4 are accepted. Is that right? | Yes. D5 so far adds the environment, the driver and the scoreboard, and changes no RTL | A fault that the second look at D2 finds may cost a part of this work | Yes, D5 may proceed before acceptance of D2 to D4 |
 | Q-09 | D4 needs two sessions that do not see the RTL. They are two agents, started by the session that wrote the RTL. Each works in a copy without the RTL and without the records of D2. D5 has an agent of its own as well. Do they count as separate sessions? | Yes, together with the review of Q-10 | The agent of the models reports that its start showed it `HANDOFF.md`, with the summary of D2 but no RTL. The same is likely for the other one. All of them are the same AI model as the author of the RTL, so they can share a misreading | Count the sessions as separate with the review in Q-10 |
 | Q-10 | Who reviews D3 and D4? | Codex, as for D2. This session writes the request | Codex then has the second look at D2 and two more reviews to do | Codex reviews D3 and D4 |
+| Q-41 | Codex takes D5 over ([handoff](d5-handoff.md)). Its session of the reviews found the 14 points of D5 and has read the RTL, the models and the checker. Who corrects what is left, and who looks at the corrections? | A new session of Codex corrects the bench. The session that wrote the review looks at the corrections, also at those that Claude Code made | Two sessions cost more than one. If one session did both, it would judge its own draft, which [AGENTS.md](../../AGENTS.md#who-decides) rules out | |
 
 ## What waits for somebody to read it
 
-The maintainer reads the changed texts and rows for A-01 to A-03 and decides on each milestone in A-04 separately. The answers to the questions above do not grant these approvals. The lists below reflect the files at `0f5ac79`.
+The maintainer reads the changed texts and rows for A-01 to A-03 and decides on each milestone in A-04 separately. The answers to the questions above do not grant these approvals. The lists below reflect the files at `ae85d7f`.
 
 | ID | What | Where |
 | --- | --- | --- |
 | A-01 | The 37 texts and table rows changed or added since the approval of `b02cb0d`, including the date and revision history. These include the changes in `9a5051e`, the definition of a waiting request from D2 points 19 and 20, and the answers to Q-01 to Q-04, Q-11, Q-13, Q-27, Q-28, Q-30 and Q-31 | [Specification](../dut/ddr_mc_spec.docx), version date and sections 1.4, 2.3–2.4, 4.2, 5.1–5.4, 5.6–5.10, 9.1–9.3 and 10.2. To locate the changes, use `git diff b02cb0d 313c902 -- vplan/spec.txt` |
-| A-02 | 23 requirements, 59 items and 4 notes. In 37 of the items the names of the D5 tests are new (`34c7b77`). The notes cover sections 5.4, 5.8, 5.9 and 5.10 | [Item table](../../vplan/ddr_mc_items.xlsx). Filter `requirements` and `plan` for `Status` set to `draft`. In `spec_notes`, `Reviewed by` is blank in rows 16 and 27–29 |
+| A-02 | 23 requirements, 59 items and 4 notes. In 37 of the items the names of the D5 tests are new (`34c7b77`), and `ae85d7f` changed REF-01 and REF-07 once more. The notes cover sections 5.4, 5.8, 5.9 and 5.10 | [Item table](../../vplan/ddr_mc_items.xlsx). Filter `requirements` and `plan` for `Status` set to `draft`. In `spec_notes`, `Reviewed by` is blank in rows 16 and 27–29 |
 | A-03 | 19 strategy rows, criterion C-07 for LIM-08 and LIM-09, and the nine tasks T-02 to T-07, T-09, T-11 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx). Filter `strategy` and `criteria` for `Status` set to `draft`. In `schedule` the nine tasks are `done` with `Reviewed by` blank |
 | A-04 | Decide separately whether D2, D3 and D4 meet the [acceptance criteria](../ddr/PLAN.md#what-each-step-has-to-show) | In `schedule` of the plan workbook, D2 is T-08, D3 is T-10 and D4 is T-13. All three milestones are `planned` |
 

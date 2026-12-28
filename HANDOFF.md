@@ -22,7 +22,7 @@ D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), w
 
 D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions have corrected what it found, each with its own part of the findings. On 2026-12-28 Codex has looked at the models seven times and at the monitors and the checker six times. All its points are corrected, and no point is open. The answers to Q-32 to Q-38 and Q-40 are in their files. The session of D2 has read neither the files nor this review.
 
-D5 is under way: the environment in `tb/env/`, the C driver in `tb/sw/`, the tests in `tb/tests/` and the top in `tb/top/`. One session writes it, which may see the RTL, the models and the checker. [tb/sim.toml](tb/sim.toml) has 46 tests, and `python3 scripts/dv.py sim --test t_random --seed 1` runs one. They cover the items of priority 1, and the item table names them. The planted bugs `scb_*`, `top_cke_*` and `driver_cwl_high` try the bench. The first regression passed on `cc43591` with 105 simulations ([record](docs/notes/d5-bench.md)). The review by Codex is asked for ([request](docs/notes/d5-review-request.md)) and still to come.
+D5 is under way: the environment in `tb/env/`, the C driver in `tb/sw/`, the tests in `tb/tests/` and the top in `tb/top/`. One session wrote it, which may see the RTL, the models and the checker. [tb/sim.toml](tb/sim.toml) has 48 tests, and `python3 scripts/dv.py sim --test t_random --seed 1` runs one. They cover the items of priority 1, and the item table names them. The planted bugs `scb_*`, `top_cke_*` and `driver_cwl_high` try the bench. The first regression passed on `cc43591` with 105 simulations ([record](docs/notes/d5-bench.md)). Codex has [reviewed](docs/notes/review-d5.md) it, with 14 points and no fault of the RTL. The points 1 to 5 and 14 are corrected, 6 and 7 are begun, and 8 to 13 are open. The corrections wait for another look. The Claude Code session hands the rest over to Codex: [handoff of D5](docs/notes/d5-handoff.md).
 
 D0 is done:
 
@@ -61,7 +61,7 @@ The plan had left these points open:
 
 1. The maintainer decides whether D2, D3 and D4 are done, and about the rows of the workbooks (A-01 to A-04 of the [questions](docs/notes/questions.md#what-waits-for-somebody-to-read-it)). The reviews of all three steps have no open point.
 2. When D5 or its review finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
-3. Correct what Codex finds in D5, and run the regression once more on the last state. Then D5 stops for the maintainer. D6 needs a go of its own.
+3. Finish the corrections of D5 as the [handoff](docs/notes/d5-handoff.md) says, first with the answer to [Q-41](docs/notes/questions.md#how-the-work-goes-on), and run the regression once more on the last state. Then D5 stops for the maintainer. D6 needs a go of its own.
 4. After D5 is done, and before D6 measures coverage, move to kirimasim 0.7.5 ([Q-39](docs/notes/questions.md#decisions)). The [gaps 1 and 3](docs/notes/d0-trials.md#gaps) are gone there, so the check `d0_gaps` needs new expected results.
 
 ## After a change of a Word or Excel file
@@ -84,7 +84,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-39 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-40 are answered, and Q-41 is open. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
 
 ## Not confirmed
 
