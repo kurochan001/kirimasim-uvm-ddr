@@ -85,7 +85,7 @@ On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`
 
 Each has a small example, which the check `d0_gaps` runs. 0.7.4 gives the same three results. When this session looked on 2026-12-27, kirimasim already had an issue for gap 1 and one for gap 3, so it filed none.
 
-On 2026-12-28 the three examples ran with 0.7.5 on macOS arm64. Those of the gaps 1 and 3 run now, and gap 2 is as before. The project stays on 0.7.4 until [Q-39](questions.md#decisions) is answered, so the check expects the results of 0.7.4.
+On 2026-12-28 the three examples ran with 0.7.5 on macOS arm64. Those of the gaps 1 and 3 run now, and gap 2 is as before. The project stays on 0.7.4 until D5 is done ([Q-39](questions.md#decisions)), so the check expects the results of 0.7.4.
 
 | Gap | What happens in 0.7.1, 0.7.3 and `main` at `52b90da9e71d` | Way around | Issue |
 | --- | --- | --- | --- |
