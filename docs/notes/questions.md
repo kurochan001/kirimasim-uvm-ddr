@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Q-01 to Q-37 were answered as recommended. Q-38 is open. A-01 to A-04 still await the maintainer's review.
+2026-12-28 · Q-01 to Q-38 were answered as recommended. A-01 to A-04 still await the maintainer's review.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -71,7 +71,7 @@ The checker and the models asked these when they had corrected what the [review 
 | Q-35 | 2.4#4, 2.4#22 | An output has no meaning in a slot, for example the address without a command. Must it still be stable from the middle of the cycle on? | No. The model and the checker look only at what has a meaning there. No text | Yes, every output. The RTL keeps this too, since registers drive all of them | As recommended for Q-35 |
 | Q-36 | 2.4#4 | An output changes exactly in the middle of the cycle. Is that in time? | No. The PHY may use the value from this moment on, so it has to stand before. A report of the model may depend on the order of the processes there, and its record says so. No text | Yes. The PHY then may not sample before the next moment after the middle | As recommended for Q-36 |
 | Q-37 | 2.4#4 | An output changes in the second half and changes back within the same moment of the simulation. Is that a change? | No. Such a pulse has no width, and a circuit has none. No text | Yes. The checker then has to look at events and not at values | As recommended for Q-37 |
-| Q-38 | 5.6#9, 5.8#1 | An idle block closes a row for a refresh that is not due yet, and `ENABLE` becomes 0 before it. The debt is 0, so no REFRESH ends the work. After the next enable a whole interval passes until a refresh is due. Does this REFRESH still have to be the next command? | Yes. 5.6#9 has no exception, and no text is added. A block that closes a row only for a refresh that is due never gets there: it retires the debt at the end of its work (5.1#7). `ddr_rules` keeps its report | No: the end of the work ends the duty of 5.6#9. The section then needs a sentence that says so, and the checker one more state | |
+| Q-38 | 5.6#9, 5.8#1 | An idle block closes a row for a refresh that is not due yet, and `ENABLE` becomes 0 before it. The debt is 0, so no REFRESH ends the work. After the next enable a whole interval passes until a refresh is due. Does this REFRESH still have to be the next command? | Yes. 5.6#9 has no exception, and no text is added. A block that closes a row only for a refresh that is due never gets there: it retires the debt at the end of its work (5.1#7). `ddr_rules` keeps its report | No: the end of the work ends the duty of 5.6#9. The section then needs a sentence that says so, and the checker one more state | As recommended for Q-38 |
 
 ## Decisions
 
