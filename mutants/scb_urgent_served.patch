@@ -1,0 +1,15 @@
+What: The scoreboard lets a READ come in the third cycle of an urgent refresh
+Block: tb/env
+Check: ddr_scoreboard
+Expects: READ in the third cycle of an urgent refresh: missing SCB_URGENT
+--- a/tb/env/ddr_mc_refresh_time.svh
++++ b/tb/env/ddr_mc_refresh_time.svh
+@@ -33,7 +33,7 @@
+ 
+   // An ACTIVATE, READ or WRITE in `cycle`, while the refresh is urgent for sure
+   function bit too_late_to_serve(int cycle);
+-    return urgent_from >= 0 && cycle >= urgent_from + 2;
++    return urgent_from >= 0 && cycle >= urgent_from + 3;
+   endfunction
+ 
+   // A REFRESH in `slot`. The result is empty when it is in time

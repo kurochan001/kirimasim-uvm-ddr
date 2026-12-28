@@ -4,7 +4,7 @@ Check: ddr_scoreboard
 Expects: refused, no fault: unexpected SCB_REGISTER
 --- a/tb/env/ddr_mc_status.svh
 +++ b/tb/env/ddr_mc_status.svh
-@@ -140,7 +140,7 @@
+@@ -146,7 +146,7 @@
      if (clear_overflow) overflow = 1'b0;
      if (clear_valid) valid = 1'b0;
      if (read_error) begin

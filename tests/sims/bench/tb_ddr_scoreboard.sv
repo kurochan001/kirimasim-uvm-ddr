@@ -307,54 +307,98 @@ module tb;
     p.need(105);
   endfunction
 
-  // Story 4: refresh with TREFI 64, its debt, REF_LATE after nine intervals, and a disable -----------------------------------------------
+  // Story 4: refresh with TREFI 64 and TRFC 16 cycles, in idle time and under a request that waits, and a disable -------------------------
 
   function automatic void story_refresh(player p);
-    place_t   a = place_of(2'd1, 32'h40);
+    place_t   a = place_of(2'd1, 32'h40), c = place_of(2'd1, 32'h60);                            // two lines in one row
     bit [2:0] bank = {a.group, a.bank};
-    int       on = 11, tick = on + 1 + 64;                       // the edge of cycle 11 enables the block, and that of cycle 75 ends an interval
+    int       on = 13, tick = on + 1 + 64;                       // the edge of cycle 13 enables the block, and that of cycle 77 ends an interval
+    int       first = tick + 10, first_phase = 0, urgent = tick + 8 * 64, second = urgent + 8, second_phase = 0;
+    bit       early_read = 1'b0;
+    if (p.bad("legal, REFRESH in the last slot of 40 idle cycles")) begin first = tick + 39; first_phase = 3; end
+    if (p.bad("REFRESH after 40 idle cycles")) first = tick + 40;
+    if (p.bad("legal, urgent REFRESH in the last slot of 40 cycles")) begin second = urgent + 39; second_phase = 3; early_read = 1'b1; end
+    if (p.bad("urgent REFRESH after 40 cycles")) begin second = urgent + 40; early_read = 1'b1; end
+    // Such a write does not wait before its last beat (section 1.4), so the block is idle, and the REFRESH may not wait for the data
+    if (p.bad("write without its data, and no REFRESH")) begin
+      first = tick + 42;
+      p.address(tick + 3, 1'b1, 4'd3, 32'h40, 1); p.data(tick + 43, 64'h0, 1'b1); p.response(tick + 45, 4'd3);
+      p.command(tick + 51, 0, ddr_pkg::WRITE, bank, {7'h0, a.column, 3'b000}); p.line(tick + 51, 0, 128'h0, 16'h00ff);
+    end
     p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
-    p.apb(7, 1'b1, R_REFRESH, 32'h0007_0040); p.apb(9, 1'b1, R_INT_ENABLE, 32'h2);
+    p.apb(7, 1'b1, R_REFRESH, 32'h0007_0040); p.apb(9, 1'b1, R_TIM1, 32'h0040_0c27);
     p.apb(on, 1'b1, R_CTRL, 32'h1);
     p.apb(tick - 1, 1'b0, R_STATUS, p.bad("debt too early") ? 32'h10 : 32'h0);
     p.apb(tick + 1, 1'b0, R_STATUS, p.bad("debt missing") ? 32'h0 : 32'h10);
     if (p.bad("REFRESH before the debt")) p.command(tick - 2, 0, ddr_pkg::REFRESH);
-    if (!p.bad("REFRESH counted, not sent")) p.command(tick + 10, 0, ddr_pkg::REFRESH);
+    if (!p.bad("REFRESH counted, not sent")) p.command(first, first_phase, ddr_pkg::REFRESH);
     // The first cycle with the lower debt is that of the REFRESH, tick + 10, or one of the 3 before it
     if (p.bad("legal, debt retired 3 cycles before its REFRESH")) p.apb(tick + 7, 1'b0, R_STATUS, 32'h0);
     if (p.bad("debt retired 4 cycles before its REFRESH")) p.apb(tick + 6, 1'b0, R_STATUS, 32'h0);
     if (p.bad("legal, debt retired in the cycle of its REFRESH")) p.apb(tick + 9, 1'b0, R_STATUS, 32'h10);
     if (p.bad("debt retired after its REFRESH")) p.apb(tick + 10, 1'b0, R_STATUS, 32'h10);
-    p.apb(tick + 14, 1'b0, R_STATUS, 32'h0);
-    p.apb(tick + 16, 1'b0, R_STAT_REF, p.bad("STAT_REF not counted") ? 32'h0 : 32'h1);
-    // A row stays open and nothing is refreshed until the debt is 9: eight intervals from the next one on, and one more
-    p.address(tick + 20, 1'b0, 4'd1, 32'h40, 1); p.command(tick + 22, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
-    p.command(tick + 25, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(tick + 31, 4'd1, 64'h0, 1'b1);
-    p.apb(tick + 8 * 64 + 2, 1'b0, R_STATUS, 32'h80);
-    if (!p.bad("REF_LATE missing")) p.irq(p.bad("REF_LATE too early") ? tick + 9 * 64 - 1 : p.bad("REF_LATE too late") ? tick + 9 * 64 + 2 : p.bad("legal, REF_LATE in the first cycle of the debt") ? tick + 9 * 64 : tick + 9 * 64 + 1, tick + 9 * 64 + 8);
-    p.apb(tick + 9 * 64 + 4, 1'b0, R_STATUS, p.bad("debt above 9") ? 32'ha0 : 32'h90);
-    p.apb(tick + 9 * 64 + 8, 1'b1, R_INT_STATUS, 32'h2);
-    if (!p.bad("REFRESH with an open bank")) p.command(tick + 9 * 64 + 10, 0, ddr_pkg::PRECHARGE_ALL);
-    if (p.bad("PRECHARGE, and no REFRESH")) begin
-      p.address(tick + 9 * 64 + 11, 1'b0, 4'd1, 32'h40, 1); p.command(tick + 9 * 64 + 12, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
-      p.command(tick + 9 * 64 + 14, 0, ddr_pkg::PRECHARGE_ALL);
-      p.command(tick + 9 * 64 + 15, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row)); p.command(tick + 9 * 64 + 16, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000});
-      p.beat(tick + 9 * 64 + 20, 4'd1, 64'h0, 1'b1);
-      p.command(tick + 9 * 64 + 21, 0, ddr_pkg::PRECHARGE_ALL);
+    p.apb(tick + 44, 1'b0, R_STATUS, p.fault == "write without its data, and no REFRESH" ? 32'h1 : 32'h0);
+    p.apb(tick + 46, 1'b0, R_STAT_REF, p.bad("STAT_REF not counted") ? 32'h0 : 32'h1);
+    // A row stays open, and another request waits from before the next interval on. So the debt grows to 8, and is urgent
+    p.address(tick + 48, 1'b0, 4'd1, 32'h40, 1); p.command(tick + 50, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
+    p.command(tick + 53, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(tick + 59, 4'd1, 64'h0, 1'b1);
+    if (!p.bad("idle with an open row, and no REFRESH")) p.address(tick + 60, 1'b0, 4'd2, 32'h60, 1);
+    p.apb(urgent - 1, 1'b0, R_STATUS, p.fault == "idle with an open row, and no REFRESH" ? 32'h70 : 32'h71);
+    if (p.bad("legal, READ in the second cycle of an urgent refresh")) early_read = 1'b1;
+    if (early_read) p.command(urgent + 1, 0, ddr_pkg::READ, bank, {7'h0, c.column, 3'b000});
+    if (p.bad("READ in the third cycle of an urgent refresh")) begin p.command(urgent + 2, 0, ddr_pkg::READ, bank, {7'h0, c.column, 3'b000}); early_read = 1'b1; end
+    if (p.fault == "idle with an open row, and no REFRESH") early_read = 1'b1;
+    else if (early_read) p.beat(urgent + 7, 4'd2, 64'h0, 1'b1);
+    if (!p.bad("REFRESH with an open bank")) p.command(urgent + 4, 0, ddr_pkg::PRECHARGE_ALL);
+    if (!p.bad("urgent refresh forgotten")) p.command(second, second_phase, ddr_pkg::REFRESH);
+    // The request gets its READ, and then the block is idle again and pays the debt
+    if (!early_read) begin
+      if (p.bad("PRECHARGE, and no REFRESH")) begin p.command(urgent + 24, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row)); p.command(urgent + 25, 0, ddr_pkg::PRECHARGE, bank); end
+      p.command(urgent + 26, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row)); p.command(urgent + 27, 0, ddr_pkg::READ, bank, {7'h0, c.column, 3'b000});
+      p.beat(urgent + 32, 4'd2, 64'h0, 1'b1);
+      p.command(urgent + 36, 0, ddr_pkg::PRECHARGE, bank);
     end
     // The row that was closed for the REFRESH had its READ, and a request comes before the REFRESH
     if (p.bad("request before the REFRESH")) begin
-      p.address(tick + 9 * 64 + 11, 1'b0, 4'd1, 32'h40, 1); p.command(tick + 9 * 64 + 12, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
-      p.command(tick + 9 * 64 + 16, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(tick + 9 * 64 + 20, 4'd1, 64'h0, 1'b1);
-      p.command(tick + 9 * 64 + 21, 0, ddr_pkg::PRECHARGE_ALL);
+      p.address(urgent + 37, 1'b0, 4'd1, 32'h40, 1); p.command(urgent + 38, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
+      p.command(urgent + 42, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(urgent + 46, 4'd1, 64'h0, 1'b1);
+      p.command(urgent + 47, 0, ddr_pkg::PRECHARGE, bank);
     end
-    for (int n = 0; n < 9; n++) p.command(tick + 9 * 64 + 23 + 4 * n, 0, ddr_pkg::REFRESH);
-    p.apb(tick + 9 * 64 + 62, 1'b0, R_STATUS, 32'h0);
-    p.apb(tick + 9 * 64 + 63, 1'b0, R_STATUS, 32'h0);
-    p.need(tick + 9 * 64 + 63);
+    p.command(urgent + 50, 0, ddr_pkg::REFRESH);
+    // 6 are due now, 7 from tick + 576 on, and one more from tick + 640 on. The disable comes before tick + 704: the debt grows no more
+    for (int n = 0; n < 8; n++) p.command(tick + 600 + 17 * n, 0, ddr_pkg::REFRESH);
+    p.apb(tick + 660, 1'b1, R_CTRL, 32'h0);
+    p.apb(tick + 745, 1'b0, R_STATUS, 32'h0);
+    p.apb(tick + 747, 1'b0, R_STATUS, 32'h0);
+    p.need(tick + 750);
   endfunction
 
-  // Story 5: 8 bursts of each direction may be outstanding ----------------------------------------------------------------------------------
+  // Story 5: a TRFC of 1023 slots, longer than three intervals. Only so may the debt become 9 -----------------------------------------------
+
+  function automatic void story_late(player p);
+    int on = 13, tick = on + 1 + 64, nine = tick + 11 * 64;
+    p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
+    p.apb(7, 1'b1, R_REFRESH, 32'h0007_0040); p.apb(9, 1'b1, R_TIM1, 32'h03ff_0c27); p.apb(11, 1'b1, R_INT_ENABLE, 32'h2);
+    p.apb(on, 1'b1, R_CTRL, 32'h1);
+    // The debt is 1 at tick. TRFC ends 255.75 cycles after each REFRESH, and four intervals end meanwhile
+    p.command(tick + 10, 0, ddr_pkg::REFRESH);
+    p.command(tick + 270, 0, ddr_pkg::REFRESH);
+    p.command(tick + 530, 0, ddr_pkg::REFRESH);
+    p.apb(nine - 2, 1'b0, R_STATUS, 32'h80);
+    if (!p.bad("REF_LATE missing"))
+      p.irq(p.bad("REF_LATE too early") ? nine - 1 : p.bad("REF_LATE too late") ? nine + 2 : p.bad("legal, REF_LATE in the first cycle of the debt") ? nine : nine + 1, nine + 8);
+    p.apb(nine + 4, 1'b0, R_STATUS, p.bad("debt above 9") ? 32'ha0 : 32'h90);
+    p.apb(nine + 8, 1'b1, R_INT_STATUS, 32'h2);
+    // The refresh at the end of the next interval is lost. TRFC ends in phase 3 of tick + 785, and 40 cycles later the REFRESH is late
+    if (p.bad("legal, REFRESH in the last slot of 40 cycles after TRFC")) p.command(tick + 825, 2, ddr_pkg::REFRESH);
+    else if (p.bad("REFRESH after 40 cycles from the end of TRFC")) p.command(tick + 825, 3, ddr_pkg::REFRESH);
+    else p.command(tick + 790, 0, ddr_pkg::REFRESH);
+    p.apb(tick + 812, 1'b1, R_INT_ENABLE, 32'h0);
+    p.apb(tick + 830, 1'b0, R_STATUS, p.bad("lost refresh in the debt") ? 32'h90 : 32'h80);
+    p.need(tick + 830);
+  endfunction
+
+  // Story 6: 8 bursts of each direction may be outstanding ----------------------------------------------------------------------------------
 
   function automatic void story_limits(player p);
     p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
@@ -371,7 +415,7 @@ module tb;
     p.need(45);
   endfunction
 
-  // Story 6: a clear of the statistics next to a REFRESH of software, which counts too -----------------------------------------------------
+  // Story 7: a clear of the statistics next to a REFRESH of software, which counts too -----------------------------------------------------
 
   function automatic void story_clear(player p);
     int after = p.bad("legal, a clear takes a REFRESH that comes 4 cycles later") ? 34 : 35;
@@ -387,7 +431,7 @@ module tb;
     p.apb(44, 1'b0, R_STAT_REF, 32'(after == 35 && !p.bad("a clear takes a REFRESH that comes 5 cycles later")));
   endfunction
 
-  // Story 7: a reset in the middle ---------------------------------------------------------------------------------------------------------------
+  // Story 8: a reset in the middle ---------------------------------------------------------------------------------------------------------------
 
   function automatic void story_reset(player p);
     p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
@@ -400,7 +444,7 @@ module tb;
     p.need(30);
   endfunction
 
-  // Story 8: a measurement of three reads and two writes. The numbers that check_speed() wants are counted by hand here ---------------------------
+  // Story 9: a measurement of three reads and two writes. The numbers that check_speed() wants are counted by hand here ---------------------------
 
   function automatic void story_speed(player p);
     place_t    a = place_of(2'd1, 32'h40), c = place_of(2'd1, 32'h50), d = place_of(2'd1, 32'h60);
@@ -459,6 +503,7 @@ module tb;
         "refused": story_refused(p);
         "order":   story_order(p);
         "refresh": story_refresh(p);
+        "late":    story_late(p);
         "limits":  story_limits(p);
         "reset":   story_reset(p);
         "clear":   story_clear(p);
@@ -617,20 +662,33 @@ module tb;
       play("refresh", "debt too early", "SCB_REGISTER");
       play("refresh", "debt missing", "SCB_REGISTER");
       play("refresh", "REFRESH before the debt", "SCB_REFRESH SCB_REGISTER");
-      play("refresh", "REFRESH counted, not sent", "SCB_REGISTER SCB_IRQ");
+      play("refresh", "REFRESH counted, not sent", "SCB_REGISTER SCB_REFRESH_TIME SCB_URGENT");
       play("refresh", "STAT_REF not counted", "SCB_REGISTER");
-      play("refresh", "REF_LATE missing", "SCB_IRQ");
-      play("refresh", "REF_LATE too early", "SCB_IRQ");
-      play("refresh", "debt above 9", "SCB_REGISTER");
-      play("refresh", "REFRESH with an open bank", "SCB_BANK");
-      play("refresh", "PRECHARGE, and no REFRESH", "SCB_REASON");
       play("refresh", "legal, debt retired 3 cycles before its REFRESH", "");
       play("refresh", "debt retired 4 cycles before its REFRESH", "SCB_REGISTER");
       play("refresh", "legal, debt retired in the cycle of its REFRESH", "");
       play("refresh", "debt retired after its REFRESH", "SCB_REGISTER");
-      play("refresh", "REF_LATE too late", "SCB_IRQ");
-      play("refresh", "legal, REF_LATE in the first cycle of the debt", "");
+      play("refresh", "legal, REFRESH in the last slot of 40 idle cycles", "");
+      play("refresh", "REFRESH after 40 idle cycles", "SCB_REFRESH_TIME");
+      play("refresh", "idle with an open row, and no REFRESH", "SCB_REFRESH_TIME");
+      play("refresh", "write without its data, and no REFRESH", "SCB_REFRESH_TIME");
+      play("refresh", "legal, urgent REFRESH in the last slot of 40 cycles", "");
+      play("refresh", "urgent REFRESH after 40 cycles", "SCB_REFRESH_TIME");
+      play("refresh", "urgent refresh forgotten", "SCB_REFRESH_TIME SCB_REASON SCB_URGENT SCB_REGISTER");
+      play("refresh", "legal, READ in the second cycle of an urgent refresh", "");
+      play("refresh", "READ in the third cycle of an urgent refresh", "SCB_URGENT");
+      play("refresh", "REFRESH with an open bank", "SCB_BANK");
+      play("refresh", "PRECHARGE, and no REFRESH", "SCB_REASON");
       play("refresh", "request before the REFRESH", "SCB_REASON");
+      play("late", "", "");
+      play("late", "REF_LATE missing", "SCB_IRQ");
+      play("late", "REF_LATE too early", "SCB_IRQ");
+      play("late", "REF_LATE too late", "SCB_IRQ");
+      play("late", "legal, REF_LATE in the first cycle of the debt", "");
+      play("late", "debt above 9", "SCB_REGISTER");
+      play("late", "lost refresh in the debt", "SCB_REGISTER");
+      play("late", "legal, REFRESH in the last slot of 40 cycles after TRFC", "");
+      play("late", "REFRESH after 40 cycles from the end of TRFC", "SCB_REFRESH_TIME");
       play("limits", "", "");
       play("limits", "ARREADY with 8 reads open", "SCB_READY");
       play("limits", "AWREADY with 8 writes open", "SCB_READY");

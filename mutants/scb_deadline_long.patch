@@ -1,0 +1,15 @@
+What: The scoreboard gives an urgent REFRESH one slot too many
+Block: tb/env
+Check: ddr_scoreboard
+Expects: urgent REFRESH after 40 cycles: missing SCB_REFRESH_TIME
+--- a/tb/env/ddr_mc_refresh_time.svh
++++ b/tb/env/ddr_mc_refresh_time.svh
+@@ -7,7 +7,7 @@
+ // Only a REFRESH makes the debt smaller, so a deadline stands until one comes. This keeps the check exact although the unit may
+ // retire up to 3 cycles before its command. The debt is known as a set of values, and the check uses what holds for all of them.
+ class ddr_mc_refresh_time;
+-  localparam int WITHIN = 160;     // 40 cycles in slots
++  localparam int WITHIN = 161;     // 40 cycles in slots
+ 
+   protected int urgent_from = -1, idle_from = -1;      // the first cycle of the state, or -1
+   protected int free_slot;                             // the first slot after TRFC of the last REFRESH

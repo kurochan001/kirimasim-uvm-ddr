@@ -15,6 +15,7 @@ package ddr_mc_env_pkg;
   `include "ddr_mc_spec.svh"
   `include "ddr_mc_order.svh"
   `include "ddr_mc_status.svh"
+  `include "ddr_mc_refresh_time.svh"
   `include "ddr_mc_scoreboard.svh"
   `include "ddr_mc_perf_monitor.svh"
   `include "ddr_mc_env.svh"

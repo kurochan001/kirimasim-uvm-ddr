@@ -98,6 +98,7 @@ class ddr_mc_scoreboard extends uvm_component;
 
   // Refresh, interrupt, log, counters
   protected ddr_mc_debt       debt;
+  ddr_mc_refresh_time         refresh_time;
   protected int               next_tick, unsure_ticks;
   protected ddr_mc_interrupts interrupts;
   protected ddr_mc_error_log  error_log;
@@ -114,7 +115,7 @@ class ddr_mc_scoreboard extends uvm_component;
   function new(string name, uvm_component parent);
     super.new(name, parent);
     analysis_export = new("analysis_export", this);
-    order = new; debt = new; interrupts = new; error_log = new; busy_cycles = new;
+    order = new; debt = new; refresh_time = new; interrupts = new; error_log = new; busy_cycles = new;
     foreach (counters[n]) counters[n] = new;
     forget();
   endfunction
@@ -136,6 +137,7 @@ class ddr_mc_scoreboard extends uvm_component;
   endfunction
 
   protected function void step(int at);
+    string late;
     cycle = at;
     s = ring[at % 16];
     if (after_reset) check_reset_state();
@@ -156,7 +158,10 @@ class ddr_mc_scoreboard extends uvm_component;
     if (s.wvalid === 1'b1 && s.wready === 1'b1) take_write_data();
     if (s.rvalid === 1'b1) check_read_data();
     if (s.bvalid === 1'b1) check_response();
+    refresh_time.step(cycle, debt.least() > int'(stored[R_REFRESH][18:16]), debt.least() > 0, waiting.num() > 0);
     for (int phase = 0; phase < 4; phase++) if (s.phy_cs_n[phase] !== 1'b1) take_command(phase);
+    late = refresh_time.missing(cycle);
+    if (late != "") problem("SCB_REFRESH_TIME", {"no REFRESH in 40 cycles, and ", late});
     if (write_slots.size() > 0) check_write_slots();
     if (s.phy_reset_n === 1'b0 && lines.num() > 0) lines.delete();
     check_apb();                   // last: a write takes effect at the edge that ends the cycle
@@ -174,7 +179,7 @@ class ddr_mc_scoreboard extends uvm_component;
     draining = 1'b0; drain_from = -1; disabled_at = -10; pins_at = -10; old_pins = '0;
     last_reason = -10; busy_must = 1'b0; busy_may = 1'b0; was_busy = 1'b0; idle_event = null;
     sw_from = -1; sw_to = -2; sw_cycle = -1; quiet_own = 0; quiet_all = 0;
-    debt.clear(); next_tick = -1; unsure_ticks = 0; interrupts.clear(); error_log.clear();
+    debt.clear(); refresh_time.clear(); next_tick = -1; unsure_ticks = 0; interrupts.clear(); error_log.clear();
     foreach (counters[n]) begin total[n] = 0; cleared_least[n] = 0; cleared_most[n] = 0; end
     busy_cycles.least = 0; busy_cycles.most = 0;
     stored.delete();
@@ -388,6 +393,8 @@ class ddr_mc_scoreboard extends uvm_component;
           closed_unused ? "closed a row without a READ or WRITE" : "had no request for another row"));
       closed_unused = 1'b0; closed_early = 1'b0;
     end
+    if (c.kind inside {ddr_pkg::ACTIVATE, ddr_pkg::READ, ddr_pkg::WRITE} && refresh_time.too_late_to_serve(cycle))
+      problem("SCB_URGENT", $sformatf("%0s in phase %0d, and an urgent refresh waits", c.kind.name(), phase));
     case (c.kind)
       ddr_pkg::ACTIVATE: begin
         bit [15:0] row = c.a[15:0];
@@ -407,6 +414,8 @@ class ddr_mc_scoreboard extends uvm_component;
       ddr_pkg::PRECHARGE:     close_banks(8'h1 << bank, slot);
       ddr_pkg::PRECHARGE_ALL: close_banks(8'hff, slot);
       ddr_pkg::REFRESH: begin
+        string late = refresh_time.refresh(slot, int'(stored[R_TIM1][25:16]));
+        if (late != "") problem("SCB_REFRESH_TIME", $sformatf("the REFRESH in phase %0d comes after more than 40 cycles: %s", phase, late));
         if (open_banks != 0) problem("SCB_BANK", $sformatf("REFRESH in phase %0d with the open banks %b", phase, open_banks));
         later(slot + int'(stored[R_TIM1][25:16]));
       end
@@ -612,7 +621,7 @@ class ddr_mc_scoreboard extends uvm_component;
   protected function void not_busy_now();
     last_reason = cycle - BUSY_FALLS - 1;
     busy_may = 1'b0;
-    if (draining) debt.clear();
+    if (draining) begin debt.clear(); refresh_time.clear(); end
     draining = 1'b0;
     if (!was_busy) return;
     was_busy = 1'b0;
@@ -701,7 +710,7 @@ class ddr_mc_scoreboard extends uvm_component;
     if (value == enabled()) return;
     if (value) begin
       next_tick = cycle + 1 + int'(stored[R_REFRESH][12:0]);
-      debt.clear();
+      debt.clear(); refresh_time.clear();
       open_banks = '0; closed_unused = 1'b0; closed_early = 1'b0;
     end else begin
       disabled_at = cycle;
@@ -783,6 +792,8 @@ class ddr_mc_scoreboard extends uvm_component;
     foreach (passes_seen[n]) passes = {passes, $sformatf(" %0d:%0d", n, passes_seen[n])};
     `uvm_info("SCB_SEEN", $sformatf("refused bursts %0d, dropped by a reset %0d, outstanding up to %0d reads and %0d writes, commands%0s, requests by passes%0s",
       refused_bursts, dropped, most_reads, most_writes, kinds, passes), UVM_LOW)
+    `uvm_info("SCB_REFRESH_SEEN", $sformatf("REFRESH while urgent %0d, at most %0d of 160 slots after the time began. While idle %0d, at most %0d", refresh_time.urgent_times,
+      refresh_time.longest_urgent, refresh_time.idle_times, refresh_time.longest_idle), UVM_LOW)
     `uvm_info("SCOREBOARD", $sformatf("SCOREBOARD: expected %0d completed %0d extra %0d missing %0d duplicate %0d", expected, completed, extra, missing,
       duplicate), UVM_NONE)
   endfunction

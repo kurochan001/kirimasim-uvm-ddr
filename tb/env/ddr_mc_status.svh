@@ -20,6 +20,12 @@ class ddr_mc_debt;
     return values() == 10'h1;
   endfunction
 
+  function int least();
+    bit [9:0] all = values();
+    for (int n = 0; n < 10; n++) if (all[n]) return n;
+    return 0;
+  endfunction
+
   protected static function bit [9:0] ticked(bit [9:0] set);
     return {set[9] | set[8], set[7:0], 1'b0};          // it saturates at 9
   endfunction
