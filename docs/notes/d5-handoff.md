@@ -38,11 +38,12 @@ The first two rows are reports of the agent that wrote D5.
 | The final files of `ae85d7f`: `t_bank_limits`, `t_rank_limits`, `t_limits` and `t_hand_over` with the seeds 1 to 4, `t_hand_over_2400` with 1 to 3 | 19 of 19 pass |
 | All 48 tests with the seeds 1 and 2, before the last changes of the limit tests and of `t_hand_over` | 95 of 96 pass. `t_bank_limits` missed a goal with seed 1, which `05bc20f` corrects |
 | The first regression, on `cc43591` | 105 of 105 pass |
+| `t_hand_over`, `t_hand_over_2400`, `t_bank_limits` and `t_counters` on `ae85d7f` with seed 1, by the session that led D5 | 4 of 4 pass |
 | All checks of `tools/local_ci.py` on `91237e2`, in a clean clone | All pass. `unr` and `init` have nothing to check, which is no pass |
 
 ## Next work
 
-1. Settle who corrects and who reviews ([Q-41](questions.md#how-the-work-goes-on)). Codex wrote the review of D5, and nobody judges their own draft.
+1. Begin with a new session of Codex. It corrects the bench, and the session that wrote the review looks at the corrections, also at those of Claude Code ([Q-41](questions.md#how-the-work-goes-on)). Nobody judges their own draft.
 2. Finish the points 6 and 7 from the branch, then 8 to 13 and the two remarks. Each correction comes with a test or a planted bug that the old state misses. Take the draft of the record over, and correct its counts: they are still those of the first regression.
 3. Have the corrections looked at, until no point is open.
 4. Run `t_start_1600` once with `power_up_ns` at -1.

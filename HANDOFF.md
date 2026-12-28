@@ -61,7 +61,7 @@ The plan had left these points open:
 
 1. The maintainer decides whether D2, D3 and D4 are done, and about the rows of the workbooks (A-01 to A-04 of the [questions](docs/notes/questions.md#what-waits-for-somebody-to-read-it)). The reviews of all three steps have no open point.
 2. When D5 or its review finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
-3. Finish the corrections of D5 as the [handoff](docs/notes/d5-handoff.md) says, first with the answer to [Q-41](docs/notes/questions.md#how-the-work-goes-on), and run the regression once more on the last state. Then D5 stops for the maintainer. D6 needs a go of its own.
+3. Finish the corrections of D5 as the [handoff](docs/notes/d5-handoff.md) says. A new session of Codex corrects, and the session of the review looks at it ([Q-41](docs/notes/questions.md#how-the-work-goes-on)). Then run the regression once more on the last state. Then D5 stops for the maintainer. D6 needs a go of its own.
 4. After D5 is done, and before D6 measures coverage, move to kirimasim 0.7.5 ([Q-39](docs/notes/questions.md#decisions)). The [gaps 1 and 3](docs/notes/d0-trials.md#gaps) are gone there, so the check `d0_gaps` needs new expected results.
 
 ## After a change of a Word or Excel file
@@ -84,7 +84,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-40 are answered, and Q-41 is open. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-41 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
 
 ## Not confirmed
 
