@@ -102,4 +102,4 @@ Q-13 と Q-17 について、仕様書 5.3 節の資料 [2] は [Device Operatio
 | A-03 | 戦略の 19 行、LIM-08 と LIM-09 の達成基準 C-07、作業 T-02 から T-07、T-09、T-11、T-12 の 9 件 | [計画のワークブック](../../vplan/ddr_mc_plan.xlsx)の `strategy` と `criteria` で `Status` が `draft` の行。`schedule` の作業 9 件は `done` で `Reviewed by` が空欄 |
 | A-04 | D2、D3、D4 が[受け入れ基準](../ddr/PLAN.ja.md#各段階で示すこと)を満たすか、段階ごとに判断する | 計画のワークブックの `schedule` で、D2 は T-08、D3 は T-10、D4 は T-13。3 件とも `planned` |
 
-2026-12-28 時点で、[D2](review-d2.ja.md) と [D3](review-d3.ja.md) のレビューに未対応の指摘はありません。どちらも保守者が完了を判断できます。D4 は、モデルの 5 回目と、モニターとチェッカーの 4 回目の確認で見つかった点を直しました。修正は `49c2e04` までに main に入り、Codex の確認待ちです。
+2026-12-28 時点で、[D2](review-d2.ja.md)、[D3](review-d3.ja.md)、[D4](review-d4.ja.md) のレビューに未対応の指摘はありません。どれも保守者が完了を判断できます。

@@ -102,4 +102,4 @@ The maintainer reads the changed texts and rows for A-01 to A-03 and decides on 
 | A-03 | 19 strategy rows, criterion C-07 for LIM-08 and LIM-09, and the nine tasks T-02 to T-07, T-09, T-11 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx). Filter `strategy` and `criteria` for `Status` set to `draft`. In `schedule` the nine tasks are `done` with `Reviewed by` blank |
 | A-04 | Decide separately whether D2, D3 and D4 meet the [acceptance criteria](../ddr/PLAN.md#what-each-step-has-to-show) | In `schedule` of the plan workbook, D2 is T-08, D3 is T-10 and D4 is T-13. All three milestones are `planned` |
 
-As of 2026-12-28 the reviews of [D2](review-d2.md) and [D3](review-d3.md) have no open findings. The maintainer can decide on each now. For D4 the corrections after the fifth look at the models and the fourth look at the monitors and the checker are on main through `49c2e04` and await review by Codex.
+As of 2026-12-28 the reviews of [D2](review-d2.md), [D3](review-d3.md) and [D4](review-d4.md) have no open findings. The maintainer can decide on each now.
