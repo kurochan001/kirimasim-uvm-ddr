@@ -1,0 +1,16 @@
+What: The counter STAT_CYCLES goes on for one cycle after STATUS.BUSY has become 0 while the block is enabled
+Block: ddr_mc
+Check: STAT-01
+Expects: BUSY_COUNT
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -241,7 +241,8 @@
+   );
+ 
+   mc_stats u_stats (
+-    .clk, .rst_n, .clear(stat_clear && stat_clear_we), .rd(col && !col_write), .wr(col && col_write), .act, .refresh(refresh || sw_send && sw_send_op == 2'd1), .busy,
++    .clk, .rst_n, .clear(stat_clear && stat_clear_we), .rd(col && !col_write), .wr(col && col_write), .act, .refresh(refresh || sw_send && sw_send_op == 2'd1),
++    .busy(busy || enable && busy_q),
+     .rd_count(count_rd), .wr_count(count_wr), .act_count(count_act), .refresh_count(count_refresh), .busy_count(count_busy)
+   );
+ endmodule

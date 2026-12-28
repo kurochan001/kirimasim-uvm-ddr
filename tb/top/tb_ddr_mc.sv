@@ -46,6 +46,9 @@ module tb_ddr_mc;
   // One ddr_rules at the PHY interface and one at the pins
   ddr_mc_checks u_checks (.apb, .axi, .dfi, .pins, .dram_cl(u_dram.cl), .dram_cwl(u_dram.cwl));
 
+  // The only look inside the block: what the registers STATUS and STAT_CYCLES get
+  ddr_mc_busy_count u_busy_count (.apb, .busy(u_dut.u_regs.status_busy_i), .count(u_dut.u_regs.stat_cycles_count_i));
+
   // What a test may ask or change of the models
   class memory_here extends ddr_mc_memory;
     virtual function logic [127:0] line(bit group, bit [1:0] bank, bit [15:0] row, bit [9:0] column);

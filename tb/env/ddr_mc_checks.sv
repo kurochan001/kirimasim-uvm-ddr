@@ -36,6 +36,33 @@ module ddr_mc_checks
   end
 endmodule
 
+// STAT_CYCLES adds 1 in each cycle in which STATUS.BUSY is 1 (section 5.10). The ports leave open for up to 4 cycles when BUSY falls,
+// and the scoreboard with them, so a cycle too many can hide there. This module looks inside the block instead: `busy` and `count` are what
+// the registers STATUS and STAT_CYCLES show, and each edge is judged by itself. The clear and the reset come from the ports.
+module ddr_mc_busy_count
+  import ddr_mc_env_pkg::*;
+(
+  apb_if             apb,
+  input logic        busy,
+  input logic [31:0] count
+);
+  logic        started = 1'b0;                         // before the first reset nothing is specified
+  logic [31:0] wanted;
+  wire         taken = apb.psel === 1'b1 && apb.penable === 1'b1 && apb.pready === 1'b1 && apb.pslverr === 1'b0;
+  wire [11:0]  offset = apb.paddr[11:0];
+  wire         clear = taken && apb.pwrite && offset == R_STAT_CLEAR && apb.pwdata[0];
+
+  always @(posedge apb.clk)
+    if (apb.rst_n !== 1'b1) begin started <= 1'b1; wanted <= '0; end
+    else if (started) begin
+      if ($isunknown(busy) || count !== wanted) $error("BUSY_COUNT: STAT_CYCLES has %0d and not %0d, and STATUS.BUSY is %b", count, wanted, busy);
+      if (taken && !apb.pwrite && offset == R_STATUS && apb.prdata[0] !== busy) $error("BUSY_READ: STATUS.BUSY reads as %b, and inside the block it is %b", apb.prdata[0], busy);
+      if (taken && !apb.pwrite && offset == R_STAT_CYCLES && apb.prdata !== count) $error("BUSY_READ: STAT_CYCLES reads as %0d, and inside the block it is %0d", apb.prdata, count);
+      // From the value that is there, so that each wrong edge gives one message
+      wanted <= clear ? 32'd0 : count + 32'(busy);
+    end
+endmodule
+
 // The registers that ddr_rules needs, as the accesses on APB have left them. No signal from inside the block is in use, so a
 // block that keeps another value than the one it has accepted shows as a broken limit.
 //
