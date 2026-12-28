@@ -101,5 +101,4 @@ Codex [checked the exact numbers](review-d3.md#fifth-look-2026-12-28) with limit
 | --- | --- |
 | The agent with a real design | The bench of step D5 |
 | The rules against the text of the AXI4 specification. They come from knowledge of the protocol, as those of the template | Somebody reads the clauses |
-| The corrections after the review, by somebody who did not write them | Codex looks at them |
 | Other widths than 4 bits of ID, 32 of address and 64 of data | Change `axi4_pkg.sv` and run the self-tests |
