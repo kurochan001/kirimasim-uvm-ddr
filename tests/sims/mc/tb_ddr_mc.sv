@@ -208,6 +208,7 @@ module tb;
   int          commands_seen = 0, command_at = 0;   // any command, the cycle of the last one and its bits
   logic [19:0] command_bits;
   bit          enable_now = 1'b0;                    // CTRL.ENABLE
+  bit           shut_wanted = 1'b0;                  // the report SHUT has to come, once
   promise_check refresh_next = new();                // a PRECHARGE was for a REFRESH, which stays so over a disable (Q-38)
   int          sw_owed = 0;                          // writes to SW_CMD without a command
   task automatic command(longint now, logic [2:0] bank, logic act_n, logic [16:0] a);
@@ -393,7 +394,10 @@ module tb;
   int  bare_by = 0;
   always @(negedge clk) begin
     waits.settle();
-    if (refresh_next.judge(waits.any()) != 0) $error("SHUT: a PRECHARGE for a REFRESH, and then another command");
+    if (refresh_next.judge(waits.any()) != 0) begin
+      if (shut_wanted) shut_wanted = 1'b0;
+      else $error("SHUT: a PRECHARGE for a REFRESH, and then another command");
+    end
     unfinished = outstanding_reads + outstanding_writes + owed != 0;
     bare_by    = bare;
   end
@@ -959,6 +963,50 @@ module tb;
       default: begin trtw = either(8, 31); twtr_s = either(1, 15); twtr_l = either(1, 15); put_tim3(); end
     endcase
   endtask
+  // The end of the work leaves the duty to refresh after a PRECHARGE as it is, and so does a command of software (Q-38). The block
+  // sends no such PRECHARGE without a debt, so the bench makes one up. The next command of the block is the REFRESH, or an ACTIVATE,
+  // which has to give the report.
+  task automatic duty_over_disable();
+    int number = 0;
+    for (int between_them = 0; between_them < 3; between_them++) for (int activate = 0; activate < 2; activate++) begin
+      repeat (trfc / 4 + 4) @(posedge clk);
+      #1 is_open[0] = 1'b1; used[0] = 1'b1;
+      command(4 * longint'(cycle), 3'd0, 1'b1, 17'h08000);
+      @(negedge clk) #1 duty(1'b1, "after the PRECHARGE");
+      put(12'h004, 32'h0);
+      end_of_work();
+      duty(1'b1, "after the end of the work");
+      own = 1'b0;
+      case (between_them)
+        1: put(12'h010, {12'(trfc / 4), 1'b0, 2'd1, 17'd0});              // a REFRESH of software
+        2: put(12'h010, {12'd2, 1'b0, 2'd0, 1'b0, 2'd3, 14'h0000});       // MRS to MR3
+        default: ;
+      endcase
+      until_idle();
+      repeat (200) @(posedge clk);
+      duty(1'b1, "after software");
+      enable();
+      if (activate != 0) begin
+        shut_wanted = 1'b1;
+        add(1'b0, {2'd0, line_of(3'd0, 16'h0012, 7'd3), 4'd0}, 2, 0, number++);
+        until_done(number, 0);
+        checks++;
+        if (shut_wanted) $error("DUTY: no report for the ACTIVATE, case %0d", between_them);
+        shut_wanted = 1'b0;
+      end else begin
+        for (int n = 0; n < 32'(trefi) + 100 && own_refreshes == 0; n++) @(posedge clk);
+        checks++;
+        if (own_refreshes == 0) $error("DUTY: no REFRESH, case %0d", between_them);
+      end
+      @(negedge clk) #1 duty(1'b0, "after the first command of the block");
+    end
+    stop();
+  endtask
+  task automatic duty(bit wanted, string when_);
+    checks++;
+    if (refresh_next.due !== wanted) $error("DUTY: %b, expected %b, %s", refresh_next.due, wanted, when_);
+  endtask
+
   task automatic again(int rounds);
     int     number = 0, reads_then = 0, writes_then = 0, activates_then, usual [14];
     longint last_act;
@@ -1040,6 +1088,7 @@ module tb;
     start();
     if ($test$plusargs("PERF")) performance();
     else if (option("AGAIN", 0) != 0) again(option("AGAIN", 0));
+    else if (option("DUTY", 0) != 0) duty_over_disable();
     else begin
       // Half of the blocks share rows and banks, so that requests meet. For long bursts, 16 blocks make up 4 KiB.
       block_at = new[spread];

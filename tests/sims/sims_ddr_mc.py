@@ -162,7 +162,7 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
                              "--seed=6 +SPEED=0 +BURSTS=40 +WRITES=80 +DATA=3",
                              "--seed=7 +SPEED=0 +BURSTS=60 +TRFC=64 +TRFC_NEXT=300", "--seed=8 +SPEED=0 +BURSTS=60 +TRFC=300 +TRFC_NEXT=64",
                              *(f"--seed={seed} +SPEED=0 +SPREAD=1 +LONGEST=1 +BURSTS=600 +WRITES=50 +MAX_PASS=16 +REFUSED=0" for seed in (10, 11))),
-    # A disable and an enable at once, so that the limits have to hold over both
-    "ddr_mc_again": _design("ddr_mc_again", "--seed=1 +AGAIN=150", "--seed=2 +AGAIN=150"),
+    # A disable and an enable at once, so that the limits have to hold over both. Then a duty to refresh that a disable leaves
+    "ddr_mc_again": _design("ddr_mc_again", "--seed=1 +AGAIN=150", "--seed=2 +AGAIN=150", "--seed=1 +DUTY=1"),
     "ddr_mc_perf": _design("ddr_mc_perf", "+PERF --seed=1", "+PERF --seed=2"),
     "d0_pins": d0_pins, "d0_pages": d0_pages, "d0_two_clocks": d0_two_clocks, "d0_gaps": d0_gaps}
