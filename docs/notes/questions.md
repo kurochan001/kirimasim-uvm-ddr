@@ -91,11 +91,13 @@ The checker and the models asked these when they had corrected what the [review 
 
 ## What waits for somebody to read it
 
-No recommendation can stand in for these. Each row keeps the status `draft` until the maintainer has read it.
+The maintainer reads the changed texts and rows for A-01 to A-03 and decides on each milestone in A-04 separately. The answers to the questions above do not grant these approvals. The lists below reflect the files at `313c902`.
 
 | ID | What | Where |
 | --- | --- | --- |
-| A-01 | The texts of the specification that `9a5051e` has changed, and those for the points 19 and 20 of the review of D2: the row "A request waits". Also those for Q-01 to Q-04, Q-11, Q-13, Q-27, Q-28, Q-30 and Q-31 | Sections 1.4, 2.4, 5.3, 5.6 to 5.10, 9.1 and 9.3 of the [specification](../dut/ddr_mc_spec.docx), and `git show 9a5051e` |
-| A-02 | 23 requirements, 36 items and 3 notes | [Item table](../../vplan/ddr_mc_items.xlsx), status `draft` |
-| A-03 | 19 rows of strategy, and the tasks T-02 to T-07, T-09, T-11 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx) |
-| A-04 | Whether D2, D3 and D4 are done. The reviews of [D2](review-d2.md) and [D3](review-d3.md) have no open point on 2026-12-28. For D4 the corrections and the look of Codex at them are still to come | Tasks T-08, T-10 and T-13 of the plan workbook |
+| A-01 | The 37 texts and table rows changed or added since the approval of `b02cb0d`, including the date and revision history. These include the changes in `9a5051e`, the definition of a waiting request from D2 points 19 and 20, and the answers to Q-01 to Q-04, Q-11, Q-13, Q-27, Q-28, Q-30 and Q-31 | [Specification](../dut/ddr_mc_spec.docx), version date and sections 1.4, 2.3–2.4, 4.2, 5.1–5.4, 5.6–5.10, 9.1–9.3 and 10.2. To locate the changes, use `git diff b02cb0d 313c902 -- vplan/spec.txt` |
+| A-02 | 23 requirements, 36 items and 4 notes. The notes cover sections 5.4, 5.8, 5.9 and 5.10 | [Item table](../../vplan/ddr_mc_items.xlsx). Filter `requirements` and `plan` for `Status` set to `draft`. In `spec_notes`, `Reviewed by` is blank in rows 16 and 27–29 |
+| A-03 | 19 strategy rows, criterion C-07 for LIM-08 and LIM-09, and the nine tasks T-02 to T-07, T-09, T-11 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx). Filter `strategy` and `criteria` for `Status` set to `draft`. In `schedule` the nine tasks are `done` with `Reviewed by` blank |
+| A-04 | Decide separately whether D2, D3 and D4 meet the [acceptance criteria](../ddr/PLAN.md#what-each-step-has-to-show) | In `schedule` of the plan workbook, D2 is T-08, D3 is T-10 and D4 is T-13. All three milestones are `planned` |
+
+As of 2026-12-28 the reviews of [D2](review-d2.md) and [D3](review-d3.md) have no open findings. The maintainer can decide on each now. D4 still needs corrections and a follow-up for the two model findings recorded in `07cfc33`. The corrections to the monitors and checker after the third look are on main through `313c902` and await review by Codex.
