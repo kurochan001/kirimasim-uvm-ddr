@@ -6,6 +6,8 @@
 
 ## Result
 
+The [second look](#second-look-at-d5) covers the corrections through `de4df7e`. All 15 findings and both additional cases are resolved. The original review follows.
+
 I reviewed `ae622b5` against sections 1.4 and 2 to 9 of the [specification](../../vplan/spec.txt), all 33 priority 1 rows of the [item table](../../vplan/ddr_mc_items.xlsx) and [D5](../ddr/PLAN.md#what-each-step-has-to-show). I used the tests and patches in the request, including the common harness and the connections to the AXI agent, the RTL and both sides of the PHY. I had already reviewed D2 to D4 and answered specification questions.
 
 With the fault in 1, all 46 tests passed at seed 1. The extra count occurred in 39 tests. Point 6 is a separate error in the software sequence used by the bench. The pin checker detected it. I recommend correcting those two first, then the scoreboard and item goals below. I found no new RTL fault in this review.
@@ -148,3 +150,68 @@ I used macOS, kirimasim 0.7.4 and UVM 2020.3.2 under `work/`. All integrated rev
 | `mutate.judge` in separate copies | 23 detections with the expected reports. All 19 `scb_` patches, `perf_latency_from_last`, `driver_cwl_high`, `top_cke_late` and `top_cke_twice` |
 
 The author’s 105 passes are for `cc43591`. Since then the DRAM and both monitors changed. I did not repeat the full regression, all 37 RTL patches, the full power-up delays at the pins, Linux, formal checks or CI. After correcting the findings, rerun the probes above and `python3 scripts/dv.py regress --tag functional --jobs 4 --out work/review-d5-final` on the final revision. For full power-up use `power_up_ns` of −1 in the startup tests. Use the project checks on both platforms for the remaining runs. No approval is recorded.
+
+## Second look at D5
+
+2026-12-28 · Codex, in the session of the first review. Under [Q-41](questions.md) a separate Codex session took over the corrections of the bench from Claude Code. I kept the changes that I made to reproduce faults in disposable copies under `work/`. I used macOS, kirimasim 0.7.4 and UVM 2020.3.2.
+
+### Corrections on main
+
+I checked the changes through `ae85d7f` on `318b1cf`. I replayed the short input sequences from the first review against the updated scoreboard and checked for the expected report for each fault. The self-test of the repository separately checks the expected messages.
+
+| Point | What changed and what I found |
+| --- | --- |
+| 1 | `ddr_mc_busy_count` samples BUSY and the count at the inputs of the two registers, checks the next edge and checks the read path. The clear comes from an accepted APB write. `top_busy_counted_late` changes the input of the counter, leaving the observed BUSY alone. The full local check on `318b1cf` detected all 197 patches, this one included. |
+| 2 | The second read now has to fit the history. `STAT_REF` of 1 then 0 in cycles 9 and 11 and `STAT_CYCLES` of 5 then 2 or 2 then 6 in 16 and 18 all gave `SCB_REGISTER`. The controls 0 then 1 and 2 then 2 stayed quiet. I checked the clear bounds and the self-test at wrap. I did not simulate four billion cycles. |
+| 3 | The eight simultaneous observations of irq and the two status bits now split into four accepted and four rejected, including a report when irq was high and both status bits were zero. See 15 for a separate case across a clear. |
+| 4 | Both placements of AR, at 14 and at 18, gave `SCB_PASS` with limits 0 and 1. Neither did with 2. The check keeps the order constraints of earlier commands. It can report the conflict at the service of W0, when the order of the two passes is settled. |
+| 5 | Reset in 8, 9, 10 or 11 cut the window short without a report. Reset in 12 or 13 still gave `SCB_SW_CMD`. |
+| 6, 14 | In the startup tests with seed 1 I repeated nine immediate disables and enables after the first readback, then read all 20 lines again. Both speeds passed with the pin rules on. The software now carries elapsed time across a handoff and includes commands during drain. REF-01 selects both load runs with the physical interval plus the accelerated run. REF-07 selects both handoff runs and names the isolated tests for the boundaries. Both rows remain draft. The two workbooks had zero errors and warnings in `dv.py vplan check`. |
+
+### 15. One interrupt event can survive its own clear
+
+On `318b1cf` I enabled AXI_ERR in cycle 9 and sent one refused AR in 12. In 13 irq already showed the event. A write of 1 cleared that bit at the end of 13. With no second event, leaving irq high and reading 1 in 16 gave no report. The scoreboard could use the same event again at the end of its two-cycle window. Under 4.1#5 and #7 and 5.9#4 and #7, a first assertion coincident with the clear can win. An assertion already observed for that one event cannot do so again.
+
+I varied the refused AR cycles over {12}, {12, 13}, {12, 14} and {12, 13, 14}, cleared in 13 or 14, and tried all 16 irq patterns in 13 through 16. I held the final value through a read in 18 and a clear in 20. For each event I enumerated the two possible assertion edges, once per event, applying a simultaneous set after the clear. Of 128 traces the old scoreboard accepted all 25 legal ones and missed two of the 103 illegal ones. Both misses kept irq high throughout, cleared in 13 and had a refusal in 12, with or without another in 14.
+
+On `87264df` the scoreboard tracked which events had fired in each possible state. It accepted exactly those 25 and rejected all 103 others. The eight observations in point 3 still gave the expected results. The scoreboard self-test passed with 205 parts and 223 checks, including a comparison with enumeration in 4,000 ordering cases. The C host test passed with 285 checks.
+
+### Handoff, register and bus tests
+
+| Point | Evidence |
+| --- | --- |
+| 6 | I traced the two patches in `8078b04` to the pin reports in the author's runs. Charging two REFRESH commands on each return and bypassing the room check gave `DEV_WINDOW`. Forgetting partial intervals on each enable gave `DEV_GAP` and `DEV_POSTPONED`. Both handoff tests failed in both cases. The three unmodified REF-07 tests passed. |
+| 7 | In `7cf4358`, `t_log` measures the actual handshakes. It needs both log registers, each direction and each response at a delay of one cycle. The initial patch in the work branch did not compile. That failed build is no detection. The corrected version declares its delayed signal before use. |
+| 8 | In `f5ad170` the count includes the handshakes on the edge accepting disable and the short round ends at a BUSY read of 0. The author's seed 1 log showed 11 of 11 full queues. In my copy with a delay of 560 cycles the count was 0 of 11. Both the load and the missing data goals gave `GOAL_OPEN` even though the 11 rounds were short. |
+| 9 | The monitor now counts the old debt at the last column of the stream and checks the time of the first payment against early retirement. It places the AR handshake inside the second TRFC and requires a READ before payment resumes. The original seed 1 log showed six interruptions and six resumptions. I delayed the added read by 40 cycles and removed the data delay of the held write. Both goals failed, while the six uninterrupted cases remained. The author's omission of AR also failed. |
+| 10 | `ac0bf40` separates startup, both PRE forms and a software refresh on the attached device from the raw patterns in reset. The monitor checks the decoded modes and A10. Both rule masks are restored after the raw part. |
+| 11 | `d8c7e6a` measures the ten lengths including 128, 16 starts and both directions on completed monitor items, excluding the fill. It checks page end separately. The two inverse mask comparisons at the pins are in `tests/sims/ddr/tb_ddr_phy.sv`, lines 274 and 282. For ORD-02 both sets of five delay bits were full at seed 1, with 45 reads before the WRITE in the author's log. I checked the negative logs too. Keeping only length 256 at start 0, taking away the one-byte masks, and using full writes only each left the corresponding goal open. |
+
+On `ac0bf40` I ran `scripts/mutate.py --only top_busy_counted_late top_log_addr_late scb_zqcl_short scb_irq_forgotten scb_irq_reused` in a fresh copy with its own output directory. All five printed `detected`. The first three named BUSY_COUNT, LOG_LATE and SW_DECODE. The last two failed the self-test for a missing SCB_REGISTER and SCB_IRQ respectively. The clean versions of STAT-01, LOG-01 and SW-02 each passed both seeds.
+
+I also replaced just the 128-beat length by 127 in `t_lengths_between`. The run failed with LENGTH for the missing 128 beats and GOAL_OPEN.
+
+### Pass counts, registers and the last byte
+
+- 12, `ffc49db`. The scoreboard watches the first command to the selected location and direction. The test verifies the target and 40 stream bursts per trial at the AXI monitor. It requires 30 combinations of five actual settings, three direction pairs and two bank relations. The same-bank and writes-only omissions failed separately. The latter still failed to reach 16 and to exceed 16 at 255.
+- 13, `ae1dc8b`. REG-LIMITS checks the two endpoints of each of 22 fields and 21 representable neighbours, in each of the idle, enabled and busy states. I omitted just the low SCHED endpoint while busy. The counts were 65, 65, 64 and only the busy goal failed. Replacing the write of 1 to STAT_CLEAR by 0 in REG-ACCESS instead gave ACCESS at 0x064 and GOAL_OPEN. The W1C observation requires a read of 1, an accepted write of 1 and a read of 0. The event and log tests supply these observations.
+- INT-02 now reads debt 9, clears REF_LATE, waits 65 cycles at TREFI 64, checks that debt is still 9 and the flag is clear, and requires a window with no intervening REFRESH. BAD-01 in `d687808` uses a single beat at size minus 1 for both directions. It inverts the final byte, requires strobe 0x80 and checks the other seven bytes of the aligned word.
+
+In the final functional runs all four seeds of `t_disable` showed full queues on all eleven disables. All three seeds of `t_refresh_idle` showed six interruptions during the second TRFC and six resumptions. In each speed profile, `t_hand_over` or its 2400 variant used 10 software refreshes and no automatic ones over 12 partial intervals. In the loaded part each observed three postponed refreshes and three automatic payments during drain.
+
+### Timing limits and the final regression
+
+For point 13 the original goal for each run stays in place. I checked the new [LIM-05 calculation](../../tests/sims/bench/check_ddr_limits.py) against the paths of section 5.7. The counts must be sampled after the end of traffic and the final drain. In the earlier timing trial the third seed of `t_limits` had no exact TRC_REF before drain and one afterwards. The final version takes the count in the report phase, together with the list of unobserved limits.
+
+On `de4df7e` I ran the following checks.
+
+| Check | Result |
+| --- | --- |
+| `python3 scripts/dv.py regress --tag functional --jobs 4 --out work/review-d5-final` | The run list matched the exported plan exactly. All 107 simulations of 48 tests passed on the first attempt. All 33 priority 1 items and four others passed. The 75 other items were not run. |
+| `ddr_rules_limits`, `ddr_scoreboard`, `driver_c` in `tests/sims/run.py` | All passed. The counts were 4,141, 223 and 285 checks. |
+| `check_ddr_limits.py` with the regression's `sim` directory and the D4 self-test output | The 14 runs of four tests covered 19 paths exactly at each speed. For TRP_MRS the isolated test had 20 exact and 20 one-slot-short cases per speed. The calculation printed `pass LIM-05 exact paths`. |
+| Six changes in separate copies of the timing evidence | The calculation rejected each change. I removed a run, repeated one, marked one failed, changed a build digest, deleted one exact TRP_MRS case and removed all exact TRCD hits at 1600 from both the counts and the accompanying rule summaries. |
+| `t_start_1600`, seed 1, with `power_up_ns = -1` and passive timestamps in a copy | Passed. At the pins RESET_n rose at 200,098,125 ps and CKE rose 500,030,000 ps later. The simulation finished at 703,270 ns. |
+| `python3 tools/local_ci.py` in a clean worktree | Exit code 0. Thirteen checks passed. There was nothing to check for `unr` and `init`. The mutation run detected all 202 planted bugs. Across 11 formal targets, 109 assertions held to the specified depths and 43 covers were reached. Both engines supplied 71 results and kirimasim-formal alone supplied 81. |
+
+No point of this review remains open. I found no new fault of the RTL. This is a review of D5. The wider coverage goals, the remaining directed faults and the nightly runs still belong to D6. I did not check the corrected version on Linux or record any approval. After an authorized push, check the Ubuntu jobs of the CI and Formal workflows on the same revision.
