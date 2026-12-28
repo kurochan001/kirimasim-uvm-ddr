@@ -71,7 +71,7 @@ class t_random extends ddr_mc_base_test;
     settings.map_mode = (settings.map_mode + 1) % 3;
     raw_access(1'b1, R_MAP, 32'(settings.map_rows << 4 | settings.map_mode), 4'hf, refused, value);
     if (refused) `uvm_error("MAP_REFUSED", "the block refused a new map while it is disabled")
-    enable_block();
+    resume_block();
     control.put(1);
   endtask
 
@@ -91,12 +91,7 @@ class t_random extends ddr_mc_base_test;
         disable_block();
         if ($urandom_range(1)) raw_access(1'b1, R_SCHED, 32'($urandom_range(20)), 4'hf, refused, value);
         clk_rst.wait_cycles($urandom_range(200));
-        if ($urandom_range(1)) begin
-          int error;
-          env.sw.refresh(settings.speed, $urandom_range(3, 1), error);
-          if (error != 0) `uvm_error("SW_REFRESH", $sformatf("the C driver ended with the error %h", error))
-        end
-        enable_block();
+        resume_block();
         control.put(1);
       end
     endcase

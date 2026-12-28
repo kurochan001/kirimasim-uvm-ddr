@@ -23,6 +23,9 @@ class ddr_mc_base_test extends uvm_test;
   tb_goals            goals;
   int                 longest_wait = 20000;            // cycles that a wait of this class takes before the test is stuck
 
+  protected realtime  off_since;                       // when the software began to disable the block
+  protected int       unpaid;                          // cycles since the start for which nobody has sent a REFRESH, at the most
+
   `uvm_component_utils(ddr_mc_base_test)
 
   function new(string name, uvm_component parent);
@@ -83,6 +86,7 @@ class ddr_mc_base_test extends uvm_test;
   // The start of the DRAM with the C driver
   task start_dram();
     int error;
+    unpaid = 0;
     memory.set_row_bits(settings.map_rows < 0 ? 16 : 14 + settings.map_rows);
     env.sw.start(settings, error);
     if (error != 0) `uvm_error("SW_START", $sformatf("the C driver ended with the error %h", error))
@@ -111,8 +115,31 @@ class ddr_mc_base_test extends uvm_test;
 
   task disable_block();
     int error;
+    off_since = $realtime;
     env.sw.disable_block(error);
     if (error != 0) `uvm_error("SW_DISABLE", $sformatf("the C driver ended with the error %h", error))
+  endtask
+
+  // Enables the block again after disable_block(), and before that sends the REFRESH commands that the DRAM needs (section 9.2).
+  // The interval that the disable has cut short is lost, and so is the time until the enable. The DRAM allows 8 refreshes to be
+  // postponed (section 5.8), and the block may use POSTPONE + 1 of them. The software may leave the rest open, and it does so at
+  // random.
+  task resume_block();
+    int interval = int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff), postpone = int'(env.scoreboard.register_value(R_REFRESH) >> 16 & 7);
+    int trfc = int'(env.scoreboard.register_value(R_TIM1) >> 16) / 4 + 12;                     // with the accesses for one command
+    int least, most, count, error;
+    unpaid += interval + int'(($realtime - off_since) / (2 * clk_rst.half)) + 20;
+    least = unpaid - (7 - postpone) * interval;
+    least = least <= 0 ? 0 : (least + interval - trfc - 1) / (interval - trfc);
+    most = (unpaid + interval - trfc - 1) / (interval - trfc);
+    count = $urandom_range(most, least);
+    unpaid -= count * (interval - trfc);
+    if (unpaid < 0) unpaid = 0;
+    if (count > 0) begin
+      env.sw.refresh(settings.speed, count, error);
+      if (error != 0) `uvm_error("SW_REFRESH", $sformatf("the C driver ended with the error %h", error))
+    end
+    enable_block();
   endtask
 
   // Until each burst has its answer and each request its command
