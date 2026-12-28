@@ -215,7 +215,8 @@ class MutantsTest(unittest.TestCase):
         silent = "PART fast: \nPART stray: BUS_STRAY\n"
         for expects, seeds, wanted in (("BUS_STRAY", (legal, wrong), 1), ("ap_prot", (legal, wrong), 0), ("fast: unexpected ap_prot: twice", (legal, wrong), 0),
                                        ("stray: unexpected", (legal, wrong), 1), ("BUS_STRAY", (silent, legal), 1), ("stray: missing BUS_STRAY", (silent, legal), 0),
-                                       ("fast: missing", (silent, legal), 1)):
+                                       ("fast: missing", (silent, legal), 1), ("seed 2: fast: unexpected ap_prot", (legal, wrong), 0),
+                                       ("seed 1: fast: unexpected ap_prot", (legal, wrong), 1), ("ap_quiet", (legal, legal), 1), ("ap_quiet", (legal, wrong), 1)):
             with self.subTest(expects=expects), tempfile.TemporaryDirectory() as name:
                 root = Path(name)
 
@@ -224,7 +225,8 @@ class MutantsTest(unittest.TestCase):
                     reasons = [f"  seed {seed}: {fault}" for seed, log in enumerate(seeds, 1) for fault in mutate.verdict.part_faults(log)]
                     for seed, log in enumerate(seeds, 1):
                         (root / f"out/bus_{seed}.log").write_text(log)
-                    return subprocess.CompletedProcess([], 1, "\n".join(["FAIL     bus", *reasons]), "")
+                    # The last one is a remark of the self-test, and no report
+                    return subprocess.CompletedProcess([], 1, "\n".join(["FAIL     bus", *reasons, "  no part breaks ap_quiet"]), "")
                 with mock.patch.object(mutate, "copy_design"), mock.patch.object(mutate, "apply", return_value=""), mock.patch.object(mutate.subprocess, "run", side_effect=simulate):
                     self.assertEqual(mutate.judge(mutate.Mutant("one", Path("one.patch"), "a bug", "b", "bus", expects), root)[0], wanted)
 

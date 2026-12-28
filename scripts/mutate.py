@@ -14,7 +14,7 @@ A mutant is a patch whose first lines say what it breaks:
     Check: the simulation of tests/sims/run.py that must fail, or the ID of an item of the item table
     Expects: the label of the property, or a part of the message, that must report it. A self-test with parts counts only what
              a part did not announce, as "<part>: unexpected <label>: <message>", or "<part>: missing <label>". A report that
-             is missing counts only when Expects says "missing"
+             is missing counts only when Expects says "missing". What else the self-test says never counts
     Formal: the property of a formal target that must break, as <label> or <target>/<label>. Only where there is one
 
 A mutant counts as detected only when the design without it passes the same check, and the check
@@ -120,15 +120,18 @@ def run_check(root: Path, check: str) -> tuple[int, str]:
     done = subprocess.run([sys.executable, str(root / "tests/sims/run.py"), "--out", str(out), "--only", check],
                           capture_output=True, text=True, errors="replace", timeout=600)
     # The self-test of an agent has a log for each seed
-    logs = [path.read_text(encoding="utf-8") for path in (out / f"{check}.log", *sorted(out.glob(f"{check}_[0-9]*.log"))) if path.is_file()]
+    logs = {path.stem.removeprefix(check).lstrip("_"): path.read_text(encoding="utf-8")
+            for path in (out / f"{check}.log", *sorted(out.glob(f"{check}_[0-9]*.log"))) if path.is_file()}
     if not logs:
         return done.returncode, done.stdout + done.stderr
     reasons = [line.strip() for line in done.stdout.splitlines() if line.startswith("  ")]
-    faults = [verdict.part_faults(log) for log in logs]
-    if any(found is not None for found in faults):
-        # A self-test also provokes reports, so what counts is what a part did not announce, and not the log
-        logs, reasons = [], [*reasons, *(str(fault) for found in faults for fault in found or [])]
-    return done.returncode, "\n".join([*logs[:1], *(f"{check}: error: {reason}" for reason in dict.fromkeys(reasons))])
+    faults = {seed: verdict.part_faults(log) for seed, log in logs.items()}
+    if any(found is not None for found in faults.values()):
+        # A self-test also provokes reports, so what counts is what a part did not announce, and not the log. What else the
+        # self-test says, for example that no part breaks a property, explains the failure and detects nothing.
+        told = [f"{seed and f'seed {seed}: '}{fault}" for seed, found in faults.items() for fault in found or []]
+        return done.returncode, "\n".join([*(f"{check}: error: {text}" for text in told), *(f"{check}: note: {reason}" for reason in reasons if reason not in told)])
+    return done.returncode, "\n".join([*list(logs.values())[:1], *(f"{check}: error: {reason}" for reason in dict.fromkeys(reasons))])
 
 
 def run_item(root: Path, item: str, out: Path) -> tuple[int, str]:
@@ -190,7 +193,8 @@ def judge(mutant: Mutant, root: Path) -> tuple[int, str]:
     if code == 0:
         return 1, f"{mutant.check} passes"
     if not hits:
-        return 1, f"{mutant.check} fails, but not with {mutant.expects}: {'; '.join(sorted(found)[:3])}"
+        notes = [line.split(": note: ", 1)[1] for line in log.splitlines() if ": note: " in line]
+        return 1, f"{mutant.check} fails, but not with {mutant.expects}: {'; '.join([*sorted(found), *notes][:3])}"
     return 0, hits[0]
 
 
