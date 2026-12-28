@@ -307,6 +307,18 @@ module automatic tb;
       checks++;
       if (promise_timeline(pre_at, new_at, 1'(first)) !== (pre_at > 10 && new_at > pre_at)) $error("PROMISE: a PRECHARGE in the cycle %0d, a new request in %0d", pre_at, new_at);
     end
+    // A disable ends no such duty (Q-38). The first command of the block after it decides, however late it comes.
+    for (int later = 0; later < 200; later += 40) for (int refresh = 0; refresh < 2; refresh++) begin
+      promise_check check = new();
+      check.saw(1'b1, 1'b0, 1'b1, 1'b0);
+      wrong = check.judge(1'b0) != 0;
+      repeat (later) if (check.judge(1'b0) != 0) wrong = 1'b1;
+      checks++;
+      if (wrong) $error("PROMISE: a report without a command");
+      check.saw(1'b0, 1'b0, 1'b1, 1'(refresh));
+      checks++;
+      if (check.judge(1'b1) != 1 - refresh) $error("PROMISE: a command %0d cycles after the PRECHARGE, a REFRESH: %0d", later, refresh);
+    end
     $display("ORDERS %0d with an order, %0d without", legal, illegal);
     $display("PASSES %0d keep the limit, %0d break it alone", legal_limit, passes);
     $display("CHECKS %0d", checks);

@@ -208,7 +208,7 @@ module tb;
   int          commands_seen = 0, command_at = 0;   // any command, the cycle of the last one and its bits
   logic [19:0] command_bits;
   bit          enable_now = 1'b0;                    // CTRL.ENABLE
-  promise_check refresh_next = new();                // a PRECHARGE was for a REFRESH
+  promise_check refresh_next = new();                // a PRECHARGE was for a REFRESH, which stays so over a disable (Q-38)
   int          sw_owed = 0;                          // writes to SW_CMD without a command
   task automatic command(longint now, logic [2:0] bank, logic act_n, logic [16:0] a);
     logic [2:0] code = a[16:14];
@@ -227,7 +227,7 @@ module tb;
       bit unused_row = 1'b0;
       for (int b = 0; b < 8; b++) if (is_open[b] && !used[b] && (a[10] || b == 32'(bank))) unused_row = 1'b1;
       if (own) refresh_next.saw(1'b1, unused_row, enable_now, 1'b0);
-    end else refresh_next.saw(1'b0, 1'b0, enable_now, act_n && code == 3'd1);
+    end else if (own) refresh_next.saw(1'b0, 1'b0, enable_now, act_n && code == 3'd1);
     if (!act_n) begin
       activates++;
       if (is_open[bank]) $error("STATE: ACTIVATE to the open bank %0d", bank);
@@ -575,7 +575,6 @@ module tb;
     if (own_refreshes < intervals_at_end || own_refreshes > intervals) $error("END: %0d REFRESH commands for %0d to %0d intervals", own_refreshes, intervals_at_end, intervals);
     if (owed != 0 || bare != 0) $error("END: %0d requests have no command, and %0d writes no data", owed, bare);
     if (refresh_next.seen.size() != 0) $error("END: a command came at the end of the work");
-    if (refresh_next.other(1'b0)) $error("END: a PRECHARGE was for a REFRESH that has not come");
   endtask
 
   task automatic stop();

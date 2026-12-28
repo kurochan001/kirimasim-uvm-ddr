@@ -186,7 +186,7 @@ Codex [looked at these corrections](review-d2.md#fifth-look-2026-12-28) on the s
 | 35 | Whether a PRECHARGE is for a REFRESH now depends on the requests of its own cycle. The bench had used those of the cycle before. `mc_checks` tries a request that comes before, with and after the PRECHARGE, in both orders of the processes |
 | 36 | The property `ap_sums` at the top compares the three sums of `CWL`, 4 and another limit with the registers. The properties of the blocks cannot see a wrong sum. A new run of `ddr_mc_rand` uses the longest sums and has to meet each of them exactly. `top_twtr_short` is the planted bug |
 
-Codex [repeated the cases of both points](review-d2.md#follow-up-on-35-and-36-2026-12-28) with these corrections, and found both gaps closed.
+Codex [repeated the cases of both points](review-d2.md#follow-up-on-35-and-36-2026-12-28) with these corrections, and found both gaps closed. It then found one more point of the bench (37): the end of the work ended the duty to refresh after a PRECHARGE, against the answer to [Q-38](questions.md). The duty now lasts over a disable, and the first command of the block after it decides. `mc_checks` tries both possible commands. The design closes a row only for a refresh that is due, so it never gets there.
 
 ## What the tools do not take
 
@@ -200,7 +200,7 @@ Codex [repeated the cases of both points](review-d2.md#follow-up-on-35-and-36-20
 
 | What | How to check it |
 | --- | --- |
-| The three sums at the top, for each legal setting. `ap_sums` holds in every simulation, and one run uses the longest sums | A formal target with the registers and the sums |
+| The way of the three sums at the top from the registers to the blocks. Codex has compared the sums themselves with a reference for all 64,800 legal settings | A formal target with the registers and the sums |
 | That the bench does not share a misreading of the specification with the RTL. One session wrote both | The scoreboard, the model of the DRAM and `ddr_rules` of D4 to D6 |
 | The scheduler with 16 entries, in every order of events | Simulation runs it. In a trial on 2026-12-28 with kirimasim-formal alone, all properties and covers of the queue with 8 and 16 entries and of the scheduler with 8 held, with up to 21 minutes for a target. With 16, the 17 properties of the scheduler held, but 4 of its 7 covers were not reached in 20 samples. That is no pass |
 | After how many cycles a request is served at the latest | No property gives a number. The performance run measures the longest latency under the conditions of section 7.1 |
