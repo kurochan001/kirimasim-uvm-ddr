@@ -1,7 +1,7 @@
 What: The scoreboard wants the value 0 from a byte that nobody has written
 Block: tb/env
 Check: ddr_scoreboard
-Expects: byte without a strobe differs: unexpected SCB_
+Expects: byte without a strobe differs: unexpected SCB_DATA
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
 @@ -470,7 +470,7 @@
