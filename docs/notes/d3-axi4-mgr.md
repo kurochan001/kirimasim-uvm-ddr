@@ -40,7 +40,7 @@ On a Mac with Apple silicon, on 2026-12-28. The simulations also run in the chec
 | Forbidden bursts, sent on purpose | Six kinds, each reported by its assertion: over a page as a write and as a read, a wrong length of WRAP and FIXED, AxCACHE, strobes outside the beat |
 | Faults of the subordinate while the agent drives | Seven kinds, each reported |
 | `axi4_rules`, which breaks each of the assertions of the interface without an agent | Pass. It is as in the template |
-| 23 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
+| 24 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
 
 The first form of the self-test had two weak places. A burst that a reset ended could look as if it had its answer, and nobody would have seen it. And two of the planted faults counted as found by a report that the self-test provokes itself. `scripts/mutate.py` now also takes the reports of UVM and the name of the part.
 
@@ -90,6 +90,10 @@ Codex also looked at how `scripts/mutate.py` judges a planted fault, and found f
 | 16 | The name of a failed assertion comes from the statement at the place that the simulator names. An assertion without a label has no name. Before, it could get the name of the one above it |
 
 The judge and the early end of the runs share these rules, in `scripts/detection.py`.
+
+### After the fifth look
+
+Codex [checked the exact numbers](review-d3.md#fifth-look-2026-12-28) with limits from 3 to 16 and found them right. One gap of the self-test was left: an agent that gives up in the very cycle of the last handshake went through (17). The self-test now requires the exact time from the last handshake to the end, and lets a read and a write whose offer comes at the last moment get their answers. `mgr_limit_before_move` is the planted fault.
 
 ## Not confirmed
 

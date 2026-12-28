@@ -217,6 +217,10 @@ module tb;
     endfunction
 
     // Everything since the last call, once it has ended
+    function int later(int a, int b);
+      return a > b ? a : b;
+    endfunction
+
     task compare(bit check_legal = 1'b1);
       axi4_mem_item u, reads[$], writes[$];
       axi4_mgr_item r[$], w[$];
@@ -526,7 +530,20 @@ module tb;
         if (all_writes.size() > 0 && all_writes[0].data.size() > 0) in_range("the cycle of the data", all_writes[0].last, 0, t.end_cycle);
         foreach (early[n]) in_range("the cycle of the data", early[n].cycle, 0, t.end_cycle);
         same("nothing is offered any more", {vif.arvalid, vif.awvalid, vif.wvalid}, 0);
+        noted = -1;                              // the last handshake, also one in the last cycle before the limit, begins the time again
+        foreach (all_reads[n]) noted = later(noted, all_reads[n].address);
+        foreach (all_writes[n]) begin noted = later(noted, all_writes[n].address); if (all_writes[n].data.size() > 0) noted = later(noted, all_writes[n].last); end
+        foreach (early[n]) noted = later(noted, early[n].cycle);
+        if (noted >= 0) same("cycles from the last handshake to the end", t.end_cycle - noted, 10);
         reset(); mute = 1'b0; forget();
+      end
+      start_part("an answer after the last offer in time");
+      for (int write = 0; write < 2; write++) begin
+        t = burst(1'(write), 1, 32'h7000, 1); t.address_wait = 8; t.data_wait = 8;
+        send(t); t.wait_end();
+        same("completed", t.completed(), 1);
+        compare();
+        repeat (5) @(posedge clk);
       end
       cfg.max_silence = 2000;
 
