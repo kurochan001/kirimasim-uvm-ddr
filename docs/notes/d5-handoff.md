@@ -4,7 +4,13 @@
 
 2026-12-28 · From the Claude Code session that wrote D2 and D3 and led D4 and D5. The maintainer asked for this handoff, because the account of that session is close to its usage limit.
 
-This page has what is left of D5. The rules are in [AGENTS.md](../../AGENTS.md), and the state of the whole project is in [HANDOFF.md](../../HANDOFF.md).
+## Outcome on 2026-12-28
+
+Two Codex sessions completed the [bench corrections](d5-bench.md) and the [independent review](review-d5.md#second-look-at-d5) under [Q-41](questions.md#how-the-work-goes-on). All 15 findings and the two additional cases for BAD-01 and INT-02 are resolved. The functional regression on `de4df7e` passed all 107 runs. The corrections include the work from `bbd14bf`. Leave the old branch as a record.
+
+The maintainer still decides whether to accept D5. The move to kirimasim 0.7.5 follows acceptance. D6 needs a separate go. The rest of this page records the original handoff.
+
+The rules are in [AGENTS.md](../../AGENTS.md), and the state of the whole project is in [HANDOFF.md](../../HANDOFF.md).
 
 ## State
 
