@@ -164,6 +164,10 @@ On 2026-12-28 the reviewer ran `python3 tools/local_ci.py` from 21:45:37 to 22:1
 
 Formal verification covered 11 targets. It found no violations of 109 assertions up to the checked depths and reached 43 cover properties. Of these 152 results, 71 were recorded with both `kirimasim-formal-native` and `kirimasim-formal`, and 81 with `kirimasim-formal` alone.
 
+### CI on `bc769e4`
+
+On 2026-12-29 [all four jobs](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52359724992) passed on ubuntu-24.04 and macos-26. After `de4df7e` only documents and limits of time in the scripts had changed. The planted bugs took 62 minutes on Ubuntu and 12 on macOS. Two runs before this one had stopped on Ubuntu at a limit of time: 300 s for an item in `scripts/mutate.py`, and 30 minutes for the whole check in `tools/local_ci.py`. They are 60 and 80 minutes now.
+
 ## Run times of the first regression
 
 The regression took 23 minutes with 4 jobs, while the load of the Mac was between 70 and 160, and 31 minutes of processor time.
@@ -310,4 +314,3 @@ A planted bug of the design also names in its first lines what it breaks. The se
 | A counter that passes 2 to the power of 32 | A test that sets the counters from outside |
 | The other four measures of section 7.2, coverage goals, long random runs | D6 |
 | An internal error of kirimasim 0.7.4, also with 0.7.5 on macOS: `SIR verifier: foreign objects: empty or duplicate reflected name`. It stops the build and takes two things: an `import "DPI-C"` with `context` anywhere in the design, which nobody has to call, and a class with an unpacked array as `localparam` that one of its methods reads with a variable index | It is reported as [issue 460](https://github.com/kurochan001/kirimasim/issues/460). The session of D2 reduced it and tried 0.7.5. Linux is not tried. The bench uses an ordinary variable of the class. A `const static` array, or the array as a `localparam` of the package, builds too. Build the reduced file of the issue with the release that closes it |
-| The planted bugs on Linux. In CI on `0cc197e` the checks `sims` and `smoke` passed on Ubuntu, but the job `mutants` stopped at the time limit of `scripts/mutate.py`. On `24291dc` it stopped at that of `tools/local_ci.py`, with 176 of 202 bugs begun, and gave no result | The job `mutants` on ubuntu-24.04 in the next CI run, with both limits longer |

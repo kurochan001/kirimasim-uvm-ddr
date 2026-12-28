@@ -164,6 +164,10 @@ LIM-05 は DDR4-1600、DDR4-2400 ともに合格しました。各速度でブ�
 
 形式検証は 11 対象で行いました。109 件のアサーションは検査した深さまで違反がなく、43 件の cover に到達しました。計 152 件のうち、71 件は `kirimasim-formal-native` と `kirimasim-formal` の両方、81 件は `kirimasim-formal` だけで結果を記録しました。
 
+### `bc769e4` の CI
+
+2026-12-29 に、ubuntu-24.04 と macos-26 の [4 つのジョブ](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52359724992)がすべて合格しました。`de4df7e` の後に変わったのは、文書と、スクリプトの制限時間だけです。埋め込んだバグの検査は、Ubuntu で 62 分、macOS で 12 分かかりました。その前の 2 回は、Ubuntu で制限時間に当たって止まりました。`scripts/mutate.py` の 1 項目 300 秒と、`tools/local_ci.py` の検査全体 30 分です。いまは 60 分と 80 分です。
+
 ## 最初のリグレッションの実行時間
 
 リグレッションは、4 ジョブで 23 分、プロセッサ時間で 31 分かかりました。その間、Mac の負荷は 70 から 160 でした。
@@ -310,4 +314,3 @@ LIM-05 は DDR4-1600、DDR4-2400 ともに合格しました。各速度でブ�
 | 2 の 32 乗を越えるカウンタ | カウンタの値を外から与えるテスト |
 | 7.2 節の残り 4 つの値、カバレッジの目標、長いランダムな実行 | D6 |
 | kirimasim 0.7.4 の内部エラー `SIR verifier: foreign objects: empty or duplicate reflected name`。macOS の 0.7.5 でも起きる。ビルドが止まる。条件は 2 つ。`context` を付けた `import "DPI-C"` が設計のどこかにあること（呼ばなくてもよい）と、`localparam` のアンパック配列を持つクラスのメソッドが、変数の添字でその配列を読むこと | [issue 460](https://github.com/kurochan001/kirimasim/issues/460) として報告済み。縮めて 0.7.5 で試したのは D2 のセッション。Linux では試していない。ベンチでは、クラスの普通の変数を使っている。`const static` の配列や、パッケージの `localparam` にした配列でもビルドできる。直ったリリースで、issue の縮めたファイルをビルドする |
-| Linux での埋め込んだバグ。`0cc197e` の CI では、Ubuntu の `sims` と `smoke` は合格したが、`mutants` は `scripts/mutate.py` の時間切れで止まった。`24291dc` では `tools/local_ci.py` の時間切れで、202 個のうち 176 個に着手したところで止まり、結果は出ていない | 両方の制限時間を延ばした後の CI で、ubuntu-24.04 の `mutants` を見る |
