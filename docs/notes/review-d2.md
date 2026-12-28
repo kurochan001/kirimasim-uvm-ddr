@@ -356,3 +356,13 @@ At `ea303da` the third run of `ddr_mc_again` exercises the handover in the bench
 - I tried the proposed check in a copy. The submitted logic gave `CHECKS 52427` and `CHECKS 73408` at 1600 and 2400. Skipping ACT at 1600 failed exactly the three ACT cycles above, each with zero violations and the flag still set.
 
 I used kirimasim 0.7.4 under `work/`. The default duty run ended with 19 property attempts pending. The first PRE is synthetic. These tests cover the bench. I did not establish RTL reachability, run formal proofs or repeat full CI. The reachability check proposed for 38 still applies. No approval is recorded.
+
+## Follow-up on 39, 2026-12-28
+
+I rechecked `7a81e51`. Point 39 is addressed. In `tb_ddr_mc.sv:229–235,400–409,996–1005` the first command of the block other than PRE marks the cycle to judge. At the falling edge the bench checks the command type, the exact number of violations and the cleared duty. A later READ can no longer satisfy the test in place of ACTIVATE.
+
+- With `--seed=1 +DUTY=1` at 1600, the first automatic REFRESH came at cycles 2084, 4316 and 6563 in the three REF cases. Each gave zero violations. ACTIVATE came at 2377, 4683 and 6863 in the other cases. Each gave one. The duty was clear at the falling edge in all six cases.
+- Where the fault is inserted matters. Applying `own && act_n` to the whole branch at line 233 skips both the ACT and its marker. All three cases failed with `DUTY` on the READ at 2379, 4685 and 6865 because it was the wrong command. Skipping only `refresh_next.saw` for ACT at line 234 kept the marker. Each ACT then failed in its own cycle with zero violations and the duty still set. Each later READ also gave `SHUT`.
+- I separately forced the count to zero, forced it to two and left the duty set with the correct count of one. Each change failed on all three ACT cycles. Both old faults of 38 still failed separately.
+
+I used kirimasim 0.7.4 in copies under `work/`. `python3 tests/sims/run.py --only mc_checks ddr_mc_again` gave two pass lines, `CHECKS 485140` for the class test, `AGAIN 63` twice and `CHECKS 52424` for the duty run. I also traced all six cases at 1600 with seed 2 and 2400 with seed 1. The default duty run ended with 19 property attempts pending. This checks the bench with a synthetic PRE. I did not repeat full CI or formal proofs. The RTL reachability check described under 38 remains open. No approval is recorded.
