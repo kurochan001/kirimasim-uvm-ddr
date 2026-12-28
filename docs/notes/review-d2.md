@@ -302,3 +302,12 @@ W. In a copy only, replace the last term of `wr_to_rd_l` with `6'(twtr_l == 4'd1
 At `eb14229` with kirimasim 0.7.4, `python3 tests/sims/run.py --only mc_waits mc_checks ddr_mc_again ddr_mc_rand` reported four pass lines. The first two printed `CHECKS 849324` and `CHECKS 484964`. Both restart seeds reached `AGAIN 63`. `python3 scripts/mutate.py --only limits_window_hidden limits_lost_at_rest sched_opens_before_refresh` detected all three by ACT0, TFAW and SHUT respectively. With `--formal --jobs 1` on the first two, both engines and replay found `ap_exact` and `ap_runs_down` at sample 1.
 
 `python3 scripts/dv.py formal --block mc_limits --jobs 1` reported 9/9 assertions at two samples and 5/5 covers. Only kirimasim-formal answered `ap_sound`. The native query timed out. I used disposable copies in `work/`, with some simulations overlapping formal runs. I did not repeat full CI or prove all top histories. To check the remaining interface assumptions, bind the register equations and the handover conditions at the top and exercise the boundary cases above. No approval is recorded.
+
+## Follow-up on 35 and 36, 2026-12-28
+
+`62fcc63` arrived during the review. I repeated the cases for 35 and 36 in a separate copy under `work/` with kirimasim 0.7.4. Both gaps were addressed in these runs.
+
+- 35. The bench now saves command order and flags at the rising edge and calls `judge` after `waits.settle()` at the falling edge. I repeated P with PRE at 44 and at 48. When AR came one cycle later, both cases gave `due=1` and `SHUT` on ACT 64. With AR in the PRE cycle, both process orders at both slots gave `due=0` and exit 0. `python3 tests/sims/run.py --only mc_checks` printed `pass` and `CHECKS 485120`. The sparse seed 21 gave `CHECKS 311211` with no report.
+- 36. The new `ap_sums` compares all three derived inputs with nine-bit sums. The new run `--seed=16 +SPEED=0 +SUMS=1 +BURSTS=100` requires an exact observation of each maximum. It gave `CHECKS 89093` and exit 0. With `top_twtr_short` the same run gave exit 1, failures of `ap_sums` and 35 reports of `LIMIT TWTR_L: 38 slots, at least 39`. CWL is now forced to 20 in this run.
+
+I ran the two selected variants through the simulation harness. I did not rerun the other variants, full CI or a formal proof at the top. To check the remaining integration assumption, prove the sums at the register boundary for every legal configuration.

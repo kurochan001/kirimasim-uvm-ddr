@@ -302,3 +302,12 @@ W。コピーに限り `wr_to_rd_l` の末項を `6'(twtr_l == 4'd15 ? 4'd14 : t
 `eb14229`、kirimasim 0.7.4 で `python3 tests/sims/run.py --only mc_waits mc_checks ddr_mc_again ddr_mc_rand` は pass が 4 行。最初の 2 件は `CHECKS 849324` と `CHECKS 484964`。再開は両シードで `AGAIN 63`。`python3 scripts/mutate.py --only limits_window_hidden limits_lost_at_rest sched_opens_before_refresh` はそれぞれ ACT0、TFAW、SHUT で 3 件を検出。最初の 2 件を `--formal --jobs 1` で調べると両エンジンと再生で `ap_exact` と `ap_runs_down` をサンプル 1 で検出した。
 
 `python3 scripts/dv.py formal --block mc_limits --jobs 1` は 2 サンプルで表明 9/9、カバー 5/5。`ap_sound` に答えたのは kirimasim-formal のみ。ネイティブ側の問い合わせは時間切れ。`work/` 内の使い捨てコピーを使い、一部のシミュレーションとフォーマルは重なった。全 CI の再実行とトップ全履歴の証明はしていない。残る接続の仮定を確認するにはトップでレジスタの式と引き渡し条件を表明し、上の境界例を試す。承認の記入はない。
+
+## 35、36 の追加確認、2026-12-28
+
+レビュー中に `62fcc63` が入ったため、`work/` に別のコピーを置き、kirimasim 0.7.4 で 35、36 の例を再確認した。今回の再現条件では両方の問題が解消した。
+
+- 35。立ち上がりでコマンドの順序とフラグを保存し、立ち下がりで `waits.settle()` の後に `judge` を呼ぶようになった。P の PRE を 44、48 として再実行した。AR が翌サイクルなら両方とも `due=1` となり、ACT 64 で `SHUT`。PRE と同じサイクルに AR が来ると、両スロットとも 2 通りの処理順で `due=0`、終了値 0。`python3 tests/sims/run.py --only mc_checks` は `pass`、`CHECKS 485120`。要求をまばらにしたシード 21 は `CHECKS 311211` で報告なし。
+- 36。新しい `ap_sums` は 3 つの入力値を 9 ビット幅の和と照合する。追加された `--seed=16 +SPEED=0 +SUMS=1 +BURSTS=100` は各上限ちょうどの観測を求め、`CHECKS 89093`、終了値 0。`top_twtr_short` を入れた同条件の実行では終了値 1、`ap_sums` 違反に加えて `LIMIT TWTR_L: 38 slots, at least 39` が 35 件。この試験では CWL を 20 に固定している。
+
+シミュレーションの実行処理を通して上記 2 条件を個別に試した。他の条件と全 CI の再実行、トップの形式証明はしていない。結合時の前提をさらに確かめるには、合法な全設定でレジスタとの境界の和を証明する。
