@@ -88,20 +88,22 @@ class t_software extends ddr_mc_base_test;
   virtual task body();
     bit        refused;
     bit [31:0] value, data;
-    goals.need("each code was sent"); goals.need("a second command was refused while the first one waits"); goals.need("a command went out without a wait");
+    int        sent[4] = '{0, 0, 0, 0};
+    bit [16:0] zeros[4] = '{0, 0, 0, 0}, ones[4] = '{0, 0, 0, 0};              // of the bits that the block forwards, for each code
+    goals.need("each code was sent 100 times, with both values of each bit"); goals.need("a second command was refused while the first one waits"); goals.need("a command went out without a wait");
     cfg.apb.err_mode = APB_ERR_TO_SEQ;
     raw_access(1'b1, R_INT_ENABLE, 32'h4, 4'hf, refused, value);
-    for (int n = 0; n < 60; n++) begin
+    for (int n = 0; n < 60 || sent[0] < 100 || sent[1] < 100 || sent[2] < 100 || sent[3] < 100; n++) begin
       data = $urandom;
-      data[31:20] = n % 3 == 0 ? 0 : n % 20 == 1 ? $urandom_range(1200, 256) : $urandom_range(40);
+      data[31:20] = n % 3 == 0 ? 0 : n < 60 && n % 20 == 1 ? $urandom_range(1200, 256) : $urandom_range(n < 60 ? 40 : 8);
       data[18:17] = 2'(n);
       if (n % 10 == 0) raw_access(1'b1, R_PINS, 32'h2 * $urandom_range(1), 4'hf, refused, value);
       raw_access(1'b1, R_SW_CMD, data, 4'hf, refused, value);
-      goals.hit("each code was sent", n > 3 && env.scoreboard.commands.num() >= 4);
+      if (!refused) begin sent[data[18:17]]++; zeros[data[18:17]] |= ~data[16:0]; ones[data[18:17]] |= data[16:0]; end
       goals.hit("a command went out without a wait", !refused && data[31:20] == 0);
       if (refused) goals.hit("a second command was refused while the first one waits");
       // After a long wait it reads STATUS until BUSY is 0. The scoreboard sees it when the wait is cut short, or never ends
-      if (n % 20 == 1)
+      if (n < 60 && n % 20 == 1)
         repeat (longest_wait / 4) begin
           raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value);
           if (!value[0]) break;
@@ -114,5 +116,7 @@ class t_software extends ddr_mc_base_test;
       end
     end
     clk_rst.wait_cycles(60);
+    foreach (sent[code]) if (zeros[code] != '1 || ones[code] != '1) return;
+    goals.hit("each code was sent 100 times, with both values of each bit");
   endtask
 endclass
