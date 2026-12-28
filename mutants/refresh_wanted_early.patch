@@ -1,0 +1,16 @@
+What: An idle block wants a REFRESH in the cycle before it is due, and closes its rows for it
+Block: mc_refresh
+Check: mc_refresh
+Expects: ap_due
+Formal: ap_due
+--- a/rtl/mc_refresh.sv
++++ b/rtl/mc_refresh.sv
+@@ -39,7 +39,7 @@
+   assign added    = tick && !paid && debt_q != 4'd9;
+   assign late     = tick && !paid && debt_q == 4'd8;
+   assign urgent   = debt_q > 4'(postpone);
+-  assign want     = debt_q != 4'd0 && (urgent || !waiting);
++  assign want     = (debt_q != 4'd0 || tick) && (urgent || !waiting);
+   assign debt     = debt_q;
+ 
+   always_ff @(posedge clk) begin

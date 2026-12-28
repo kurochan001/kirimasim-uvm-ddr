@@ -106,6 +106,7 @@ module mc_refresh (
   ap_interval: assert property (@(posedge clk) rst_n && run |-> age_q < trefi && tick == (!close && age_q == trefi - 13'd1));
   ap_account: assert property (@(posedge clk) rst_n && run |-> debt == due_q - sent_q - lost_q);
   ap_most: assert property (@(posedge clk) rst_n |-> debt <= 4'd9);
+  ap_due: assert property (@(posedge clk) rst_n && want |-> debt != 4'd0);
   ap_urgent: assert property (@(posedge clk) rst_n |-> urgent == (debt > 4'(postpone)));
   ap_same_edge: assert property (@(posedge clk) rst_n && tick && refresh |=> !rst_n || debt == $past(debt));
   ap_grows: assert property (@(posedge clk) rst_n && tick && !refresh && debt_q != 4'd9 |=> !rst_n || debt == $past(debt) + 4'd1);

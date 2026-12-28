@@ -311,7 +311,7 @@ module mc_sched #(
 
   // What holds in every cycle after a reset, as in mc_queue: the watched request stands at its place and has been passed
   // as often as the queue says; nobody has been passed too often; and when an open bank has not had its READ or WRITE,
-  // the oldest request of this bank asks for the open row.
+  // the oldest request of this bank asks for the open row. While the banks are closed for a REFRESH, none is open.
   logic watch_right, never_too_often, not_in_vain, sound;
   logic started_q = 1'b0;
   logic from_reset_q = 1'b0;
@@ -331,7 +331,7 @@ module mc_sched #(
       if (!served) not_in_vain = 1'b0;
     end
   end
-  assign sound = watch_right && never_too_often && not_in_vain;
+  assign sound = watch_right && never_too_often && not_in_vain && (!closing_q || m_open_q == 8'd0);
 
   always_ff @(posedge clk) started_q <= 1'b1;
   always_ff @(posedge clk) if (!rst_n) from_reset_q <= 1'b1;
@@ -360,6 +360,8 @@ module mc_sched #(
   ap_phases: assert property (@(posedge clk) rst_n |-> !(col && act && col_phase == act_phase) && !(col && pre && col_phase == pre_phase) && !(act && pre && act_phase == pre_phase));
 
   ap_used: assert property (@(posedge clk) rst_n && pre |-> pre_used);
+  // A row is closed for a request, for a REFRESH that is due (ap_due of mc_refresh), or at the end of the work
+  ap_why: assert property (@(posedge clk) rst_n |-> (!pre || waiting) && (!pre_all || want || close));
   ap_stop: assert property (@(posedge clk) rst_n && (urgent || closing_q) |-> !act && !col && !pre);
 
   // The READ or WRITE is the one of the request that leaves the queue, and the ACTIVATE opens the row that the oldest
