@@ -47,6 +47,7 @@ class t_random extends ddr_mc_base_test;
           traffic.reads = $urandom_range(80, 20);
           traffic.narrow = refused_part; traffic.fixed = refused_part; traffic.wrap = refused_part;
           if ($urandom_range(2) == 0) begin traffic.late_address = 0; traffic.late_data = 0; end
+          shape(traffic);
           run_axi(traffic);
           if ($urandom_range(1)) clk_rst.wait_cycles($urandom_range(600));
         end
@@ -61,6 +62,10 @@ class t_random extends ddr_mc_base_test;
     goals.hit("a REFRESH came", env.scoreboard.commands.exists(ddr_pkg::REFRESH));
     goals.hit("a burst was refused", refused_part == 0 || env.scoreboard.refused_bursts > 0);
   endtask
+
+  // For a test that needs other bursts
+  protected virtual function void shape(ddr_mc_traffic_seq traffic);
+  endfunction
 
   // The three parts use the three maps. Each part writes its lines first, so the content of the part before does not matter
   protected task next_map();

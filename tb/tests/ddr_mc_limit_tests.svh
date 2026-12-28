@@ -3,10 +3,10 @@
 // The limits between commands (section 5.7). The two ddr_rules judge the distances. The DRAM of these tests is as fast as the
 // registers say: the checker at the pins gets the limits that the test writes, and the model of the DRAM has no limits.
 
-// LIM-01, LIM-02, LIM-03 and LIM-05: random limits at both speeds, three sets in one run, each with another share of reads. With
+// LIM-05: random limits at both speeds, three sets in one run, each with another share of reads. With
 // the limits of a real device some rows of the table never decide: there TRC is TRAS + TRP, for example.
 class t_limits extends ddr_mc_base_test;
-  int unsigned bursts = 330;                           // for each set
+  int unsigned bursts = 334;                           // for each set
 
   `uvm_component_utils(t_limits)
 
@@ -25,7 +25,7 @@ class t_limits extends ddr_mc_base_test;
 
   virtual task body();
     int unsigned reads[3] = '{50, 11, 89};             // 1 to 1, 1 to 8 and 8 to 1
-    goals.need("TRC was longer than TRAS and TRP together"); goals.need("a REFRESH came"); goals.need("at least 12 of the limits were met exactly");
+    goals.need("TRC was longer than TRAS and TRP together"); goals.need("a REFRESH came"); goals.need("the limits of this test were met exactly");
     start_dram();
     reads.shuffle();
     foreach (reads[part]) begin
@@ -44,14 +44,17 @@ class t_limits extends ddr_mc_base_test;
       wait_served();
     end
     goals.hit("a REFRESH came", env.scoreboard.commands.exists(ddr_pkg::REFRESH));
-    goals.hit("at least 12 of the limits were met exactly", exact_limits() >= 12);
+    goals.hit("the limits of this test were met exactly", enough_met(rules.log(1'b0)));
   endtask
 
-  protected function int exact_limits();
-    rule_log log = rules.log(1'b0);
-    rules_t  set = limit_rules();
-    exact_limits = 0;
-    foreach (log.exact[r]) if (set[r] && log.exact[r] > 0) exact_limits++;
+  // One run does not meet all 20 of them, but it has to meet most
+  protected virtual function bit enough_met(rule_log log);
+    return met(log, limit_rules()) >= 12;
+  endfunction
+
+  protected function int met(rule_log log, rules_t set);
+    met = 0;
+    foreach (log.exact[r]) if (set[r] && log.exact[r] > 0) met++;
   endfunction
 
   // One third of the limits are at an end of their range, and one third are those of the device
@@ -64,7 +67,7 @@ class t_limits extends ddr_mc_base_test;
     endcase
   endfunction
 
-  protected function limits_t random_limits();
+  protected virtual function limits_t random_limits();
     limits_t l = device_limits(settings.speed == DDR4_2400 ? 2400 : 1600), d = l;
     l.trcd = choose_limit(d.trcd, 4, 31); l.trp = choose_limit(d.trp, 4, 31); l.tras = choose_limit(d.tras, 16, 63); l.trtp = choose_limit(d.trtp, 4, 15);
     l.twr = choose_limit(d.twr, 8, 31); l.trfc = choose_limit(d.trfc, 64, 1023);
@@ -72,6 +75,70 @@ class t_limits extends ddr_mc_base_test;
     l.trrd_s = choose_limit(d.trrd_s, 4, 15); l.trrd_l = choose_limit(d.trrd_l, 4, 15); l.tfaw = choose_limit(d.tfaw, 16, 63); l.tccd_l = choose_limit(d.tccd_l, 4, 15);
     l.twtr_s = choose_limit(d.twtr_s, 1, 15); l.twtr_l = choose_limit(d.twtr_l, 1, 15);
     l.trtw = choose_limit(d.trtw, d.cl - d.cwl + 6, 31);                       // less would bring two drivers together on DQ (section 5.3)
+    return l;
+  endfunction
+endclass
+
+// LIM-01: each limit of one bank is met exactly
+class t_bank_limits extends t_limits;
+  `uvm_component_utils(t_bank_limits)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  protected virtual function bit enough_met(rule_log log);
+    return met(log, rules_t'(1) << TRCD | rules_t'(1) << TRAS | rules_t'(1) << TRC | rules_t'(1) << TRP | rules_t'(1) << TRTP | rules_t'(1) << TWR) == 6;
+  endfunction
+endclass
+
+// LIM-02: each limit between banks is met exactly. TFAW decides only when it is longer than four times TRRD
+class t_rank_limits extends t_limits;
+  `uvm_component_utils(t_rank_limits)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  protected virtual function bit enough_met(rule_log log);
+    return met(log, rules_from(TRRD_L, TFAW) | rules_from(TCCD_L_RD, TWTR_S)) == 10;
+  endfunction
+
+  protected virtual function limits_t random_limits();
+    limits_t l = super.random_limits();
+    l.trrd_s = $urandom_range(5, 4); l.trrd_l = $urandom_range(7, 4); l.tfaw = $urandom_range(63, 36);
+    l.trcd = $urandom_range(12, 4); l.trc = $urandom_range(60, 20);
+    return l;
+  endfunction
+endclass
+
+// LIM-03: the limits around a REFRESH are met exactly. The refresh is urgent early and often, and TRC is longer than TRAS and TRP
+// together, so that the path from the ACTIVATE decides in some rounds and that from the PRECHARGE in others
+class t_refresh_limits extends t_limits;
+  protected int part;
+
+  `uvm_component_utils(t_refresh_limits)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    super.choose();
+    settings.postpone = 0;
+    settings.trefi = $urandom_range(260, 200);
+  endfunction
+
+  protected virtual function bit enough_met(rule_log log);
+    return met(log, rules_t'(1) << TRFC | rules_t'(1) << TRP_REF | rules_t'(1) << TRC_REF) == 3;
+  endfunction
+
+  protected virtual function limits_t random_limits();
+    limits_t l = super.random_limits();
+    l.trfc = $urandom_range(280, 64);
+    l.trcd = 4; l.tras = 16; l.trtp = 4; l.twr = 8;
+    l.trp = $urandom_range(20, 4);
+    l.trc = part++ == 1 ? 40 : $urandom_range(127, 90);
     return l;
   endfunction
 endclass

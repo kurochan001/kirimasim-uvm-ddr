@@ -201,6 +201,56 @@ build = "ddr_mc"
 kind = "register"
 
 [[test]]
+name = "t_apb_rules"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_axi_rules"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_codes"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_data_slots"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_requests"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_banks"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_counters"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_bank_limits"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_rank_limits"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_refresh_limits"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
 name = "t_pins"
 build = "ddr_mc"
 kind = "register"
