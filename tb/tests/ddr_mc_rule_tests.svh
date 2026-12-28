@@ -638,8 +638,13 @@ class t_shapes extends ddr_mc_directed_test;
 endclass
 
 // LOG-01: one refused burst after the other, each with the log empty, with each ID, each value of the low address bits, both
-// directions and both responses. A second one sets OVERFLOW and nothing else
+// directions and both responses. A second one sets OVERFLOW and nothing else. The log changes at the edge of the address handshake
+// (6.3#1), so an APB access goes along with each burst and reads the log in the very next cycle. The time from the start of both to
+// the handshake is not known beforehand: each round corrects the one before it.
 class t_log extends ddr_mc_directed_test;
+  protected int cycle, taken_at, read_at;              // of the last address handshake, and of the last access to the log
+  protected int lead = 2;                              // the cycles that the address waits, so that the access comes right after it
+
   `uvm_component_utils(t_log)
 
   function new(string name, uvm_component parent);
@@ -651,7 +656,10 @@ class t_log extends ddr_mc_directed_test;
     bit [15:0] ids;
     bit [7:0]  low;
     int        order[64];
+    bit [7:0]  next_cycle;                             // each direction, response and register of the log
     goals.need("both directions, both responses, each ID and each low address were logged");
+    goals.need("ERR_INFO and ERR_ADDR were read in the first cycle after the address, for each direction and response");
+    fork watch(); join_none
     start_dram();
     foreach (order[n]) order[n] = n;
     order.shuffle();
@@ -660,11 +668,21 @@ class t_log extends ddr_mc_directed_test;
       bit             write = order[n][0], outside = order[n][1];
       int unsigned    id = order[n] / 4;
       addr_t          addr = addr_t'($urandom) & 32'h3fff_ff80 | addr_t'((order[n] / 4 + order[n] / 32) % 8);
-      bit [31:0]      info;
+      bit [31:0]      info, value;
+      bit             refused, look_at = next_cycle[{write, outside, 1'b0}];
       if (outside) addr |= addr_t'($urandom_range(3, 1)) << 30;
-      void'(one.add(write, id, addr, 1, outside ? 3 : $urandom_range(2), INCR));
-      run_axi(one);
+      one.add(write, id, addr, 1, outside ? 3 : $urandom_range(2), INCR).address_wait = lead;
       info = 32'(id) << 12 | (outside ? 32'h300 : 32'h200) | 32'(write) << 4;
+      fork
+        run_axi(one);
+        raw_access(1'b0, look_at ? R_ERR_ADDR : R_ERR_INFO, 0, 4'hf, refused, value, 1);
+      join
+      if (read_at == taken_at + 1) begin
+        next_cycle[{write, outside, look_at}] = 1'b1;
+        if (refused || value !== (look_at ? addr : info | 32'h1)) `uvm_error("LOG_LATE", $sformatf("in the first cycle after the address %h the register at %h is %h", addr, look_at ? R_ERR_ADDR : R_ERR_INFO, value))
+      end
+      lead += read_at - taken_at - 1;
+      if (lead < 0) lead = 0;
       expect_read(R_ERR_INFO, info | 32'h1, "one refused burst");
       expect_read(R_ERR_ADDR, addr, "one refused burst");
       if (n % 4 == 0) begin
@@ -681,5 +699,15 @@ class t_log extends ddr_mc_directed_test;
       kinds[{write, outside}] = 1'b1; ids[id] = 1'b1; low[addr[2:0]] = 1'b1;
     end
     goals.hit("both directions, both responses, each ID and each low address were logged", kinds == '1 && ids == '1 && low == '1);
+    goals.hit("ERR_INFO and ERR_ADDR were read in the first cycle after the address, for each direction and response", next_cycle == '1);
+  endtask
+
+  protected task watch();
+    forever begin
+      @(cfg.probe.cb);
+      cycle++;
+      if (cfg.probe.cb.now.awvalid && cfg.probe.cb.now.awready || cfg.probe.cb.now.arvalid && cfg.probe.cb.now.arready) taken_at = cycle;
+      if (cfg.probe.cb.now.psel && cfg.probe.cb.now.penable && cfg.probe.cb.now.pready && cfg.probe.cb.now.paddr inside {R_ERR_INFO, R_ERR_ADDR}) read_at = cycle;
+    end
   endtask
 endclass

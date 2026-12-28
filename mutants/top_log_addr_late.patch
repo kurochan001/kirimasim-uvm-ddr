@@ -1,0 +1,19 @@
+What: ERR_ADDR gets the address of a refused burst one cycle after the address handshake, because it goes through one more register
+Block: ddr_mc
+Check: LOG-01
+Expects: LOG_LATE
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -91,2 +91,3 @@
+   logic        log_valid, log_valid_clear, log_valid_set, log_overflow, log_overflow_clear, log_overflow_set, log_write;
++  logic [31:0] log_addr_late;
+   logic [1:0]  log_resp;
+@@ -111,3 +112,3 @@
+     .err_info_overflow_set_i(log_overflow_set), .err_info_overflow_o(log_overflow), .err_info_overflow_clear_o(log_overflow_clear),
+-    .err_info_write_i(log_write), .err_info_resp_i(log_resp), .err_info_id_i(log_id), .err_addr_addr_i(log_addr),
++    .err_info_write_i(log_write), .err_info_resp_i(log_resp), .err_info_id_i(log_id), .err_addr_addr_i(log_addr_late),
+     .stat_rd_count_i(count_rd), .stat_wr_count_i(count_wr), .stat_act_count_i(count_act), .stat_ref_count_i(count_refresh), .stat_cycles_count_i(count_busy),
+@@ -121,2 +122,3 @@
+   logic              req, req_write, req_ready, read_sent, fetch, rd_error, wr_error, outstanding;
++  always_ff @(posedge clk) log_addr_late <= rst_n ? log_addr : 32'h0;
+   logic [29:4]       req_line;
