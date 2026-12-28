@@ -22,6 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-26]
+        part: [checks, mutants]   # the planted bugs take as long as all other checks together
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -76,12 +77,12 @@ jobs:
 
       # The commits check needs an upstream branch, which a checkout of CI does not have.
       - name: Run every check
-        run: python3 tools/local_ci.py --strict --only licence content generated items docs tests assess sims smoke mutants trials init
+        run: python3 tools/local_ci.py --strict --only ${{ matrix.part == 'mutants' && 'mutants' || 'licence content generated items docs tests assess sims smoke trials init' }}
 
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: local-ci-logs-${{ matrix.os }}
+          name: local-ci-logs-${{ matrix.os }}-${{ matrix.part }}
           path: work/local_ci-*
           if-no-files-found: ignore
