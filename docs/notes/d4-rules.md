@@ -104,13 +104,14 @@ The benches are in `tests/sims/ddr/`, and `tests/sims/sims_ddr_rules.py` registe
 
 | Simulation | What it does | Result with seed 1 |
 | --- | --- | --- |
-| `ddr_mon` | Random slots, also with X, through both monitors, compared with what was driven. A bit that changes and comes back, in half of the cycles: in either half, over the middle, up to exactly the middle, and without a width. A third of these pulses are X or Z. The length of the cycle and the time of clk at 1 change now and then. A reset of the block 1 ps before an edge of CK, at the edge and 1 ps after it. The numbers of section 5.3 against the text of the specification | Pass, 194,441 comparisons |
+| `ddr_mon` | Random slots, also with X, through both monitors, compared with what was driven. A bit that changes and comes back, in half of the cycles: in either half, over the middle, up to exactly the middle, and without a width. A third of these pulses are X or Z. The length of the cycle and the time of clk at 1 change now and then. A reset of the block 1 ps before an edge of CK, at the edge and 1 ps after it. The numbers of section 5.3 against the text of the specification | Pass, 213,643 comparisons |
 | `ddr_rules_limits` | Each minimum at its limit and one clock below, alone, in all four phases, inside a group and between groups, for DDR4-1600, DDR4-2400 and 3 random settings of section 4.3. Then each limit that a register has, made greater and smaller between the two commands with a disable between them. TRCD, TRAS, TRTP and TWR need an open row, which an idle block does not have, so there the limits change without a disable | Pass, 4,141 checks in 2,077 parts, 2,076 reports, all wanted |
 | `ddr_rules_state` | Codes, X, the state of the banks, data slots and lines with every setting of their three switches, pulses, the handover to software and its phase. An enabled block with RESET_n and CKE at 0, and with CKE alone at 0: its refreshes in time and late, its traffic across a disable, and a reset of the block | Pass, 603 parts, 638 reports, all wanted |
 | `ddr_rules_start` | The start, each wait at its limit and one below | Pass, 253 parts, 395 reports, all wanted |
-| `ddr_rules_refresh` | Both kinds of refresh limits at the limit and one above, across disable and enable, and with a reset or a disable just before and just after the limit. Two falls of RESET_n while CK stands still | Pass, 186 parts, 121 reports, all wanted |
+| `ddr_rules_refresh` | Both kinds of refresh limits at the limit and one above, across disable and enable, and with a reset or a disable just before and just after the limit. Two falls of RESET_n while CK stands still, and one fall exactly at the limit and 1 ps later | Pass, 202 parts, 145 reports, all wanted |
 | `ddr_rules_deadlines` | The deadlines of a refresh in the last cycle in time and in the next one, for a POSTPONE of 0, 3 and 7, before and after a REFRESH, and across a disable. A request or a disable just after them. A READ or WRITE shortly before the REFRESH. All banks closed for requests while a refresh is due. A reset just before and just after each deadline. After a disable a REFRESH just in time and too late for the deadline, the 9 intervals and a debt of 9, with a later proof that the refresh went on and without one | Pass, 368 parts, 212 reports, all wanted |
 | `ddr_rules_random` | Legal streams of a generator that knows the limits by itself and sends as early as they allow, then streams with single violations | Pass, 21,882 commands. 12 legal streams without a report, and 10 with 833 violations, each reported once in each place |
+| `ddr_mon_late`, `ddr_rules_late` | `ddr_mon` again after 4500 s, and the parts of `ddr_rules_refresh` with a reset exactly 9 intervals after the ACTIVATE and 1 ps later | Pass, 213,643 comparisons, and 16 parts with 24 reports, all wanted |
 | `ddr_rules_full_1600`, `ddr_rules_full_2400`, `ddr_rules_full_refresh` | The waits of 200 us and 500 us, and the interval of 7.8 us, at full length | Pass, 1, 1 and 4 parts |
 
 In the legal streams for DDR4-1600 and DDR4-2400 each of the 20 rules of section 5.7 is met exactly in both places, and no rule reports. These streams have a TREFI of 300 cycles, so that refreshes are frequent. Two more have the real interval.
@@ -125,7 +126,7 @@ The seeds found three faults of the random bench, all corrected:
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/mutants` finds all 64 of them, with the scripts as they are at `9b4787e`. Of a log with parts it counts only what a part did not announce.
+`python3 scripts/mutate.py --out work/mutants` finds all 66 of them, with the scripts as they are at `f9cb710`. Of a log with parts it counts only what a part did not announce.
 
 | Patch | Bug | Found by |
 | --- | --- | --- |
@@ -188,10 +189,12 @@ The seeds found three faults of the random bench, all corrected:
 | `dfi_mon_period` | The middle is that of a clock of 5 ns, whatever the length of the cycle | `ddr_mon` |
 | `dfi_mon_pulse` | A signal that comes back before the end of the cycle has not changed | `ddr_mon` |
 | `dfi_mon_phase` | The slot number of a command at the PHY interface has no phase | `ddr_mon` |
+| `dfi_mon_real_time` | The monitor of the PHY interface keeps the time as a real number of ns | `ddr_mon_late` |
 | `dfi_mon_vague_end` | An X in the code of a command counts only at the end of the cycle | `ddr_mon` |
 | `dfi_mon_vague_middle` | An X in the code of a command that goes exactly in the middle of the cycle is in time | `ddr_mon` |
 | `pin_mon_cke` | The monitor of the pins decodes commands while CKE is 0 | `ddr_mon` |
 | `pin_mon_edge` | The monitor of the pins samples at the falling edge of CK_t | `ddr_mon` |
+| `pin_mon_real_time` | The monitor of the pins keeps the time as a real number of ns | `ddr_rules_late` |
 | `pin_mon_reset_edge` | A command at the edge of CK at which RESET_n falls counts | `ddr_mon` |
 
 ## Answers to the questions
@@ -310,9 +313,19 @@ This session looked for the same faults elsewhere:
 
 ### The block without a start of the DRAM
 
-Section 5.8 does not ask for PINS. But software has to complete the start before the first enable after a reset of the DRAM (9.2#1), and without it the behaviour of the block is not specified until the next reset (9#1). So the specification asks nothing of the block there, and a report is no proof of a fault. START_ORDER and CMD_CKE say that the start is missing. A test that switches them off gets the other rules as if the start had been made. Whether this is wanted is a question that the coordinating session has, with the recommendation to keep it so. In either case no REFRESH may be called missing that has come.
+Section 5.8 does not ask for PINS. But software has to complete the start before the first enable after a reset of the DRAM (9.2#1), and without it the behaviour of the block is not specified until the next reset (9#1). So the specification asks nothing of the block there, and a report is no proof of a fault. START_ORDER and CMD_CKE say that the start is missing. A test that switches them off gets the other rules as if the start had been made. Whether this is wanted was the question Q-40. The answer is yes, as recommended: the checker goes on judging, and a report there proves no fault of the RTL by itself.
 
 With RESET_n at 0 all the time, no pin shows a reset of the block. The checker takes it from a block that is idle in the first cycle after CTRL.ENABLE was 1 (5.1#13). While the block ends its work a reset looks like the end of this work, so REF_DRAIN and HANDOVER are not judged there.
+
+## After the fifth look
+
+Codex has looked at the corrections of the fourth look. The points 21 and 22 and the answer to Q-40 are settled. One new point was given to this session. It holds, and the new tests first failed with the monitors as they were.
+
+| Point | Clause | What was found | What has changed |
+| --- | --- | --- | --- |
+| 26 | 2.4#4, 5.8#10 | Both monitors took the time as a real number of ns. After about 4400 s such a number has steps of almost 1 ps, so a time could be 1 ps wrong. A reset 1 ps after the 9 intervals of the device went unseen, one exactly at their end was reported, and STABLE took a change in the middle of the cycle for one before it, or the other way round | The monitors count in whole ps |
+
+The checker calculates with whole numbers everywhere, so nothing had to change there. With `+AFTER=<seconds>` the bench of the monitors and those of the checker now begin that much later. The bench of the monitors compares the time of each slot with a clock in whole ps.
 
 ## What this session has seen
 
@@ -339,7 +352,8 @@ After the second summary of the context, this was new:
 - the points of the third look for the monitors and the checker, in the same file outside the copy. For them the copy was brought up to `64d3ef8`, and later to `80a5899`, in the same way, with `scripts/detection.py` as the one new file. Git also showed the first line of this commit, which is about the third look at D4;
 - the points of the fourth look for the monitors and the checker, in the same file. For them the copy was brought up to `9b4787e` in the same way. The fault that the bench of D5 found came in a message of the coordinating session;
 - a fifth HANDOFF.md, shown without being asked for. It says that later looks at D2 found 18 more points of its checks and that none is open, that D2 has 37 planted bugs, of which 20 also break a property, and D3 24, and it names the directories of D5 and its 12 tests. The first lines of five commits came with it. Two are about the models: one counts the steps of the PHY in whole ps, one answers no READ of a DRAM that was never reset;
-- by mistake, a few lines about a file of the models. This session listed the processes of the machine to see its own runs, and the list had the command of another session in it. It changes the unit of time in `ddr_phy.sv` and says why. The file was not opened, and nothing here was changed for it.
+- by mistake, a few lines about a file of the models. This session listed the processes of the machine to see its own runs, and the list had the command of another session in it. It changes the unit of time in `ddr_phy.sv` and says why. The file was not opened, and nothing here was changed for it. The fifth look later asked the same change of the monitors, with the reason and the way to do it;
+- the point of the fifth look for the monitors, in the same file, and the answer to Q-40 in a message of the coordinating session. It also says that the test `t_registers` of D5 now starts the DRAM first. The copy was brought up to `f9cb710` in the same way. Git showed the names of the two benches of the models once more, and how many of their lines had changed.
 
 Opened in the copy:
 
@@ -361,8 +375,7 @@ Outside the copy:
 | The checker with the RTL and with the models of the PHY and of the DRAM | Connect it in the bench of D4 or D5 and run it |
 | Use from UVM. A plain class reads the streams in `ddr_mon` | The first UVM monitor of D5 |
 | Data and strobes at the pins, the address of a command, and what row 7 of the review leaves for D5 | These parts do not check them. The model of the DRAM, the scoreboard or properties have to |
-| The corrections after the fourth look | Another session looks at them |
-| Whether the rules shall go on when a test enables the block without a start of the DRAM | The answer to the question about 9.2#1 |
+| The correction after the fifth look | Another session looks at it |
 | The deadlines, the handover and the phase of software with random streams. Only the directed tests break them. The random bench keeps STATUS.BUSY at 1 and does without SW_PHASE | The bench of D5 with the RTL |
 | Mode values for other settings than the two of section 5.3 | Give them in `cfg.mode`, or switch them off in `cfg.mode_on` |
 | The simulations `apb`, `axi4_mem`, `irq`, `new_agent` and `reuse`, and the checks that need UVM. The copy has no UVM library | Run `python3 tools/local_ci.py` in the full repository |
