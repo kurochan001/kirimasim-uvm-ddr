@@ -94,3 +94,24 @@
 `python3 tests/sims/run.py --only axi4_mgr axi4_rules` は pass が 2 行。マネージャは `CHECKS 74364` と `CHECKS 76288`。`python3 -m unittest discover -s tests -p test_mutate.py` と `test_sims.py` に替えた実行は 14 件と 8 件でともに OK。`python3 scripts/mutate.py --only` に `mutants/mgr_*.patch` の 21 件を指定し、21 件で detected。`mgr_offer_after_end` を含む 20 件で両シードに所定の報告があり、`mgr_page_crossed` だけシード 1 のみだった。
 
 全 CI の再実行、D5 のレビュー、リセットと時間切れと受理待ちの全組み合わせの確認はしていない。11 を広げるには ARREADY を変え、無関係の書き込みの成立を挟みながら、連続して転送のないサイクルを数える。承認の記入はない。
+
+## 複数の実行にまたがる故障検出、2026-12-28
+
+2、8 で調べた照合処理の変更なので、`f2e29d3` をここに記録する。指定した違反がなくても検出に数える場合が残る。全ログを読む変更は下記の既存の境界試験 3 件で意図どおりに働いた。照合の緩さは変更前からあり、今回から実行の打ち切りにも影響する。
+
+| # | 種類 | 箇所 | 条項 | 起きること | 根拠 | 提案 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12 | check | `scripts/mutate.py:109–134,187–198`、`tests/sims/harness.py:48–57`、`sims_ddr_mc.py:63–68` | 故障検出の条件、D2/D3 | エラボレーションのエラーで後続の実行を打ち切り、検出に数える。区間の目印がない試験では、実行引数や終了状態の説明も報告として数えることがある。 | 下記 E、V | 各実行の結果と診断を対にして、失敗したシミュレーションの報告を必要とする。ビルドのエラー、実行引数、実行処理の説明は照合対象から外す。打ち切りと最終判定の条件をそろえる。 |
+| 13 | check | `scripts/mutate.py:190–192` | 故障検出の条件、表明のラベル | `ap_trc` を指定しても `ap_trcd` で検出に数える。守る待ち時間が異なる。 | 下記 L | セルフテストの報告も含め、表明のラベルは完全一致で比べる。メッセージ本文では部分一致を保つ。この 2 つのラベルを組にして試す。 |
+
+### 根拠
+
+E。コピーの `rtl/mc_bank.sv:55` で `trcd` を `ap_trc` に替えた。`Check: mc_waits`、`Expects: ap_trc` とすると、`python3 scripts/mutate.py --only bad_name bad_rtl` で未宣言の識別子が `detected`。誤記を `TRCD_cw` に替えたものは `MISSED`。前者の結果ファイルは `stage=elaboration`、`exit_code=2`。`ddr_mc_edges` でも同じ段階でログ 1 本だけで `judge` が 0 を返した。無変更版は全 5 回を実行した。
+
+V。`ddr_mc_edges` で `init_wait_short`、`top_write_error_lost`、`dfi_enable_after_reset` が初めて指定の報告を出したのはそれぞれ区分 0、2、4。生ログのエラー、結果ファイル、ログ数 1、3、5 を照合した。最初のパッチのコピーで `Expects` だけを `+PART=0` と `exit code 1` に替えると、それぞれ 5 回、1 回で `detected`。どちらもエラー本文 16 件にはない。シミュレータは `finish` に達したが、実行処理はこの場合も `exit code 1, without a normal end` を足す。`TURN:` にすると 5 回とも実行し `MISSED`。
+
+L。E の代入で `+ trcd - 5'd4` を `+ trcd - 5'd5` に替え、ACT から列コマンドまでの待ちを短くした。`mc_waits` の違反箇所には 143 行（`ap_trcd`）があり、145 行（`ap_trc`）はない。どちらのラベルを指定しても `ap_trcd` で `detected`。対照の既存パッチ `bank_trc_lost` では実際に `ap_trc` が失敗した。 列の待ちを短くしたコピーで `Check: ddr_mc_rand`、`Expects: ap_trc` としても `detected  short_top  ap_trcd`。5 回とも `finish` に達し、145 行の報告は 0 件。
+
+保存した 5 回の結果を使い、`simulate` だけを記録の再生に置き換えて `_design` に通すと、実行時間の課題もあった。`SIMS_STOP_AT` を `cycle 258 of 4097` にすると、初回のエラー 13～16 件目にこの文言があるのに 5 回とも実行する。`counted` が返すのは先頭 5 件と状態だけ。最終照合では後の報告も見える。件数を制限するのは表示用の要約だけでよい。
+
+`work/` のコピーと kirimasim 0.7.4 を使った。`python3 -m unittest discover -s tests -p test_mutate.py` と `test_sims.py` に替えた実行は 14 件と 10 件でともに OK。確認したのは一部のシミュレーション。全故障、項目指定、形式検証モード、全 CI の再実行はしていない。回帰試験には、上記の既存 3 件を検出し、誤検出を試す例は検出に数えず、各例で該当する実行とシミュレーション段階を照合する試験を加える。

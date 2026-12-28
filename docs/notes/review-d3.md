@@ -94,3 +94,24 @@ With `max_silence=10` and a reset between waits 8, 9 and 10, the submitted drive
 `python3 tests/sims/run.py --only axi4_mgr axi4_rules` reported two pass lines, with `CHECKS 74364` and `CHECKS 76288` for the manager. `python3 -m unittest discover -s tests -p test_mutate.py` and the same with `test_sims.py` reported 14 and 8 tests, both OK. `python3 scripts/mutate.py --only` with all 21 names from `mutants/mgr_*.patch` reported 21 detected. Twenty had the expected fault on both seeds, including `mgr_offer_after_end`. Only seed 1 had it for `mgr_page_crossed`.
 
 I did not repeat full CI, review D5 or establish coverage of every overlap of reset, timeout and backpressure. To extend 11, vary ARREADY and interleave unrelated write handshakes while counting consecutive silent cycles. No approval is recorded.
+
+## Mutation detection across variants, 2026-12-28
+
+I checked `f2e29d3` here because it extends the matcher in 2 and 8. A patch can still receive credit without its requested failure. The change to read every log works for the three existing edge cases below. The loose matching predates this change. It can now also end the run early.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12 | check | `scripts/mutate.py:109–134,187–198`, `tests/sims/harness.py:48–57`, `sims_ddr_mc.py:63–68` | Mutation contract, D2/D3 | An elaboration error can both stop the variants and earn a detection. For tests without part markers, a variant argument or a status explanation can also count as a report. | E and V below | Keep the result and diagnostics together for each variant. Require evidence from a failed simulation. Keep build errors, run arguments and harness explanations outside the match. Use the same rule for stopping and scoring. |
+| 13 | check | `scripts/mutate.py:190–192` | Mutation contract, assertion labels | Asking for `ap_trc` also accepts `ap_trcd`. These protect different waits. | L below | Match an assertion label exactly, including in a self-test fault. Keep substring matching for message text. Test these two names together. |
+
+### Evidence
+
+E. In a copy, change `trcd` to `ap_trc` in `rtl/mc_bank.sv:55`. With `Check: mc_waits` and `Expects: ap_trc`, `python3 scripts/mutate.py --only bad_name bad_rtl` gave `detected` for the undeclared identifier and `MISSED` for the same typo spelled `TRCD_cw`. The first result file says `stage=elaboration`, `exit_code=2`. With `ddr_mc_edges`, `judge` returned 0 after just one log, at the same stage. The clean control ran all five variants.
+
+V. With `ddr_mc_edges` the first matching reports for `init_wait_short`, `top_write_error_lost` and `dfi_enable_after_reset` came in parts 0, 2 and 4. I checked the raw errors, the result files and the log counts of 1, 3 and 5. Changing only `Expects` on copies of the first patch to `+PART=0` and `exit code 1` gave `detected` after five runs and one run respectively. Neither text occurs in the 16 error messages. The simulator reached `finish`. The harness adds `exit code 1, without a normal end` even then. With `TURN:` all five ran and the result was `MISSED`.
+
+L. In the assignment in E, change `+ trcd - 5'd4` to `+ trcd - 5'd5`. This shortens the ACT-to-column wait. In `mc_waits` the failure locations include line 143 (`ap_trcd`) and exclude line 145 (`ap_trc`). Asking for either label gave `detected` with `ap_trcd`. The existing `bank_trc_lost` control did break `ap_trc`. The short column wait with `Check: ddr_mc_rand` and `Expects: ap_trc` gave `detected  short_top  ap_trcd`. All five variants reached `finish` and none reported line 145.
+
+Replaying the five saved variants through `_design` with only `simulate` replaced by their recorded results exposed a separate cost. With `SIMS_STOP_AT` set to `cycle 258 of 4097`, the first variant contains that text at errors 13–16, yet all five run. `counted` returns just the first five errors and a status. The final matcher can see the later reports. Limit only the displayed summary.
+
+I used copies in `work/` and kirimasim 0.7.4. `python3 -m unittest discover -s tests -p test_mutate.py` and the same with `test_sims.py` reported 14 and 10 tests, both OK. I checked selected simulations. I did not rerun all mutants, the item and formal modes or full CI. For a regression, require the three edge detections above and reject the negative controls, checking the failing variant and simulation stage in each case.
