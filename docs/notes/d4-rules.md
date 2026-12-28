@@ -51,7 +51,7 @@ The checker is a module and no interface, because an interface with interface po
 
 ## The rules
 
-A report is an `$error` that begins with the name of the rule. It names both commands, their slots, the distance and the limit, and the last six commands of the bank.
+A report is an `$error` that begins with the place and the name of the rule, such as `phy/TRCD: `. It names both commands, their slots, the distance and the limit, and the last six commands of the bank.
 
 | Rules | Section | What they check |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ On 2026-12-28, when most of this part was written, the coordinating session pass
 
 ## Tests
 
-The benches are in `tests/sims/ddr/`, and `tests/sims/sims_ddr_rules.py` registers them. The driver `slot_driver.sv` is written for these tests and sends the same slots to both places. Each part of a bench says in the log which reports must come. The judge compares them by name, place and number, so a report too many fails as well as a missing one. It also sees that each rule is broken at least once in each place where it is looked at.
+The benches are in `tests/sims/ddr/`, and `tests/sims/sims_ddr_rules.py` registers them. The driver `slot_driver.sv` is written for these tests and sends the same slots to both places. Each part of a bench says in the log which reports must come, in a line such as `PART <name>: phy/TRCD pins/TRCD`. In the random bench each violation has such a line of its own, which comes after all reports about the slots before. The judge compares them by name, place and number, so a report too many fails as well as a missing one. After it `part_faults()` of `scripts/verdict.py`, which `scripts/mutate.py` uses, looks at the same log by name and place, and must find nothing either. It also sees that each rule is broken at least once in each place where it is looked at.
 
 | Simulation | What it does | Result with seed 1 |
 | --- | --- | --- |
@@ -103,8 +103,8 @@ The benches are in `tests/sims/ddr/`, and `tests/sims/sims_ddr_rules.py` registe
 | `ddr_rules_state` | Codes, X, the state of the banks, data slots and lines with every setting of their three switches, pulses, the handover to software and its phase | Pass, 510 parts, 558 reports, all wanted |
 | `ddr_rules_start` | The start, each wait at its limit and one below | Pass, 253 parts, 395 reports, all wanted |
 | `ddr_rules_refresh` | Both kinds of refresh limits at the limit and one above, across disable and enable | Pass, 176 parts, 110 reports, all wanted |
-| `ddr_rules_deadlines` | The deadlines of a refresh in the last cycle in time and in the next one, for a POSTPONE of 0, 3 and 7, before and after a REFRESH, and across a disable | Pass, 144 parts, 92 reports, all wanted |
-| `ddr_rules_random` | Legal streams of a generator that knows the limits by itself and sends as early as they allow, then streams with single violations | Pass, 21,842 commands. 12 legal streams without a report, and 10 with 782 violations, each reported once in each place |
+| `ddr_rules_deadlines` | The deadlines of a refresh in the last cycle in time and in the next one, for a POSTPONE of 0, 3 and 7, before and after a REFRESH, and across a disable. All banks closed for requests while a refresh is due | Pass, 152 parts, 92 reports, all wanted |
+| `ddr_rules_random` | Legal streams of a generator that knows the limits by itself and sends as early as they allow, then streams with single violations | Pass, 21,882 commands. 12 legal streams without a report, and 10 with 833 violations, each reported once in each place |
 | `ddr_rules_full_1600`, `ddr_rules_full_2400`, `ddr_rules_full_refresh` | The waits of 200 us and 500 us, and the interval of 7.8 us, at full length | Pass, 1, 1 and 4 parts |
 
 In the legal streams for DDR4-1600 and DDR4-2400 each of the 20 rules of section 5.7 is met exactly in both places, and no rule reports. These streams have a TREFI of 300 cycles, so that refreshes are frequent. Two more have the real interval.
@@ -119,13 +119,15 @@ The seeds found three faults of the random bench, all corrected:
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/mutants` finds all 33 of them, with the script as it is since `b8ff664`, which counts only what a part did not announce. In the copy the unit test `test_every_mutant_changes_its_block_and_has_a_check` refuses them, because it knows the blocks of the RTL alone. On the main branch it accepts them, as the coordinating session says.
+`python3 scripts/mutate.py --out work/mutants` finds all 36 of them, with the script as it is at `c378332` and `scripts/verdict.py` of `0a8e21e`. Of a log with parts it counts only what a part did not announce.
 
 | Patch | Bug | Found by |
 | --- | --- | --- |
 | `ddr_cmd_if_closed_row` | A READ to a closed bank gets the row that was open before | `ddr_mon` |
+| `ddr_rules_all_closed` | A PRECHARGE of all banks counts as one for a REFRESH whenever a refresh is due | `ddr_rules_deadlines` |
 | `ddr_rules_handover_trp` | The control may go to software before TRP is over | `ddr_rules_state` |
 | `ddr_rules_idle_requests` | The 40 cycles of an idle block count from the end of the interval, also while requests waited | `ddr_rules_deadlines` |
+| `ddr_rules_idle_retired` | An idle block has 3 cycles more for its REFRESH, as if the retirement counted | `ddr_rules_deadlines` |
 | `ddr_rules_limit_later` | A limit has the value of the time of the second command, not of the first | `ddr_rules_limits` |
 | `ddr_rules_line_switch` | Without LINE_LATE no READ waits for its line | `ddr_rules_state` |
 | `ddr_rules_minimum_le` | A distance that meets its limit exactly is reported | `ddr_rules_random` |
@@ -148,6 +150,7 @@ The seeds found three faults of the random bench, all corrected:
 | `ddr_rules_trp_zqcl` | The wait from a PRECHARGE holds for MRS, but not for ZQCL | `ddr_rules_limits` |
 | `ddr_rules_twtr_burst` | The wait from a WRITE to a READ begins at the first data slot, not after the last | `ddr_rules_limits` |
 | `ddr_rules_unused_row` | Any command after the PRECHARGE of an unused row excuses it, not a REFRESH alone | `ddr_rules_state` |
+| `ddr_rules_urgent_late` | An urgent refresh has one cycle more | `ddr_rules_deadlines` |
 | `ddr_rules_urgent_stop` | The traffic may go on for one cycle more after the refresh has become urgent | `ddr_rules_deadlines` |
 | `ddr_rules_urgent_trfc` | The 40 cycles of an urgent refresh do not wait for the end of TRFC | `ddr_rules_deadlines` |
 | `ddr_rules_window` | 17 refreshes in two intervals are accepted | `ddr_rules_refresh` |
@@ -203,15 +206,17 @@ The commands do not say what a PRECHARGE is for, so only a part of 5.6#9 can be 
 - At both places the PRECHARGE of a row without a READ or WRITE can only be for a REFRESH (5.6#6). ROW_UNUSED has looked at it before.
 - At the PHY interface the same holds for a PRECHARGE while CTRL.ENABLE is 1 and STATUS.BUSY is 0. No request waits then, so none needs another row (5.6#4). This is REF_NEXT. At the pins nobody sees STATUS.BUSY.
 - While a refresh is urgent, URGENT_CMD reports every ACTIVATE, READ and WRITE, whatever the PRECHARGE was for.
-- It cannot be judged for a used row of a busy block. The PRECHARGE may have made room for another row, for a request that still waits when the REFRESH comes. A bench that knows the requests can tell.
+- It cannot be judged for a used row of a busy block. The PRECHARGE may have made room for another row, for a request that still waits when the REFRESH comes. STATUS.BUSY is also 1 while a burst is outstanding and nothing waits, and for up to 4 cycles after the last reason (5.1#14), so such a PRECHARGE goes unjudged too. A bench that knows the requests can tell.
 
-Three points are open. The checker does not settle them, and where it has to choose it takes the reading that reports less:
+This session had three more questions, Q-32 to Q-34. The coordinating session passed on the answers:
 
-| Question | Recommended answer | The checker until then |
-| --- | --- | --- |
-| 5.8#7 and #8 count from the edge at which a refresh becomes urgent. Does this edge begin the first cycle with the greater debt, as 5.8#1 says of the debt, or end it, as 7.2#1 counts a statement that becomes true? | It begins this cycle, T. So the traffic stops from T + 2 on, and the REFRESH comes in T + 39 at the latest | One cycle later for both: `LATE_EDGE` is 1. With this answer it becomes 0 |
-| 5.8#8: a block without requests sends a REFRESH within 40 cycles. Does the command itself have to stand in them when its unit has been retired up to 3 cycles before? | Yes, the command | It allows 3 cycles more: `RETIRED` is 3. With this answer it becomes 0 |
-| The check of CMD-03 says that the REFRESH is the next command when the block closes all banks while a refresh is due. By 5.6#4 the block may also close the only open bank, or all of them, for requests that need other rows, and a debt up to POSTPONE may wait | Say in section 5.6 that the block uses PRECHARGE of all banks only before a REFRESH and at the end of the work, if the design does so, and let CMD-03 name this command. Otherwise limit the check to what 5.6#9 says | It does not look at this |
+| Question | Clause | Answer | In the checker |
+| --- | --- | --- | --- |
+| Q-32 | 5.8#7, 5.8#8 | The edge at which a refresh becomes urgent begins the first cycle with the greater debt, as 5.8#11 says for the debt | With T for this cycle, an ACTIVATE, READ or WRITE is reported from T + 2 on, and a REFRESH after T + 39. Both had come one cycle later |
+| Q-33 | 5.8#8 | The 40 cycles hold for the REFRESH at the PHY interface, not for the retirement of its unit | The limit of an idle block is T + 39 too. It had been T + 42 |
+| Q-34 | 5.6#4, 5.6#9 | What 5.6#9 says holds, and no more. A PRECHARGE of all banks for requests that wait stays legal, also while a refresh is due | As before. New: a test that this is not reported |
+
+T is the first cycle after the edge at which the reason for the REFRESH came, or the first one that begins after TRFC of the REFRESH before.
 
 HANDOVER reads 5.1#8 with 5.1#9 and 5.1#13: STATUS.BUSY is 1 for as long as the block has not ended its work, and the three waits belong to this work. So each wait is over at phase 0 of the first cycle with STATUS.BUSY at 0.
 
@@ -219,7 +224,7 @@ These parts of row 7 need more than the two streams, and remain for D5: the firs
 
 ## What this session has seen
 
-The context of this session was twice replaced by a summary. For the time before, this list relies on these summaries and may miss a file. The full transcript lies outside the copy and was not opened.
+The context of this session was three times replaced by a summary. For the time before, this list relies on these summaries and may miss a file. The full transcript lies outside the copy and was not opened.
 
 Shown at the start, without being asked for, from the original repository:
 
@@ -234,7 +239,9 @@ After the second summary of the context, this was new:
 - the rows 1, 2, 4, 7 and 8 of the review of D4, in a file outside the copy, and the rows 3, 5 and 6 as Codex wrote them for the author of the checker, in one file of the original repository. The second one has a paragraph on what Codex compared by itself. The review and the file beside it, for the model, were not opened;
 - Q-25, and the new sentences 5.6#9, 5.8#11, 5.9#8 and 5.10#10, in messages of the coordinating session;
 - the state of git of the original repository once more, with the names of changed files and planted bugs of D2, such as `mc_queue.sv`, `mc_check_pkg.sv` and `queue_slot_port.patch`, and the first lines of five commits about the reviews of D2, D3 and D4. No content of these files was shown;
-- the list of tools and skills on offer once more, none of which was used but the shell and the reader of files.
+- the list of tools and skills on offer once more, none of which was used but the shell and the reader of files;
+- a third HANDOFF.md of the original repository, shown without being asked for, after the corrections of the review and before the answers to Q-32 to Q-34 went into the checker. It says that D2 had a second fault, `TFAW` not held over a quick disable and enable, which the bench of D5 found. The checker had tests of TFAW over a disable before that, and nothing was changed for it. It also says that D2 has 33 planted bugs and D3 21, and how often each step was reviewed. The state of git there came with it: the names of four changed files, of the RTL and of its benches, and the first lines of five commits about D2, D3 and the models;
+- the messages of the coordinating session with the answers to Q-32 to Q-34, and on how `scripts/verdict.py` reads the logs of this checker.
 
 Opened in the copy:
 
@@ -246,7 +253,7 @@ Outside the copy:
 
 - the file with the rules of this work was read;
 - kirimasim 0.7.4, Python and the usual tools of the shell, such as git and patch, were run. The checks of the repository may have started tools of `KIRIMA_TOOLS`;
-- for the answers to the questions, the coordinating session told this session to take three files from the original repository, and it did so with git: `vplan/spec.txt`, `vplan/spec.json` and `vplan/ddr_mc_items.sheets.toml` of the commit "Let each limit keep its value". Git searched the history for this one title and printed its number. Later it took six files of `b8ff664` in the same way: these three, `vplan/ddr_mc_items.toml`, `scripts/mutate.py` and `scripts/verdict.py`, which the second script needs. It also compared `scripts/sim.py`, `scripts/toolchain.py` and `scripts/copies.py`, which had not changed;
+- for the answers to the questions, the coordinating session told this session to take three files from the original repository, and it did so with git: `vplan/spec.txt`, `vplan/spec.json` and `vplan/ddr_mc_items.sheets.toml` of the commit "Let each limit keep its value". Git searched the history for this one title and printed its number. Later it took six files of `b8ff664` in the same way: these three, `vplan/ddr_mc_items.toml`, `scripts/mutate.py` and `scripts/verdict.py`, which the second script needs. It also compared `scripts/sim.py`, `scripts/toolchain.py` and `scripts/copies.py`, which had not changed. For the new judge of planted bugs it took `scripts/mutate.py` and `tests/test_mutate.py` of `c378332`, and compared `scripts/verdict.py` and `scripts/sim.py`, which had not changed. Later it took `scripts/verdict.py` of `0a8e21e`;
 - as far as this session knows, nothing else was opened: no other file of the original repository, not the copy of the other session, not the RTL, its record or its review, nothing on the web, and no source of another controller, model or checker. What the model behind this session has learned in its training cannot be listed.
 
 ## Not confirmed
