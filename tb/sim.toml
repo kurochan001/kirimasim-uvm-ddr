@@ -156,11 +156,6 @@ build = "ddr_mc"
 kind = "scoreboard"
 
 [[test]]
-name = "t_fields"
-build = "ddr_mc"
-kind = "register"
-
-[[test]]
 name = "t_reset_state"
 build = "ddr_mc"
 kind = "register"
@@ -177,5 +172,35 @@ kind = "scoreboard"
 
 [[test]]
 name = "t_log"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_reset_values"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_access"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_field_limits"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_refused_access"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_irq"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_pins"
 build = "ddr_mc"
 kind = "register"

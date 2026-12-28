@@ -66,6 +66,9 @@ module tb_ddr_mc;
     virtual function bit busy();
       return u_dram.busy();
     endfunction
+    virtual function void attach(bit on);
+      u_dram.attached = on;
+    endfunction
   endclass
 
   // ... and of the two checkers
@@ -81,6 +84,12 @@ module tb_ddr_mc;
     endfunction
     virtual function void switch_off(bit at_pins, rules_t rules);
       if (at_pins) u_checks.pin_cfg.on &= ~rules; else u_checks.phy_cfg.on &= ~rules;
+    endfunction
+    virtual function void set_switches(bit at_pins, rules_t on);
+      if (at_pins) u_checks.pin_cfg.on = on; else u_checks.phy_cfg.on = on;
+    endfunction
+    virtual function rules_t switches(bit at_pins);
+      return at_pins ? u_checks.pin_cfg.on : u_checks.phy_cfg.on;
     endfunction
     virtual function rule_log log(bit at_pins);
       return at_pins ? u_checks.u_pin_rules.log : u_checks.u_phy_rules.log;

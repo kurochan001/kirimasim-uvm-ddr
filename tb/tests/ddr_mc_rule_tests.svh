@@ -49,16 +49,14 @@ virtual class ddr_mc_directed_test extends ddr_mc_base_test;
   endtask
 endclass
 
-// REG-RESET, REG-ACCESS, REG-LIMITS and REG-REFUSED. The DRAM stays in reset, so two rules about it are switched off, as in
-// t_registers. PINS.RESET_N is written by the tests that start the DRAM.
-class t_fields extends ddr_mc_directed_test;
+// What REG-RESET, REG-ACCESS, REG-LIMITS and REG-REFUSED share. The DRAM stays in reset, so two rules about it are switched off, as
+// in t_registers. PINS.RESET_N is written by the tests that start the DRAM.
+virtual class ddr_mc_field_test extends ddr_mc_directed_test;
   typedef struct { bit [11:0] offset; int low, width, first, last; } field_t;
 
   protected field_t    fields[$];                      // section 4.3, but for CTRL, PINS and SW_CMD
   protected bit [31:0] zeros[bit [11:0]], ones[bit [11:0]];                    // the bits that have been written so
   protected bit [31:0] kept[bit [11:0]];               // what each setting has to be, from the writes of this test alone
-
-  `uvm_component_utils(t_fields)
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -74,8 +72,6 @@ class t_fields extends ddr_mc_directed_test;
   endfunction
 
   virtual task body();
-    bit all_written = 1'b1;
-    goals.need("each bit of the settings was written with 0 and with 1"); goals.need("each limit was met from both sides");
     add(12'h014, 0, 8, 0, 255);
     add(12'h018, 0, 2, 0, 2);   add(12'h018, 4, 2, 0, 2);
     add(12'h01c, 0, 13, 64, 8191); add(12'h01c, 16, 3, 0, 7);
@@ -86,16 +82,10 @@ class t_fields extends ddr_mc_directed_test;
     add(12'h030, 0, 5, 9, 24);  add(12'h030, 8, 5, 9, 20);
     add(12'h044, 0, 3, 0, 7);
     foreach (fields[n]) begin kept[fields[n].offset] = after_reset(fields[n].offset); zeros[fields[n].offset] = '0; ones[fields[n].offset] = '0; end
-    expect_reset_values("after the first reset");
-    each_limit();
-    legal_values();
-    others();
-    foreach (fields[n])
-      if (((zeros[fields[n].offset] & ones[fields[n].offset]) >> fields[n].low & ((32'h1 << fields[n].width) - 1)) != (32'h1 << fields[n].width) - 1) all_written = 1'b0;
-    goals.hit("each bit of the settings was written with 0 and with 1", all_written);
-    reset_block(1);
-    expect_reset_values("after a reset that follows writes");
+    steps();
   endtask
+
+  pure virtual task steps();
 
   protected task write_setting(bit [11:0] offset, bit [31:0] data, bit refused, string when_);
     bit [31:0] was = kept[offset];
@@ -153,6 +143,16 @@ class t_fields extends ddr_mc_directed_test;
     `uvm_error("HANG", "STATUS.BUSY stays 1")
   endtask
 
+  // A legal value of a field, with a bit that did not have this value yet while there is one
+  protected function int legal_value(int n);
+    bit [31:0] mask = (32'h1 << fields[n].width) - 1;
+    bit [31:0] was_0 = zeros[fields[n].offset] >> fields[n].low, was_1 = ones[fields[n].offset] >> fields[n].low;
+    repeat (200) begin
+      legal_value = $urandom_range(fields[n].last, fields[n].first);
+      if ((was_0 & was_1 & mask) == mask || (((legal_value & ~was_1) | (~legal_value & ~was_0)) & mask) != 0) break;
+    end
+  endfunction
+
   protected task legal_values();
     repeat (12)
       for (int offset = 'h14; offset <= 'h44; offset += 4) begin
@@ -161,7 +161,7 @@ class t_fields extends ddr_mc_directed_test;
         bit        any = 1'b0;
         // The reserved bits are random. They read as 0 (section 4.1)
         foreach (fields[n]) if (fields[n].offset == at) begin
-          int value = $urandom_range(fields[n].last, fields[n].first);
+          int value = legal_value(n);
           data = with_field(data, fields[n], value); stored = with_field(stored, fields[n], value);
           any = 1'b1;
         end
@@ -171,10 +171,40 @@ class t_fields extends ddr_mc_directed_test;
         kept[at] = stored; zeros[at] |= ~stored; ones[at] |= stored;
       end
   endtask
+endclass
 
-  // The registers that ignore a write, those that read as 0, the strobes and the offsets without a register
-  protected task others();
-    bit [11:0] none[$] = '{12'h034, 12'h038, 12'h03c, 12'h068, 12'h06c, 12'h080, 12'h100, 12'h400, 12'h800, 12'hffc}, ignores[8] = '{12'h000, 12'h008, 12'h04c, 12'h050, 12'h054, 12'h058, 12'h05c, 12'h060};
+// REG-RESET: every register after the first reset, and after a reset that follows writes of other values
+class t_reset_values extends ddr_mc_field_test;
+  `uvm_component_utils(t_reset_values)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual task steps();
+    goals.need("every register was read after both resets");
+    expect_reset_values("after the first reset");
+    legal_values();
+    reset_block(1);
+    expect_reset_values("after a reset that follows writes");
+    goals.hit("every register was read after both resets");
+  endtask
+endclass
+
+// REG-ACCESS: each bit of the settings with both values, random reserved bits, and the registers that ignore a write or read as 0.
+// The bits that a write of 1 clears are those of t_events and t_log
+class t_access extends ddr_mc_field_test;
+  `uvm_component_utils(t_access)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual task steps();
+    bit [11:0] ignores[8] = '{12'h000, 12'h008, 12'h04c, 12'h050, 12'h054, 12'h058, 12'h05c, 12'h060};
+    bit        all_written = 1'b1;
+    goals.need("each bit of the settings was written with 0 and with 1");
+    legal_values();
     foreach (ignores[n]) for (int k = 0; k < 2; k++) begin
       bit [31:0] was;
       bit        refused;
@@ -184,6 +214,38 @@ class t_fields extends ddr_mc_directed_test;
     end
     expect_read(R_SW_CMD, 32'h0, "a write-only register");
     expect_read(R_STAT_CLEAR, 32'h0, "a write-only register");
+    foreach (fields[n])
+      if (((zeros[fields[n].offset] & ones[fields[n].offset]) >> fields[n].low & ((32'h1 << fields[n].width) - 1)) != (32'h1 << fields[n].width) - 1) all_written = 1'b0;
+    goals.hit("each bit of the settings was written with 0 and with 1", all_written);
+  endtask
+endclass
+
+// REG-LIMITS
+class t_field_limits extends ddr_mc_field_test;
+  `uvm_component_utils(t_field_limits)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual task steps();
+    goals.need("each limit was met from both sides");
+    each_limit();
+  endtask
+endclass
+
+// REG-REFUSED: each value of PSTRB but 0xF at registers of three kinds, and the offsets without a register
+class t_refused_access extends ddr_mc_field_test;
+  `uvm_component_utils(t_refused_access)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual task steps();
+    bit [11:0] none[$] = '{12'h034, 12'h038, 12'h03c, 12'h068, 12'h06c, 12'h080, 12'h100, 12'h400, 12'h800, 12'hffc};
+    goals.need("offsets between the registers and after the last one were refused");
+    legal_values();
     for (int strb = 0; strb < 15; strb++) begin
       bit [31:0] was = kept[R_SCHED];
       expect_write(R_SCHED, ~was, 1'b1, "strobes", 4'(strb));
@@ -200,7 +262,105 @@ class t_fields extends ddr_mc_directed_test;
       expect_write(none[n], $urandom, 1'b1, "an offset without a register");
     end
     foreach (fields[n]) expect_read(fields[n].offset, kept[fields[n].offset], "after refused writes");
+    goals.hit("offsets between the registers and after the last one were refused");
   endtask
+endclass
+
+// SW-01: each of the four values of PINS after each other one. A DRAM forbids some of these changes, so none is at the pins until
+// they are over. Then the DRAM gets its power-up, and the start and a few bursts show that it is there.
+// Three rules of ddr_rules are off at both places while no DRAM is at the pins, and at no other time: RESET_LOW, CKE_WAIT and
+// CKE_DROP. Their clauses in section 5.3 bind the software that starts a DRAM, and without one they bind nobody. All 12 changes
+// are not possible without breaking them: CKE falls while RESET_N is 1 in one of them. The test checks that they are on again.
+class t_pins extends ddr_mc_directed_test;
+  protected bit [15:0] seen;                           // the changes, {from, to}
+  protected bit [1:0]  wanted, last;                   // {CKE, RESET_N}: of the last write, and of the last cycle
+  protected int        since = -1;                     // cycles after the edge at which the last write took effect
+  protected rules_t    on[2];                          // the switches of both checkers before the test
+
+  localparam rules_t NO_DRAM = rules_t'(1) << RESET_LOW | rules_t'(1) << CKE_WAIT | rules_t'(1) << CKE_DROP;
+
+  `uvm_component_utils(t_pins)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual task body();
+    ddr_mc_list_seq writes = ddr_mc_list_seq::type_id::create("writes"), reads = ddr_mc_list_seq::type_id::create("reads");
+    ddr_mc_mirror   mirror = new;
+    bit [3:0]       order[$];
+    goals.need("each of the 12 changes of the two bits came"); goals.need("the DRAM worked after its power-up");
+    foreach (on[at_pins]) on[at_pins] = rules.switches(1'(at_pins));
+    attach(1'b0);
+    fork
+      forever begin
+        @(cfg.probe.cb);
+        look(cfg.probe.cb.now);
+      end
+    join_none
+    for (int change = 0; change < 16; change++) if (change[3:2] != change[1:0]) order.push_back(4'(change));
+    order.shuffle();
+    foreach (order[n]) begin
+      write_pins(order[n][3:2]);
+      write_pins(order[n][1:0]);
+    end
+    write_pins(2'b00);
+    goals.hit("each of the 12 changes of the two bits came", (seen | 16'h8421) == '1);
+    since = -1;
+    attach(1'b1);
+    look_at_switches("with the DRAM at the pins again");
+    start_dram();
+    for (int k = 0; k < 8; k++) begin
+      void'(writes.add(1'b1, k, 32'h1000 * k, 4));
+      void'(reads.add(1'b0, k, 32'h1000 * k, 4));
+    end
+    run_axi(writes);
+    mirror.write_all(writes);
+    run_axi(reads);
+    mirror.compare_all(reads);
+    goals.hit("the DRAM worked after its power-up");
+  endtask
+
+  virtual function void check_phase(uvm_phase phase);
+    super.check_phase(phase);
+    look_at_switches("at the end of the test");
+  endfunction
+
+  // Away from the edges of CK, which come every eighth of a cycle
+  protected task attach(bit there);
+    clk_rst.wait_cycles(10);
+    #(clk_rst.half / 8);
+    if (there) foreach (on[at_pins]) rules.set_switches(1'(at_pins), on[at_pins]);
+    memory.attach(there);
+    if (!there) foreach (on[at_pins]) rules.switch_off(1'(at_pins), NO_DRAM);
+    clk_rst.wait_cycles(1);
+  endtask
+
+  protected function void look_at_switches(string when_);
+    foreach (on[at_pins])
+      if (rules.switches(1'(at_pins)) !== on[at_pins] || (on[at_pins] & NO_DRAM) != NO_DRAM)
+        `uvm_error("SWITCHES", $sformatf("%s, the switches of ddr_rules are %h, and before the test they were %h (%0d: at the pins)", when_, rules.switches(1'(at_pins)), on[at_pins], at_pins))
+  endfunction
+
+  protected task write_pins(bit [1:0] value);
+    bit [1:0] from = {cfg.probe.now.phy_cke, cfg.probe.now.phy_reset_n};
+    expect_write(R_PINS, 32'(value), 1'b0, "PINS");
+    clk_rst.wait_cycles($urandom_range(12, 3));
+    expect_read(R_PINS, 32'(value), "PINS after its write");
+    seen[{from, value}] = 1'b1;
+  endtask
+
+  // Section 5.2: the new values stand at the outputs from the second cycle after the edge on, and until then each bit changes once
+  protected function void look(ddr_mc_ports_t p);
+    bit [1:0] pins = {p.phy_cke, p.phy_reset_n};
+    if (since >= 0) begin
+      since++;
+      if (((last ^ pins) & ~(last ^ wanted)) != 0) `uvm_error("PINS_TWICE", $sformatf("phy_cke and phy_reset_n go from %b to %b, and PINS has %b", last, pins, wanted))
+      if (since >= 2 && pins !== wanted) `uvm_error("PINS_LATE", $sformatf("phy_cke and phy_reset_n are %b in cycle %0d after the edge, and PINS has %b", pins, since, wanted))
+    end
+    if (p.psel && p.penable && p.pready && p.pwrite && !p.pslverr && p.paddr == R_PINS) begin wanted = p.pwdata[1:0]; since = 0; end
+    last = pins;
+  endfunction
 endclass
 
 // RST-01: every register and every output of the table in chapter 3 has another value, and then rst_n is 0 for 1, 2 or 10
@@ -284,10 +444,11 @@ class t_reset_state extends ddr_mc_directed_test;
   endtask
 endclass
 
-// INT-01 and INT-02: each event with no bit of INT_ENABLE, with all of them and with each alone. INT_STATUS has the bit of the
-// event and no other one, and irq follows. The time of the bit is judged by the scoreboard.
+// INT-02: each event with INT_ENABLE at 0 and at 7. INT_STATUS has the bit of the event and no other one, and irq follows. The time
+// of the bit is judged by the scoreboard.
 class t_events extends ddr_mc_directed_test;
-  protected bit [2:0] alone, silent;                   // the events that raised irq alone, and those that were 1 without raising it
+  protected bit [2:0] enables[$];
+  protected bit [2:0] raised, alone, silent;           // the events that raised irq, those that did so alone, and those that were 1 without it
 
   `uvm_component_utils(t_events)
 
@@ -296,8 +457,13 @@ class t_events extends ddr_mc_directed_test;
   endfunction
 
   virtual task body();
-    bit [2:0] enables[8] = '{0, 7, 1, 2, 4, 3, 5, 6};
-    goals.need("each bit alone raised irq, and was 1 without raising it");
+    enables = '{0, 7};
+    goals.need("each event came with INT_ENABLE at 0 and at 7");
+    each_event();
+    goals.hit("each event came with INT_ENABLE at 0 and at 7", raised == '1 && silent == '1);
+  endtask
+
+  protected task each_event();
     enables.shuffle();
     start_dram();
     foreach (enables[n]) begin
@@ -307,10 +473,9 @@ class t_events extends ddr_mc_directed_test;
       refused_burst(1'b1); check_event(enables[n], 3'b001, "a refused write");
       disable_block();     check_event(enables[n], 3'b100, "the end of the work after a disable");
       software_command();  check_event(enables[n], 3'b100, "the end of a command of software");
-      if (n < 5) late_refresh(enables[n]);
+      if (enables[n] inside {0, 2, 5, 7}) late_refresh(enables[n]);    // 9 intervals, and 9 long TRFC after them. The scoreboard judges irq all the time
       resume_block();                                  // its commands of software set the bit IDLE, too
     end
-    goals.hit("each bit alone raised irq, and was 1 without raising it", alone == '1 && silent == '1);
   endtask
 
   protected task clear_status(bit [2:0] bits);
@@ -323,6 +488,7 @@ class t_events extends ddr_mc_directed_test;
     expect_read(R_INT_STATUS, 32'(event_bit), what);
     if (cfg.irq.vif.irq !== |(enable & event_bit)) `uvm_error("IRQ", $sformatf("irq is %b after %0s, with INT_ENABLE %b", cfg.irq.vif.irq, what, enable))
     if (enable == event_bit && cfg.irq.vif.irq === 1'b1) alone |= event_bit;
+    if (cfg.irq.vif.irq === 1'b1) raised |= event_bit;
     if ((enable & event_bit) == 0 && cfg.irq.vif.irq === 1'b0) silent |= event_bit;
     clear_status(~event_bit);
     clear_status(3'h0);
@@ -371,7 +537,24 @@ class t_events extends ddr_mc_directed_test;
     if (value != 32'h2) `uvm_error("LATE", $sformatf("INT_STATUS is %h after nine intervals of a refresh that comes too late", value))
     if (cfg.irq.vif.irq !== enable[1]) `uvm_error("IRQ", $sformatf("irq is %b with REF_LATE and INT_ENABLE %b", cfg.irq.vif.irq, enable))
     if (enable == 3'b010 && cfg.irq.vif.irq === 1'b1) alone[1] = 1'b1;
+    if (cfg.irq.vif.irq === 1'b1) raised[1] = 1'b1;
     if (!enable[1] && cfg.irq.vif.irq === 1'b0) silent[1] = 1'b1;
+  endtask
+endclass
+
+// INT-01: the same events with each value of INT_ENABLE, so that each bit raises irq alone
+class t_irq extends t_events;
+  `uvm_component_utils(t_irq)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual task body();
+    enables = '{0, 1, 2, 3, 4, 5, 6, 7};
+    goals.need("each bit alone raised irq, and was 1 without raising it");
+    each_event();
+    goals.hit("each bit alone raised irq, and was 1 without raising it", alone == '1 && silent == '1);
   endtask
 endclass
 

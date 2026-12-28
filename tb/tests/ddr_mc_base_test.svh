@@ -9,6 +9,7 @@ virtual class ddr_mc_memory;
   pure virtual function int reports();
   pure virtual function int seen(ddr_pkg::command_e command);         // since the last reset of the DRAM
   pure virtual function bit busy();
+  pure virtual function void attach(bit on);                          // 0: no DRAM is at the pins. 1: a power-up
 endclass
 
 // ... and of the two checkers of the DRAM commands
@@ -17,6 +18,8 @@ virtual class ddr_mc_rules;
   pure virtual function void set_limits(limits_t device);             // of the DRAM alone, while the block is idle
   pure virtual function void set_mode(int register, bit [13:0] value);    // software gives a mode register another value on purpose
   pure virtual function void switch_off(bit at_pins, rules_t rules);
+  pure virtual function void set_switches(bit at_pins, rules_t on);
+  pure virtual function rules_t switches(bit at_pins);
   pure virtual function rule_log log(bit at_pins);
 endclass
 
