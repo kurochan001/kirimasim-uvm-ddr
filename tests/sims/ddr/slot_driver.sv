@@ -34,6 +34,8 @@ module slot_driver;
 
   int   period = 1250;  // of CK, in ps. clk has four of them
   logic clk = 1'b0, rst_n = 1'b0, enable = 1'b0, busy = 1'b1;
+  logic [2:0] postpone = 3'd7;  // the register REFRESH.POSTPONE
+  bit   any_phase = 1'b1;       // software sends in every phase, for the limits. A part for SW_PHASE sets it to 0
 
   dfi_if     dfi (.clk, .rst_n);
   ddr4_if    pins ();
@@ -43,7 +45,7 @@ module slot_driver;
 
   dfi_mon u_dfi_mon (.dfi(dfi), .out(phy_cmds));
   pin_mon u_pin_mon (.pins(pins), .out(pin_cmds));
-  ddr_rules #(.AT_PINS(1'b0)) u_phy (.in(phy_cmds), .lim(phy_lim), .cfg(phy_cfg), .enable(enable), .busy(busy));
+  ddr_rules #(.AT_PINS(1'b0)) u_phy (.in(phy_cmds), .lim(phy_lim), .cfg(phy_cfg), .enable(enable), .busy(busy), .postpone(postpone));
   ddr_rules #(.AT_PINS(1'b1)) u_pins (.in(pin_cmds), .lim(pin_lim), .cfg(pin_cfg));
 
   // One cycle of clk at the pins: the slots that stood at the PHY interface in the cycle before ------------------------
@@ -212,6 +214,7 @@ module slot_driver;
   function automatic void rules_on(rules_t set, int speed = 1600);
     settings_t c;
     c = phy_settings(speed); phy_cfg.on = c.on & set;
+    if (any_phase) phy_cfg.on[SW_PHASE] = 1'b0;
     c = pin_settings(speed); pin_cfg.on = c.on & set;
   endfunction
 
@@ -288,6 +291,7 @@ module slot_driver;
 
   function automatic void set_speed(int speed);  // the settings of a checker, and the clock
     phy_cfg = phy_settings(speed); pin_cfg = pin_settings(speed);
+    if (any_phase) phy_cfg.on[SW_PHASE] = 1'b0;
     period = speed == 2400 ? 833 : 1250;
   endfunction
 

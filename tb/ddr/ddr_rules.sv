@@ -18,13 +18,20 @@ module ddr_rules
   input limits_t   lim,
   input settings_t cfg,
   input logic      enable = 1'b0,  // CTRL.ENABLE and STATUS.BUSY, in the same cycle as the outputs of the block.
-  input logic      busy = 1'b0     // The rules at the pins do not use them
+  input logic      busy = 1'b0,    // The rules at the pins do not use them
+  input logic [2:0] postpone = 3'd7  // REFRESH.POSTPONE. Without it only a debt of 8 is urgent
 );
   timeunit 1ns; timeprecision 1ps;
 
   localparam longint NEVER = -1;
   localparam string  WHERE = AT_PINS ? "at the pins" : "at the PHY interface";
   localparam int     DLL_RESET = 8;               // the bit of MR0: the only one that is 1 in both values of section 5.3
+  // The deadlines of a refresh (5.8#7, #8), in cycles after the first one. The text leaves two points open. Until they are answered (the
+  // record has the questions) the checker takes the later end, which reports less:
+  // LATE_EDGE: the edge at which a refresh becomes urgent begins the first cycle of the greater debt (0), or ends it (1, as 7.2#1 counts)
+  // RETIRED: an idle block sends the REFRESH itself within the 40 cycles (0), or it retires the unit there and sends it up to 3 later
+  localparam int     LATE_EDGE = 1, RETIRED = 3;
+  localparam int     URGENT_CYCLES = 39 + LATE_EDGE, IDLE_CYCLES = 39 + RETIRED, STOP_CYCLES = 2 + LATE_EDGE;
   localparam int     ALL = 8, KEPT = 6;           // the ninth history is that of all commands. Each has the last six
 
   rule_log log = new;
@@ -162,7 +169,9 @@ module ddr_rules
   bit       was_enabled = 1'b0, draining = 1'b0, running = 1'b0, fits = 1'b0;
   longint   cycle = 0, next_tick = NEVER, tick_at = NEVER, gap_from = NEVER;
   int       owed = 0, owed_sure = 0;              // refreshes that may be due, and those that must be
-  bit       gap_told = 1'b0, debt_told = 1'b0;
+  bit       gap_told = 1'b0, debt_told = 1'b0, idle_told = 1'b0, urgent_told = 1'b0;
+  longint   owed_since = NEVER, urgent_since = NEVER;  // the cycles in which the debt became 1, and greater than POSTPONE
+  longint   quiet_since = NEVER;                  // the cycle from which on the enabled block has had no request and no burst
 
   bit [63:0] want_wr = '0, want_rd = '0;          // bit k: the slot k clocks from now has data
   bit        wr_wrong = 1'b0, rd_wrong = 1'b0;
@@ -323,8 +332,8 @@ module ddr_rules
     if (open != '0) report(REF_OPEN, $sformatf("REFRESH with the banks %b open", open));
     minimum(TRC_REF, 8'hff, "an ACTIVATE");
     minimum(TRP_REF, 8'hff, "a PRECHARGE");
+    if (running) programmed_refresh();           // before hold(): its deadlines count from the REFRESH before
     hold(TRFC);
-    if (running) programmed_refresh();
     if (AT_PINS) device_refresh();
   endfunction
 
@@ -358,6 +367,10 @@ module ddr_rules
     automatic int b = int'(s.bank);
     code();
     if (!AT_PINS && enable === 1'b0 && busy === 1'b0) report(IDLE_CMD, $sformatf("%s while the block is disabled and idle", named()));
+    else if (!AT_PINS && !running) begin          // a command of software (5.2)
+      look(SW_PHASE);
+      if (s.slot[1:0] != 2'd0) report(SW_PHASE, $sformatf("%s of software in phase %0d", named(), s.slot[1:0]));
+    end
     if (s.cmd == NONE) begin if (place_of(s) == 7) start_step(7, "ZQCL"); return; end
     if ($isunknown(s.bank) && s.cmd inside {ACTIVATE, READ, WRITE, PRECHARGE, MRS}) return;  // reported, and nobody knows which bank
     if (cfg.on[START_ORDER]) start_step(place_of(s), named());
@@ -367,6 +380,7 @@ module ddr_rules
       if (s.cmd == REFRESH) vain = '0; else rows_in_vain($sformatf("%s follows, not a REFRESH", s.cmd.name()));
     end
     if (draining && s.cmd inside {ACTIVATE, READ, WRITE}) still_running();
+    if (running && s.cmd inside {ACTIVATE, READ, WRITE}) urgent_command();
     case (s.cmd)
       ACTIVATE:      activate(b);
       READ:          column(b, 1'b0);
@@ -419,7 +433,18 @@ module ddr_rules
     early(ENABLE_EARLY, "a PRECHARGE of software");
     // The first interval begins with this cycle, and the debt is 0 (5.1, 5.8)
     owed = 0; owed_sure = 0; next_tick = cycle + lim.trefi; tick_at = NEVER; gap_from = now;
-    gap_told = 1'b0; debt_told = 1'b0; draining = 1'b0;
+    gap_told = 1'b0; debt_told = 1'b0; draining = 1'b0; quiet_since = NEVER;
+  endfunction
+
+  // The end of the work (5.1#8): these waits are over before the first cycle in which the block is not busy any more (5.1#13)
+  function automatic void handover(rule_e r, string first);
+    automatic from_t from;
+    from.at = NEVER; from.limit = 0;
+    for (int k = 0; k < 8; k++) from = longer(from, held[r][k]);
+    if (from.at == NEVER) return;
+    look(HANDOVER, now - from.at == from.limit);
+    if (now - from.at < from.limit)
+      report(HANDOVER, $sformatf("the control goes to software %0d clocks after %s of slot %0d, the limit is %0d", now - from.at, first, from.at, from.limit));
   endfunction
 
   function automatic void cycle_begin();
@@ -431,6 +456,7 @@ module ddr_rules
       draining = 1'b0;
       look(REF_DRAIN);
       if (owed_sure > 0) report(REF_DRAIN, $sformatf("the block has ended its work, and %0d refreshes are still due", owed_sure));
+      handover(TRC_REF, "an ACTIVATE"); handover(TRP_REF, "a PRECHARGE"); handover(TRFC, "a REFRESH");
     end
     was_enabled = on;
     running = on || draining;
@@ -443,8 +469,11 @@ module ddr_rules
       next_tick += lim.trefi; tick_at = cycle;
       owed++;
       if (on) owed_sure++;
+      if (owed == 1) owed_since = cycle;
+      if (owed == int'(postpone) + 1) urgent_since = cycle;
       if (fits) look(REF_DEBT, on && owed_sure == 8);
     end
+    deadlines(on);
     if (s.line === 1'b1) line();
     if (lines.size() > 0 && cycle - lines[0] > 16) begin
       report(LINE_LATE, $sformatf("no line has come in the 16 cycles after cycle %0d, which had the last data slot of a READ", lines[0]));
@@ -494,6 +523,37 @@ module ddr_rules
     gap_due();
   endfunction
 
+  // The first cycle of the 40 in which a REFRESH has to come. They begin after TRFC when this comes later than their reason
+  function automatic longint wait_from(longint reason);
+    automatic longint free = held[TRFC][0].at == NEVER ? 0 : (held[TRFC][0].at + held[TRFC][0].limit + 3) / 4;
+    return free > reason ? free : reason;
+  endfunction
+
+  function automatic longint idle_from();
+    return wait_from(owed_since > quiet_since ? owed_since : quiet_since);
+  endfunction
+
+  // A busy block may have requests that wait, which nobody sees here. Without them the 40 cycles count from the first unit of the debt,
+  // and with them from the edge at which the debt became greater than POSTPONE
+  function automatic void deadlines(bit on);
+    if (!on || busy !== 1'b0) begin quiet_since = NEVER; idle_told = 1'b0; end else if (quiet_since == NEVER) quiet_since = cycle;
+    if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle > idle_from() + IDLE_CYCLES) begin
+      report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from()));
+      idle_told = 1'b1;
+    end
+    if (running && owed_sure > int'(postpone) && !urgent_told && cycle > wait_from(urgent_since) + URGENT_CYCLES) begin
+      report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since), urgent_since));
+      urgent_told = 1'b1;
+    end
+  endfunction
+
+  // Nothing for a request from the third cycle after the edge at which a refresh becomes urgent on (5.8#7)
+  function automatic void urgent_command();
+    look(URGENT_CMD, owed_sure > int'(postpone) && cycle == urgent_since + STOP_CYCLES - 1);
+    if (owed_sure > int'(postpone) && cycle >= urgent_since + STOP_CYCLES)
+      report(URGENT_CMD, $sformatf("%s, and the refresh is urgent since cycle %0d", named(), urgent_since));
+  endfunction
+
   function automatic void gap_due();
     if (!fits || gap_told || now - gap_from < 36 * longint'(lim.trefi)) return;
     report(REF_GAP, $sformatf("no REFRESH for %0d clocks since slot %0d, 9 intervals are %0d", now - gap_from, gap_from, 36 * lim.trefi));
@@ -502,6 +562,9 @@ module ddr_rules
 
   function automatic void programmed_refresh();
     look(REF_EARLY, owed == 1 && tick_at == cycle);
+    if (quiet_since != NEVER && owed_sure > 0) look(REF_IDLE, cycle == idle_from() + IDLE_CYCLES);
+    if (owed_sure > int'(postpone)) look(REF_URGENT, cycle == wait_from(urgent_since) + URGENT_CYCLES);
+    idle_told = 1'b0; urgent_told = 1'b0;
     if (owed == 0) report(REF_EARLY, "REFRESH of the block, and none is due"); else owed--;
     if (owed_sure > 0) owed_sure--;
     if (fits) look(REF_GAP, now - gap_from == 36 * longint'(lim.trefi) - 1);

@@ -200,7 +200,7 @@ module tb;
     d.set_limits(none());                         // what prepares the first command is in nobody's way
     if (n < old) d.want(r); else d.want_exact(r);
     d.begin_part($sformatf("%s_%s%0d_then_%0d_after_%0d_phase_%0d", r.name(), by_cwl ? "cwl_" : "old_", old, next, n, phase));
-    d.align(); d.next_enable = 1'b1; d.next_busy = 1'b0; d.idle(8);
+    d.align(); d.next_enable = 1'b1; d.next_busy = 1'b1; d.idle(8);
     s = d.t + 60 + phase;
     d.cmd_at(s - 32, ACTIVATE, b, 7);
     if (!(r inside {TRRD_L, TRRD_S, TFAW})) begin
@@ -226,7 +226,7 @@ module tb;
       d.next_busy = 1'b0; d.idle(4);
       d.limits_from_here(with_limit(r, next, by_cwl)); d.idle(4);
       if (r inside {TRC_REF, TRP_REF, TRP_MRS}) d.next_busy = 1'b1;  // a command of software
-      else d.next_enable = 1'b1;
+      else begin d.next_enable = 1'b1; d.next_busy = 1'b1; end
       d.idle(1);
     end
     case (r)
@@ -328,7 +328,8 @@ module tb;
     automatic int random = 3;
     void'($value$plusargs("RANDOM=%d", random));
     d.set_speed(1600); d.set_limits(device_limits(1600));
-    d.rules_on(~(start_rules() | refresh_rules()));
+    // To change a limit between two commands the block goes idle long before the limit is over, so HANDOVER is off
+    d.rules_on(~(start_rules() | refresh_rules() | rules_from(HANDOVER, HANDOVER)));
     d.first_reset();
     every_limit("1600", device_limits(1600));
     changed_trfc(100, 200, 100, 1'b0); changed_trfc(100, 200, 99, 1'b1);

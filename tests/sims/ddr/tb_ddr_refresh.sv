@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // The rules of the refresh (sections 5.1 and 5.8, item REF-07). At the PHY interface they count programmed intervals, at the
 // pins the interval of the device. Each largest value is tried at its limit and one clock or one event above, also with a
-// REFRESH that never comes. Where two rules would report the same delay, the bench switches one of them off.
+// REFRESH that never comes. Where two rules would report the same delay, the bench switches one of them off. With +DEADLINES it
+// tests the deadlines of a refresh instead, with +FULL the interval of the device at its full length.
 module tb;
   timeunit 1ns; timeprecision 1ps;
   import ddr_pkg::*;
@@ -45,8 +46,9 @@ module tb;
     d.next_enable = 1'b0; d.next_busy = 1'b1;
   endtask
 
+  // The deadlines have parts of their own, and the others let the refresh wait for as long as the debt allows
   task automatic only(rules_t set);
-    d.rules_on(set | rules_from(TRFC, TRFC) | rules_from(IDLE_CMD, SW_ONLY));
+    d.rules_on(set & ~rules_from(REF_IDLE, URGENT_CMD) | rules_from(TRFC, TRFC) | rules_from(IDLE_CMD, SW_ONLY));
   endtask
 
   task automatic programmed(string name, int phase);
@@ -136,6 +138,85 @@ module tb;
       d.cmd_at(tick(9) - 1 + late, READ, 1, 8); d.idle(40); d.cmd(PRECHARGE, 1); d.idle(40); refreshes(9);
       stop();
     end
+  endtask
+
+  // The deadlines of a refresh (5.8): 40 cycles for a block without requests and for an urgent refresh, and the third cycle for the
+  // stop of the traffic. late: 0 is the last cycle in time, 1 the next one, 2 never
+  function automatic longint cycle_slot(longint from, int cycles, int phase);
+    return (from + 3) / 4 * 4 + 4 * cycles + phase;
+  endfunction
+
+  task automatic deadlines(int phase);
+    d.rules_on(rules_from(TRFC, TRFC) | rules_from(REF_EARLY, REF_EARLY) | rules_from(REF_IDLE, URGENT_CMD));
+    for (int late = 0; late < 3; late++) begin
+      if (late) d.want(REF_IDLE, 1, 0); else d.want_exact(REF_IDLE, 1'b1, 1'b0);
+      d.begin_part($sformatf("idle_deadline_%0d_phase_%0d", late, phase));
+      enable();                                    // from the end of the interval on
+      if (late < 2) begin d.cmd_at(tick(1) + 4 * (42 + late) + phase, REFRESH); d.align(); d.next_busy = 1'b1; end else d.until_slot(tick(2) - 8);
+      d.next_busy = 1'b1; d.idle(40);
+      stop();
+      if (late) d.want(REF_IDLE, 1, 0); else d.want_exact(REF_IDLE, 1'b1, 1'b0);
+      d.begin_part($sformatf("idle_deadline_after_requests_%0d_phase_%0d", late, phase));
+      enable(); d.next_busy = 1'b1; d.until_slot(tick(1) + 4 * 90); d.next_busy = 1'b0;
+      if (late < 2) begin d.cmd_at(tick(1) + 4 * (90 + 42 + late) + phase, REFRESH); d.align(); end else d.until_slot(tick(2) - 8);
+      d.next_busy = 1'b1; d.idle(40);
+      stop();
+      if (late) d.want(REF_IDLE, 1, 0); else d.want_exact(REF_IDLE, 1'b1, 1'b0);
+      d.begin_part($sformatf("idle_deadline_after_trfc_%0d_phase_%0d", late, phase));
+      enable(); d.next_busy = 1'b1; d.until_slot(tick(2) + 12); d.next_busy = 1'b0; d.idle(4 + phase);
+      begin
+        automatic longint first = d.t;
+        d.cmd(REFRESH);
+        if (late < 2) d.cmd_at(cycle_slot(first + d.phy_lim.trfc, 42 + late, phase), REFRESH); else d.idle(400);
+      end
+      d.align(); d.next_busy = 1'b1; d.idle(40);
+      stop();
+    end
+    d.begin_part($sformatf("idle_interrupted_phase_%0d", phase));   // a request comes in the last cycle in which the REFRESH may still come
+    enable(); d.until_slot(tick(1) + 4 * 42); d.next_busy = 1'b1; d.until_slot(tick(2) - 8);
+    stop();
+    for (int p = 0; p < 8; p += (p == 0 ? 3 : 4)) for (int late = 0; late < 3; late++) begin
+      done(); d.settle(); d.postpone = 3'(p);                 // the register changes while the block is idle
+      if (late) d.want(REF_URGENT, 1, 0); else d.want_exact(REF_URGENT, 1'b1, 1'b0);
+      d.begin_part($sformatf("urgent_deadline_%0d_%0d_phase_%0d", p, late, phase));
+      enable(); d.next_busy = 1'b1;
+      if (late < 2) d.cmd_at(tick(p + 1) + 4 * (40 + late) + phase, REFRESH); else d.until_slot(tick(p + 2) - 8);
+      d.idle(40);
+      stop();
+      if (late) d.want(REF_URGENT, 1, 0); else d.want_exact(REF_URGENT, 1'b1, 1'b0);
+      d.begin_part($sformatf("urgent_deadline_after_trfc_%0d_%0d_phase_%0d", p, late, phase));
+      enable(); d.next_busy = 1'b1; d.until_slot(tick(p + 1) + 20 + phase);
+      d.phy_cfg.on[REF_URGENT] = 1'b0; d.until_slot(tick(p + 2)); d.phy_cfg.on[REF_URGENT] = 1'b1; d.idle(4 + phase);  // two are due
+      begin
+        automatic longint first = d.t;
+        d.cmd(REFRESH);
+        if (late < 2) d.cmd_at(cycle_slot(first + d.phy_lim.trfc, 40 + late, phase), REFRESH); else d.idle(400);
+      end
+      d.idle(40);
+      stop();
+    end
+    for (int k = 0; k < 7; k++) begin              // the last cycle in which the traffic may go on, the next one, and nothing until the REFRESH
+      automatic command_e c = k % 3 == 0 ? READ : k % 3 == 1 ? WRITE : ACTIVATE;
+      done(); d.settle(); d.postpone = 3'(k % 4);
+      if (k inside {1, 2, 3}) d.want(URGENT_CMD, 1, 0);
+      if (k == 0) d.want_exact(URGENT_CMD, 1'b1, 1'b0);
+      d.begin_part($sformatf("urgent_stop_%0d_phase_%0d", k, phase));
+      enable(); d.next_busy = 1'b1;
+      if (k == 0) d.cmd_at(tick(d.postpone + 1) + 8 + phase, c, 1, 8);
+      else if (k < 4) d.cmd_at(tick(d.postpone + 1) + 12 + phase, c, 1, 8);
+      else if (k == 4) d.cmd_at(tick(d.postpone + 1) + 40, PRECHARGE, 1);
+      d.until_slot(tick(d.postpone + 1) + 60); refreshes(1);
+      d.cmd(c, 1, 8); d.idle(40);                  // the debt is POSTPONE again
+      stop();
+    end
+    // The interval ends after the disable. The READ shows that the refresh went on, and that it was urgent
+    done(); d.settle(); d.postpone = 3'd1;
+    d.want(URGENT_CMD, 1, 0); d.want(REF_URGENT, 1, 0);
+    d.begin_part($sformatf("urgent_after_disable_phase_%0d", phase));
+    enable(); d.next_busy = 1'b1; d.until_slot(tick(2) - 40); d.next_enable = 1'b0; d.cmd_at(tick(2) + 12 + phase, READ, 1, 8);
+    d.until_slot(tick(2) + 4 * 60); refreshes(2); d.align();
+    stop();
+    done(); d.settle(); d.postpone = 3'd7;
   endtask
 
   // With TRFC / 4 + 40 at TREFI or above there is no limit (5.8). The debt stops at 9, and what is lost is not paid
@@ -298,6 +379,7 @@ module tb;
     d.set_speed(1600); interval(200);
     d.first_reset();
     if ($value$plusargs("FULL=%d", full)) begin full_length(1600); full_length(2400); d.finish(); end
+    if ($test$plusargs("DEADLINES")) begin for (int phase = 0; phase < 4; phase++) deadlines(phase); d.finish(); end
     for (int phase = 0; phase < 4; phase++) begin
       interval(phase == 0 ? 64 : $urandom_range(150, 64));
       programmed($sformatf("programmed_%0d_phase_%0d", trefi, phase), phase);

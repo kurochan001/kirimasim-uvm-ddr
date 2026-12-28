@@ -295,6 +295,7 @@ module tb;
     d.begin_part(name, 1'b0);
     k = d.shortest(); k.reset_low = (k.reset_low + 3) / 4 * 4; k.cke_low = (k.cke_low + 3) / 4 * 4;
     d.start(k);
+    d.next_busy = 1'b1;                            // requests always wait, so the refresh may wait too
     clear();
     enabled_at = d.enable_slot; paid = 0;
     for (int w = 0; w < works; w++) begin
@@ -338,7 +339,7 @@ module tb;
         l = other; d.limits_from_here(l); d.idle(4);
       end
       d.until_slot(earliest > d.t ? earliest : d.t);
-      d.align(); enabled_at = d.t; paid = 0; d.next_enable = 1'b1; d.next_busy = 1'b0;
+      d.align(); enabled_at = d.t; paid = 0; d.next_enable = 1'b1; d.next_busy = 1'b1;
     end
     d.settle();
     d.end_part();

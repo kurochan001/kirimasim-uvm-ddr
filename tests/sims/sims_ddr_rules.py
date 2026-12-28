@@ -23,15 +23,16 @@ CHECKER = [*FILES, f"{HOME}/ddr_rules.sv", f"{TESTS}/slot_driver.sv"]
 
 # The rules that each bench breaks: the first and the last one of each piece of the list in ddr_rules_pkg.sv
 OWNERS = {
-    "state": (("PIN_X", "ODT"), ("ACT_OPEN", "ROW_UNUSED"), ("WRDATA_EN", "SW_ONLY")),
+    "state": (("PIN_X", "ODT"), ("ACT_OPEN", "ROW_UNUSED"), ("WRDATA_EN", "HANDOVER")),
     "start": (("RESET_LOW", "ENABLE_EARLY"),),
     "limits": (("TRCD", "TRFC"),),
-    "refresh": (("REF_EARLY", "DEV_ROW"),),
+    "refresh": (("REF_EARLY", "REF_DRAIN"), ("DEV_POSTPONED", "DEV_ROW")),
+    "deadlines": (("REF_IDLE", "URGENT_CMD"),),
 }
 # Where a rule is not looked at
 NOT_AT = {
     "phy": (("ODT", "ODT"), ("CK_STABLE", "CK_STABLE"), ("DEV_POSTPONED", "DEV_ROW")),
-    "pins": (("ENABLE_EARLY", "ENABLE_EARLY"), ("WRDATA_EN", "REF_DRAIN")),
+    "pins": (("STABLE", "STABLE"), ("ENABLE_EARLY", "ENABLE_EARLY"), ("WRDATA_EN", "URGENT_CMD")),
 }
 
 ANNOUNCED = re.compile(r"^(?:PART ([^:]+):|WANT)(.*)$")
@@ -104,7 +105,9 @@ def ddr_mon(work: Path) -> list[str]:
 
 SIMS = {
     "ddr_mon": ddr_mon,
-    **{f"ddr_rules_{name}": partial(bench, name=f"ddr_rules_{name}", top=f"tb_ddr_{name}", owner=name) for name in OWNERS},
+    **{f"ddr_rules_{name}": partial(bench, name=f"ddr_rules_{name}", top=f"tb_ddr_{name}", owner=name) for name in OWNERS if name != "deadlines"},
+    # The same bench as for the refresh. Both together would be too long for one simulation
+    "ddr_rules_deadlines": partial(bench, name="ddr_rules_deadlines", top="tb_ddr_refresh", arguments=("--seed=1", "+DEADLINES"), owner="deadlines"),
     "ddr_rules_random": partial(bench, name="ddr_rules_random", top="tb_ddr_random"),
     # The long waits of the start and the interval of the device at their full length
     "ddr_rules_full_1600": partial(bench, name="ddr_rules_full_1600", top="tb_ddr_start", arguments=("--seed=1", "+FULL=1600")),

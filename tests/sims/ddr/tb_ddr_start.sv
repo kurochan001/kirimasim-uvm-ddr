@@ -225,6 +225,25 @@ module tb;
     end
   endtask
 
+  // Of two PRECHARGE commands the older one, with a greater TRP, holds the enable back for longer
+  task automatic enable_after_older();
+    automatic limits_t kept = d.pin_lim, l = d.pin_lim;
+    start_t k = d.shortest();
+    k.reset_low = in_cycles(k.reset_low); k.cke_low = in_cycles(k.cke_low);
+    for (int short_by = 0; short_by < 2; short_by++) begin
+      if (short_by > 0) d.want(ENABLE_EARLY, 1, 0); else d.want_exact(ENABLE_EARLY, 1'b1, 1'b0);
+      d.begin_part($sformatf("enable_after_older_%0d_early", short_by), 1'b0);
+      d.start(k); d.align(); d.next_enable = 1'b0; d.next_busy = 1'b0; d.idle(4);
+      d.next_busy = 1'b1;
+      l.trp = 60; d.limits_from_here(l); d.idle(4); d.cmd(PRECHARGE, 3); d.idle(7);
+      l.trp = 12; d.limits_from_here(l); d.idle(4); d.cmd(PRECHARGE, 5); d.idle(47 - 4 * short_by);
+      d.next_enable = 1'b1; d.next_busy = 1'b0; d.idle(1200);
+      d.end_part();
+      d.align(); d.next_enable = 1'b0; d.next_busy = 1'b1; d.idle(4);
+      l = kept; d.set_limits(kept);
+    end
+  endtask
+
   // The limit before the enable is that of the time of the command too, whatever the registers have at the enable (5.7#23)
   task automatic enable_after_change(command_e c, int old, int next);
     automatic limits_t kept = d.pin_lim, l = d.pin_lim;
@@ -287,6 +306,7 @@ module tb;
     enable_after("precharge_all", PRECHARGE_ALL, l.trp);
     enable_after("mrs", MRS, l.tmod);
     enable_after_change(REFRESH, 200, 100); enable_after_change(REFRESH, 200, 300);
+    enable_after_older();
     enable_after_change(PRECHARGE, 40, 20); enable_after_change(PRECHARGE, 40, 60);
     d.phy_cfg.cke_low_ps = 100_000; d.pin_cfg.cke_low_ps = 100_000; d.phy_cfg.reset_low_ps = 100_000; d.pin_cfg.reset_low_ps = 100_000;
     for (int n = 0; n < random; n++) begin     // other waits, so that the commands stand in every phase

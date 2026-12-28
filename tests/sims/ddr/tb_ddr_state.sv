@@ -1,8 +1,8 @@
 // Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // The rules of ddr_rules that are no distance between two commands: codes and unknown bits (PHY-01), the state of the banks
-// (CMD-01, CMD-03), the data slots and the lines at the PHY interface (PHY-03, section 9.3), and who sends what (EN-07). Each
-// part is right, or breaks one rule. The parts with a phase in the name run in all four.
+// (CMD-01, CMD-03), the data slots and the lines at the PHY interface (PHY-03, section 9.3), signals that do not stand still, who
+// sends what (EN-07), and when the control goes to software. Each part is right, or breaks one rule. The parts with a phase in the name run in all four.
 module tb;
   timeunit 1ns; timeprecision 1ps;
   import ddr_pkg::*;
@@ -322,11 +322,50 @@ module tb;
     d.next_busy = 1'b1;
   endtask
 
+  // The control goes to software TRC after the last ACTIVATE, TRP after the last PRECHARGE and TRFC after the last REFRESH (5.1), and the
+  // commands of software stand in phase 0 (5.2)
+  task automatic hands_over(int phase);
+    automatic limits_t l = device_limits(1600), kept = l;
+    automatic rules_t  on = d.phy_cfg.on;
+    for (int k = 0; k < 4; k++) for (int early = 0; early < 2; early++) begin
+      automatic longint at, limit;
+      automatic command_e c = k == 0 ? ACTIVATE : k == 3 ? REFRESH : k == 1 ? PRECHARGE : PRECHARGE_ALL;
+      l.trc = k == 0 ? 80 + $urandom_range(3) : 20; l.trp = k inside {1, 2} ? 60 + $urandom_range(3) : 11; l.trfc = k == 3 ? 100 + $urandom_range(3) : 64;
+      d.set_limits(l);
+      limit = k == 0 ? l.trc : k == 3 ? l.trfc : l.trp;
+      if (early) d.want(HANDOVER, 1, 0); else if ((phase + limit) % 4 == 0) d.want_exact(HANDOVER, 1'b1, 1'b0);
+      d.begin_part($sformatf("handover_%s_%0d_early_%0d_phase_%0d", c.name(), limit, early, phase));
+      d.next_enable = 1'b1; d.idle(8);
+      if (k < 3) begin d.cmd(ACTIVATE, 5, 1); d.idle(15); d.cmd(READ, 5, 8); d.idle(63); end
+      d.align(); d.idle(phase);
+      if (k == 0) begin d.cmd(PRECHARGE, 5); d.idle(19); end
+      at = d.t; d.cmd(c, 5, 1);
+      if (k == 0) begin d.idle(11); d.cmd(READ, 5, 8); d.idle(15); d.cmd(PRECHARGE, 5); end
+      d.align(); d.next_enable = 1'b0; d.next_busy = 1'b1; d.idle(4);
+      d.until_slot((at + limit + 3) / 4 * 4 - 4 * early); d.next_busy = 1'b0; d.idle(8);
+      d.end_part();
+      d.next_busy = 1'b1;
+    end
+    d.set_limits(kept);
+    d.want(HANDOVER, 2, 0);                        // TRC and TRP at one time, with the limits of the device
+    d.begin_part($sformatf("handover_both_phase_%0d", phase));
+    d.next_enable = 1'b1; d.idle(8); d.cmd(ACTIVATE, 5, 1); d.idle(11); d.cmd(READ, 5, 8); d.align(); d.idle(8);
+    d.next_enable = 1'b0; d.phy_cfg.on[TRAS] = 1'b0; d.pin_cfg.on[TRAS] = 1'b0; d.idle(4); d.cmd(PRECHARGE, 5); d.align(); d.next_busy = 1'b0; d.idle(8);
+    d.end_part();
+    d.next_busy = 1'b1;
+    d.any_phase = 1'b0; d.phy_cfg.on = on; d.phy_cfg.on[SW_PHASE] = 1'b1; d.pin_cfg.on[TRAS] = 1'b1;
+    if (phase != 0) d.want(SW_PHASE, 2, 0);
+    d.begin_part($sformatf("software_in_phase_%0d", phase));
+    d.idle(phase); d.cmd(REFRESH); d.idle(399); d.cmd(PRECHARGE_ALL); d.align();
+    d.end_part();
+    d.any_phase = 1'b1; d.phy_cfg.on = on;
+  endtask
+
   initial begin
     d.set_speed(1600); d.set_limits(device_limits(1600));
     d.rules_on(~(start_rules() | refresh_rules()) | rules_from(CMD_CKE, CMD_CKE));
     d.first_reset();
-    for (int phase = 0; phase < 4; phase++) begin codes(phase); data(phase); lines(phase); senders(phase); end
+    for (int phase = 0; phase < 4; phase++) begin codes(phase); data(phase); lines(phase); senders(phase); hands_over(phase); end
     line_switches();
     pulses();
     unknown_bits();

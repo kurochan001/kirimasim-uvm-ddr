@@ -330,7 +330,8 @@ module tb;
     numbers();
     times();
     // The random parts have met what they are for
-    foreach (pulses[f, k]) if (pulses[f][k] == 0 && !(k == 0 && f < 5) && !(k == 1 && f == 11)) $error("WRONG the pulses of field %0d never had the result %0d", f, k);
+    foreach (pulses[f, k]) if (pulses[f][k] == 0 && !(k == 0 && f < 5) && !(k == 1 && f == 11))
+      $error("WRONG the pulses of field %0d never had the result %0d", f, k);
     if (checks_of_rows < 20 || dropped < 10) $error("WRONG only %0d open rows and %0d commands at a reset", checks_of_rows, dropped);
     $display("%0d open rows, %0d commands at a reset", checks_of_rows, dropped);
     $display("CHECKS %0d", checks);

@@ -40,10 +40,10 @@ package ddr_rules_pkg;
     TRTW, TWTR_L, TWTR_S, TRTP, TWR, TRFC,
     // Data at the PHY interface (2.4, 9.3)
     WRDATA_EN, RDDATA_EN, MASK_X, LINE_EARLY, LINE_LATE, LINE_NONE,
-    // Who sends (2.4, 5.1)
-    IDLE_CMD, SW_ONLY,
+    // Who sends, and when the control goes to software (2.4, 5.1, 5.2)
+    IDLE_CMD, SW_ONLY, SW_PHASE, HANDOVER,
     // Refresh against the programmed interval (5.1, 5.8)
-    REF_EARLY, REF_DEBT, REF_GAP, REF_DRAIN,
+    REF_EARLY, REF_DEBT, REF_GAP, REF_DRAIN, REF_IDLE, REF_URGENT, URGENT_CMD,
     // Refresh against the limits of the device (5.8)
     DEV_POSTPONED, DEV_GAP, DEV_WINDOW, DEV_ROW,
     RULES
@@ -159,7 +159,7 @@ package ddr_rules_pkg;
   function automatic settings_t pin_settings(int speed);
     settings_t c = common_settings(speed);
     c.on = '1;
-    c.on &= ~rules_from(WRDATA_EN, REF_DRAIN);
+    c.on &= ~rules_from(WRDATA_EN, URGENT_CMD);
     c.on[ENABLE_EARLY] = 1'b0; c.on[STABLE] = 1'b0;
     return c;
   endfunction
