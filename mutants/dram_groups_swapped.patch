@@ -1,0 +1,21 @@
+What: Each command goes to the other bank group, so every line comes back right from a wrong place
+Block: ddr_dram
+Check: ddr_phy
+Expects: step 0: the place 0 in the DRAM has
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -340,10 +340,10 @@
+     endcase
+     seen[command]++;
+     case (command)
+-      ACTIVATE:      activate({bg, ba}, a);
+-      READ:          start_read({bg, ba}, a);
+-      WRITE:         start_write({bg, ba}, a);
+-      PRECHARGE:     begin open[{bg, ba}] = 1'b0; unsure[{bg, ba}] = 1'b0; end
++      ACTIVATE:      activate({!bg, ba}, a);
++      READ:          start_read({!bg, ba}, a);
++      WRITE:         start_write({!bg, ba}, a);
++      PRECHARGE:     begin open[{!bg, ba}] = 1'b0; unsure[{!bg, ba}] = 1'b0; end
+       PRECHARGE_ALL: begin open = '0; unsure = '0; end
+       REFRESH: begin
+         after_modes("REFRESH");

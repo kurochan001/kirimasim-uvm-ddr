@@ -106,6 +106,7 @@ module tb;
   bit    trusting = 1'b1;                          // 0 while the controller has a mistake: lines are counted, not compared
   int    right = 0, wrong = 0, unwritten = 0;       // lines, and those with bytes that nobody has written
   int    delay_seen [18], in_a_row = 0, returned = 0, last_return = 0;
+  logic [127:0] last_line;                         // what came back last
 
   function automatic void take_line();
     automatic wait_t w;
@@ -117,6 +118,7 @@ module tb;
     w = waits.pop_front();
     delay = cycle - w.last;
     returned++;
+    last_line = dfi.phy_rddata;
     unwritten += int'($isunknown(w.line));
     if (dfi.phy_rddata === w.line) right++;
     else wrong++;
@@ -539,6 +541,53 @@ module tb;
     end
   endtask
 
+  // Where each byte lies, with values that come by hand from section 2.4. A model that swaps the bank groups for every command
+  // gives each line back right. So the back door looks, and seven places beside the line have other bytes: the place i differs
+  // in one bit of the group, bank, row or column. The bytes of the place i begin as E0 to EF, D0 to DF, down to 70 to 7F
+  int places = 0;
+  task automatic physical_lines();
+    localparam bit [25:0] LINE = {3'd1, 16'h8123, 7'h5A};                            // column 0x2D0
+    localparam bit [25:0] BESIDE [8] = '{26'h0, 26'h2000000, 26'h0800000, 26'h1000000, 26'h0400000, 26'h0000080, 26'h0000001, 26'h0000040};
+    localparam logic [127:0] COUNT = 128'h0F0E0D0C0B0A09080706050403020100;
+    automatic bit [25:0] at;
+    automatic logic [127:0] want [8];
+    @(posedge clk);
+    reset(1);
+    settings(FAST ? 17 : 11, FAST ? 3 : 0);
+    start();
+    foreach (BESIDE[i]) begin
+      at = LINE ^ BESIDE[i];
+      want[i] = COUNT | {16{4'(14 - i), 4'd0}};
+      dram.write_line(at[25], at[24:23], at[22:7], {at[6:0], 3'd0}, want[i]);
+      content[32'(at)] = want[i];
+    end
+    for (int n = 0; n < 4; n++) begin
+      at = LINE ^ (n == 3 ? 26'h2000000 : 26'h0);
+      case (n)
+        0: begin access(1'b1, 3'd1, 16'h8123, 7'h5A, COUNT, 16'h0000, 0); want[0] = COUNT; end
+        // Each lane keeps a byte and takes one, at the rising and at the falling edge of its strobe
+        1: begin access(1'b1, 3'd1, 16'h8123, 7'h5A, 128'hFFFEFDFCFBFAF9F8F7F6F5F4F3F2F1F0, 16'h5AA5, 0); want[0] = 128'hFF0EFD0C0BFA09F807F605F4F302F100; end
+        2: access(1'b1, 3'd1, 16'h8123, 7'h5A, '0, 16'hFFFF, 0);
+        3: begin access(1'b1, 3'd5, 16'h8123, 7'h5A, 128'h3F3E3D3C3B3A39383736353433323130, 16'hA55A, 0); want[1] = 128'hDF3EDD3C3BDA39D837D635D4D332D130; end
+      endcase
+      access(1'b0, at[25:23], at[22:7], at[6:0], '0, '0, 0);
+      drain();
+      check(last_line === (n == 3 ? want[1] : want[0]), $sformatf("step %0d: the line comes back as %h", n, last_line));
+      foreach (BESIDE[i]) begin
+        at = LINE ^ BESIDE[i];
+        places++;
+        check(dram.read_line(at[25], at[24:23], at[22:7], {at[6:0], 3'd0}) === want[i],
+              $sformatf("step %0d: the place %0d in the DRAM has %h", n, i, dram.read_line(at[25], at[24:23], at[22:7], {at[6:0], 3'd0})));
+      end
+    end
+    foreach (BESIDE[i]) begin
+      at = LINE ^ BESIDE[i];
+      access(1'b0, at[25:23], at[22:7], at[6:0], '0, '0, 0);
+      drain();
+      check(last_line === want[i], $sformatf("the place %0d comes back as %h", i, last_line));
+    end
+  endtask
+
   // The two profiles of section 5.3 with a longer run for each delay
   task automatic profile();
     foreach (DELAYS[i]) begin
@@ -574,6 +623,7 @@ module tb;
     check(returned > 1000 && compared > 100, "cover: hardly any traffic");
     check(moved_early > 1000 && moved_unused > 1000, "cover: the outputs hardly move within a cycle");
     check(at_the_edge == 2, "cover: no command at the pins up to the edge that takes a reset");
+    check(places == 32, "cover: no lines with bytes that were worked out by hand");
     $display("lines %0d, %0d with unwritten bytes, compared through the back door %0d, clocks at the pins %0d", returned, unwritten, compared, pin_checks);
   endtask
 
@@ -776,6 +826,7 @@ module tb;
       reset(1);
       random_resets();
       reset_at_edge();
+      physical_lines();
       @(posedge clk);
       profile();
       check(phy.reports == 0 && dram.reports == 0, "a report without a mistake");
