@@ -142,6 +142,19 @@ class ddr_mc_base_test extends uvm_test;
     refused = access.tr.slverr; value = access.tr.rdata;
   endtask
 
+  // The REFRESH commands so far, of the block and of software
+  function int refreshes();
+    return env.scoreboard.commands.exists(ddr_pkg::REFRESH) ? env.scoreboard.commands[ddr_pkg::REFRESH] : 0;
+  endfunction
+
+  // The cycles of one interval, from the block itself: register_value() of the scoreboard is some cycles old
+  task read_interval(output int interval);
+    bit        refused;
+    bit [31:0] value;
+    raw_access(1'b0, R_REFRESH, 0, 4'hf, refused, value);
+    interval = int'(value & 32'h1fff);
+  endtask
+
   // Writes TIM0 to TIM3 and LAT, while the block is disabled and idle
   task write_limits(limits_t l);
     bit        refused;
@@ -176,9 +189,10 @@ class ddr_mc_base_test extends uvm_test;
   // postponed (section 5.8), and the block may use POSTPONE + 1 of them. The software may leave the rest open, and it does so at
   // random.
   task resume_block();
-    int interval = int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff), postpone = int'(env.scoreboard.register_value(R_REFRESH) >> 16 & 7);
-    int trfc_now = int'(env.scoreboard.register_value(R_TIM1) >> 16), trfc = trfc_now / 4 + 12;                 // in cycles, with the accesses for one command
-    int least, most, count, error;
+    int interval, postpone, trfc_now, trfc, least, most, count, error;
+    clk_rst.wait_cycles(ddr_mc_scoreboard::AHEAD + 1);                                                          // it may have to see the last access first
+    interval = int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff); postpone = int'(env.scoreboard.register_value(R_REFRESH) >> 16 & 7);
+    trfc_now = int'(env.scoreboard.register_value(R_TIM1) >> 16); trfc = trfc_now / 4 + 12;                     // in cycles, with the accesses for one command
     unpaid += interval + int'(($realtime - off_since) / (2 * clk_rst.half)) + 20;
     least = unpaid - (7 - postpone) * interval;
     least = least <= 0 ? 0 : (least + interval - trfc - 1) / (interval - trfc);

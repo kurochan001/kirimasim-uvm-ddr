@@ -97,8 +97,10 @@ class t_write_read extends ddr_mc_base_test;
   endtask
 endclass
 
-// AXI-02: ten lengths, each from the 16 bytes of a line, in both directions and within one block of 4 KiB
+// AXI-02: six lengths, each from the 16 bytes of a line, in both directions and within one block of 4 KiB
 class t_lengths extends ddr_mc_base_test;
+  protected int lengths[$] = '{1, 2, 3, 4, 16, 256};
+
   `uvm_component_utils(t_lengths)
 
   function new(string name, uvm_component parent);
@@ -110,11 +112,10 @@ class t_lengths extends ddr_mc_base_test;
   endfunction
 
   virtual task body();
-    int             lengths[10] = '{1, 2, 3, 4, 15, 16, 17, 128, 255, 256};
     ddr_mc_mirror   mirror = new;
     addr_t          page = addr_t'($urandom) & addr_t'(32'h3fff_f000);
     ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
-    goals.need("a burst of 256 beats was read from each byte of a line"); goals.need("a burst ended at the last byte of its 4 KiB");
+    goals.need("the longest of the lengths was read from each byte of a line"); goals.need("a burst ended at the last byte of its 4 KiB");
     start_dram();
     void'(fill.add(1'b1, 0, page, 256)); void'(fill.add(1'b1, 1, page + 2048, 256));
     run_axi(fill);
@@ -139,9 +140,23 @@ class t_lengths extends ddr_mc_base_test;
       mirror.write_all(writes);
       run_axi(reads);
       mirror.compare_all(reads);
-      goals.hit("a burst of 256 beats was read from each byte of a line", lengths[n] == 256);
+      goals.hit("the longest of the lengths was read from each byte of a line", lengths[n] >= 255);
     end
   endtask
+endclass
+
+// ... and the lengths next to those of a whole number of lines, and two of any length
+class t_lengths_between extends t_lengths;
+  `uvm_component_utils(t_lengths_between)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    super.choose();
+    lengths = '{15, 17, 255, $urandom_range(14, 5), $urandom_range(60, 18)};
+  endfunction
 endclass
 
 // AXI-03: every byte lane alone, random strobes, and strobes that are all 0 in one beat, in a line and in a burst

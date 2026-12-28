@@ -118,7 +118,8 @@ virtual class ddr_mc_over_enable_test extends ddr_mc_base_test;
   // Section 4.3 refuses the change while STATUS.BUSY is 1, so the software tries again and again
   protected task enable_quickly();
     bit refused = 1'b1;
-    while (refused) write_ctrl(1'b1, refused);
+    repeat (longest_wait) if (refused) write_ctrl(1'b1, refused);
+    if (refused) `uvm_error("HANG", "the block stays busy after a disable")
     enabled++;
   endtask
 
@@ -130,7 +131,7 @@ virtual class ddr_mc_over_enable_test extends ddr_mc_base_test;
       run_axi(few);
     join_none
     if (!is_enabled) enable_quickly();
-    while (taken < goal) clk_rst.wait_cycles(1);
+    repeat (longest_wait) if (taken < goal) clk_rst.wait_cycles(1);
     write_ctrl(1'b0, refused);
   endtask
 
@@ -242,7 +243,10 @@ class t_turn_over_enable extends ddr_mc_over_enable_test;
     raw_access(1'b1, R_SW_CMD, 32'd12 << 20 | 32'h8000 | 32'(MR2_CWL_20), 4'hf, refused, value);
     if (refused) `uvm_error("SW_REFUSED", "the block refused the MRS of MR2")
     rules.set_mode(2, MR2_CWL_20);
-    do raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value); while (value[0]);
+    repeat (100) begin
+      raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value);
+      if (!value[0]) break;
+    end
     l.cwl = 20; l.twtr_s = 15; l.twtr_l = 15; l.trtw = 31;
     use_limits(l);
     enable_quickly();

@@ -96,6 +96,11 @@ build = "ddr_mc"
 kind = "scoreboard"
 
 [[test]]
+name = "t_lengths_between"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
 name = "t_strobes"
 build = "ddr_mc"
 kind = "scoreboard"
@@ -127,6 +132,11 @@ kind = "scoreboard"
 
 [[test]]
 name = "t_refresh_load"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_refresh_load_2400"
 build = "ddr_mc"
 kind = "scoreboard"
 

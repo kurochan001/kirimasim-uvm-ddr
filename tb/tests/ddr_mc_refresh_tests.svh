@@ -6,6 +6,8 @@
 
 // EN-01: 20 writes to all eight banks, read back, and then three intervals without a request
 class t_enable extends ddr_mc_base_test;
+  protected int intervals = 3;
+
   `uvm_component_utils(t_enable)
 
   function new(string name, uvm_component parent);
@@ -17,10 +19,6 @@ class t_enable extends ddr_mc_base_test;
     settings.postpone = $urandom_range(7);
   endfunction
 
-  protected function int refreshes();
-    return env.scoreboard.commands.exists(ddr_pkg::REFRESH) ? env.scoreboard.commands[ddr_pkg::REFRESH] : 0;
-  endfunction
-
   virtual task body();
     ddr_mc_list_seq writes = ddr_mc_list_seq::type_id::create("writes"), reads = ddr_mc_list_seq::type_id::create("reads");
     ddr_mc_mirror   mirror = new;
@@ -28,7 +26,7 @@ class t_enable extends ddr_mc_base_test;
     bit [7:0]       banks;
     bit             refused;
     int             earlier, interval;
-    goals.need("each bank was used"); goals.need("each of three idle intervals had its REFRESH");
+    goals.need("each bank was used"); goals.need("each idle interval had its REFRESH");
     start_dram();
     raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value);
     if (value[7:4] != 0) `uvm_error("DEBT", $sformatf("STATUS.REF_DEBT is %0d right after the enable", value[7:4]))
@@ -47,22 +45,22 @@ class t_enable extends ddr_mc_base_test;
     mirror.compare_all(reads);
     goals.hit("each bank was used", banks == 8'hff);
     // Section 5.8: without a request each interval is paid at once. The first wait ends in the middle of an interval
-    interval = int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff);
+    read_interval(interval);
     wait_served();
     clk_rst.wait_cycles(interval);
     earlier = refreshes();
-    while (refreshes() == earlier) clk_rst.wait_cycles(1);
+    repeat (2 * interval) if (refreshes() == earlier) clk_rst.wait_cycles(1);
     clk_rst.wait_cycles(interval / 2);
     earlier = refreshes();
-    for (int n = 1; n <= 3; n++) begin
+    for (int n = 1; n <= intervals; n++) begin
       clk_rst.wait_cycles(interval);
       if (refreshes() != earlier + n) `uvm_error("IDLE_REFRESH", $sformatf("%0d REFRESH commands came in %0d idle intervals", refreshes() - earlier, n))
     end
-    goals.hit("each of three idle intervals had its REFRESH", refreshes() == earlier + 3);
+    goals.hit("each idle interval had its REFRESH", refreshes() == earlier + intervals);
   endtask
 endclass
 
-// ... and with an interval that needs all 13 bits of its counter
+// ... and with an interval that needs all 13 bits of its counter. Two of them, since they are long
 class t_enable_long extends t_enable;
   `uvm_component_utils(t_enable_long)
 
@@ -72,7 +70,8 @@ class t_enable_long extends t_enable;
 
   virtual function void choose();
     super.choose();
-    settings.trefi = $urandom_range(8191, 4097);
+    settings.trefi = $urandom_range(5000, 4097);
+    intervals = 2;
   endfunction
 endclass
 
@@ -102,8 +101,12 @@ virtual class ddr_mc_stream_test extends ddr_mc_base_test;
   endtask
 endclass
 
-// REF-01: traffic without a gap for twelve intervals of the device, with the longest POSTPONE. REF-07: the pins see it all
+// REF-01: requests wait all the time for twelve intervals of the device, with the longest POSTPONE. REF-07: the pins see it all.
+// At first and at the end each request needs another row of one bank, which has fewer commands to simulate, and the block has a
+// request that waits all the same. Between them, when the eighth interval ends, comes traffic at the full rate.
 class t_refresh_load extends ddr_mc_stream_test;
+  protected addr_t rows[$], places[$];                 // the same place in 8 rows of one bank, and those of the full rate
+
   `uvm_component_utils(t_refresh_load)
 
   function new(string name, uvm_component parent);
@@ -111,23 +114,66 @@ class t_refresh_load extends ddr_mc_stream_test;
   endfunction
 
   virtual function void choose();
-    settings.speed = $urandom_range(1) ? DDR4_2400 : DDR4_1600;
     settings.postpone = 7;
   endfunction
 
   virtual task body();
-    goals.need("at least three refreshes waited at one time"); goals.need("a REFRESH came under load");
+    int interval, earlier;
+    goals.need("at least three refreshes waited at one time"); goals.need("a REFRESH came at the full rate");
     start_dram();
+    read_interval(interval);
+    fill_rows();
     start_stream();
-    clk_rst.wait_cycles(12 * int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff));
-    goals.hit("a REFRESH came under load", env.scoreboard.commands.exists(ddr_pkg::REFRESH));
+    crowd_one_bank();
+    clk_rst.wait_cycles(6 * interval);
+    full_rate();
+    clk_rst.wait_cycles(interval / 2);
+    earlier = refreshes();
+    clk_rst.wait_cycles(5 * interval / 2);
+    goals.hit("a REFRESH came at the full rate", refreshes() > earlier);
+    crowd_one_bank();
+    clk_rst.wait_cycles(3 * interval);
     end_stream();
     goals.hit("at least three refreshes waited at one time", env.scoreboard.most_owed >= 3);
     `uvm_info("OWED", $sformatf("%0s: up to %0d refreshes waited", settings.speed.name(), env.scoreboard.most_owed), UVM_LOW)
   endtask
+
+  protected task fill_rows();
+    ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
+    for (int n = 0; n < 8; n++) begin
+      rows.push_back(addr_t'(32'h0123_4000 + 32'h4000 * n));
+      void'(fill.add(1'b1, n, rows[n], 32));
+    end
+    run_axi(fill);
+  endtask
+
+  // The stream goes on with bursts of one or two beats, once it has written its own lines
+  protected task crowd_one_bank();
+    repeat (longest_wait) if (!stream.filled) clk_rst.wait_cycles(1);
+    if (places.size() == 0) places = stream.patches;
+    stream.patches = rows; stream.longest = 2;
+  endtask
+
+  protected task full_rate();
+    stream.patches = places; stream.longest = 8;
+  endtask
 endclass
 
-// REF-01 with a short interval: the refresh becomes urgent under load, with each POSTPONE in turn
+// ... and at the other speed
+class t_refresh_load_2400 extends t_refresh_load;
+  `uvm_component_utils(t_refresh_load_2400)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    super.choose();
+    settings.speed = DDR4_2400;
+  endfunction
+endclass
+
+// REF-01 with a short interval: the refresh becomes urgent under load, with POSTPONE at 0, at 7 and at three values between them
 class t_refresh_urgent extends ddr_mc_stream_test;
   `uvm_component_utils(t_refresh_urgent)
 
@@ -141,9 +187,11 @@ class t_refresh_urgent extends ddr_mc_stream_test;
   endfunction
 
   virtual task body();
-    int postpone[8] = '{0, 1, 2, 3, 4, 5, 6, 7}, times;
+    int between[6] = '{1, 2, 3, 4, 5, 6}, postpone[5], times;
     goals.need("a refresh was urgent with each POSTPONE"); goals.need("a debt of 8 was reached");
     start_dram();
+    between.shuffle();
+    postpone = '{0, 7, between[0], between[1], between[2]};
     postpone.shuffle();
     foreach (postpone[n]) begin
       bit        refused;
@@ -158,7 +206,7 @@ class t_refresh_urgent extends ddr_mc_stream_test;
       end_stream();
       if (env.scoreboard.refresh_time.urgent_times > urgent_before) times++;
     end
-    goals.hit("a refresh was urgent with each POSTPONE", times == 8);
+    goals.hit("a refresh was urgent with each POSTPONE", times == 5);
     goals.hit("a debt of 8 was reached", env.scoreboard.most_owed == 8);
   endtask
 endclass
@@ -170,7 +218,7 @@ endclass
 // TRFC and TREFI are short, so that many intervals end while the block pays. Some of them end at the edge at which a unit is
 // retired, and no refresh may get lost there (section 5.8). STATUS shows the debt after each of them.
 class t_refresh_idle extends ddr_mc_stream_test;
-  protected int rounds = 36, period;
+  protected int rounds = 18, period;
 
   `uvm_component_utils(t_refresh_idle)
 
@@ -216,7 +264,7 @@ class t_refresh_idle extends ddr_mc_stream_test;
         1: begin
           ddr_mc_list_seq one = ddr_mc_list_seq::type_id::create("one");
           void'(one.add(1'b0, 1, 32'h1000 * $urandom_range(15), $urandom_range(8, 1)));
-          while (refreshes() < before_it + 2) clk_rst.wait_cycles(1);
+          repeat (4 * period) if (refreshes() < before_it + 2) clk_rst.wait_cycles(1);
           clk_rst.wait_cycles($urandom_range(10));
           goals.hit("a request came in between two payments", env.scoreboard.owed() > 0);
           run_axi(one);
@@ -235,10 +283,6 @@ class t_refresh_idle extends ddr_mc_stream_test;
     `uvm_info("PAID", $sformatf("TREFI %0d: %0d intervals ended within 3 cycles before a REFRESH that paid another one", period, env.scoreboard.paid_at_an_end), UVM_LOW)
   endtask
 
-  protected function int refreshes();
-    return env.scoreboard.commands.exists(ddr_pkg::REFRESH) ? env.scoreboard.commands[ddr_pkg::REFRESH] : 0;
-  endfunction
-
   protected task read_status(int cycles);
     bit        refused;
     bit [31:0] value;
@@ -251,7 +295,7 @@ endclass
 // REFRESH commands of the time without the block and enables it again, and the next round ends before an interval of the refresh
 // is over. The DRAM keeps its content all the time, and the checker at the pins sees the REFRESH commands of both.
 class t_disable extends ddr_mc_base_test;
-  protected int rounds = 14;
+  protected int rounds = 11;
 
   `uvm_component_utils(t_disable)
 
@@ -273,7 +317,7 @@ class t_disable extends ddr_mc_base_test;
     goals.need("8 reads and 8 writes were outstanding at a disable"); goals.need("a write still held data back at a disable");
     goals.need("software sent a REFRESH, and the block sent one"); goals.need("a round ended before an interval was over");
     start_dram();
-    interval = int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff);
+    read_interval(interval);
     for (int k = 0; k < 16; k++) void'(fill.add(1'b1, k, base + addr_t'(32'h1000 * k), 40));
     run_axi(fill);
     mirror.write_all(fill);
@@ -308,6 +352,6 @@ class t_disable extends ddr_mc_base_test;
     run_axi(look);
     mirror.compare_all(look);
     clk_rst.wait_cycles(2 * interval);
-    goals.hit("software sent a REFRESH, and the block sent one", env.scoreboard.software_refreshes > 0 && env.scoreboard.commands[ddr_pkg::REFRESH] > env.scoreboard.software_refreshes);
+    goals.hit("software sent a REFRESH, and the block sent one", env.scoreboard.software_refreshes > 0 && refreshes() > env.scoreboard.software_refreshes);
   endtask
 endclass

@@ -33,6 +33,8 @@ endclass
 
 // INIT-02 begins in the same way at the other speed.
 class t_start_2400 extends t_start_1600;
+  protected bit [3:0] phases;                          // that have had a command
+
   `uvm_component_utils(t_start_2400)
 
   function new(string name, uvm_component parent);
@@ -42,4 +44,20 @@ class t_start_2400 extends t_start_1600;
   virtual function void choose();
     settings.speed = DDR4_2400;
   endfunction
+
+  // INIT-02 also wants 200 random bursts, and commands in each phase
+  virtual task body();
+    ddr_mc_traffic_seq traffic = ddr_mc_traffic_seq::type_id::create("traffic");
+    goals.need("commands stood in each of the four phases");
+    super.body();
+    fork
+      forever begin
+        @(cfg.probe.cb);
+        phases |= ~cfg.probe.cb.now.phy_cs_n;
+      end
+    join_none
+    traffic.count = 200; traffic.longest = 8; traffic.spread(2, 2, 4);
+    run_axi(traffic);
+    goals.hit("commands stood in each of the four phases", phases == '1);
+  endtask
 endclass
