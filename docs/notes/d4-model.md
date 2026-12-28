@@ -2,7 +2,7 @@
 
 [日本語](d4-model.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections twice. Nobody has looked at the [switch](#a-bench-without-the-dram) and at the changes [after the third look](#after-the-third-look) yet.
+2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections three times. Nobody has looked at the changes [after the fourth look](#after-the-fourth-look) yet.
 
 Checked with: kirimasim 0.7.4.
 
@@ -59,13 +59,13 @@ dram.attached = 1'b1;                          // a power-up, best with RESET_n 
 
 - At 0 the model reports nothing and drives nothing, also in the middle of a READ. It keeps no state: the commands in `seen`, the mode registers and the content are gone, and `write_line` and `write_byte` have no effect.
 - The change to 1 is a power-up. The content is unknown, no mode register is set, and RESET_n has to be 0 before it is 1. If RESET_n is 1 at this moment, `DRAM_START` comes at once, and `DRAM_CKE` too unless CKE is 0.
-- There is no way to turn off a single rule with it. A DRAM that has been away answers no READ before a whole start.
+- There is no way to turn off a single rule with it. A DRAM that has been away answers no READ before a whole start, and this begins with RESET_n at 0 while the DRAM is there.
 - `reports` counts on, so a report from before does not get lost, and `row_bits` keeps its value.
 - Leave it at 0 for some time, and change it away from the edges of CK. If it goes to 0 and back at one moment, it depends on the simulator whether the model sees that. kirimasim 0.7.4 does, and the model then begins with a power-up.
 
 The switch belongs to the model of the DRAM alone. The model of the PHY has no report about the values of phy_reset_n and phy_cke, except `PHY_PIN` for X and Z and `PHY_LATE` for a late change. In a trial with all 12 changes it reported nothing, with the DRAM and without it. A READ without the DRAM brings `PHY_STROBE`, because no strobe comes back. The checker and the monitors at the same pins do not know the switch.
 
-`ddr_dram_reports` has six parts for it. The same sequence, with the 12 changes, a start, a WRITE, a READ and five wrong commands, brings 8 reports with the DRAM, none without it, and 8 again after its return. The other parts bring it back while RESET_n is 1, and while RESET_n is 0 with a whole start and with one that has no MRS.
+`ddr_dram_reports` has seven parts for it. The same sequence, with the 12 changes, a start, a WRITE, a READ and five wrong commands, brings 8 reports with the DRAM, none without it, and 8 again after its return. The other parts bring it back while RESET_n is 1, without a start and with one that lacks the reset alone, and while RESET_n is 0, with a whole start and with one that has no MRS.
 
 ## The reports
 
@@ -111,20 +111,20 @@ On macOS arm64, on a machine with much other work, so the CPU time counts and no
 | --- | --- | --- |
 | `ddr_dram` | All 128 pairs of CL 9 to 24 and the 8 values of CWL, each address bit, masks, the back door, bursts of 4, 24 starts that write each mode register twice, resets | Pass, 346,911 checks |
 | `ddr_dram_2400` | The same with a clock of 0.833 ns | Pass, 346,659 checks |
-| `ddr_dram_reports` | 104 parts, nearly all with one mistake each, and the switch `attached` | Pass: the announced labels alone, and in the right number |
+| `ddr_dram_reports` | 106 parts, nearly all with one mistake each, and the switch `attached` | Pass: the announced labels alone, and in the right number |
 | `ddr_phy` | All 90 pairs with CWL up to CL and 50 bursts for each, the delays 1, 2, 7, 16 and a changing one, 40 resets with traffic under way, 5 at a chosen phase, the places of the bytes, and outputs that move within a cycle | Pass, 1,910,286 checks, 3,040 lines |
 | `ddr_phy_2400` | The same with clk at 3.332 ns, and 20 pairs at 3.333 ns, where a DRAM clock is no whole number of ps | Pass, 2,172,495 and 802,220 checks |
-| `ddr_phy_reports` | 123 parts, each with clk at 5 ns, 3.332 ns and 3.333 ns: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 1,142,014, 1,223,928 and 1,223,840 checks |
+| `ddr_phy_reports` | 123 parts, each with clk at 5 ns, 3.332 ns and 3.333 ns, and at 3.333 ns once more with the first edge after 1.1 s: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 1,142,014, 1,223,928, 1,223,840 and 1,224,060 checks |
 
 `ddr_phy` took about 6 s of CPU time and 21 MB before the review, and has not been measured since.
 
 The latency test of D4 is a part of `ddr_phy_reports`. For CL 10 to 23, with CWL values from 9 to 18, the controller is one clock too long and one clock too short, first in CL and then in CWL. In each of these 56 cases at each speed all 24 lines came back wrong. With a wrong CWL none was stored right, and with a wrong CL all were. With the right latencies all were right.
 
-Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After each round of corrections one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` gave the announced reports alone. After each of the last two rounds four runs of it with `--race-seed`, two at 5 ns and two at 3.332 ns, did so too. The switch of the DRAM came later. With it two more seeds of `ddr_dram_reports`, one of them at 0.833 ns, three runs of it with `--race-seed` and one of `ddr_dram` had no error of the bench.
+Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After each round of corrections one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` gave the announced reports alone. After the second and the third look four runs of it with `--race-seed`, two at 5 ns and two at 3.332 ns, did so too, and after the fourth look three, one at each clock. With the switch of the DRAM two more seeds of `ddr_dram_reports`, one of them at 0.833 ns, three runs of it with `--race-seed` and one of `ddr_dram` had no error of the bench. After the fourth look two more seeds of `ddr_dram_reports` and two runs with `--race-seed`, one of each at 0.833 ns, and one more seed and one run with `--race-seed` of `ddr_dram` had none either. The same holds for `ddr_phy` and `ddr_phy_reports` at 3.333 ns with the first edge of clk after 2 s.
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/<new directory>` finds all 32: 18 in the PHY and 14 in the DRAM. Six of them came with the [corrections](#after-the-review), three with the [answers](#the-answers-to-q-35-to-q-37), two after the [second look](#after-the-second-look), and two with the [switch](#a-bench-without-the-dram): `dram_back_with_state` comes back with its old state, and `dram_back_after_reset` misses that RESET_n was not at 0 since the return. The last three came [after the third look](#after-the-third-look). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
+`python3 scripts/mutate.py --out work/<new directory>` finds all 35: 19 in the PHY and 16 in the DRAM. Six of them came with the [corrections](#after-the-review), three with the [answers](#the-answers-to-q-35-to-q-37), two after the [second look](#after-the-second-look), and two with the [switch](#a-bench-without-the-dram): `dram_back_with_state` comes back with its old state, and `dram_back_after_reset` misses that RESET_n was not at 0 since the return. Three came [after the third look](#after-the-third-look), and the last three [after the fourth](#after-the-fourth-look). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
 
 ## Answers to the questions
 
@@ -253,6 +253,23 @@ Now half a ps is rounded up, so the PHY reads at 1667 ps in every cycle. The ben
 ### What the session read for this
 
 It read the part of the third look that is about the models. From `main` it took the scripts that judge the planted bugs, their tests and the specification, which has four new clauses, 5.6#9, 5.8#11, 5.9#8 and 5.10#10. None is about the models. A newer `HANDOFF.md` and the first lines of five commits came into its context without a request. They name a second fault of the design, TFAW over a quick disable and enable, the numbers of planted bugs and formal results, and tests of the scoreboard. The session saw the names of planted bugs of the scoreboard when it compared its files with `main` by name. It opened none of them.
+
+## After the fourth look
+
+Codex confirmed the correction for the single bits and the parts of the switch, and reproduced two more faults of the models. The part about the models came to this session on 2026-12-28. Both hold.
+
+| Point | Clause | What was wrong | What changed |
+| --- | --- | --- | --- |
+| A start without a reset | 5.3#2, 5.3#4, 5.3#5 | The start begins with RESET_n at 0. A DRAM that came back to the pins while RESET_n was 1 reported this, and then answered after the rest of the start. This record said that it would not | READ and WRITE have no effect until RESET_n has been 0 while the DRAM was there, and the first of them is a second `DRAM_START` |
+| The middle of a cycle late in a simulation | 2.4#4 | A real number of ns has less room behind the point the later it is. With the first edge of clk after 1.1 s, the small number that rounded half a ps up got lost: with a cycle of 3333 ps the PHY read at 1666 ps in 10,081 of 20,003 cycles, before the middle | The PHY counts in whole ps, from step to step of a cycle. In a trial it read at 1667 ps in all 20,003 cycles, with the first edge at once, after 1.1 s and after 2 s |
+
+The first fault did not need the switch. It was there at the first power-up too, and after RESET_n at X, when nobody can say whether there was a reset. Now RESET_n at X makes a new reset due: a change from X to 1 is reported with `DRAM_START`, and the content was unknown already.
+
+`ddr_dram_reports` has two new parts, a whole start after a power-up without RESET_n at 0, and one after a return while RESET_n is 1. In the second one RESET_n was at 0 while the DRAM was away. The part with RESET_n at X now goes on with a start too. In all three the storage stays X and the pins stay free. A return with RESET_n at 0 and a whole start already had a part, which writes a line and reads it back. `ddr_phy_reports` has a run whose clk begins after 1.1 s. The time in which nothing happens costs next to nothing. The limit of time of `simulate` in `harness.py` is an argument for this, 1 ms as before when a simulation does not name one.
+
+The models of before fail in these parts, the PHY in 115 places. With an early clk the PHY of before still passes. Three planted bugs came with this: `dram_no_reset_needed`, `dram_x_is_a_reset` and `phy_real_time`, which counts in real numbers again. `phy_middle_early` now reads too early in every cycle, since no error decides about it any more.
+
+For this the session read the part of the fourth look that is about the models. Its copy was already as `main` in the files that it shares.
 
 ## What this session has seen
 
