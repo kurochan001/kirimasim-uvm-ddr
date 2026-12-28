@@ -1,0 +1,18 @@
+What: Of the bits that REFRESH leaves open, bit 0 of the address becomes unknown late without a report
+Block: ddr_phy
+Check: ddr_phy_reports
+Expects: 0 reports for the bit 0 of REFRESH in phase 0, change 1
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -89,7 +89,10 @@
+     if (s.wr === 1'b0) {s.data, s.mask} = '0;
+     if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
+     else if (s.act_n === 1'b1) case (s.a[16:14])
+-      3'd1: {s.bg, s.ba, s.a[13:0]} ^= {s.bg, s.ba, s.a[13:0]};           // REFRESH
++      3'd1: begin                                                         // REFRESH
++        {s.bg, s.ba, s.a[13:1]} ^= {s.bg, s.ba, s.a[13:1]};
++        s.a[0] = 1'b0;
++      end
+       3'd2: begin                                                         // PRECHARGE. Bit 10 chooses all banks
+         {s.a[13:11], s.a[9:0]} ^= {s.a[13:11], s.a[9:0]};
+         if (s.a[10] === 1'b1) {s.bg, s.ba} ^= {s.bg, s.ba};

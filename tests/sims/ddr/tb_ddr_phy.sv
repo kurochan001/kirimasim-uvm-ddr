@@ -870,6 +870,147 @@ module tb;
     end
   endtask
 
+  // Every single bit in every phase, since a fault may be in one of them alone. In a slot the bits have these numbers: 0 to 16
+  // phy_a, 17 and 18 phy_ba, 19 phy_bg, 20 phy_act_n, 21 to 52 phy_wrdata, 53 to 56 phy_wrdata_mask, 57 phy_cs_n, 58
+  // phy_wrdata_en, 59 phy_rddata_en, 60 phy_reset_n and 61 phy_cke
+  localparam int SLOT_BITS = 62;
+  function automatic logic get_bit(input int p, input int b);
+    case (b) inside
+      [0:16]:  return dfi.phy_a[17 * p + b];
+      17, 18:  return dfi.phy_ba[2 * p + b - 17];
+      19:      return dfi.phy_bg[p];
+      20:      return dfi.phy_act_n[p];
+      [21:52]: return dfi.phy_wrdata[32 * p + b - 21];
+      [53:56]: return dfi.phy_wrdata_mask[4 * p + b - 53];
+      57:      return dfi.phy_cs_n[p];
+      58:      return dfi.phy_wrdata_en[p];
+      59:      return dfi.phy_rddata_en[p];
+      60:      return dfi.phy_reset_n;
+      default: return dfi.phy_cke;
+    endcase
+  endfunction
+
+  function automatic void set_bit(input int p, input int b, input logic value);
+    case (b) inside
+      [0:16]:  dfi.phy_a[17 * p + b] = value;
+      17, 18:  dfi.phy_ba[2 * p + b - 17] = value;
+      19:      dfi.phy_bg[p] = value;
+      20:      dfi.phy_act_n[p] = value;
+      [21:52]: dfi.phy_wrdata[32 * p + b - 21] = value;
+      [53:56]: dfi.phy_wrdata_mask[4 * p + b - 53] = value;
+      57:      dfi.phy_cs_n[p] = value;
+      58:      dfi.phy_wrdata_en[p] = value;
+      59:      dfi.phy_rddata_en[p] = value;
+      60:      dfi.phy_reset_n = value;
+      default: dfi.phy_cke = value;
+    endcase
+  endfunction
+
+  // The commands, and 1 for each of the bits 20 to 0 that the table of section 2.4 specifies for them. The others are open: 13
+  // for PRECHARGE of one bank, 16 of all banks, 17 for REFRESH and 16 for ZQCL
+  localparam command_e  SWEPT [8] = '{ACTIVATE, READ, WRITE, MRS, PRECHARGE, PRECHARGE_ALL, REFRESH, ZQCL};
+  localparam bit [20:0] TABLE [8] = '{21'h1FFFFF, 21'h1FFFFF, 21'h1FFFFF, 21'h1FFFFF, 21'h1FC400, 21'h11C400, 21'h11C000, 21'h11C400};
+  int swept = 0, swept_open = 0, swept_late = 0;
+
+  // The bit changes to the other known value, to X or to Z for 1 ps at 65% of the cycle, 1 ps after whose beginning this is called
+  task automatic sweep_bit(input string where, input int p, input int b, input int kind, input bit late);
+    automatic int earlier = phy.reports, earlier_dram = dram.reports;
+    automatic logic was;
+    #((period * 65 / 100 - 1) * 1ps);
+    was = get_bit(p, b);
+    set_bit(p, b, kind == 0 ? was !== 1'b1 : kind == 1 ? 1'bx : 1'bz);
+    #1ps set_bit(p, b, was);
+    @(posedge clk);
+    #1ps;
+    swept++;
+    swept_late += int'(late);
+    check(phy.reports == earlier + int'(late) && dram.reports == earlier_dram,
+          $sformatf("%0d reports for the bit %0d of %s in phase %0d, change %0d", phy.reports - earlier, b, where, p, kind));
+  endtask
+
+  // One command in the wanted phase, with random values in its open bits, and what it needs around it
+  task automatic swept_command(input int c, input int p, output int slot);
+    automatic bit [2:0] bank = 3'($urandom);
+    automatic int number = $urandom_range(6);
+    automatic bit [20:0] code;
+    cursor = most(cursor, 4 * (cycle + 2));
+    cursor = (cursor + 3) / 4 * 4 + p;
+    case (SWEPT[c])
+      READ, WRITE: begin                           // the row is open, and the distances in the bank are over
+        access(SWEPT[c] == WRITE, 3'd2, 16'd5, 7'd9, random_line(), '0, 0);
+        slot = last_move;
+        cursor = slot + 8;                         // the models check no limit of time
+      end
+      default: begin
+        case (SWEPT[c])
+          ACTIVATE: code = {1'b0, bank, 1'b0, 16'($urandom)};
+          MRS:      code = {1'b1, 3'(number), 3'd0, mr[number]};
+          default:  code = {4'b1000, OPEN_CODES[c - 4]} | (21'($urandom) & ~TABLE[c]) | (SWEPT[c] == PRECHARGE ? {1'b0, bank, 17'd0} : '0);
+        endcase
+        place(SWEPT[c], cursor, code[20], code[19:17], code[16:0], slot);
+        cursor = slot + 4;
+        if (SWEPT[c] == ACTIVATE) begin            // the bank is closed for the next one
+          place(PRECHARGE, cursor, 1'b1, bank, 17'h08000, number);
+          cursor = number + 1;
+        end
+      end
+    endcase
+    check(slot % 4 == p, "the phase of a command in the sweep");
+    while (cycle < slot / 4) begin @(posedge clk); #1ps; end
+  endtask
+
+  // The row of the sweep is open after this, and no distance to a command before holds back the next one
+  task automatic room_for_access();
+    access(1'b1, 3'd2, 16'd5, 7'd9, random_line(), '0, 0);
+    cursor = last_move + 40;
+  endtask
+
+  task automatic every_bit();
+    automatic int slot;
+    for (int known = 1; known >= 0; known--) begin
+      part(known == 1 ? "single bits that the command leaves open change to a known value" : "single bits that the command leaves open become unknown",
+           known == 1 ? "" : "PHY_LATE");
+      for (int c = 4; c < 8; c++) for (int p = 0; p < 4; p++) for (int b = 0; b < 21; b++) if (!TABLE[c][b])
+        for (int kind = known == 1 ? 0 : 1; kind < (known == 1 ? 1 : 3); kind++) begin
+          swept_command(c, p, slot);
+          sweep_bit(SWEPT[c].name(), p, b, kind, known == 0);
+          swept_open++;
+        end
+    end
+    check(swept_open == 744 && swept_late == 496, "cover: the open bits of the commands, one by one");
+    part("single bits that the command specifies change", "PHY_LATE");
+    for (int c = 0; c < 8; c++) begin
+      if (SWEPT[c] == READ) room_for_access();
+      if (SWEPT[c] == MRS) begin
+        drain();
+        refresh();
+        drain();
+      end
+      for (int p = 0; p < 4; p++) for (int b = 0; b < 21; b++) if (TABLE[c][b]) for (int kind = 0; kind < 3; kind++) begin
+        swept_command(c, p, slot);
+        sweep_bit(SWEPT[c].name(), p, b, kind, 1'b1);
+      end
+    end
+    part("single bits of write data, of its mask and of the control signals change", "PHY_LATE");
+    room_for_access();
+    for (int p = 0; p < 4; p++) for (int b = 21; b < SLOT_BITS; b++) for (int kind = 0; kind < 3; kind++) begin
+      swept_command(2, (p - t.cwl) & 3, slot);
+      slot += t.cwl;                               // the first slot of the data
+      while (cycle < slot / 4) begin @(posedge clk); #1ps; end
+      check(slot % 4 == p && dfi.phy_wrdata_en[p] === 1'b1, "the phase of the write data in the sweep");
+      sweep_bit("a slot with write data", p, b, kind, 1'b1);
+    end
+    refresh();
+    drain();
+    part("single bits without a meaning change", "");
+    for (int p = 0; p < 4; p++) for (int b = 0; b < 57; b++) for (int kind = 0; kind < 3; kind++) begin
+      check(dfi.phy_cs_n === 4'b1111 && dfi.phy_wrdata_en === 4'b0000, "the cycle has no command and no write data");
+      sweep_bit("an empty slot", p, b, kind, 1'b0);
+    end
+    // Open bits, bits of the table, data with the mask and the controls, empty slots
+    check(swept == 744 + 12 * (4 * 21 + 8 + 5 + 4 + 5) + 12 * 41 + 12 * 57, $sformatf("cover: %0d changes of single bits", swept));
+  endtask
+
   // The shortest change that the time of the simulation can show is no change without a width
   task automatic one_ps();
     automatic int earlier, slot;
@@ -963,6 +1104,7 @@ module tb;
     late_pulses();
     open_bits();
     unknown_bits();
+    every_bit();
     one_ps();
     in_the_middle();
     without_width();

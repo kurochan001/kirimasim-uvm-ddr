@@ -1,0 +1,14 @@
+What: A late change of the lowest byte of the write data goes without a report
+Block: ddr_phy
+Check: ddr_phy_reports
+Expects: 0 reports for the bit 21 of a slot with write data in phase 0, change 0
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -87,6 +87,7 @@
+   // with a command the bits that the table of section 2.4 leaves open. But these bits still have to be 0 or 1, and x ^ x is X
+   function automatic slot_t meaning(input slot_t s);
+     if (s.wr === 1'b0) {s.data, s.mask} = '0;
++    else s.data[7:0] = '0;
+     if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
+     else if (s.act_n === 1'b1) case (s.a[16:14])
+       3'd1: {s.bg, s.ba, s.a[13:0]} ^= {s.bg, s.ba, s.a[13:0]};           // REFRESH
