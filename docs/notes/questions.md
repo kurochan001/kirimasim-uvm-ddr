@@ -98,4 +98,4 @@ No recommendation can stand in for these. Each row keeps the status `draft` unti
 | A-01 | The texts of the specification that `9a5051e` has changed, and those for the points 19 and 20 of the review of D2: the row "A request waits". Also those for Q-01 to Q-04, Q-11, Q-13, Q-27, Q-28, Q-30 and Q-31 | Sections 1.4, 2.4, 5.3, 5.6 to 5.10, 9.1 and 9.3 of the [specification](../dut/ddr_mc_spec.docx), and `git show 9a5051e` |
 | A-02 | 23 requirements, 36 items and 3 notes | [Item table](../../vplan/ddr_mc_items.xlsx), status `draft` |
 | A-03 | 19 rows of strategy, and the tasks T-02 to T-07, T-09, T-11 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx) |
-| A-04 | Whether D2, D3 and D4 are done. Codex first looks at the last corrections ([request](d2-review-request.md#the-fourth-look)) | Tasks T-08, T-10 and T-13 of the plan workbook |
+| A-04 | Whether D2, D3 and D4 are done. The reviews of [D2](review-d2.md) and [D3](review-d3.md) have no open point on 2026-12-28. For D4 the corrections and the look of Codex at them are still to come | Tasks T-08, T-10 and T-13 of the plan workbook |
