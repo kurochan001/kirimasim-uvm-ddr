@@ -138,7 +138,7 @@ methods = "formal property; assertion; simulation; covergroup"
 candidates = "simulation (S1); formal property (P1)"
 open_facts = "accepts.unr; missed_covers"
 reason = "As for mc_bank, for the limits between banks, among them the window of four ACTIVATE commands (LIM-02, LIM-07)."
-limits = "The property looks at the waits at the ports of the block. Both checkers show it for every legal TFAW and any number of cycles, as long as the settings stay the same while the block is enabled. The covers use one set of short limits."
+limits = "The property looks at the waits at the ports of the block. Both checkers show it for every legal TFAW and any number of cycles, as long as the settings stay the same while the block is enabled. They also show that no wait ends early over a disable and an enable, whatever happens to the settings meanwhile. The bench of the block once shared a misreading of this with the RTL, and the bench of D5 found it. The covers use one set of short limits."
 owner = "formal session"
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
@@ -788,10 +788,8 @@ basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a s
 owner = "model session"
 start_week = 1
 end_week = 3
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
-reviewed_by = "maintainer"
-review_date = "2026-12-27"
 
 [[schedule]]
 id = "T-12"
@@ -803,7 +801,7 @@ basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a s
 owner = "rules session"
 start_week = 1
 end_week = 3
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
 
 [[schedule]]

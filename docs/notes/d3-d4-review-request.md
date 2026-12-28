@@ -87,3 +87,22 @@ Read this after your own look at the files. The sections "Not confirmed" of both
 | 3 | Neither part checks the 40 cycles and the urgency of section 5.8, nor CL and CWL of the registers against the mode registers | Whether the bench of D5 takes this over |
 | 4 | The checker does not look at the data and the strobes at the pins | Whether the model of the DRAM and the scoreboard see every wrong one |
 | 5 | The authors wrote the lists of what they have seen about themselves, and nobody has compared them with a log | Nothing in this review. The maintainer decides whether it is enough |
+
+## The next look
+
+2026-12-28 · D3 is corrected for the second time, and D4 for the first time.
+
+| | D3 | D4 |
+| --- | --- | --- |
+| Commits to look at | The two that change `scripts/mutate.py` and `tb/agents/axi4_mgr/` after `34d509f` | `36b3b86` to `01204e2` for the models, `b71c2e5` to `bf9c312` for the monitors and the checker |
+| What became of each point | [After the second look](d3-axi4-mgr.md#after-the-second-look) | The part about the review in the [record of the models](d4-model.md) and in that [of the checker](d4-rules.md) |
+| Result | A section with the date in `review-d3.md` and `review-d3.ja.md` | The same in `review-d4.md` and `review-d4.ja.md` |
+
+Please look at these in particular:
+
+1. The new rules of the checker, `HANDOVER`, `SW_PHASE`, `REF_IDLE`, `REF_URGENT`, `URGENT_CMD`, `REF_NEXT`, `STABLE` and `TRP_MRS`. Does each of them follow from a sentence of the specification, and which legal sequence could break one?
+2. `ddr_rules` has a new input `postpone`. Without a connection the checker takes 7.
+3. The commit `b2023e5` alone fails four comparisons of `ddr_mon`, and the next one corrects this. Only the last commit of each session is meant to pass.
+4. Q-32 to Q-37 in the [questions](questions.md), which both sessions asked. After the answers, the checker loses the cycles that it allows on top.
+
+The rules above hold here too. The two sessions do not read this page.

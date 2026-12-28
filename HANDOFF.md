@@ -10,17 +10,17 @@ What the next person or assistant has to know. Keep it short, and change it when
 
 On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. On 2026-12-28 the maintainer gave the go for D5, before the acceptance of D2 to D4, which stays a decision of its own. The steps D6 to D10 each need a go of their own. On 2026-12-28 the maintainer took the recommended answers to the points 19 and 20 of the review of D2, and approved in advance the choices that the session of D2 recommends while it goes on by itself.
 
-D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session has corrected what the review found: one fault of the design, which could keep read bursts waiting for ever, and 17 weak checks. A second look on 2026-12-28 found no new fault of the design and five more weak checks, which are corrected too. Nobody has looked at these last corrections yet. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results, the corrections and what is not confirmed. In short:
+D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session has corrected what the review found: one fault of the design, which could keep read bursts waiting for ever, and 17 weak checks. Two more looks on 2026-12-28 found no new fault of the design and ten more points of the bench, which are corrected too. On the same day the bench of D5 found a [second fault of the design](docs/notes/d2-rtl.md#a-fault-that-the-bench-of-d5-found): `TFAW` did not hold over a quick disable and enable. It is corrected. Nobody has looked at these last corrections yet. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results, the corrections and what is not confirmed. In short:
 
 - 12 files of RTL in [rtl/](rtl/), beside the registers;
 - 11 formal targets, which pass;
-- 30 planted bugs, which the simulations find. 16 of them also break a property;
+- 33 planted bugs, which the simulations find. 18 of them also break a property;
 - a simulation of each small block and of the whole design with random inputs, `mc_*` and `ddr_mc_*`. They are no UVM bench;
 - the first measurement of section 7.2: every limit holds.
 
-D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 18 planted faults are found. Codex has [reviewed](docs/notes/review-d3.md) it, with six findings about the bench, which are corrected. Nobody has looked at the corrections yet.
+D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 21 planted faults are found. Codex has [reviewed](docs/notes/review-d3.md) it twice, with six and four findings about the bench, which are corrected. Nobody has looked at the last corrections yet.
 
-D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions are correcting what it found, each with its own part of the findings. The session of D2 has read neither the files nor this review.
+D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions have corrected what it found, each with its own part of the findings. Nobody has looked at the corrections yet. Three questions of each session, Q-32 to Q-37, wait for an answer. The session of D2 has read neither the files nor this review.
 
 D0 is done:
 
@@ -57,8 +57,8 @@ The plan had left these points open:
 
 ## Next work
 
-1. Codex looks at the last corrections of D2 ([request](docs/notes/d2-review-request.md#the-third-look)). The maintainer then decides about D2 and the rows of the plan workbook.
-2. Correct what the review of D4 found. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
+1. Codex looks at the last corrections of D2 ([request](docs/notes/d2-review-request.md#the-fourth-look)), D3 and D4 ([request](docs/notes/d3-d4-review-request.md#the-next-look)), and answers Q-32 to Q-37. The maintainer then decides about D2 and the rows of the plan workbook.
+2. Put the answers to Q-32 to Q-37 into the checker, the models and CMD-03. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
 3. Go on with D5, the UVM bench of the whole design. The go for it is given. D6 needs one of its own.
 4. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
@@ -82,7 +82,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-31 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-31 are answered, and Q-32 to Q-37 are open. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
 
 ## Not confirmed
 

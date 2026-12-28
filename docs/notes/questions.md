@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Q-01 to Q-31 were answered as recommended. A-01 to A-04 still await the maintainer's review.
+2026-12-28 · Q-01 to Q-31 were answered as recommended. Q-32 to Q-37 wait for an answer. A-01 to A-04 still await the maintainer's review.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -19,7 +19,7 @@ These questions came up while the models of the PHY and of the DRAM were written
 
 ### From the checker ddr_rules
 
-These came up while the checker was written ([record](d4-rules.md#questions-to-the-specification)). None of the recommended answers changes the RTL. Q-11 and Q-13 change the checker, and the others keep its reading. The section 5.7 of the specification has the texts for Q-11 and Q-13 now, with RQ-LIM-18 in new words, the new RQ-LIM-19, and changes of the items LIM-03, LIM-04 and LIM-06.
+These came up while the checker was written ([record](d4-rules.md#answers-to-the-questions)). None of the recommended answers changes the RTL. Q-11 and Q-13 change the checker, and the others keep its reading. The section 5.7 of the specification has the texts for Q-11 and Q-13 now, with RQ-LIM-18 in new words, the new RQ-LIM-19, and changes of the items LIM-03, LIM-04 and LIM-06.
 
 For Q-13 and Q-17 I read the [public copy of Device Operations, Rev. 1.1](https://www.slideshare.net/slideshow/ddr4deviceoperationsrev11oct140pdf/252494558), document [2] in section 5.3. The manufacturer's PDF link in the [source list](d1-sources.md) returned HTTP 404. I could not verify the copy against the original PDF.
 
@@ -75,6 +75,19 @@ These came up while the scoreboard was written ([record](d5-bench.md#questions-t
 | Q-09 | D4 needs two sessions that do not see the RTL. They are two agents, started by the session that wrote the RTL. Each works in a copy without the RTL and without the records of D2. D5 has an agent of its own as well. Do they count as separate sessions? | Yes, together with the review of Q-10 | The agent of the models reports that its start showed it `HANDOFF.md`, with the summary of D2 but no RTL. The same is likely for the other one. All of them are the same AI model as the author of the RTL, so they can share a misreading | Count the sessions as separate with the review in Q-10 |
 | Q-10 | Who reviews D3 and D4? | Codex, as for D2. This session writes the request | Codex then has the second look at D2 and two more reviews to do | Codex reviews D3 and D4 |
 
+### After the review of D4
+
+The checker and the models asked these when they had corrected what the [review of D4](review-d4.md) found. None of the recommended answers changes the RTL.
+
+| ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
+| --- | --- | --- | --- | --- | --- |
+| Q-32 | 5.8#7, 5.8#8 | A refresh becomes urgent at an edge. Does this edge begin the first cycle with the greater debt, or end it? | It begins it, as 5.8#11 says for the debt itself. The checker then drops the cycle that it allows on top. No text | It ends it. Each rule of an urgent refresh then holds one cycle later | |
+| Q-33 | 5.8#8 | The block may retire a refresh up to 3 cycles before its REFRESH. Do the 40 cycles hold for the command at the PHY interface, or for the retirement? | For the command: "a REFRESH comes" names it. The checker then drops the 3 cycles that it allows on top. No text | For the retirement. The command may then come 43 cycles after the edge | |
+| Q-34 | 5.6#3, 5.6#9 | The check of CMD-03 says that the REFRESH follows whenever the block closes all banks while a refresh is due. But 5.6 does not say that it closes all banks for a REFRESH alone. What has to hold? | What 5.6#9 says, and the item follows it: after a PRECHARGE of a row without a READ or WRITE, and after one while no request waits and the block is enabled, the REFRESH is the next command apart from more PRECHARGE commands. A PRECHARGE of all banks for waiting requests stays legal | The specification says that the block closes all banks at once only for a REFRESH and at the end of the work. The RTL does this, and the check of today could stay | |
+| Q-35 | 2.4#4, 2.4#22 | An output has no meaning in a slot, for example the address without a command. Must it still be stable from the middle of the cycle on? | No. The model and the checker look only at what has a meaning there. No text | Yes, every output. The RTL keeps this too, since registers drive all of them | |
+| Q-36 | 2.4#4 | An output changes exactly in the middle of the cycle. Is that in time? | No. The PHY may use the value from this moment on, so it has to stand before. A report of the model may depend on the order of the processes there, and its record says so. No text | Yes. The PHY then may not sample before the next moment after the middle | |
+| Q-37 | 2.4#4 | An output changes in the second half and changes back within the same moment of the simulation. Is that a change? | No. Such a pulse has no width, and a circuit has none. No text | Yes. The checker then has to look at events and not at values | |
+
 ## What waits for somebody to read it
 
 No recommendation can stand in for these. Each row keeps the status `draft` until the maintainer has read it.
@@ -83,5 +96,5 @@ No recommendation can stand in for these. Each row keeps the status `draft` unti
 | --- | --- | --- |
 | A-01 | The texts of the specification that `9a5051e` has changed, and those for the points 19 and 20 of the review of D2: the row "A request waits". Also those for Q-01 to Q-04, Q-11, Q-13, Q-27, Q-28, Q-30 and Q-31 | Sections 1.4, 2.4, 5.3, 5.6 to 5.10, 9.1 and 9.3 of the [specification](../dut/ddr_mc_spec.docx), and `git show 9a5051e` |
 | A-02 | 23 requirements, 36 items and 3 notes | [Item table](../../vplan/ddr_mc_items.xlsx), status `draft` |
-| A-03 | 19 rows of strategy, and the tasks T-02 to T-07, T-09 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx) |
-| A-04 | Whether D2, D3 and D4 are done. For D2, Codex first looks at the corrections ([request](d2-review-request.md#the-second-look)) | Tasks T-08, T-10 and T-13 of the plan workbook |
+| A-03 | 19 rows of strategy, and the tasks T-02 to T-07, T-09, T-11 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx) |
+| A-04 | Whether D2, D3 and D4 are done. Codex first looks at the last corrections ([request](d2-review-request.md#the-fourth-look)) | Tasks T-08, T-10 and T-13 of the plan workbook |
