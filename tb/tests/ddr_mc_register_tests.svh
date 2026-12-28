@@ -95,27 +95,95 @@ class t_registers extends ddr_mc_base_test;
   endfunction
 endclass
 
-// SW-02: every code of SW_CMD with random addresses, banks and waits, and the pins in every state. The DRAM is not ready for
-// such commands, and its model says so, so the test keeps it in reset: the model then looks at no command.
+// SW-02: legal commands on a running device, then arbitrary bit patterns in isolation under reset.
 class t_software extends ddr_mc_base_test;
+  protected bit isolated;
+  protected bit [6:0] modes;
+  protected bit [1:0] pre;
+  protected int calibration, refresh, short_code, decoded[4];
+
   `uvm_component_utils(t_software)
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
 
-  protected virtual function void set_rules();
-    super.set_rules();
-    for (int at_pins = 0; at_pins < 2; at_pins++) rules.switch_off(1'(at_pins), rules_t'(1) << CMD_CKE);
-  endfunction
+  // Decode phase 0 independently of the accepted OP counts. The scoreboard compares the raw pins and issue cycle.
+  protected task watch_commands();
+    settings_t profile = phy_settings(1600);
+    forever begin
+      ddr_mc_ports_t s;
+      command_t c;
+      @(cfg.probe.cb);
+      s = cfg.probe.cb.now;
+      if (!s.rst_n || s.phy_cs_n[0]) continue;
+      c = command_in(s, 0);
+      if (!isolated) begin
+        bit [2:0] mr = {c.group, c.bank};
+        case (c.kind)
+          ddr_pkg::MRS: if (mr < 7 && c.a[13:0] == profile.mode[mr]) modes[mr] = 1'b1;
+          ddr_pkg::PRECHARGE: if (!c.a[10]) pre[0] = 1'b1;
+          ddr_pkg::PRECHARGE_ALL: if (c.a[10]) pre[1] = 1'b1;
+          ddr_pkg::ZQCL: if (c.a[10]) calibration++;
+          ddr_pkg::REFRESH: refresh++;
+          default: ;
+        endcase
+      end else case (s.phy_a[16:14])
+        3'd0: if (c.kind == ddr_pkg::MRS) decoded[0]++;
+        3'd1: if (c.kind == ddr_pkg::REFRESH) decoded[1]++;
+        3'd2: if (c.kind == (s.phy_a[10] ? ddr_pkg::PRECHARGE_ALL : ddr_pkg::PRECHARGE)) decoded[2]++;
+        3'd6: begin
+          if (!s.phy_a[10]) begin
+            short_code++;
+            if (c.kind != ddr_pkg::NONE) `uvm_error("SW_DECODE", "code 6 with A10 low was decoded as a command")
+          end
+          if (c.kind == (s.phy_a[10] ? ddr_pkg::ZQCL : ddr_pkg::NONE)) decoded[3]++;
+        end
+        default: ;
+      endcase
+    end
+  endtask
 
   virtual task body();
+    rules_t saved[2];
+    bit        refused;
+    bit [31:0] value;
+    int error;
+    cfg.apb.err_mode = APB_ERR_TO_SEQ;
+    goals.need("MR0 to MR6, ZQCL, PRE, PREA and REFRESH were decoded with the DRAM running");
+    goals.need("code 6 with A10 low was rejected");
+    fork watch_commands(); join_none
+    start_dram();
+    disable_block();
+    for (int all_banks = 0; all_banks <= 1; all_banks++) begin
+      raw_access(1'b1, R_SW_CMD, 32'd4 << 20 | 32'h4_0000 | 32'(all_banks) << 10, 4'hf, refused, value);
+      if (refused) `uvm_error("SW_PRE", "the disabled block refused PRECHARGE")
+      clk_rst.wait_cycles(16);
+    end
+    env.sw.refresh(settings.speed, 1, error, 280);
+    if (error != 0) `uvm_error("SW_REFRESH", $sformatf("the C driver ended with the error %h", error))
+    goals.hit("MR0 to MR6, ZQCL, PRE, PREA and REFRESH were decoded with the DRAM running", modes == '1 && calibration == 1 && pre == '1 && refresh == 1);
+    reset_block(4);
+    isolated = 1'b1;
+    foreach (saved[at_pins]) begin
+      saved[at_pins] = rules.switches(1'(at_pins));
+      rules.switch_off(1'(at_pins), rules_t'(1) << CMD_CKE);
+    end
+    raw_patterns();
+    foreach (saved[at_pins]) begin
+      rules.set_switches(1'(at_pins), saved[at_pins]);
+      if (rules.switches(1'(at_pins)) != saved[at_pins]) `uvm_error("SW_RULES", "the rules were not restored after the raw patterns")
+    end
+    goals.hit("code 6 with A10 low was rejected", short_code > 0);
+    `uvm_info("SW_CODES", $sformatf("legal modes %b, PRE forms %b, ZQCL %0d, REFRESH %0d, raw codes %p, A10 low with code 6 %0d", modes, pre, calibration, refresh, decoded, short_code), UVM_LOW)
+  endtask
+
+  protected task raw_patterns();
     bit        refused;
     bit [31:0] value, data;
     int        sent[4] = '{0, 0, 0, 0};
     bit [16:0] zeros[4] = '{0, 0, 0, 0}, ones[4] = '{0, 0, 0, 0};              // of the bits that the block forwards, for each code
     goals.need("each code was sent 100 times, with both values of each bit"); goals.need("a second command was refused while the first one waits"); goals.need("a command went out without a wait");
-    cfg.apb.err_mode = APB_ERR_TO_SEQ;
     raw_access(1'b1, R_INT_ENABLE, 32'h4, 4'hf, refused, value);
     for (int n = 0; n < 60 || sent[0] < 100 || sent[1] < 100 || sent[2] < 100 || sent[3] < 100; n++) begin
       data = $urandom;
@@ -140,7 +208,7 @@ class t_software extends ddr_mc_base_test;
       end
     end
     clk_rst.wait_cycles(60);
-    foreach (sent[code]) if (zeros[code] != '1 || ones[code] != '1) return;
+    foreach (sent[code]) if (zeros[code] != '1 || ones[code] != '1 || decoded[code] != sent[code]) return;
     goals.hit("each code was sent 100 times, with both values of each bit");
   endtask
 endclass

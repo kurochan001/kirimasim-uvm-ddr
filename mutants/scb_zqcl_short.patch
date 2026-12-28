@@ -1,0 +1,11 @@
+What: The bench decodes a short calibration as ZQCL although A10 is low
+Block: tb/env
+Check: SW-02
+Expects: code 6 with A10 low was decoded as a command
+--- a/tb/env/ddr_mc_spec.svh
++++ b/tb/env/ddr_mc_spec.svh
+@@ -135,3 +135,3 @@
+       3'd5: if (a[13:10] == 4'b0100 && a[2:0] == 0) c.kind = ddr_pkg::READ;
+-      3'd6: if (a[10]) c.kind = ddr_pkg::ZQCL;
++      3'd6: c.kind = ddr_pkg::ZQCL;
+       default: ;
