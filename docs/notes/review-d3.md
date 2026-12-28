@@ -115,3 +115,20 @@ L. In the assignment in E, change `+ trcd - 5'd4` to `+ trcd - 5'd5`. This short
 Replaying the five saved variants through `_design` with only `simulate` replaced by their recorded results exposed a separate cost. With `SIMS_STOP_AT` set to `cycle 258 of 4097`, the first variant contains that text at errors 13–16, yet all five run. `counted` returns just the first five errors and a status. The final matcher can see the later reports. Limit only the displayed summary.
 
 I used copies in `work/` and kirimasim 0.7.4. `python3 -m unittest discover -s tests -p test_mutate.py` and the same with `test_sims.py` reported 14 and 10 tests, both OK. I checked selected simulations. I did not rerun all mutants, the item and formal modes or full CI. For a regression, require the three edge detections above and reject the negative controls, checking the failing variant and simulation stage in each case.
+
+## Fourth look, 2026-12-28
+
+I checked point 11 at `3ab3171` against the [author's record](d3-axi4-mgr.md#after-the-third-look). Case 3 now catches the first read address after timeout. The submitted driver handled the boundary cases below. I found a gap in the opposite direction in the self-test.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 14 | check | `tb_axi4_mgr.sv:511–523` | D3 address wait and timeout | Case 3 checks the cycle only when a read was accepted. Suppressing the last timely AR avoids the comparison. With replies muted the item times out either way. | At wait 8 the changed driver below gets `pass axi4_mgr` with zero reads. | In this single-read case with READY high and `max_silence=10` require exactly one acceptance at waits 7 and 8, zero at 9–13. Retain the first VALID cycle check. Count separately when READY can stall. |
+
+### Evidence for 11 and 14
+
+- `python3 tests/sims/run.py --only axi4_mgr axi4_rules` gave two pass lines. The manager gave `CHECKS 74380` and `CHECKS 76304`. Each of the seven new parts reported its own `AXI4_MGR_STUCK` on each seed.
+- `python3 scripts/mutate.py --only mgr_read_after_end mgr_offer_after_end` detected both. For the read patch I checked the unexpected `CHECK` on both seeds at wait 9. The first AR was at 12563 after end 12562 and at 13087 after end 13086. Repeating my earlier read-only reversal of `watch` and `drive` also failed there. The isolated waits 8, 9 and 10 again yielded 1, 0 and 0 reads with the submitted driver. The reversal again gave `end=54 valid=55 reads=1` at 9.
+- For 14, in a copy prefix the AR condition at `axi4_mgr_driver.svh:147` with `(cfg.max_silence == 0 || silence + 1 < cfg.max_silence) &&`. This inhibits a fresh offer one cycle early. The self-test gave `CHECKS 74379` and `CHECKS 76303`. Adding the count above in case 3 gave `accepted reads: got 0, expected 1` only at wait 8 on both seeds. With that extra check the submitted driver gave `CHECKS 74387` and `CHECKS 76311`. Its wait-8 handshakes were at 12516 and 13040, each ten cycles before timeout.
+- Holding ARREADY low through timeout gave a first VALID at 18 and a single acceptance at 20 after release for wait 8. No read followed at 9 or 10. With READY high and an independent write sent four cycles after the read request, each of the three waits yielded one read and one write. Both seeds gave `CHECKS 34` in this separate probe.
+
+I used copies under `work/` with kirimasim 0.7.4. I did not rerun every manager patch or full CI. To extend this check, vary the silence limit and measure the remaining wait from the last handshake. No approval is recorded.
