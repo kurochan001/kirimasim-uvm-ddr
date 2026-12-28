@@ -1,0 +1,424 @@
+// Copyright (c) 2026 The kirimasim-uvm-ddr Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// The bursts, the place of their data and the order of requests (sections 2.3, 5.4 to 5.6).
+
+// What the memory must hold, from the bursts and their answers alone. The scoreboard learns the order from the commands at the PHY
+// interface. This one knows nothing of them, so it finds data that has changed places between two addresses, beats or IDs in a
+// way of its own. A test uses it where the order of the bursts is certain: it reads after the last response of the writes.
+class ddr_mc_mirror;
+  protected bit [7:0] bytes[addr_t];
+  int unsigned        compared, wrong;
+
+  protected function addr_t beat_base(axi4_mgr_item t, int n);
+    return (t.at.addr & ~addr_t'(7)) + addr_t'(8 * n);
+  endfunction
+
+  function void write(axi4_mgr_item t);
+    foreach (t.data[n]) for (int k = 0; k < 8; k++) if (t.strb[n][k]) bytes[beat_base(t, n) + k] = t.data[n][8*k +: 8];
+  endfunction
+
+  function void compare(axi4_mgr_item t);
+    if (!t.completed() || t.data.size() != t.beats()) begin
+      wrong++;
+      `uvm_error("MIRROR", $sformatf("%s has no whole answer", t.convert2string()))
+      return;
+    end
+    foreach (t.data[n]) begin
+      strb_t lanes = beat_lanes(t.at, n);
+      for (int k = 0; k < 8; k++) if (lanes[k] && bytes.exists(beat_base(t, n) + k)) begin
+        compared++;
+        if (t.data[n][8*k +: 8] === bytes[beat_base(t, n) + k]) continue;
+        wrong++;
+        `uvm_error("MIRROR", $sformatf("beat %0d of %s has %h in the lane %0d, and the last write there brought %h", n, t.convert2string(), t.data[n][8*k +: 8], k, bytes[beat_base(t, n) + k]))
+        break;
+      end
+    end
+  endfunction
+
+  function void write_all(ddr_mc_list_seq list);
+    foreach (list.items[n]) write(list.items[n]);
+  endfunction
+
+  function void compare_all(ddr_mc_list_seq list);
+    foreach (list.items[n]) compare(list.items[n]);
+  endfunction
+endclass
+
+// AXI-01: 100 lines at random addresses. 64 of them are blocks of 128 bytes, so that bursts of 16 beats can read them
+class t_write_read extends ddr_mc_base_test;
+  `uvm_component_utils(t_write_read)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.map_mode = $urandom_range(2);
+    settings.map_rows = $urandom_range(2);
+  endfunction
+
+  virtual task body();
+    ddr_mc_list_seq writes = ddr_mc_list_seq::type_id::create("writes"), reads = ddr_mc_list_seq::type_id::create("reads");
+    ddr_mc_mirror   mirror = new;
+    addr_t          size = addr_t'(32'h1000_0000) << settings.map_rows, blocks[8], lines[$];
+    bit [7:0]       banks;
+    bit [2:0]       halves;                            // the low half alone, the high half alone, both together
+    goals.need("each bank was used"); goals.need("both halves of a line were written alone and together"); goals.need("every byte was compared");
+    start_dram();
+    foreach (blocks[b]) begin
+      blocks[b] = addr_t'($urandom) & (size - 1) & ~addr_t'(32'h387f) | addr_t'(b) << 11 | addr_t'($urandom_range(15)) << 7;
+      for (int k = 0; k < 8; k++) lines.push_back(blocks[b] + addr_t'(16 * k));
+    end
+    while (lines.size() < 100) lines.push_back(addr_t'($urandom) & (size - 1) & ~addr_t'(15));
+    lines.shuffle();
+    foreach (lines[n]) begin
+      place_t place = place_of(2'(settings.map_mode), lines[n]);
+      banks[{place.group, place.bank}] = 1'b1;
+      if ($urandom_range(1)) begin void'(writes.add(1'b1, $urandom_range(15), lines[n], 2)); halves[2] = 1'b1; end
+      else begin
+        bit first = 1'($urandom_range(1));
+        void'(writes.add(1'b1, $urandom_range(15), lines[n] + (first ? 8 : 0), 1));
+        void'(writes.add(1'b1, $urandom_range(15), lines[n] + (first ? 0 : 8), 1));
+        halves[1:0] = 2'b11;
+      end
+    end
+    foreach (blocks[b]) void'(reads.add(1'b0, $urandom_range(15), blocks[b], 16));
+    foreach (lines[n])
+      if ($urandom_range(1)) void'(reads.add(1'b0, $urandom_range(15), lines[n], 2));
+      else begin void'(reads.add(1'b0, $urandom_range(15), lines[n] + 8, 1)); void'(reads.add(1'b0, $urandom_range(15), lines[n], 1)); end
+    reads.items.shuffle();
+    run_axi(writes);
+    mirror.write_all(writes);
+    run_axi(reads);
+    mirror.compare_all(reads);
+    goals.hit("each bank was used", banks == 8'hff);
+    goals.hit("both halves of a line were written alone and together", halves == 3'b111);
+    goals.hit("every byte was compared", mirror.compared == 8 * 128 + 100 * 16);
+  endtask
+endclass
+
+// AXI-02: ten lengths, each from the 16 bytes of a line, in both directions and within one block of 4 KiB
+class t_lengths extends ddr_mc_base_test;
+  `uvm_component_utils(t_lengths)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.map_mode = $urandom_range(2);
+  endfunction
+
+  virtual task body();
+    int             lengths[10] = '{1, 2, 3, 4, 15, 16, 17, 128, 255, 256};
+    ddr_mc_mirror   mirror = new;
+    addr_t          page = addr_t'($urandom) & addr_t'(32'h3fff_f000);
+    ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
+    goals.need("a burst of 256 beats was read from each byte of a line"); goals.need("a burst ended at the last byte of its 4 KiB");
+    start_dram();
+    void'(fill.add(1'b1, 0, page, 256)); void'(fill.add(1'b1, 1, page + 2048, 256));
+    run_axi(fill);
+    mirror.write_all(fill);
+    lengths.shuffle();
+    foreach (lengths[n]) begin
+      ddr_mc_list_seq writes = ddr_mc_list_seq::type_id::create("writes"), reads = ddr_mc_list_seq::type_id::create("reads");
+      int             starts[16];
+      foreach (starts[s]) starts[s] = s;
+      starts.shuffle();
+      foreach (starts[s]) begin
+        // The first beat lies in the half of the line that has the start. `last` is the last such beat that keeps the burst in the page
+        int beats = lengths[n], half = starts[s] / 8, last = 512 - beats, beat;
+        if (last % 2 != half) last--;
+        beat = $urandom_range(3) == 0 ? last : 2 * $urandom_range((last - half) / 2) + half;
+        void'(writes.add(1'b1, $urandom_range(15), page + addr_t'(8 * beat + starts[s] % 8), beats));
+        void'(reads.add(1'b0, $urandom_range(15), page + addr_t'(8 * beat + starts[s] % 8), beats));
+        goals.hit("a burst ended at the last byte of its 4 KiB", beat + beats == 512);
+      end
+      reads.items.shuffle();
+      run_axi(writes);
+      mirror.write_all(writes);
+      run_axi(reads);
+      mirror.compare_all(reads);
+      goals.hit("a burst of 256 beats was read from each byte of a line", lengths[n] == 256);
+    end
+  endtask
+endclass
+
+// AXI-03: every byte lane alone, random strobes, and strobes that are all 0 in one beat, in a line and in a burst
+class t_strobes extends ddr_mc_base_test;
+  `uvm_component_utils(t_strobes)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual task body();
+    ddr_mc_mirror   mirror = new;
+    addr_t          page = addr_t'($urandom) & addr_t'(32'h3fff_f000);
+    ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill"), masked = ddr_mc_list_seq::type_id::create("masked");
+    int             earlier;
+    goals.need("the lines without a strobe had their WRITE commands"); goals.need("the bytes before an unaligned start were kept");
+    start_dram();
+    void'(fill.add(1'b1, 0, page, 128));
+    run_axi(fill);
+    mirror.write_all(fill);
+
+    for (int round = 0; round < 3; round++) begin
+      ddr_mc_list_seq writes = ddr_mc_list_seq::type_id::create("writes"), reads = ddr_mc_list_seq::type_id::create("reads");
+      axi4_mgr_item   t;
+      // One byte lane of each half of a line
+      for (int k = 0; k < 16; k++) begin
+        t = writes.add(1'b1, k, page + addr_t'(16 * k + 8 * (k / 8)), 1);
+        t.strb[0] = strb_t'(1) << (k % 8);
+      end
+      repeat (24) begin
+        t = writes.add(1'b1, $urandom_range(15), page + addr_t'(8 * $urandom_range(100)), $urandom_range(12, 1));
+        foreach (t.strb[n]) t.strb[n] = strb_t'($urandom);
+      end
+      // The example of section 2.3: the address 3 with the strobes F8 and FF
+      t = writes.add(1'b1, 3, page + addr_t'(32'h400 - 32'h80 + 16 * round + 3), 2);
+      writes.items.shuffle();
+      for (int at = 0; at < 1024; at += 256) void'(reads.add(1'b0, at / 256, page + at, 32));
+      run_axi(writes);
+      mirror.write_all(writes);
+      run_axi(reads);
+      mirror.compare_all(reads);
+      goals.hit("the bytes before an unaligned start were kept", t.strb[0] == 8'hf8 && t.strb[1] == 8'hff);
+    end
+
+    // No strobe in one beat of a line, in one line, and in a whole burst of four lines
+    wait_served();
+    earlier = env.scoreboard.commands[ddr_pkg::WRITE];
+    begin
+      axi4_mgr_item   t;
+      ddr_mc_list_seq reads = ddr_mc_list_seq::type_id::create("reads");
+      t = masked.add(1'b1, 1, page, 2);              t.strb[0] = '0;
+      t = masked.add(1'b1, 2, page + 32, 4);         t.strb[2] = '0; t.strb[3] = '0;
+      t = masked.add(1'b1, 3, page + 128, 8);        foreach (t.strb[n]) t.strb[n] = '0;
+      run_axi(masked);
+      wait_served();
+      goals.hit("the lines without a strobe had their WRITE commands", env.scoreboard.commands[ddr_pkg::WRITE] - earlier == 1 + 2 + 4);
+      mirror.write_all(masked);
+      void'(reads.add(1'b0, 0, page, 128));
+      run_axi(reads);
+      mirror.compare_all(reads);
+    end
+  endtask
+endclass
+
+// MAP-01: the place of each address bit, with each map and each size. Reads and writes use the same map, so the data on AXI cannot
+// show a wrong one. The test looks into the DRAM, at the place that the table of section 5.4 gives for one bit at a time. The
+// scoreboard compares the place of every command.
+class t_map extends ddr_mc_base_test;
+  `uvm_component_utils(t_map)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.trefi = 4000;
+  endfunction
+
+  // The bit of the place that the address bit sets alone, from the columns of the table
+  protected function void look_at(int mode, int address_bit, ref bit group, ref bit [1:0] bank, ref bit [15:0] row, ref bit [6:0] column);
+    if (address_bit >= 14) row[address_bit-14] ^= 1'b1;
+    else if (address_bit >= 12) bank[address_bit-12] ^= 1'b1;
+    else if (mode == 0) begin
+      if (address_bit == 11) group ^= 1'b1; else column[address_bit-4] ^= 1'b1;
+    end else begin
+      if (address_bit == 4) group ^= 1'b1; else column[address_bit-5] ^= 1'b1;
+    end
+    // Map 2 mixes three bits of the row into the bank and the group
+    if (mode == 2 && address_bit inside {14, 15}) bank[address_bit-14] ^= 1'b1;
+    if (mode == 2 && address_bit == 16) group ^= 1'b1;
+  endfunction
+
+  virtual task body();
+    int sizes[3] = '{0, 1, 2}, seen = 0;
+    goals.need("each address bit was tried alone with each map and size");
+    sizes.shuffle();
+    foreach (sizes[n]) begin
+      if (n > 0) reset_block(2);
+      settings.map_rows = sizes[n];
+      start_dram();
+      for (int mode = 0; mode < 3; mode++) begin
+        change_map(mode);
+        one_map(mode, 28 + settings.map_rows, seen);
+      end
+    end
+    // The address bits, line 0, the last line and the one below 64 KiB
+    goals.hit("each address bit was tried alone with each map and size", seen == 3 * (24 + 25 + 26 + 3 * 3));
+  endtask
+
+  protected task change_map(int mode);
+    bit        refused;
+    bit [31:0] value;
+    disable_block();
+    raw_access(1'b1, R_MAP, 32'(settings.map_rows << 4 | mode), 4'hf, refused, value);
+    if (refused) `uvm_error("MAP_REFUSED", "the block refused a new map while it is disabled")
+    resume_block();
+  endtask
+
+  protected task one_map(int mode, int address_bits, ref int seen);
+    ddr_mc_list_seq list = ddr_mc_list_seq::type_id::create("list");
+    addr_t          top = (addr_t'(1) << address_bits) - 16, single[$];
+    repeat (100) void'(list.add(1'b1, $urandom_range(15), addr_t'($urandom) & top, 2));
+    single = '{0, top, 32'hfff0};                      // the other line at 64 KiB is that of the address bit 16
+    for (int b = 4; b < address_bits; b++) single.push_back(addr_t'(1) << b);
+    single.shuffle();
+    foreach (single[n]) void'(list.add(1'b1, $urandom_range(15), single[n], 2));
+    run_axi(list);
+    wait_served();
+    clk_rst.wait_cycles(20);                           // the last data has reached the DRAM
+    foreach (single[n]) begin
+      axi4_mgr_item t = list.items[100 + n];
+      bit           group = 0;
+      bit [1:0]     bank = 0;
+      bit [15:0]    row = 0;
+      bit [6:0]     column = 0;
+      for (int b = 4; b < 32; b++) if (single[n][b]) look_at(mode, b, group, bank, row, column);
+      seen++;
+      if (memory.line(group, bank, row, {column, 3'b000}) !== {t.data[1], t.data[0]})
+        `uvm_error("MAP_PLACE", $sformatf("map %0d: the line %h is not in group %0d, bank %0d, row %h and column %h, where there is %h", mode, single[n], group, bank, row,
+          {column, 3'b000}, memory.line(group, bank, row, {column, 3'b000})))
+    end
+  endtask
+endclass
+
+// ORD-02: a read of a line that has just been written, around the handshake of the response. The write is posted: its answer comes
+// before its command, and four writes to other rows of the bank keep it waiting.
+class t_read_after_write extends ddr_mc_base_test;
+  protected int wanted[5] = '{0, 1, 2, 5, 20};         // cycles from the response to the address of the read
+
+  `uvm_component_utils(t_read_after_write)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.map_mode = $urandom_range(2);
+  endfunction
+
+  virtual task body();
+    addr_t          page = addr_t'($urandom) & addr_t'(32'h2fff_f000);
+    ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
+    ddr_mc_mirror   mirror = new;
+    int             wait_for[5] = '{12, 13, 14, 17, 32}, posted;
+    bit [4:0]       met;
+    goals.need("a read came 0, 1, 2, 5 and 20 cycles after the response"); goals.need("the write was still without its command");
+    start_dram();
+    void'(fill.add(1'b1, 0, page, 256));
+    run_axi(fill);
+    mirror.write_all(fill);
+    for (int round = 0; round < 200 && (round < 60 || met != '1); round++) begin
+      ddr_mc_list_seq others = ddr_mc_list_seq::type_id::create("others"), pair = ddr_mc_list_seq::type_id::create("pair"), look = ddr_mc_list_seq::type_id::create("look");
+      axi4_mgr_item   w, r, l;
+      int             goal = round % 5, after;
+      bit [127:0]     old, now;
+      addr_t          line = page + addr_t'(16 * $urandom_range(63));
+      // The content before it, which the mirror knows, too
+      l = look.add(1'b0, 0, line, 2);
+      run_axi(look);
+      mirror.compare(l);
+      old = {l.data[1], l.data[0]};
+      for (int k = 1; k <= 4; k++) void'(others.add(1'b1, k, line + addr_t'(k) * 32'h1_0000 * 4, 2));         // maps 0 to 2: the same bank and group
+      w = pair.add(1'b1, 8, line, 2);
+      if (round % 2) foreach (w.strb[n]) w.strb[n] = strb_t'($urandom);
+      r = pair.add(1'b0, 9, line, 2);
+      r.address_wait = wait_for[goal];
+      others.items.push_back(w);
+      void'(pair.items.pop_front());
+      fork
+        run_axi(others);
+        run_axi(pair);
+      join
+      after = int'(r.address_cycle) - int'(w.end_cycle);
+      foreach (wanted[k]) if (after == wanted[k]) met[k] = 1'b1;
+      wait_for[goal] += wanted[goal] - after;
+      if (wait_for[goal] < 0) wait_for[goal] = 0;
+      now = old;
+      foreach (w.data[n]) for (int k = 0; k < 8; k++) if (w.strb[n][k]) now[64*n + 8*k +: 8] = w.data[n][8*k +: 8];
+      // Section 5.5: new data when the response came at an earlier edge, else the old line or the new one, but no mix
+      if ({r.data[1], r.data[0]} !== now && (after > 0 || {r.data[1], r.data[0]} !== old))
+        `uvm_error("READ_AFTER_WRITE", $sformatf("the read %0d cycles after the response has %h, the write brought %h, and before it there was %h", after, {r.data[1], r.data[0]}, now, old))
+      mirror.write(w);
+    end
+    goals.hit("a read came 0, 1, 2, 5 and 20 cycles after the response", met == '1);
+    goals.hit("the write was still without its command", env.scoreboard.posted_reads > 0);
+    `uvm_info("POSTED", $sformatf("%0d reads came while the write before them had its answer and not its command", env.scoreboard.posted_reads), UVM_LOW)
+  endtask
+endclass
+
+// CMD-04: one request that has to wait for long, and a stream to open rows of two other banks that passes it meanwhile. The bank of
+// the request has just been opened and written, and TRC, TWR, TRP and TRCD are as long as they can be. The scoreboard counts the passes.
+// What passes counts only where section 5.5 fixes the order: a stream in the direction of the request, or reads whose addresses
+// come after the response of a write that waits.
+class t_passes extends ddr_mc_base_test;
+  protected addr_t row;                                // of the stream. That of the request differs in its highest bit
+
+  `uvm_component_utils(t_passes)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.map_mode = 0;                             // 2 KiB lie in one row of one bank
+    settings.trefi = 3000;
+  endfunction
+
+  virtual task body();
+    int             most[5] = '{0, 1, 4, 16, 255};
+    limits_t        l = device_limits(1600);
+    ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
+    goals.need("a request was passed as often as MAX_PASS allows, for 1, 4 and 16"); goals.need("with MAX_PASS at 255 it was passed more than 16 times");
+    row = addr_t'($urandom_range(16'h7fff)) << 14;
+    start_dram();
+    disable_block();
+    l.twr = 31; l.trp = 31; l.trcd = 31; l.tras = 63; l.trc = 127; l.tccd_l = 4;
+    write_limits(l);
+    rules.set_limits(l);
+    resume_block();
+    for (int b = 0; b < 8; b++) begin
+      void'(fill.add(1'b1, 0, row + addr_t'(b) * 32'h800, 32)); void'(fill.add(1'b1, 1, row + 32'h2000_0000 + addr_t'(b) * 32'h800, 2));
+    end
+    run_axi(fill);
+    foreach (most[n]) begin
+      int longest = 0;
+      set_limit(most[n]);
+      env.scoreboard.passes_seen.delete();
+      for (int k = 0; k < 9; k++) one_stream(k % 3 > 0, k % 3 == 1);
+      foreach (env.scoreboard.passes_seen[passes]) if (passes > longest) longest = passes;
+      `uvm_info("PASSES", $sformatf("MAX_PASS %0d: a request was passed up to %0d times", most[n], longest), UVM_LOW)
+      if (most[n] < 255 && longest != most[n]) `uvm_error("PASSES", $sformatf("no request was passed %0d times", most[n]))
+      goals.hit("a request was passed as often as MAX_PASS allows, for 1, 4 and 16", most[n] == 16 && longest == 16);
+      goals.hit("with MAX_PASS at 255 it was passed more than 16 times", most[n] == 255 && longest > 16);
+    end
+  endtask
+
+  protected task set_limit(int most);
+    bit        refused;
+    bit [31:0] value;
+    disable_block();
+    raw_access(1'b1, R_SCHED, 32'(most), 4'hf, refused, value);
+    if (refused) `uvm_error("SCHED_REFUSED", "the block refused MAX_PASS while it is disabled")
+    resume_block();
+  endtask
+
+  // The rows of the stream are opened first. Then the bank of the request is written, and the request and the stream follow
+  protected task one_stream(bit write, bit stream_writes);
+    ddr_mc_list_seq warm = ddr_mc_list_seq::type_id::create("warm"), list = ddr_mc_list_seq::type_id::create("list"), one = ddr_mc_list_seq::type_id::create("one");
+    int unsigned    bank = $urandom_range(3), other = (bank + $urandom_range(3, 1)) % 4;
+    addr_t          here = row + addr_t'(bank) * 32'h1000, there = row + addr_t'(other) * 32'h1000;
+    void'(warm.add(1'b1, 0, there, 2)); void'(warm.add(1'b1, 0, there + 32'h800, 2)); void'(warm.add(1'b1, 0, here, 8));
+    run_axi(warm);
+    void'(one.add(write, 1, here + 32'h2000_0000, 2));
+    // One beat in each of two lines, so that AXI can bring a request in each cycle
+    for (int k = 0; k < 40; k++) void'(list.add(stream_writes, 2 + k % 8, there + addr_t'(k % 2) * 32'h800 + addr_t'(32 * $urandom_range(6)) + 8, 2));
+    if (write == stream_writes) while (one.items.size() > 0) list.items.push_front(one.items.pop_back()); else run_axi(one);
+    run_axi(list);
+    wait_served();
+  endtask
+endclass

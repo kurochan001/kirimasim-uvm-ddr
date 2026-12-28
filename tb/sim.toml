@@ -84,3 +84,33 @@ kind = "scoreboard"
 name = "t_turn_over_enable"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_write_read"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_lengths"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_strobes"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_map"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_read_after_write"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_passes"
+build = "ddr_mc"
+kind = "scoreboard"
