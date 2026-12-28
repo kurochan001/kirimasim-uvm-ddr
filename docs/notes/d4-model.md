@@ -2,7 +2,7 @@
 
 [日本語](d4-model.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7`. Nobody has looked at the [corrections](#after-the-review) yet.
+2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections. Nobody has looked at the [last one](#after-the-second-look) yet.
 
 Checked with: kirimasim 0.7.4.
 
@@ -75,7 +75,7 @@ A wrong latency shows as wrong data and, at the ends of a row of bursts, as `PHY
 - X comes on DQ, with strobes, where the model cannot know: a closed bank, a bank with two ACTIVATEs, a line whose WRITE is still under way, two lines at one time.
 - The model also has what it needs to obey the registers beyond section 5.3: bursts of 4, the choice by A12, additive latency, the mask off, the outputs off. Everything else that changes what happens at the pins is a `DRAM_MODE`. Electrical settings, such as the termination, have no effect and no report.
 - A mode register may be written again, and its last value holds. The order counts for the first writes, and one write of MR0 has to reset the DLL. A setting that the model does not have is reported when it is written, also when a later write takes it back. After that write the model works.
-- The PHY reads the interface in the middle of a cycle. A line could not go back after one cycle otherwise, because its last data is then still in the DRAM. It takes what stood there before this moment. So the outputs of the block have to be stable from the middle on, and the PHY watches them until the next edge of clk. It leaves out what means nothing: the other signals of a slot without a command, the data and mask of a slot without write data, and with a command the bits that the table of section 2.4 does not specify. In a cycle that begins with a reset it does not look at the interface.
+- The PHY reads the interface in the middle of a cycle. A line could not go back after one cycle otherwise, because its last data is then still in the DRAM. It takes what stood there before this moment. So the outputs of the block have to be stable from the middle on, and the PHY watches them until the next edge of clk. It leaves out what means nothing: the other signals of a slot without a command, the data and mask of a slot without write data, and with a command the bits that the table of section 2.4 does not specify, as long as they are 0 or 1. In a cycle that begins with a reset it does not look at the interface.
 - CK rises for a slot 3 DRAM clocks after the slot begins. Commands, write data, RESET_n and CKE have this same delay.
 - All edges of the pins are counted from the last edge of clk, so rounding to 1 ps does not add up.
 - Without a line phy_rddata is X. Outside write data DM_n is 1.
@@ -92,17 +92,17 @@ On macOS arm64, on a machine with much other work, so the CPU time counts and no
 | `ddr_dram_reports` | 98 parts, nearly all with one mistake each | Pass: the announced labels alone, and in the right number |
 | `ddr_phy` | All 90 pairs with CWL up to CL and 50 bursts for each, the delays 1, 2, 7, 16 and a changing one, 40 resets with traffic under way, 5 at a chosen phase, the places of the bytes, and outputs that move within a cycle | Pass, 1,910,286 checks, 3,040 lines |
 | `ddr_phy_2400` | The same with clk at 3.332 ns, and 20 pairs at 3.333 ns, where a DRAM clock is no whole number of ps | Pass, 2,172,495 and 802,220 checks |
-| `ddr_phy_reports` | 111 parts at each speed: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 905,086 and 985,240 checks |
+| `ddr_phy_reports` | 117 parts at each speed: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 913,059 and 993,213 checks |
 
 `ddr_phy` took about 6 s of CPU time and 21 MB before the review, and has not been measured since.
 
 The latency test of D4 is a part of `ddr_phy_reports`. For CL 10 to 23, with CWL values from 9 to 18, the controller is one clock too long and one clock too short, first in CL and then in CWL. In each of these 56 cases at each speed all 24 lines came back wrong. With a wrong CWL none was stored right, and with a wrong CL all were. With the right latencies all were right.
 
-Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After the corrections, and again after the [answers](#the-answers-to-q-35-to-q-37), one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` at each speed gave the announced reports alone. The DRAM and its bench have not changed since, so their seeds were not repeated.
+Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After each round of corrections one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` gave the announced reports alone. After the last correction four runs of it with `--race-seed`, two at each speed, did so too. The DRAM and its bench have not changed since, so their seeds were not repeated.
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/<new directory>` finds all 25: 13 in the PHY and 12 in the DRAM. Six of them came with the [corrections](#after-the-review), and three with the [answers](#the-answers-to-q-35-to-q-37). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
+`python3 scripts/mutate.py --out work/<new directory>` finds all 27: 15 in the PHY and 12 in the DRAM. Six of them came with the [corrections](#after-the-review), three with the [answers](#the-answers-to-q-35-to-q-37), and two after the [second look](#after-the-second-look). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
 
 ## Answers to the questions
 
@@ -159,7 +159,7 @@ The answers came on 2026-12-28, each as recommended. They are about the PHY inte
 
 | ID | Answer | What the PHY of before did | Now |
 | --- | --- | --- | --- |
-| Q-35, 2.4#4, 2.4#22 | An output without a meaning in a slot need not be stable | It left out a slot without a command or without write data. It reported a late change of the bits that the table of section 2.4 does not specify for PRECHARGE, REFRESH and ZQCL | These bits are left out too |
+| Q-35, 2.4#4, 2.4#22 | An output without a meaning in a slot need not be stable | It left out a slot without a command or without write data. It reported a late change of the bits that the table of section 2.4 does not specify for PRECHARGE, REFRESH and ZQCL | These bits are left out too, as long as they are 0 or 1 |
 | Q-36, 2.4#4 | A change exactly in the middle of the cycle is not in time | It reported the change only when it had read the interface before it in this moment. Otherwise it took the new value without a word | It takes the value from before the middle and reports the change, in both orders of the processes |
 | Q-37, 2.4#4 | A change that is undone in the same moment of the simulation is none | It reported a change that was undone after one or more rounds of nonblocking assignments. In the middle it could take the value in between and send a command that nobody gave | It judges a moment by what it leaves behind |
 
@@ -180,6 +180,26 @@ The tests are in `ddr_phy_reports`, at 5 ns and at 3.332 ns:
 | `phy_width_ignored` | A late change counts also when it is undone in the same moment | `ddr_phy_reports` |
 
 For this the session read the three rows of the questions, and searched the specification on `main` for changes in the sections 2.4, 3, 5.3, 5.4, 9.1 and 9.3. There were none. It took `mutate.py`, `verdict.py`, `harness.py` and two unit tests from `main`. The row Q-35 says in passing that registers drive all these outputs in the RTL. With the request a newer `HANDOFF.md` came again without being asked for. It names a second fault of the RTL, a `TFAW` that did not hold over a quick disable and enable, and the numbers of its planted bugs.
+
+## After the second look
+
+Codex looked at the corrections, and its part about the models came to this session on 2026-12-28. It found the three points of Q-35 to Q-37 settled for what it tried, named no new fault, and listed cases to keep. The session went through them:
+
+| Case to keep | Clause | Where it is tested |
+| --- | --- | --- |
+| Known bits in a command, apart from the stability | 2.4#5 | A gap, see below |
+| Changes 1 ps before, in and 1 ps after the middle | 2.4#4 | `ddr_phy` has outputs that settle 1 ps before the middle, `ddr_phy_reports` the other two, now also as pulses of 1 ps |
+| Pulses of 1 ps at 54% of the cycle and 2 ps before its end | 2.4#4 | New in `ddr_phy_reports`, for each of the 11 outputs |
+| A pulse that is undone in the same moment | 2.4#4 | `ddr_phy_reports` and `ddr_phy` |
+| A reset after an ACTIVATE in each phase, counted at the edge | 3#2, 9.1#2 | `ddr_phy`, both speeds |
+| The bytes at their places, and the lines beside, without a READ | 2.4#16 to 2.4#23 | `ddr_phy`, both speeds |
+| Signals without a meaning do not count | 2.4#5, 2.4#22 | `ddr_phy` and `ddr_phy_reports` |
+
+The first case showed a gap that the correction for Q-35 had made. The PHY left out the open bits of PRECHARGE, REFRESH and ZQCL altogether, so it was silent when such a bit became X or Z late. The PHY of before the answers had reported this. Section 2.4#5 wants every bit of a command to be 0 or 1, also an open one, and Q-35 is about stability alone. Now a late change between 0 and 1 passes and one to X or Z is a `PHY_LATE`. An open bit that is unknown in the middle already goes to the pins, where the DRAM reports it.
+
+`ddr_phy_reports` tries each of the 11 open bits of the four commands with X and with Z, until the end of the cycle and only for a time. The PHY of `ed6b9b2` reported none of the 44. Two planted bugs came with this: `phy_late_unknown` hides the unknown bits of REFRESH again, and `phy_short_pulse` takes a pulse of 1 ps for one without a width. `ddr_phy_reports` finds both.
+
+For this the session read the part of the second look that is about the models, and took `verdict.py` and its test from `main`.
 
 ## What this session has seen
 
