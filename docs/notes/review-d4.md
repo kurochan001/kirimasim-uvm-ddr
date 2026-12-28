@@ -258,3 +258,19 @@ B. Start clk 1000 ps after the same 4500 s wait. Use a 3333 ps period. Hold rese
 - All ten suites printed `pass`. The monitor made 194,441 comparisons, the state suite had 603 parts and the deadline suite had 368. For each of the ten new patches from `c6a392d`, `mutate.judge` returned 0 and I found the expected error in a finished simulation log.
 
 I did not determine the earliest offset affected by 26. To narrow it, vary the initial wait and shift in A and B. I did not review D5, run other D5 tests or run full CI. No approval is recorded.
+
+## Seventh look at the models, 2026-12-28
+
+I reviewed `cdc4bb7` and `90af20b`. Point 25 is addressed. I found no further issue in these changes. In `ddr_dram.sv`, the time when a DQS pair loses its level and the time of its return are now compared as whole ps. The value −1 for no loss is distinct from time zero.
+
+### Evidence for 25
+
+- I repeated the first-transfer WRITE and READ of the sixth look on both versions. Each had 96 cases at 833 and 1250 ps, with initial waits of 0, 4500, 8800 and 9100 s, four start shifts and gaps of 0, 1 and 2 ps. The old version missed three gaps at 8800 s and six at 9100 s. The new version gave one `DRAM_DATA` and the unknown low byte in all 64 damaged writes. The other 15 bytes and all 32 intact writes read back correctly.
+- I ran the new `tb_ddr_dram.sv` with each version at both periods, with no initial wait and after 9000 s. The old version failed only at 833 ps after the wait. Its 18 missed gaps gave 18 read mismatches, 18 failed checks of the report count and stored line, and one failed total, accounting for all 37 bench errors. The new version gave 64 expected reports and no bench errors in each run.
+- In a copy with an independent pin observer, I repeated the four combinations with `--seed=17` and `--race-seed=19`. From each WRITE time and CWL 11 I calculated the edge for each transfer. All 256 writes had the requested 1 or 2 ps of X or Z on just the selected pair before that edge. All eight transfers and both lanes were exercised.
+
+### Runs and limits
+
+Under `work/` with kirimasim 0.7.4, six suites printed `pass` across 11 simulations. Each `ddr_dram_reports` run had 107 parts and 184,653 checks. The late run used `9001s`. All 39 model patches applied with `--fuzz=0`. I ran `mutate.judge` for the 18 `dram_` patches and found each expected error in a finished simulation. Both runs detected `dram_gap_ignored`. Only the late run detected `dram_time_from_ns`.
+
+I did not repeat the 21 PHY fault simulations, the checker, D5 or full CI. To repeat the remaining fault simulations use `scripts/mutate.py` with the `phy_` patch names. No approval is recorded.
