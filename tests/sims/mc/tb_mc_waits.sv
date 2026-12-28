@@ -1,7 +1,8 @@
 // Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // mc_bank and mc_limits with random limits and random commands that keep them. The model holds the slot of each last
-// command, and the waits have to be exactly what the table of section 5.7 leaves.
+// command, and the waits have to be exactly what the table of section 5.7 leaves. In a pause without commands the waits run
+// on, and the limits may change. What the commands before the change ask for keeps the limits of before.
 module automatic tb;
   logic clk = 1'b0, rst_n = 1'b0;
   always #5 clk = ~clk;
@@ -41,20 +42,32 @@ module automatic tb;
                       .rd, .wr, .col_bg, .col_phase, .refresh, .refresh_phase, .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait);
 
   int       now = 0;                      // the slot of phase 0 of this cycle
-  int       t_act [2], t_rd [2], t_wr [2], t_pre, t_refresh, acts [4], t_bank_act, met [string];
+  int       t_act [2], t_rd [2], t_wr [2], t_pre, t_refresh, t_bank_act, met [string];
+  int       window [4];                   // the ends of TFAW of the last four ACTIVATE commands
+  int       old_act [2], old_rd [2], old_wr [2];   // where the waits end that commands before the last change ask for
   bit       m_open;
   bit [15:0] m_row;
 
   function automatic void forget();
-    foreach (acts[n]) acts[n] = NEVER;
     foreach (t_act[g]) begin t_act[g] = NEVER; t_rd[g] = NEVER; t_wr[g] = NEVER; end
-    t_bank_act = NEVER; t_pre = NEVER; t_refresh = NEVER; m_open = 1'b0;
+    t_bank_act = NEVER; t_pre = NEVER; t_refresh = NEVER;
   endfunction
   // The slots from phase 0 of this cycle until the last of these ends
   function automatic int left(int ends [$]);
     int most = 0;
     foreach (ends[n]) if (ends[n] - now > most) most = ends[n] - now;
     return most;
+  endfunction
+  // The ends of the limits between the banks. The distance of 4 is what one command in each cycle and its phase leave.
+  typedef int ends_t [$];
+  function automatic ends_t act_ends(int g);
+    return '{t_act[g] + trrd_l, t_act[!g] + trrd_s, window[3], old_act[g]};
+  endfunction
+  function automatic ends_t rd_ends(int g);
+    return '{t_rd[g] + tccd_l, t_rd[!g] + 4, t_wr[g] + wr_to_rd_l, t_wr[!g] + wr_to_rd_s, old_rd[g]};
+  endfunction
+  function automatic ends_t wr_ends(int g);
+    return '{t_wr[g] + tccd_l, t_wr[!g] + 4, t_rd[0] + trtw, t_rd[1] + trtw, old_wr[g]};
   endfunction
   // A wait has to be what the last of its limits leaves. met counts the cases in which one limit alone asks for a wait that
   // ends inside this cycle, by the limit and by the phase in which it ends.
@@ -78,55 +91,75 @@ module automatic tb;
     wr_to_pre = 6'(between(21, 55)); wr_to_rd_s = 6'(between(14, 39)); wr_to_rd_l = 6'(between(14, 39));
   endtask
 
+  // The waits of this cycle, before its commands
+  task automatic look();
+    for (int g = 0; g < 2; g++) begin
+      same($sformatf("ACT%0d", g), 32'(g == 0 ? act_wait0 : act_wait1), act_ends(g));
+      same($sformatf("RD%0d", g), 32'(g == 0 ? rd_wait0 : rd_wait1), rd_ends(g));
+      same($sformatf("WR%0d", g), 32'(g == 0 ? wr_wait0 : wr_wait1), wr_ends(g));
+    end
+    same("REFRESH", 32'(refresh_wait), '{t_refresh + trfc});
+    same("BANK_ACT", 32'(act_wait), '{t_bank_act + trc, t_pre + trp});
+    if (m_open) same("BANK_COL", 32'(col_wait), '{t_bank_act + trcd});
+    if (m_open) same("BANK_PRE", 32'(pre_wait), '{t_bank_act + tras, t_rd[0] + trtp, t_wr[0] + wr_to_pre});
+    checks++;
+    if (open !== m_open || m_open && row !== m_row) $error("OPEN: %b with the row %h, expected %b with %h", open, row, m_open, m_row);
+  endtask
+
+  // Some cycles without a command, as between a disable and an enable. The bank and the REFRESH have come to rest before.
+  task automatic pause();
+    int cycles = between(1, 6), change = chance(70) ? between(1, cycles) : 0;
+    run = 1'b0;
+    for (int n = 1; n <= cycles; n++) begin
+      if (n == change) begin
+        int act_end [2], rd_end [2], wr_end [2];
+        for (int g = 0; g < 2; g++) begin act_end[g] = now + left(act_ends(g)); rd_end[g] = now + left(rd_ends(g)); wr_end[g] = now + left(wr_ends(g)); end
+        old_act = act_end; old_rd = rd_end; old_wr = wr_end;
+        choose_limits();
+        forget();
+      end
+      #1 look();
+      @(posedge clk);
+      now += 4;
+      #1;
+    end
+    run = 1'b1;
+  endtask
+
   initial begin
     choose_limits();
     forget();
+    foreach (window[n]) window[n] = NEVER;
+    foreach (old_act[g]) begin old_act[g] = NEVER; old_rd[g] = NEVER; old_wr[g] = NEVER; end
     repeat (2) @(posedge clk);
     #1 rst_n = 1'b1;
-    for (int round = 0; round < 60; round++) begin
-      int hurry = between(20, 100);
-      #1 run = 1'b0;
-      {act, rd, wr, pre, refresh} = '0;
-      choose_limits();
-      forget();
-      repeat (2) begin @(posedge clk); now += 4; end
-      #1 run = 1'b1;
-      for (int n = 0; n < 400; n++) begin
+    run = 1'b1;
+    for (int round = 0; round < 240; round++) begin
+      int hurry = between(20, 100), length = between(20, 180);
+      bit last;
+      for (int n = 0; ; n++) begin
         int need, p;
         bit [3:0] taken = 4'd0;
         #1 {act, rd, wr, pre, refresh} = '0;
-        #1;
-        same("ACT0", 32'(act_wait0), '{t_act[0] + trrd_l, t_act[1] + trrd_s, acts[3] + tfaw});
-        same("ACT1", 32'(act_wait1), '{t_act[1] + trrd_l, t_act[0] + trrd_s, acts[3] + tfaw});
-        // The distance of 4 is what one command in each cycle and its phase leave
-        same("RD0", 32'(rd_wait0), '{t_rd[0] + tccd_l, t_rd[1] + 4, t_wr[0] + wr_to_rd_l, t_wr[1] + wr_to_rd_s});
-        same("RD1", 32'(rd_wait1), '{t_rd[1] + tccd_l, t_rd[0] + 4, t_wr[1] + wr_to_rd_l, t_wr[0] + wr_to_rd_s});
-        same("WR0", 32'(wr_wait0), '{t_wr[0] + tccd_l, t_wr[1] + 4, t_rd[0] + trtw, t_rd[1] + trtw});
-        same("WR1", 32'(wr_wait1), '{t_wr[1] + tccd_l, t_wr[0] + 4, t_rd[0] + trtw, t_rd[1] + trtw});
-        same("REFRESH", 32'(refresh_wait), '{t_refresh + trfc});
-        same("BANK_ACT", 32'(act_wait), '{t_bank_act + trc, t_pre + trp});
-        if (m_open) same("BANK_COL", 32'(col_wait), '{t_bank_act + trcd});
-        if (m_open) same("BANK_PRE", 32'(pre_wait), '{t_bank_act + tras, t_rd[0] + trtp, t_wr[0] + wr_to_pre});
-        checks++;
-        if (open !== m_open || m_open && row !== m_row) $error("OPEN: %b with the row %h, expected %b with %h", open, row, m_open, m_row);
+        last = n >= length;                      // the bank opens no more, and the pause begins when it has come to rest
+        if (last && !m_open && left('{t_bank_act + trc, t_pre + trp, t_refresh + trfc}) == 0) break;
+        #1 look();
         if (chance(hurry)) begin
           // An ACTIVATE. The other group stands for all its banks, which this bench does not follow.
           bit group = chance(60);
-          need = left('{group ? t_act[1] + trrd_l : t_act[0] + trrd_l, group ? t_act[0] + trrd_s : t_act[1] + trrd_s, acts[3] + tfaw, t_refresh + trfc,
-                        group ? NEVER : t_bank_act + trc, group ? NEVER : t_pre + trp});
+          need = left({act_ends(32'(group)), t_refresh + trfc, group ? NEVER : t_bank_act + trc, group ? NEVER : t_pre + trp});
           p = phase_for(need, taken);
-          if (p >= 0 && (group || !m_open)) begin
+          if (p >= 0 && (group || !m_open && !last)) begin
             act = 1'b1; act_bg = group; act_phase = 2'(p); act_row = 16'($urandom); taken[p] = 1'b1;
             t_act[group] = now + p;
-            acts = '{now + p, acts[0], acts[1], acts[2]};
+            window = '{now + p + tfaw, window[0], window[1], window[2]};
             if (!group) t_bank_act = now + p;
           end
           // A READ or a WRITE
           group = chance(50);
           if (group || m_open && !b_act) begin
             bit write = chance(40);
-            need = write ? left('{t_wr[group] + tccd_l, t_wr[!group] + 4, t_rd[0] + trtw, t_rd[1] + trtw, t_refresh + trfc})
-                         : left('{t_rd[group] + tccd_l, t_rd[!group] + 4, t_wr[group] + wr_to_rd_l, t_wr[!group] + wr_to_rd_s, t_refresh + trfc});
+            need = write ? left({wr_ends(32'(group)), t_refresh + trfc}) : left({rd_ends(32'(group)), t_refresh + trfc});
             if (!group) need = need > left('{t_bank_act + trcd}) ? need : left('{t_bank_act + trcd});
             p = phase_for(need, taken);
             if (p >= 0) begin
@@ -135,12 +168,12 @@ module automatic tb;
             end
           end
           // A PRECHARGE of the bank
-          if (m_open && !b_act && !b_rd && !b_wr && chance(30)) begin
+          if (m_open && !b_act && !b_rd && !b_wr && chance(last ? 100 : 30)) begin
             p = phase_for(left('{t_bank_act + tras, t_rd[0] + trtp, t_wr[0] + wr_to_pre}), taken);
             if (p >= 0) begin pre = 1'b1; pre_phase = 2'(p); t_pre = now + p; end
           end
           // A REFRESH, seldom, and alone
-          if (taken == 0 && !pre && !m_open && chance(4)) begin
+          if (taken == 0 && !pre && !m_open && !last && chance(4)) begin
             p = phase_for(left('{t_refresh + trfc}), 4'd0);
             if (p >= 0) begin refresh = 1'b1; refresh_phase = 2'(p); t_refresh = now + p; end
           end
@@ -150,10 +183,12 @@ module automatic tb;
         if (pre) m_open = 1'b0;
         now += 4;
       end
+      pause();
     end
     checks++;
-    // 3 + 3 for ACTIVATE, 4 x 4 for READ and WRITE, 1 for REFRESH, and 2 + 1 + 3 for the bank, each in 3 phases
-    if (met.size() != 87) $error("COVER: only %0d of 87 cases of a limit and a phase", met.size());
+    // 4 + 4 for ACTIVATE, 4 x 5 for READ and WRITE, 1 for REFRESH, and 2 + 1 + 3 for the bank, each in 3 phases. The last one of
+    // each wait between the banks is a limit from before a change.
+    if (met.size() != 105) $error("COVER: only %0d of 105 cases of a limit and a phase", met.size());
     $display("CHECKS %0d", checks);
     $finish;
   end

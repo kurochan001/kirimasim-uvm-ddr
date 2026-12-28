@@ -7,8 +7,8 @@
 // wait is at most p. A command in phase p with the limit L leaves the wait p + L - 4 for the next cycle,
 // and each cycle takes 4 away. Every limit is at least 4, so one bank gets one command in a cycle.
 //
-// run is 1 while the block sends commands of its own. While it is 0 the bank is closed, no limit is
-// under way, and software may change the limits.
+// run is 1 while the block sends commands of its own. It becomes 0 only when the bank is closed and TRC and TRP
+// are over (section 5.1 of the specification). So no limit is under way then, and software may change them.
 
 module mc_bank (
   input  logic        clk,
@@ -117,6 +117,7 @@ module mc_bank (
   // The contract with the scheduler and with the registers. It and the limits below look at the ports, as the scheduler does.
   am_one: assume property (@(posedge clk) rst_n |-> !(act && rd) && !(act && wr) && !(act && pre) && !(rd && wr) && !(rd && pre) && !(wr && pre));
   am_run: assume property (@(posedge clk) rst_n && (act || rd || wr || pre) |-> run);
+  am_rest: assume property (@(posedge clk) rst_n && !run |-> !open && act_wait == 7'd0);
   am_act: assume property (@(posedge clk) rst_n && act |-> !open && act_wait <= 7'(phase));
   am_col: assume property (@(posedge clk) rst_n && (rd || wr) |-> open && col_wait <= 5'(phase));
   am_pre: assume property (@(posedge clk) rst_n && pre |-> open && pre_wait <= 6'(phase));
