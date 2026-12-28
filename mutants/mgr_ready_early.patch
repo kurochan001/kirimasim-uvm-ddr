@@ -4,7 +4,7 @@ Check: axi4_mgr
 Expects: BREADY before BVALID
 --- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
 +++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
-@@ -165,7 +165,7 @@
+@@ -167,7 +167,7 @@
        end
      end
      cfg.vif.rready <= go(cfg.r_stall) && (!cfg.ready_after_valid || waits(cfg.vif.cb.rvalid, cfg.vif.cb.rready));
@@ -12,4 +12,4 @@ Expects: BREADY before BVALID
 +    cfg.vif.bready <= go(cfg.b_stall) && (!cfg.ready_after_valid || waits(cfg.vif.cb.bvalid, cfg.vif.cb.bready) || silence == 0);
    endfunction
  
-   protected function void watch();
+   // After the driver has given up: what it offers stays until it is taken, once, and nothing new follows. READY is 1, so that

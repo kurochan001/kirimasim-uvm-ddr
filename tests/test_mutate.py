@@ -43,6 +43,25 @@ class MutantsTest(unittest.TestCase):
                 else:
                     self.assertIn(mutant.check, run.SIMS)
 
+    def test_every_mutant_fits_line_by_line(self):
+        for path in sorted((ROOT / "mutants").glob("*.patch")):
+            with self.subTest(mutant=path.stem), tempfile.TemporaryDirectory() as directory:
+                for name in re.findall(r"^\+\+\+ b/(\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE):
+                    (Path(directory) / name).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy(ROOT / name, Path(directory) / name)
+                self.assertEqual(mutate.apply(path, Path(directory)), "")
+
+    def test_a_patch_whose_surroundings_have_changed(self):
+        change = "--- a/x.sv\n+++ b/x.sv\n@@ -1,5 +1,5 @@\n one\n two\n-three\n+bug\n four\n five\n"
+        for text, fits in (("one\ntwo\nthree\nfour\nfive\n", True), ("zero\none\ntwo\nthree\nfour\nfive\n", True),
+                           ("other\ntwo\nthree\nfour\nfive\n", False), ("one\ntwo\nthree\nfour\nother\n", False)):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as directory:
+                (Path(directory) / "x.sv").write_text(text, encoding="utf-8")
+                (Path(directory) / "x.patch").write_text(HEAD + change, encoding="utf-8")
+                reason = mutate.apply(Path(directory) / "x.patch", Path(directory))
+                self.assertEqual("bug" in (Path(directory) / "x.sv").read_text(encoding="utf-8"), fits)
+                (self.assertEqual if fits else self.assertNotEqual)(reason, "")
+
     def test_a_repository_without_mutants(self):
         with tempfile.TemporaryDirectory() as name, mock.patch.object(mutate, "ROOT", Path(name)), contextlib.redirect_stdout(io.StringIO()) as said:
             self.assertEqual(mutate.main(["--out", str(Path(name) / "out")]), 4)

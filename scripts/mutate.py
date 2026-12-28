@@ -203,8 +203,11 @@ def judge(mutant: Mutant, root: Path) -> tuple[int, str]:
 
 
 def apply(patch: Path, root: Path) -> str:
-    """Plant the bug in the copy `root`. The answer is empty, or says why the patch does not fit."""
-    patched = subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root), "-i", str(patch.resolve())], capture_output=True, text=True)
+    """Plant the bug in the copy `root`. The answer is empty, or says why the patch does not fit.
+
+    The lines around a change have to fit too. The command `patch` of macOS says nothing when they do not, and that of GNU
+    does, so neither may pass over them."""
+    patched = subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", "-p1", "-d", str(root), "-i", str(patch.resolve())], capture_output=True, text=True)
     return f"the patch does not fit the design: {patched.stdout.strip()}" if patched.returncode != 0 or "fuzz" in patched.stdout else ""
 
 

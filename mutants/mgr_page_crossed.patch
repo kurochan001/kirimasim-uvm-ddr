@@ -5,7 +5,7 @@ Expects: shapes: unexpected ap_aw_4k
 --- a/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
 +++ b/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
 @@ -82,7 +82,7 @@
-       if (beats > longest) burst = INCR;
+       if (beats > longest) begin burst = INCR; beats = longest; end
      end
      if (burst == INCR) begin
 -      room = (4096 - (int'(addr[11:0]) & ~(bytes - 1))) / bytes;
