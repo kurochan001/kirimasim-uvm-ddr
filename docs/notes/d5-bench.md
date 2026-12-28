@@ -4,7 +4,7 @@
 
 Checked with: kirimasim 0.7.4, UVM 2020.3.2.
 
-The D5 bench connects the agents, the C driver, the scoreboard, the [D4 models](d4-model.md) and [ddr_rules](d4-rules.md) to test the whole block as the [plan](../ddr/PLAN.md#steps) requires. A session that had not seen the RTL wrote the first version from the specification. Under [Q-41](questions.md#how-the-work-goes-on), a separate Codex session took over the remaining [corrections](#after-the-review-of-codex). The session that wrote the [review](review-d5.md) checks the corrections from both authors.
+The D5 bench connects the agents, the C driver, the scoreboard, the [D4 models](d4-model.md) and [ddr_rules](d4-rules.md) to test the whole block as the [plan](../ddr/PLAN.md#steps) requires. A session that had not seen the RTL wrote the first version from the specification. Under [Q-41](questions.md#how-the-work-goes-on), a separate Codex session took over the remaining [corrections](#after-the-review-of-codex). The session that wrote the [review](review-d5.md) independently checked the corrections from both authors.
 
 ## How it works
 
@@ -105,7 +105,7 @@ For TRP_MRS the [D4 test](../../tests/sims/ddr/tb_ddr_limits.sv) uses five cases
 
 On a Mac with Apple silicon, on 2026-12-28, with kirimasim 0.7.4 and UVM 2020.3.2. Other sessions used the machine at the same time.
 
-### The first regression on `cc43591`
+### The first regression
 
 `python3 scripts/dv.py regress --tag functional --jobs 4 --out <directory>` on the commit `cc43591`.
 
@@ -143,7 +143,26 @@ The reviewer reran all three checks on `de4df7e`. In a copy of the same revision
 
 ### Functional regression on `de4df7e`
 
-The current [test list](../../tb/sim.toml) and [item table](../../vplan/ddr_mc_items.xlsx) schedule 107 simulations for 48 tests and 37 items. The 105 results above belong to `cc43591`.
+On 2026-12-28 the reviewer ran the [functional regression and limit checks](#checking-the-exact-limits) on a clean checkout of `de4df7e`, using macOS, kirimasim 0.7.4 and UVM 2020.3.2. The first simulation started at 21:35:30 JST and the last ended at 21:45:12 JST. The 105 runs on `cc43591` above are separate.
+
+| Check | Result on `de4df7e` |
+| --- | --- |
+| Simulations | All 107 passed on the first attempt. The tests and seeds matched the [item table](../../vplan/ddr_mc_items.xlsx) |
+| Tests and items | The [48 tests](../../tb/sim.toml) covered 37 items, including all 33 of priority 1 and four of priority 2. The other 75 items were outside this run |
+| Goals | 46 tests declared goals. Counting each goal once per run, all 299 were met. The two performance tests checked limits directly |
+| `ddr_rules` | Zero reports at both the PHY interface and the pins in every run |
+| Performance | PERF-01 took 14 cycles against a limit of 20. PERF-03 took 957 cycles against a limit of 1,280 |
+| Coverage measured by the runner | Lines 898 of 901, branches 565 of 568, toggles 15,866 of 16,772, covergroups 103 of 131, RTL covers 17 of 70. D6 sets the goals |
+
+LIM-05 passed at both DDR4-1600 and DDR4-2400. All 19 integrated paths hit their limits exactly at each speed. The separate TRP_MRS check passed 20 pairs at each speed, each pair comprising one exact case and one a slot below the limit.
+
+The reviewer changed one input at a time in copies of the results. The script rejected all six changes. The first four omitted a run, duplicated a seed, marked a run as failed or mixed two builds. The last two removed one exact TRP_MRS case or all integrated TRCD hits at DDR4-1600.
+
+### Local checks on `de4df7e`
+
+On 2026-12-28 the reviewer ran `python3 tools/local_ci.py` from 21:45:37 to 22:12:01 JST. It exited with code 0. Thirteen checks passed, including detection of all 202 planted bugs. The script reported `none` for `unr` and `init` because they had nothing to check. Neither counts as a pass.
+
+Formal verification covered 11 targets. It found no violations of 109 assertions up to the checked depths and reached 43 cover properties. Of these 152 results, 71 were recorded with both `kirimasim-formal-native` and `kirimasim-formal`, and 81 with `kirimasim-formal` alone.
 
 ## Run times of the first regression
 
@@ -202,7 +221,7 @@ After the correction 8 seeds of `t_faw_over_enable` and 8 of `t_turn_over_enable
 
 ## After the review of Codex
 
-The first [review](review-d5.md) of `ae622b5` on 2026-12-28 raised points 1–14 and two further cases for BAD-01 and INT-02. A second look found point 15. The corrections through `de4df7e` change the D5 bench and its tests. No RTL change was needed.
+The first [review](review-d5.md) of `ae622b5` on 2026-12-28 raised points 1–14 and two further cases for BAD-01 and INT-02. A second look found point 15. The independent review of `de4df7e` found points 1–15 and both additional cases resolved. It found no new RTL fault. The review grants no approval. D6 needs a separate go from the maintainer.
 
 | # | Gap in the bench | What changed |
 | --- | --- | --- |
@@ -285,11 +304,10 @@ A planted bug of the design also names in its first lines what it breaks. The se
 
 | What | How to check it |
 | --- | --- |
-| Completion of the independent review of the corrections | Check the follow-up in [the review](review-d5.md) under Q-41 |
 | Goals that fail only rarely. Five seeds do not show them | The nightly regression of D6 with new seeds |
 | The places of the planted bugs that this bench misses, or finds by chance: LIM-06, ACC-01 and EN-05 | Their tests in D6, and these bugs once more |
 | QDEPTH other than 8 | A second build with another QDEPTH |
 | A counter that passes 2 to the power of 32 | A test that sets the counters from outside |
 | The other four measures of section 7.2, coverage goals, long random runs | D6 |
 | An internal error of kirimasim 0.7.4, also with 0.7.5 on macOS: `SIR verifier: foreign objects: empty or duplicate reflected name`. It stops the build and takes two things: an `import "DPI-C"` with `context` anywhere in the design, which nobody has to call, and a class with an unpacked array as `localparam` that one of its methods reads with a variable index | It is reported as [issue 460](https://github.com/kurochan001/kirimasim/issues/460). The session of D2 reduced it and tried 0.7.5. Linux is not tried. The bench uses an ordinary variable of the class. A `const static` array, or the array as a `localparam` of the package, builds too. Build the reduced file of the issue with the release that closes it |
-| Linux, and a run in CI | Push, when the maintainer says so |
+| Linux and the hosted CI run | Push, when the maintainer says so |
