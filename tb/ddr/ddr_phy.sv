@@ -47,9 +47,18 @@ module ddr_phy #(
 
   // Every edge at the pins is counted from the last edge of clk, in 16 steps of a cycle. So the rounding to 1 ps never adds
   // up, and CK has exactly four periods in each cycle. Half a ps is rounded up: with 3333 ps the middle of a cycle is at 1666.5,
-  // and the PHY may not read before it. HALF_UP lets no error of the floating point decide this
-  localparam realtime HALF_UP = 1.0e-7;
-  realtime start = 0, period = 0;
+  // and the PHY may not read before it. The numbers are whole ps, because a real number of ns has less room behind the point the
+  // later it is, and its error would decide about the half
+  longint start = 0, period = 0;
+
+  function automatic longint now_ps();
+    return longint'($realtime * 1000.0);
+  endfunction
+
+  function automatic longint after_steps(input int number);     // ps from the edge of clk to a step
+    return (period * number + 8) / 16;
+  endfunction
+
   bit      was_reset = 1'b0;              // before the first reset the outputs of the block mean nothing
   bit      quiet = 1'b1;                  // this cycle has begun with a reset
 
@@ -106,12 +115,12 @@ module ddr_phy #(
   // a change that is undone in the same moment has no width and is none. So each change brings a look after all else that is
   // planned, a later change of this moment brings another one, and the last look holds
   slot_t    stands [4];                   // the interface at the last look
-  realtime  looked_at = 0;
+  longint   looked_at = 0;
   bit       look = 1'b0;
   bit       watching = 1'b0;              // from the middle of a cycle to the next edge of clk nothing with a meaning may change
   bit [3:0] differs = '0;                 // the phases that the last look found changed since the middle
   bit [3:0] late = '0;                    // the same for all moments of this cycle that are over, and the first such moment
-  realtime  late_at = 0;
+  longint   late_at = 0;
 
   function automatic void end_moment();
     if (late == 0) late_at = looked_at;
@@ -123,8 +132,8 @@ module ddr_phy #(
   always @(dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_act_n, dfi.phy_bg, dfi.phy_ba, dfi.phy_a,
            dfi.phy_wrdata_en, dfi.phy_wrdata, dfi.phy_wrdata_mask, dfi.phy_rddata_en) look <= !look;
   always @(look) begin
-    if (looked_at < $realtime) end_moment();
-    looked_at = $realtime;
+    if (looked_at < now_ps()) end_moment();
+    looked_at = now_ps();
     for (int phase = 0; phase < 4; phase++) begin
       stands[phase] = slot_of(phase);
       differs[phase] = watching && meaning(stands[phase]) !== meaning(held[phase]);
@@ -133,9 +142,9 @@ module ddr_phy #(
 
   // At an edge of clk. The values of the next cycle come in this same moment, maybe before this process runs, and are not late
   function automatic void end_watch();
-    if (looked_at < $realtime) end_moment();
+    if (looked_at < now_ps()) end_moment();
     if (late != 0)
-      report("PHY_LATE", $sformatf("the phases %b changed in the second half of the cycle, %0.3f ns after its beginning", late, late_at - start));
+      report("PHY_LATE", $sformatf("the phases %b changed in the second half of the cycle, %0d ps after its beginning", late, late_at - start));
     late = '0;
     differs = '0;
     watching = 1'b0;
@@ -184,8 +193,8 @@ module ddr_phy #(
       if (!dqs_1[i] && !dqs_0[i]) lost = $realtime;
       else begin
         if (lost != 0 && lost != $realtime) {was_1, was_0} = 2'b00;
-        if (dqs_1[i] && was_0) take_rise <= #(period / 16) !take_rise;
-        if (dqs_0[i] && was_1) take_fall <= #(period / 16) !take_fall;
+        if (dqs_1[i] && was_0) take_rise <= #(after_steps(1) * 1ps) !take_rise;
+        if (dqs_0[i] && was_1) take_fall <= #(after_steps(1) * 1ps) !take_fall;
         was_1 = dqs_1[i];
         was_0 = dqs_0[i];
         lost = 0;
@@ -302,10 +311,10 @@ module ddr_phy #(
   end
 
   always @(posedge dfi.clk) begin
-    automatic realtime now = $realtime;
+    automatic longint now = now_ps();
     end_watch();
-    if (period > 0 && !quiet && (now - start > period + 0.0025 || now - start < period - 0.0025))
-      report("PHY_CLOCK", $sformatf("a period of %0.3f ns after one of %0.3f ns", now - start, period));
+    if (period > 0 && !quiet && (now - start > period + 2 || now - start < period - 2))
+      report("PHY_CLOCK", $sformatf("a period of %0d ps after one of %0d ps", now - start, period));
     if (start > 0) period = now - start;
     start = now;
     cycle++;
@@ -315,7 +324,7 @@ module ddr_phy #(
     dfi.phy_rddata <= 'x;
     if (quiet) flush();
     if (period > 0) for (int i = 0; i < 16; i++) begin
-      if (i > 0) #(start + period * i / 16 + HALF_UP - $realtime);
+      if (i > 0) #((after_steps(i) - after_steps(i - 1)) * 1ps);
       step(i);
     end
   end

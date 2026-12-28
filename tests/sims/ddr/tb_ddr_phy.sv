@@ -18,13 +18,17 @@ module tb;
   parameter int BURSTS = 50;                       // for each of them
   parameter int RESETS = 40;
   parameter bit FAULTS = 1'b0;
+  parameter int START  = 0;                        // ms before the first edge of clk. A late cycle has the same edges as an early one
   localparam bit FAST = PERIOD < 4000;
 
   logic clk = 1'b0, rst_n = 1'b1;
   int   period = PERIOD;                           // only the last mistake changes it
-  always begin
-    #(period / 2 * 1ps) clk = 1'b1;
-    #((period - period / 2) * 1ps) clk = 1'b0;
+  initial begin
+    if (START > 0) #(START * 1ms);
+    forever begin
+      #(period / 2 * 1ps) clk = 1'b1;
+      #((period - period / 2) * 1ps) clk = 1'b0;
+    end
   end
   dfi_if   dfi (.clk(clk), .rst_n(rst_n));
   ddr4_if  pins ();

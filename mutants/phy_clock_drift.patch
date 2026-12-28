@@ -4,12 +4,12 @@ Check: ddr_phy_2400
 Expects: CK rises
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -315,7 +315,7 @@
+@@ -324,7 +324,7 @@
      dfi.phy_rddata <= 'x;
      if (quiet) flush();
      if (period > 0) for (int i = 0; i < 16; i++) begin
--      if (i > 0) #(start + period * i / 16 + HALF_UP - $realtime);
-+      if (i > 0) #(period / 16);
+-      if (i > 0) #((after_steps(i) - after_steps(i - 1)) * 1ps);
++      if (i > 0) #(after_steps(1) * 1ps);
        step(i);
      end
    end

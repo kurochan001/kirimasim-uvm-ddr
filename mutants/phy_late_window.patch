@@ -4,8 +4,8 @@ Check: ddr_phy_reports
 Expects: 0 reports for a pulse on phy_cs_n from 95 to 98 percent
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -318,5 +318,6 @@
-       if (i > 0) #(start + period * i / 16 + HALF_UP - $realtime);
+@@ -327,5 +327,6 @@
+       if (i > 0) #((after_steps(i) - after_steps(i - 1)) * 1ps);
        step(i);
      end
 +    watching = 1'b0;

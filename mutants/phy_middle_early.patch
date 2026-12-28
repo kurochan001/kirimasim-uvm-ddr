@@ -1,15 +1,15 @@
-What: With a cycle of 3333 ps the PHY reads the interface half a ps before the middle in some cycles
+What: With a cycle of 3333 ps the PHY reads the interface half a ps before the middle
 Block: ddr_phy
 Check: ddr_phy_reports
 Expects: that comes 1 ps before the middle
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -315,7 +315,7 @@
-     dfi.phy_rddata <= 'x;
-     if (quiet) flush();
-     if (period > 0) for (int i = 0; i < 16; i++) begin
--      if (i > 0) #(start + period * i / 16 + HALF_UP - $realtime);
-+      if (i > 0) #(start + period * i / 16 - $realtime);
-       step(i);
-     end
-   end
+@@ -56,7 +56,7 @@
+   endfunction
+ 
+   function automatic longint after_steps(input int number);     // ps from the edge of clk to a step
+-    return (period * number + 8) / 16;
++    return (period * number + 7) / 16;
+   endfunction
+ 
+   bit      was_reset = 1'b0;              // before the first reset the outputs of the block mean nothing

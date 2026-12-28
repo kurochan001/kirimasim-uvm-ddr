@@ -4,7 +4,7 @@ Check: ddr_phy_reports
 Expects: 1 reports for a pulse on the signal 6 of REFRESH
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -91,7 +91,6 @@
+@@ -100,7 +100,6 @@
      if (s.wr === 1'b0) {s.data, s.mask} = '0;
      if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
      else if (s.act_n === 1'b1) case (s.a[16:14])

@@ -30,12 +30,13 @@ class NotRun(Exception):
     """A tool is missing."""
 
 
-def simulate(work: Path, name: str, arguments: list[str]) -> tuple[int, str, Any]:
+def simulate(work: Path, name: str, arguments: list[str], limit: str = "1ms") -> tuple[int, str, Any]:
+    """`limit` is the time in the simulation at which a run that has not ended is stopped."""
     kirimasim = toolchain.find_kirimasim()
     if kirimasim is None:
         raise NotRun("kirimasim is not found")
     result = work / f"{name}.result.json"
-    command = [str(kirimasim), "--timescale=1ns/1ps", "--top=tb", *arguments, "--fail-on-error", "--max-time=1ms", f"--result={result}"]
+    command = [str(kirimasim), "--timescale=1ns/1ps", "--top=tb", *arguments, "--fail-on-error", f"--max-time={limit}", f"--result={result}"]
     done = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=300)
     (work / f"{name}.log").write_text(done.stdout, encoding="utf-8")
     return done.returncode, done.stdout, verdict.read_result(result)

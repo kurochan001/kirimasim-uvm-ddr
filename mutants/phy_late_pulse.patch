@@ -4,7 +4,7 @@ Check: ddr_phy_reports
 Expects: 0 reports for a pulse on phy_cs_n from 65 to 75 percent
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -115,7 +115,7 @@
+@@ -124,7 +124,7 @@
  
    function automatic void end_moment();
      if (late == 0) late_at = looked_at;

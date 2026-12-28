@@ -8,6 +8,7 @@
 `ddr_phy` has both models behind the PHY interface: all pairs of CL and CWL, every delay of the PHY, and resets at any time.
 `ddr_phy_2400` does so with the clock of the faster device, and once more with a clock that four periods of CK do not divide.
 `ddr_phy_reports` plays a controller with mistakes, at all three clocks. With a latency that is wrong by one clock no line may be right.
+One more run has the first edge of clk after 1.1 s, when a real number of ns is too coarse to decide about half a ps.
 """
 
 from __future__ import annotations
@@ -36,10 +37,10 @@ def counted_checks(log: str) -> list[str]:
     return [] if re.search(r"^CHECKS [1-9]\d*$", log, re.MULTILINE) else ["the log has no count of checks"]
 
 
-def announced(work: Path, name: str, arguments: list[str], parts: int) -> list[str]:
+def announced(work: Path, name: str, arguments: list[str], parts: int, limit: str = "1ms") -> list[str]:
     """A run whose lines "PART <name>: <labels>" say which reports of the models come until the next one. No other report may
     come, and each label has to. The bench reports with TB, which is never expected."""
-    code, log, result = simulate(work, name, arguments)
+    code, log, result = simulate(work, name, arguments, limit)
     found: list[tuple[str, set[str], set[str]]] = [("the start", set(), set())]
     for line in log.splitlines():
         if part := PART.match(line):
@@ -75,9 +76,11 @@ def ddr_phy_2400(work: Path) -> list[str]:
 
 
 def ddr_phy_reports(work: Path) -> list[str]:
+    # A name that goes on with a digit, since scripts/mutate.py reads no other log beside the first one
     return (announced(work, "ddr_phy_reports", [*BOTH, "-GFAULTS=1", "--seed=1"], 123)
             + announced(work, "ddr_phy_reports_2400", [*BOTH, "-GFAULTS=1", "-GPERIOD=3332", "--seed=2"], 123)
-            + announced(work, "ddr_phy_reports_3333", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "--seed=3"], 123))
+            + announced(work, "ddr_phy_reports_3333", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "--seed=3"], 123)
+            + announced(work, "ddr_phy_reports_3333_late", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "-GSTART=1100", "--seed=4"], 123, "1101ms"))
 
 
 SIMS: dict[str, Callable[[Path], list[str]]] = {

@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: CS_n is not that of the slot
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -258,9 +258,9 @@
+@@ -267,9 +267,9 @@
    endtask
  
    task automatic step(input int number);
