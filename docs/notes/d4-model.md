@@ -63,7 +63,7 @@ Each report is an `$error` whose text begins with a label.
 | `PHY_STROBE` | No strobe from the DRAM while phy_rddata_en was 1 |
 | `PHY_SLOTS` | phy_rddata_en was 1 for a number of slots that makes no whole line |
 | `PHY_PIN` | X or Z on phy_reset_n, phy_cke, phy_cs_n or an enable |
-| `PHY_LATE` | The interface changed in the second half of a cycle, if only for a moment. The report comes at the next edge of clk, once for the cycle |
+| `PHY_LATE` | The interface changed in the middle or in the second half of a cycle, also if it changed back at a later time. The report comes at the next edge of clk, once for the cycle |
 | `PHY_CLOCK`, `PHY_SETTING` | The period of clk changed, or a delay is out of range |
 
 A wrong latency shows as wrong data and, at the ends of a row of bursts, as `PHY_STROBE` or `DRAM_DATA`. The models check no limit of time: that includes the waits of the start, the time that CK has to be stable, and the number of refreshes. Content does not fade without refresh.
@@ -75,7 +75,7 @@ A wrong latency shows as wrong data and, at the ends of a row of bursts, as `PHY
 - X comes on DQ, with strobes, where the model cannot know: a closed bank, a bank with two ACTIVATEs, a line whose WRITE is still under way, two lines at one time.
 - The model also has what it needs to obey the registers beyond section 5.3: bursts of 4, the choice by A12, additive latency, the mask off, the outputs off. Everything else that changes what happens at the pins is a `DRAM_MODE`. Electrical settings, such as the termination, have no effect and no report.
 - A mode register may be written again, and its last value holds. The order counts for the first writes, and one write of MR0 has to reset the DLL. A setting that the model does not have is reported when it is written, also when a later write takes it back. After that write the model works.
-- The PHY reads the interface in the middle of a cycle. A line could not go back after one cycle otherwise, because its last data is then still in the DRAM. So the outputs of the block have to be stable in the second half of the cycle, and the PHY watches them until the next edge of clk. It leaves out what means nothing: the other signals of a slot without a command, and the data and mask of a slot without write data. In a cycle that begins with a reset it does not look at the interface.
+- The PHY reads the interface in the middle of a cycle. A line could not go back after one cycle otherwise, because its last data is then still in the DRAM. It takes what stood there before this moment. So the outputs of the block have to be stable from the middle on, and the PHY watches them until the next edge of clk. It leaves out what means nothing: the other signals of a slot without a command, the data and mask of a slot without write data, and with a command the bits that the table of section 2.4 does not specify. In a cycle that begins with a reset it does not look at the interface.
 - CK rises for a slot 3 DRAM clocks after the slot begins. Commands, write data, RESET_n and CKE have this same delay.
 - All edges of the pins are counted from the last edge of clk, so rounding to 1 ps does not add up.
 - Without a line phy_rddata is X. Outside write data DM_n is 1.
@@ -90,19 +90,19 @@ On macOS arm64, on a machine with much other work, so the CPU time counts and no
 | `ddr_dram` | All 128 pairs of CL 9 to 24 and the 8 values of CWL, each address bit, masks, the back door, bursts of 4, 24 starts that write each mode register twice, resets | Pass, 346,911 checks |
 | `ddr_dram_2400` | The same with a clock of 0.833 ns | Pass, 346,659 checks |
 | `ddr_dram_reports` | 98 parts, nearly all with one mistake each | Pass: the announced labels alone, and in the right number |
-| `ddr_phy` | All 90 pairs with CWL up to CL and 50 bursts for each, the delays 1, 2, 7, 16 and a changing one, 40 resets with traffic under way, 5 at a chosen phase, the places of the bytes, and outputs that move within a cycle | Pass, 1,910,136 checks, 3,037 lines |
-| `ddr_phy_2400` | The same with clk at 3.332 ns, and 20 pairs at 3.333 ns, where a DRAM clock is no whole number of ps | Pass, 2,172,518 and 802,241 checks |
-| `ddr_phy_reports` | 97 parts at each speed: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 876,637 and 955,757 checks |
+| `ddr_phy` | All 90 pairs with CWL up to CL and 50 bursts for each, the delays 1, 2, 7, 16 and a changing one, 40 resets with traffic under way, 5 at a chosen phase, the places of the bytes, and outputs that move within a cycle | Pass, 1,910,286 checks, 3,040 lines |
+| `ddr_phy_2400` | The same with clk at 3.332 ns, and 20 pairs at 3.333 ns, where a DRAM clock is no whole number of ps | Pass, 2,172,495 and 802,220 checks |
+| `ddr_phy_reports` | 111 parts at each speed: a controller with wrong latencies, without a mask, without a mode register, and a wrong interface | Pass, 905,086 and 985,240 checks |
 
 `ddr_phy` took about 6 s of CPU time and 21 MB before the review, and has not been measured since.
 
 The latency test of D4 is a part of `ddr_phy_reports`. For CL 10 to 23, with CWL values from 9 to 18, the controller is one clock too long and one clock too short, first in CL and then in CWL. In each of these 56 cases at each speed all 24 lines came back wrong. With a wrong CWL none was stored right, and with a wrong CL all were. With the right latencies all were right.
 
-Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After the corrections two more seeds of `ddr_phy`, one at 3.332 and one at 3.333 ns, and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` at each speed gave the announced reports alone. The DRAM and its bench have not changed since, so their seeds were not repeated.
+Four more seeds of `ddr_dram`, `ddr_phy` and `ddr_phy_2400` each had no error. Two runs of `ddr_dram` and of a shorter `ddr_phy` with `--race-seed` had none either. After the corrections, and again after the [answers](#the-answers-to-q-35-to-q-37), one more seed of `ddr_phy` at 5 ns, at 3.332 and at 3.333 ns and two runs with `--race-seed` had no error, and one more seed of `ddr_phy_reports` at each speed gave the announced reports alone. The DRAM and its bench have not changed since, so their seeds were not repeated.
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/<new directory>` finds all 22: 10 in the PHY and 12 in the DRAM. Six of them came with the [corrections](#after-the-review). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
+`python3 scripts/mutate.py --out work/<new directory>` finds all 25: 13 in the PHY and 12 in the DRAM. Six of them came with the [corrections](#after-the-review), and three with the [answers](#the-answers-to-q-35-to-q-37). The unit test of the mutants wanted each block in `docs/strategy/blocks.toml`, which lists the design alone. It now also takes `tb/ddr/<block>.sv`.
 
 ## Answers to the questions
 
@@ -125,7 +125,7 @@ Codex reviewed the models at `9a7bab7` and left its findings about them in a fil
 | --- | --- | --- | --- |
 | A command at the edge of CK that falls on the edge of clk with rst_n at 0 | 3#2, 9.1#2, Q-25 | The PHY already dropped it, with all slots in flight. No test looked at the edge itself: the bench compared the pins 1 ps later | The model did not change. `ddr_phy` sends an ACTIVATE in each phase, and in all four, before a reset. It counts what a device accepts at each edge of CK. Only phase 0 arrives |
 | Where the bytes lie | 2.4#16 to 2.4#23 | The place was right. The bench compared the back door with its own content, but no value came by hand, and nobody looked at the lines beside | The model did not change. `ddr_phy` writes a line with values by hand: all bytes, some bytes on both lanes and both edges of the strobes, and none, and then the line in the other bank group. Seven places beside it have other bytes and have to keep them |
-| Stability of the interface | 2.4#4, 2.4#5, 2.4#22 | A gap. The PHY compared the interface once, at 15/16 of the cycle. It missed each pulse that was over by then, and each change after it | The PHY watches the interface from its reading to the next edge of clk. `ddr_phy_reports` puts a pulse on each of the 11 outputs in four parts of the second half. The model of before missed all 44 at both speeds, and now each has its one report |
+| Stability of the interface | 2.4#4, 2.4#5, 2.4#22 | A gap. The PHY compared the interface once, at 15/16 of the cycle. It missed each pulse that was over by then, and each change after it | The PHY watches the interface from its reading to the next edge of clk. `ddr_phy_reports` puts pulses on each of the 11 outputs in the second half. The model of before missed all of the first 44 at both speeds, and now each has its one report |
 
 The third point led to one more gap in the bench. Its outputs changed at the edge of clk alone, so a PHY that reads too early passed. In one cycle of four of `ddr_phy` the outputs are now wrong for a part of the first half. In another one of four the signals that mean nothing change in the second half.
 
@@ -144,13 +144,7 @@ The bench of before passes with `phy_reset_after_ck` and with `phy_reads_early`.
 
 The review also compared the codes of CL 9 to 24 and of the eight values of CWL with a public copy of document [2], section 1.5, and found them the same. The original was not available to it, and this session has not compared them itself. It names as not checked: the combinations with the speed of the device, the bits of `FOREIGN`, and the electrical timing. It ran the test of the places after the full waits of 200 and 500 us. The bench cuts them short, and the models check no time.
 
-Three things the specification does not say. They are questions to the maintainer, and the model does what the recommended answer says unless the table says otherwise:
-
-| Clause | Question | Recommended |
-| --- | --- | --- |
-| 2.4#4, 2.4#5, 2.4#22 | "Each output" is stable in the second half. Does this hold for a signal that is not specified in its slot? | No. Nobody uses its value |
-| 2.4#4 | Is a change exactly in the middle of the cycle still in time? | No, the value has to be there before. The model does not decide this today: it reports the change only when it has read the interface before it at this same time |
-| 2.4#4 | An output changes and changes back at one time of the simulation, as combinational logic can. Is this a change? | No, it has no duration |
+The three questions that this session had after the review are [answered](#the-answers-to-q-35-to-q-37).
 
 What the session saw for these corrections, beyond the [list](#what-this-session-has-seen) below:
 
@@ -158,6 +152,34 @@ What the session saw for these corrections, beyond the [list](#what-this-session
 - Some of these questions say in passing how the RTL works: that it keeps what is left of each limit (Q-11), how soon and in which order it sends a REFRESH (Q-14, Q-18, Q-19), and when its refresh debt stops (Q-20). Others say what `ddr_rules` does or leaves out (Q-11, Q-17, Q-20 to Q-23). None of the three points is about these things.
 - With the request came a newer `HANDOFF.md`, and the state of git in the original repository: names of changed files of the RTL and its benches, and first lines of commits. The session listed the names of the planted bugs on `main`, which hint at faults of the RTL. It opened none of these files.
 - From the original repository it took eight files by name: the text of the specification in two forms, its two Word files, the questions in both languages, and `scripts/mutate.py` with its test. It fetched no history.
+
+## The answers to Q-35 to Q-37
+
+The answers came on 2026-12-28, each as recommended. They are about the PHY interface, which `ddr_dram` does not see, so `ddr_dram` has not changed. The session tried the PHY of `f166869` first. It kept to none of the three in full.
+
+| ID | Answer | What the PHY of before did | Now |
+| --- | --- | --- | --- |
+| Q-35, 2.4#4, 2.4#22 | An output without a meaning in a slot need not be stable | It left out a slot without a command or without write data. It reported a late change of the bits that the table of section 2.4 does not specify for PRECHARGE, REFRESH and ZQCL | These bits are left out too |
+| Q-36, 2.4#4 | A change exactly in the middle of the cycle is not in time | It reported the change only when it had read the interface before it in this moment. Otherwise it took the new value without a word | It takes the value from before the middle and reports the change, in both orders of the processes |
+| Q-37, 2.4#4 | A change that is undone in the same moment of the simulation is none | It reported a change that was undone after one or more rounds of nonblocking assignments. In the middle it could take the value in between and send a command that nobody gave | It judges a moment by what it leaves behind |
+
+The answer to Q-36 allows a report that depends on the order of the processes. In this model it does not. The bench makes each change once planned before the reading of the PHY and once after it, and counts that both orders came up. Two runs with `--race-seed` gave the same result.
+
+The tests are in `ddr_phy_reports`, at 5 ns and at 3.332 ns:
+
+- For Q-35, pulses on the signals of a slot to which they mean nothing, and on six bits in the slots of PRECHARGE for one and for all banks, REFRESH and ZQCL. The bits that these commands specify are reported.
+- For Q-36, a change of each of the 11 outputs in the middle, in both orders. Each has one report, and the pins show the value from before.
+- For Q-37, changes of each output that are undone at once or after one to three rounds, in the first half, in the middle in both orders, and twice in the second half. None is reported, and none reaches the pins.
+
+`ddr_phy` has two of them in its random traffic too: signals without a meaning change from the middle on, and in one cycle of eight every output changes and changes back in one moment. Its outputs also get their values as late as 1 ps before the middle.
+
+| Planted bug | What it does | Found by |
+| --- | --- | --- |
+| `phy_late_open_bits` | A late change counts in the bits that REFRESH leaves open | `ddr_phy_reports` |
+| `phy_middle_in_time` | A change in the middle passes when it comes before the reading | `ddr_phy_reports` |
+| `phy_width_ignored` | A late change counts also when it is undone in the same moment | `ddr_phy_reports` |
+
+For this the session read the three rows of the questions, and searched the specification on `main` for changes in the sections 2.4, 3, 5.3, 5.4, 9.1 and 9.3. There were none. It took `mutate.py`, `verdict.py`, `harness.py` and two unit tests from `main`. The row Q-35 says in passing that registers drive all these outputs in the RTL. With the request a newer `HANDOFF.md` came again without being asked for. It names a second fault of the RTL, a `TFAW` that did not hold over a quick disable and enable, and the numbers of its planted bugs.
 
 ## What this session has seen
 
@@ -212,4 +234,5 @@ What the session cannot be sure of:
 | The models with the RTL, and with `ddr_rules` at the pins | D5 |
 | A DRAM whose strobes do not stand exactly at the edges of CK. By its construction the PHY takes strobes that are late by less than a quarter of a clock, and nothing has tried it | D7, or a delay in the strobes of `ddr_dram` |
 | What `--race-check=3` of kirimasim says: one warning for each bench, about the order in which two processes wake at time 0. The runs passed, and nobody has followed it up | Read the guide of kirimasim about this option |
+| A change in the middle of a cycle of 3.333 ns. The middle is no whole number of ps there, and the model takes the rounded one | Nothing to check while the outputs change at the edge of clk alone |
 | Linux, and a run in CI | Push, when the maintainer says so |
