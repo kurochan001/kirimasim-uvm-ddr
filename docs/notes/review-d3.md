@@ -71,3 +71,26 @@ I read `e87f1f3` (mutation results and harness) and `9e6b7b6` (manager, self-tes
 - B. For `python3 scripts/mutate.py --only quiet --out ...` add just `ap_quiet: assert property (1'b1);` before `ap_aw_hold` in `axi4_if.sv`. Use `Check: axi4_rules` and `Expects: ap_quiet`. The good and changed logs have the same 100 part markers and error texts combined, ignoring source locations. `part_faults` returns an empty list for each. The harness correctly flags an unexercised assertion. Mutation matching credits that explanation even though the assertion cannot fail.
 - C. Guard only the report at `axi4_mgr_driver.svh:188` with `if (w_beat == 0)`. Leave `give_up` unconditional. The total number of stuck reports falls from three to two on each seed. The normal check counts remain unchanged.
 - D. Replace the call at `axi4_mgr_seqs.svh:96` with `t.choose_data(0)` for writes. In a separate probe send 64 single-beat writes at 0x2000 per setting. With `with_holes=0` all observed masks were FF. At 100, the original sequence produced 60 and 56 masks other than FF on the two seeds. The changed one gave zero on each seed and failed the added check.
+
+## Third look, 2026-12-28
+
+I compared `fc19d5b` and `c378332` with points 7–10 and the [author's record](d3-axi4-mgr.md#after-the-second-look). The submitted driver handles the cases below. I found one additional gap in the self-test. All experiments used copies of `c378332` under `work/` with kirimasim 0.7.4.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11 | check | `tb_axi4_mgr.sv:508–525` | D3 timeout contract | All 21 cases of a first offer near timeout send writes. The earlier stalled AR is already valid when the driver gives up. A first AR after timeout escapes both checks. | In a copy restore `drive(); watch();` only when `ar_todo` is nonempty and both write queues are empty. The original self-test still reports `pass axi4_mgr`, with 74,364 and 76,288 checks. | Also test a single read with READY high, replies muted and address waits around the timeout. Check the first ARVALID cycle and any acceptance against the end of the item. |
+
+With `max_silence=10` and a reset between waits 8, 9 and 10, the submitted driver produced one read at 8 and none at 9 or 10. The changed copy at 9 gave `end=54 valid=55 reads=1`. Comparing the observed AR cycle with the end produced `AR cycle: got 55, expected 0 to 54` on both seeds. This failure concerns the changed copy alone.
+
+### Points 7–10
+
+- 7. The driver processes sampled answers and requests before deciding whether to halt. On timeout it keeps the stalled offers and makes no fresh ones. Repeating A with equal write waits 8, 9 and 10 gave respectively one, zero and zero writes. In a separate run with all three channels stalled, releasing W alone gave `data=1 valids=110`. Releasing the addresses gave `aw=1 ar=1 data=1 valids=000 pending_r=0 pending_b=0`.
+- 8. I repeated B and the rename to `ap_aw_stable`. Both `quiet` and `absent_label` printed `MISSED` with the unexercised assertion as an explanation. The manager detections now include the seed. For tests with parts I checked the requested matches against the separate logs.
+- 9. The two interrupted writes have separate parts. `mgr_stuck_once` gave `taken after giving up, 4 beats: missing AXI4_MGR_STUCK` on each seed.
+- 10. The new aligned writes distinguish masks at both settings. `mgr_holes_ignored` gave `writes with holes: got 0, expected 40 to 64`. The threshold checks these runs and does not establish a distribution.
+
+### Runs and limits
+
+`python3 tests/sims/run.py --only axi4_mgr axi4_rules` reported two pass lines, with `CHECKS 74364` and `CHECKS 76288` for the manager. `python3 -m unittest discover -s tests -p test_mutate.py` and the same with `test_sims.py` reported 14 and 8 tests, both OK. `python3 scripts/mutate.py --only` with all 21 names from `mutants/mgr_*.patch` reported 21 detected. Twenty had the expected fault on both seeds, including `mgr_offer_after_end`. Only seed 1 had it for `mgr_page_crossed`.
+
+I did not repeat full CI, review D5 or establish coverage of every overlap of reset, timeout and backpressure. To extend 11, vary ARREADY and interleave unrelated write handshakes while counting consecutive silent cycles. No approval is recorded.
