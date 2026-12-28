@@ -32,8 +32,8 @@ class axi4_mgr_driver extends uvm_driver #(axi4_mgr_item);
         else begin
           answers(cfg.vif.cb.cycle);
           requests(cfg.vif.cb.cycle);
-          drive();
-          watch();
+          watch();                        // before the next offers: once it has given up, nothing new goes out
+          if (halted) let_go(); else drive();
         end
       end
     join

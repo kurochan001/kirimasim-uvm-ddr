@@ -1,0 +1,15 @@
+What: The driver says that the bus stands still only when no beat of a write has gone out
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: taken after giving up, 4 beats: missing AXI4_MGR_STUCK
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -185,7 +185,7 @@
+                 (cfg.vif.cb.bvalid === 1'b1 && cfg.vif.cb.bready === 1'b1);
+     silence = moved || open.size() == 0 ? 0 : silence + 1;
+     if (cfg.max_silence == 0 || silence < cfg.max_silence) return;
+-    `uvm_error("AXI4_MGR_STUCK", $sformatf("no handshake for %0d cycles with %0d bursts open, the oldest: %s", silence, open.size(), open[0].convert2string()))
++    if (w_beat == 0) `uvm_error("AXI4_MGR_STUCK", $sformatf("no handshake for %0d cycles with %0d bursts open, the oldest: %s", silence, open.size(), open[0].convert2string()))
+     give_up(1'b0);
+   endfunction
+ 

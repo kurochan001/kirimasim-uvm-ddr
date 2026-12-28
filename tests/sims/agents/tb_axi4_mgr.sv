@@ -276,7 +276,7 @@ module tb;
     task run_phase(uvm_phase phase);
       axi4_mgr_random_seq s = axi4_mgr_random_seq::type_id::create("s");
       axi4_mgr_item t, u;
-      int kinds[string], limits[$] = '{1, 2, 3, 7, 16}, wraps = 0, noted;
+      int kinds[string], limits[$] = '{1, 2, 3, 7, 16}, all_or_none[2] = '{0, 100}, wraps = 0, noted;
       string wanted[$] = '{"type 0", "type 1", "type 2", "size 0", "size 1", "size 2", "size 3", "one beat", "long", "unaligned", "to the end of the page", "overtaken"};
       phase.raise_objection(this);
       repeat (3) @(posedge clk);
@@ -351,6 +351,18 @@ module tb;
         end
         if (kind == 2) same("some bursts of the type WRAP", wraps != 0, limits[n] > 1);
         wraps = 0;
+        compare();
+      end
+
+      start_part("holes of the sequence");
+      foreach (all_or_none[n]) begin
+        int holes = 0;
+        s = axi4_mgr_random_seq::type_id::create("s");
+        s.count = 64; s.first_addr = 32'h2000; s.last_addr = 32'h2fff; s.reads = 0; s.singles = 100; s.narrow = 0; s.unaligned = 0; s.fixed = 0; s.wrap = 0; s.with_holes = all_or_none[n];
+        run_random(s);
+        foreach (all_writes[k]) if (all_writes[k].strb[0] != 8'hff) holes++;
+        same("writes on the bus", all_writes.size(), 64);
+        if (all_or_none[n] == 0) same("writes with holes", holes, 0); else in_range("writes with holes", holes, 40, 64);
         compare();
       end
 
@@ -470,8 +482,8 @@ module tb;
       repeat (5) begin send(burst(1'b0, 1, 32'h1000, 1)); compare(); end
       delay = 0;
 
-      start_part("taken after giving up", "AXI4_MGR_STUCK");
       for (int beats = 1; beats < 5; beats += 3) begin           // nothing is taken at first, or the write stops in its middle
+        start_part($sformatf("taken after giving up, %0d beats", beats), "AXI4_MGR_STUCK");
         bus(beats == 1 ? 100 : 0, beats == 1 ? 100 : 0, 0, 1'b0); mute = 1'b1; cfg.max_silence = 10;
         repeat (3) @(posedge clk);
         send(burst(1'b1, 1, 32'h7000, beats)); send(burst(1'b0, 1, 32'h7100, 2));
@@ -492,6 +504,21 @@ module tb;
         cfg.max_silence = 50;
         for (int n = 0; n < 4; n++) send(burst(n[0], 2, 32'h1000 * n, 3));
         compare();
+      end
+
+      // The time for a new address, for new data or for both comes around the edge at which the driver gives up
+      for (int which = 0; which < 3; which++) for (int late = 7; late < 14; late++) begin
+        start_part($sformatf("giving up with an offer due, case %0d, wait %0d", which, late), "AXI4_MGR_STUCK");
+        bus(0, 0, 0, 1'b0); mute = 1'b1; cfg.max_silence = 10;
+        t = burst(1'b1, 1, 32'h7000, 1); t.address_wait = which == 1 ? 0 : late; t.data_wait = which == 0 ? 0 : late;
+        send(t); t.wait_end();
+        same("given up", t.timed_out, 1);
+        repeat (20) @(posedge clk);
+        if (all_writes.size() > 0) in_range("the cycle of the address", all_writes[0].valid, 0, t.end_cycle);
+        if (all_writes.size() > 0 && all_writes[0].data.size() > 0) in_range("the cycle of the data", all_writes[0].last, 0, t.end_cycle);
+        foreach (early[n]) in_range("the cycle of the data", early[n].cycle, 0, t.end_cycle);
+        same("nothing is offered any more", {vif.arvalid, vif.awvalid, vif.wvalid}, 0);
+        reset(); mute = 1'b0; forget();
       end
       cfg.max_silence = 2000;
 

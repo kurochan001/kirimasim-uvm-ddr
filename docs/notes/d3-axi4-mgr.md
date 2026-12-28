@@ -35,12 +35,12 @@ On a Mac with Apple silicon, on 2026-12-28. The simulations also run in the chec
 
 | What | Result |
 | --- | --- |
-| The self-test `axi4_mgr`, seeds 1 and 2 | Pass, about 72,000 comparisons for each seed. The test compares what the sequence asked and got, what a small subordinate saw and sent, and what the monitor reports |
+| The self-test `axi4_mgr`, seeds 1 and 2 | Pass, about 75,000 comparisons for each seed. The test compares what the sequence asked and got, what a small subordinate saw and sent, and what the monitor reports |
 | The same with the seeds 1 to 24 | Pass |
 | Forbidden bursts, sent on purpose | Six kinds, each reported by its assertion: over a page as a write and as a read, a wrong length of WRAP and FIXED, AxCACHE, strobes outside the beat |
 | Faults of the subordinate while the agent drives | Seven kinds, each reported |
 | `axi4_rules`, which breaks each of the assertions of the interface without an agent | Pass. It is as in the template |
-| 18 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
+| 21 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
 
 The first form of the self-test had two weak places. A burst that a reset ended could look as if it had its answer, and nobody would have seen it. And two of the planted faults counted as found by a report that the self-test provokes itself. `scripts/mutate.py` now also takes the reports of UVM and the name of the part.
 
@@ -58,6 +58,19 @@ Codex [reviewed](review-d3.md) the agent on 2026-12-28 and had six findings abou
 | 6 | No change of the agent. An unknown bit of the bus is a 0 in the item, which says so now. The interface and the monitor report it, so the checks have to stay on. Step D5 tracks the written bytes and the lanes in use |
 
 The last part of the review has advice for the bench of D5, which its session has.
+
+### After the second look
+
+Codex [looked at the corrections](review-d3.md#second-look-2026-12-28) on the same day and had four more findings.
+
+| # | What was changed |
+| --- | --- |
+| 7 | The driver decides whether to give up before it makes the next offers. An offer that fell due at this edge went out after the end of its burst. The self-test has 21 cases with an address, data or both due around the edge |
+| 8 | `scripts/mutate.py` counts for a self-test only the reports of its parts, now with the seed. What the harness says beyond them, such as that no part breaks a property, explains a failure and detects nothing |
+| 9 | Each case after giving up is a part with an expected report of its own |
+| 10 | The self-test sends 64 aligned writes with `with_holes` at 0 and 64 with 100, and counts the strobes on the bus |
+
+Three planted faults came with this: `mgr_offer_after_end`, `mgr_stuck_once` and `mgr_holes_ignored`.
 
 ## Not confirmed
 

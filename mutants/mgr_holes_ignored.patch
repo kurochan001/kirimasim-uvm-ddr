@@ -1,0 +1,14 @@
+What: The random sequence writes every byte, whatever with_holes says
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: holes of the sequence: writes with holes
+--- a/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_seqs.svh
+@@ -93,6 +93,6 @@
+     t.prot = 3'($urandom);
+     t.address_wait = max_wait != 0 && chance(late_address) ? $urandom_range(max_wait, 1) : 0;
+     t.data_wait = max_wait != 0 && chance(late_data) ? $urandom_range(max_wait, 1) : 0;
+-    if (t.write) t.choose_data(chance(with_holes) ? $urandom_range(100, 1) : 0);
++    if (t.write) t.choose_data(0);
+   endfunction
+ endclass

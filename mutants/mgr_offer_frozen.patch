@@ -1,7 +1,7 @@
 What: After the driver has given up, it offers the same address and data for ever
 Block: tb/agents/axi4_mgr
 Check: axi4_mgr
-Expects: taken after giving up: writes that were taken
+Expects: taken after giving up, 1 beats: writes that were taken
 --- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
 +++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
 @@ -28,7 +28,7 @@
