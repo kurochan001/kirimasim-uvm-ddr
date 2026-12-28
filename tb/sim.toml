@@ -114,3 +114,33 @@ kind = "scoreboard"
 name = "t_passes"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_enable"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_enable_long"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_refresh_load"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_refresh_urgent"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_refresh_idle"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_disable"
+build = "ddr_mc"
+kind = "scoreboard"

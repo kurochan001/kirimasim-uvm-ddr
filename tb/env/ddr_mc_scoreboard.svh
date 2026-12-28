@@ -50,6 +50,10 @@ class ddr_mc_scoreboard extends uvm_component;
   int unsigned refused_bursts, most_reads, most_writes, commands[ddr_pkg::command_e];
   int unsigned passes_seen[int];   // how often a request was passed so many times
   int unsigned posted_reads;       // reads of a line whose write has its answer, but not its command
+  int unsigned most_owed;          // the greatest refresh debt that was certain
+  int unsigned paid_at_an_end;     // REFRESH commands within 3 cycles after the end of an interval that left a debt open. Their unit
+                                   // may have retired at the edge at which the next one came
+  int unsigned software_refreshes; // those of `commands` that software sent
   int unsigned burst_deadline = 20000;     // cycles from the address of a burst to its end. No limit of the specification: it
                                    // finds a burst that starves while others go on, which a limit on silence cannot see
 
@@ -163,6 +167,7 @@ class ddr_mc_scoreboard extends uvm_component;
     if (s.wvalid === 1'b1 && s.wready === 1'b1) take_write_data();
     if (s.rvalid === 1'b1) check_read_data();
     if (s.bvalid === 1'b1) check_response();
+    if (debt.least() > most_owed) most_owed = debt.least();
     refresh_time.step(cycle, debt.least() > int'(stored[R_REFRESH][18:16]), debt.least() > 0, waiting.num() > 0);
     for (int phase = 0; phase < 4; phase++) if (s.phy_cs_n[phase] !== 1'b1) take_command(phase);
     late = refresh_time.missing(cycle);
@@ -388,7 +393,11 @@ class ddr_mc_scoreboard extends uvm_component;
       ddr_pkg::REFRESH:  total[3]++;
       default: ;
     endcase
-    if (cycle == sw_cycle && phase == 0) begin software_command(c, slot); return; end
+    if (cycle == sw_cycle && phase == 0) begin
+      if (c.kind == ddr_pkg::REFRESH) software_refreshes++;
+      software_command(c, slot);
+      return;
+    end
     if (c.kind == ddr_pkg::NONE) begin
       problem("SCB_COMMAND", $sformatf("no command of section 2.4 in phase %0d: act_n %b bg %b ba %b a %h", phase, s.phy_act_n[phase], s.phy_bg[phase],
         s.phy_ba[2*phase +: 2], s.phy_a[17*phase +: 17]));
@@ -430,6 +439,7 @@ class ddr_mc_scoreboard extends uvm_component;
         if (late != "") problem("SCB_REFRESH_TIME", $sformatf("the REFRESH in phase %0d comes after more than 40 cycles: %s", phase, late));
         if (open_banks != 0) problem("SCB_BANK", $sformatf("REFRESH in phase %0d with the open banks %b", phase, open_banks));
         later(slot + int'(stored[R_TIM1][25:16]));
+        if (cycle - (next_tick - int'(stored[R_REFRESH][12:0])) <= 3 && debt.least() > 0) paid_at_an_end++;
       end
       default: problem("SCB_COMMAND", $sformatf("%0s in phase %0d, which only software sends", c.kind.name(), phase));
     endcase
@@ -781,6 +791,20 @@ class ddr_mc_scoreboard extends uvm_component;
   // No burst is outstanding, and each request has had its command
   function bit all_served();
     return reads.size() == 0 && writes.size() == 0 && unserved == 0;
+  endfunction
+
+  // The refresh debt that is certain, AHEAD cycles ago
+  function int owed();
+    return debt.least();
+  endfunction
+
+  function void outstanding(output int open_reads, output int open_writes);
+    open_reads = reads.size(); open_writes = writes.size();
+  endfunction
+
+  // Writes whose address the block has taken, but not yet all of their data
+  function int missing_data();
+    return need_data.size();
   endfunction
 
   function bit [31:0] register_value(bit [11:0] offset);

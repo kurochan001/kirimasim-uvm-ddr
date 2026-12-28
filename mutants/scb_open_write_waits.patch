@@ -4,10 +4,10 @@ Check: ddr_scoreboard
 Expects: write without its data, and no REFRESH: missing SCB_REFRESH_TIME
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -163,7 +163,7 @@
-     if (s.wvalid === 1'b1 && s.wready === 1'b1) take_write_data();
+@@ -168,7 +168,7 @@
      if (s.rvalid === 1'b1) check_read_data();
      if (s.bvalid === 1'b1) check_response();
+     if (debt.least() > most_owed) most_owed = debt.least();
 -    refresh_time.step(cycle, debt.least() > int'(stored[R_REFRESH][18:16]), debt.least() > 0, waiting.num() > 0);
 +    refresh_time.step(cycle, debt.least() > int'(stored[R_REFRESH][18:16]), debt.least() > 0, unserved > 0);
      for (int phase = 0; phase < 4; phase++) if (s.phy_cs_n[phase] !== 1'b1) take_command(phase);
