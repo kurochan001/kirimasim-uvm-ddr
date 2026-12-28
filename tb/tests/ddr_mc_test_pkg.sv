@@ -25,5 +25,6 @@ package ddr_mc_test_pkg;
   `include "ddr_mc_limit_tests.svh"
   `include "ddr_mc_axi_tests.svh"
   `include "ddr_mc_refresh_tests.svh"
+  `include "ddr_mc_rule_tests.svh"
   `include "ddr_mc_perf_tests.svh"
 endpackage

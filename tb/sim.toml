@@ -144,3 +144,28 @@ kind = "scoreboard"
 name = "t_disable"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_fields"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_reset_state"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_events"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_shapes"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_log"
+build = "ddr_mc"
+kind = "register"
