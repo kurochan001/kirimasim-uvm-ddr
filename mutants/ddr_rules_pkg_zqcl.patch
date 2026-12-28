@@ -5,7 +5,7 @@ Expects: command: 0x0000000000000008, wanted 0x0000000000000009
 
 --- a/tb/ddr/ddr_rules_pkg.sv
 +++ b/tb/ddr/ddr_rules_pkg.sv
-@@ -112,7 +112,7 @@
+@@ -113,7 +113,7 @@
            3'd2: if (a[10] === 1'b1) s.cmd = PRECHARGE_ALL; else if (a[10] === 1'b0) s.cmd = PRECHARGE;
            3'd1: s.cmd = REFRESH;
            3'd0: s.cmd = MRS;

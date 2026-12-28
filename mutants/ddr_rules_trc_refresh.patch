@@ -5,7 +5,7 @@ Expects: WRONG 1600_TRC_REF_0_phase_0_below: TRC_REF reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -345,7 +345,7 @@
+@@ -344,7 +344,7 @@
    function automatic void refresh();
      look(REF_OPEN);
      if (open != '0) report(REF_OPEN, $sformatf("REFRESH with the banks %b open", open));

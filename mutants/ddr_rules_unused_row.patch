@@ -5,7 +5,7 @@ Expects: WRONG bank_0_vain: ROW_UNUSED reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -394,7 +394,7 @@
+@@ -393,7 +393,7 @@
      waits();
      if (s.cmd != MRS) modes_hold();
      if (vain != '0 && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
@@ -13,4 +13,4 @@ Expects: WRONG bank_0_vain: ROW_UNUSED reported 0 times
 +      if (s.cmd != MRS) vain = '0; else rows_in_vain($sformatf("%s follows, not a REFRESH", s.cmd.name()));
      end
      if (!AT_PINS) next_is_refresh();
-     if (draining && s.cmd inside {ACTIVATE, READ, WRITE}) still_running();
+     if (draining && s.cmd inside {ACTIVATE, READ, WRITE}) refresh_ran(now);

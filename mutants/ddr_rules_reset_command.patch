@@ -5,7 +5,7 @@ Expects: WRONG reset_after_command_1_phase_0: URGENT_CMD reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -608,7 +608,7 @@
+@@ -633,7 +633,7 @@
    endfunction
  
    function automatic void judge_hasty();          // at the end of a cycle

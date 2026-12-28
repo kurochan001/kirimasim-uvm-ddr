@@ -5,11 +5,11 @@ Expects: open row:
 
 --- a/tb/ddr/ddr_cmd_if.sv
 +++ b/tb/ddr/ddr_cmd_if.sv
-@@ -32,7 +32,6 @@
+@@ -33,7 +33,6 @@
    function automatic void put(slot_t s);
      if (s.cmd inside {READ, WRITE}) s.row = rows[s.bank];
      if (s.cmd == ACTIVATE) rows[s.bank] = s.row;
 -    if (s.cmd == PRECHARGE) rows[s.bank] = 'x;
      if (s.cmd == PRECHARGE_ALL || s.reset_n === 1'b0) foreach (rows[b]) rows[b] = 'x;
-     slots[slot_count % DEPTH] = s;
-     if (s.cs_n !== 1'b1) begin commands[command_count % DEPTH] = s; command_count++; end
+     s.reset_ps = '0;
+     if (first_fall != 0 && first_fall <= longint'(s.at_ps)) begin s.reset_ps = 64'(first_fall); first_fall = 0; end

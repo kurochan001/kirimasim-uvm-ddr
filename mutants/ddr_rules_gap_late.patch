@@ -5,12 +5,12 @@ Expects: WRONG gap_disable_1: REF_GAP reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -755,7 +755,7 @@
+@@ -784,7 +784,7 @@
      if (AT_PINS) device_time();
      else begin
        data_slots();
--      if (was_enabled) gap_due(now + 1);
-+      if (was_enabled) gap_due(now);
+-      if (running) gap_due(now + 1);
++      if (running) gap_due(now);
        if (s.slot[1:0] == 2'd3) begin debt(); judge_hasty(); deadlines(); end
      end
      was_reset_n = s.reset_n === 1'b1;

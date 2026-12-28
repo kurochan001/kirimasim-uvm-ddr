@@ -1,0 +1,16 @@
+What: after a disable nobody looks at the 9 intervals
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG gap_then_proof_1_1_phase_0: REF_GAP reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -784,7 +784,7 @@
+     if (AT_PINS) device_time();
+     else begin
+       data_slots();
+-      if (running) gap_due(now + 1);
++      if (was_enabled) gap_due(now + 1);
+       if (s.slot[1:0] == 2'd3) begin debt(); judge_hasty(); deadlines(); end
+     end
+     was_reset_n = s.reset_n === 1'b1;

@@ -1,0 +1,16 @@
+What: a debt of 9 counts only when it is sure at once
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG debt_then_proof_1_1_phase_0: REF_DEBT reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -666,7 +666,7 @@
+     if (owed > 9) owed = 9;                  // the debt stays at 9, and the refresh is lost
+     if (owed_sure > 9) owed_sure = 9;
+     while (unsure.size() > owed - owed_sure) void'(unsure.pop_back());
+-    if (owed < 9) debt_told = 1'b0;
++    if (owed_sure < 9) debt_told = 1'b0;
+     else if (fits && !debt_told) begin found(REF_DEBT, $sformatf("the refresh debt is 9 since cycle %0d", tick_at), needs(9)); debt_told = 1'b1; end
+   endfunction
+ 

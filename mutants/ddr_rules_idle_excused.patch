@@ -5,7 +5,7 @@ Expects: WRONG idle_deadline_over_0_phase_0: REF_IDLE reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -560,7 +560,7 @@
+@@ -584,7 +584,7 @@
    // Judged at the end of the last cycle in time, with the registers of this cycle. What comes later is too late to excuse it: a request,
    // a disable, or a reset, which also changes POSTPONE
    function automatic void deadlines();

@@ -5,7 +5,7 @@ Expects: WRONG retired_early_0_phase_0: URGENT_CMD reported 1 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -599,7 +599,7 @@
+@@ -624,7 +624,7 @@
    function automatic void excuse();               // a REFRESH has come
      for (int n = hasty.size() - 1; n >= 0; n--) begin
        automatic bit excused = 1'b0;

@@ -5,11 +5,11 @@ Expects: WRONG device_reset_0: DEV_GAP reported 1 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -703,7 +703,6 @@
+@@ -732,7 +732,6 @@
      automatic longint slot_at = at;
      if (!AT_PINS) line_missing();
      else if (kept) begin
--      if (in.reset_fell > before_last_ps && in.reset_fell < at) at = in.reset_fell;
+-      if (s.reset_ps != 0) at = longint'(s.reset_ps);
        device_ticks(at - 1);
        device_late();
        at = slot_at;

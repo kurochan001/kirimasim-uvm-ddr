@@ -1,0 +1,16 @@
+What: of several falls of RESET_n between two slots the last one counts
+Block: ddr_cmd_if
+Check: ddr_rules_refresh
+Expects: WRONG device_two_resets_0_0: DEV_GAP reported 1 times
+
+--- a/tb/ddr/ddr_cmd_if.sv
++++ b/tb/ddr/ddr_cmd_if.sv
+@@ -45,7 +45,7 @@
+   function automatic void pins_are(logic reset_n, logic cke, longint now);
+     if (reset_n !== reset_now) begin
+       if (reset_n === 1'b1) low_ps = reset_now === 1'b0 && cke_now === 1'b0 ? now - (reset_changed > cke_changed ? reset_changed : cke_changed) : 0;
+-      if (reset_n === 1'b0) begin reset_fell = now; if (first_fall == 0) first_fall = now; foreach (rows[b]) rows[b] = 'x; end
++      if (reset_n === 1'b0) begin reset_fell = now; first_fall = now; foreach (rows[b]) rows[b] = 'x; end
+       reset_now = reset_n; reset_changed = now;
+     end
+     if (cke !== cke_now) begin

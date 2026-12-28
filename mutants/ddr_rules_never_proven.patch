@@ -1,0 +1,16 @@
+What: an enable keeps what the drain before left open
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG urgent_never_proven_phase_0: REF_URGENT reported 1 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -451,7 +451,7 @@
+     // The first interval begins with this cycle, and the debt is 0 (5.1, 5.8)
+     owed = 0; owed_sure = 0; next_tick = cycle + lim.trefi; tick_at = NEVER; gap_from = now;
+     gap_told = 1'b0; debt_told = 1'b0; idle_told = 1'b0; urgent_told = 1'b0; draining = 1'b0; quiet_since = NEVER;
+-    unsure.delete(); open_findings.delete();       // what the drain before left open is never known
++    unsure.delete();       // what the drain before left open is never known
+   endfunction
+ 
+   // The end of the work (5.1#8): these waits are over before the first cycle in which the block is not busy any more (5.1#13)

@@ -1,0 +1,16 @@
+What: the commands of an enabled block count only when the DRAM has been started
+Block: ddr_rules
+Check: ddr_rules_state
+Expects: WRONG no_start_refreshed_0_phase_0: REF_IDLE reported 1 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -779,7 +779,7 @@
+       if (s.reset_n !== 1'b1 || s.cke !== 1'b1) report(CMD_CKE, $sformatf("CS_n is 0 with RESET_n %b and CKE %b", s.reset_n, s.cke));
+       // The DRAM hears nothing without CKE, and what stands in the slot in which CKE rises has been reported. But the clauses about what an
+       // enabled block sends do not ask for RESET_n and CKE, so its commands count in any case, as the intervals and the data slots do
+-      if (running || (s.reset_n === 1'b1 && s.cke === 1'b1 && was_cke && was_reset_n)) command();
++      if (1'b0 || (s.reset_n === 1'b1 && s.cke === 1'b1 && was_cke && was_reset_n)) command();
+     end
+     if (AT_PINS) device_time();
+     else begin

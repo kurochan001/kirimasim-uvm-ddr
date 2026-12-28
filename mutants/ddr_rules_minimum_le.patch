@@ -5,7 +5,7 @@ Expects: WRONG legal_1600: TRCD reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -133,7 +133,7 @@
+@@ -132,7 +132,7 @@
      automatic int     limit = from.limit;
      if (from.at == NEVER) return;
      look(r, d == limit);

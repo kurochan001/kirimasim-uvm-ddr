@@ -5,7 +5,7 @@ Expects: WRONG closed_then_disabled_1_phase_0: REF_NEXT reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -271,7 +271,6 @@
+@@ -270,7 +270,6 @@
    // none needs another row of the bank (5.6#4). The next command of the block counts, also after a disable. Software sends its own
    // commands between the two, and they are none of the block
    function automatic void next_is_refresh();

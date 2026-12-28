@@ -1,0 +1,15 @@
+What: a reset of the block that no pin shows leaves the banks open
+Block: ddr_rules
+Check: ddr_rules_state
+Expects: WRONG no_start_block_reset_0_phase_0: ACT_OPEN reported 1 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -472,7 +472,6 @@
+     // Without a start of the DRAM it has been 0 all the time. A reset makes the block idle at once then, and after a disable it is busy for
+     // a cycle at least (5.1#13). While it ends its work a reset looks like the end of this work, so nothing is judged there. Nothing stays
+     // either way: the DRAM keeps nothing, and the block takes every bank as closed (5.1#1)
+-    if (idle && (was_enabled || draining) && s.reset_n === 1'b0) begin before_reset(); forget(); end
+     if (on && !was_enabled) enabled();
+     else if (!on && was_enabled) draining = s.reset_n === 1'b1 || (busy !== 1'b0 && !was_reset_n);
+     else if (draining && idle) begin

@@ -1,0 +1,16 @@
+What: a REFRESH that can only pay for an interval after the disable does not show that the refresh went on
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG urgent_then_proof_0_0_1_phase_0: REF_URGENT reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -648,7 +648,7 @@
+   endfunction
+ 
+   function automatic void programmed_refresh();
+-    if (owed_sure == 0 && unsure.size() > 0) refresh_ran(unsure[0]);  // it can only pay for this interval, so the debt grew at its end (5.8#2)
++    if (1'b0) refresh_ran(unsure[0]);  // it can only pay for this interval, so the debt grew at its end (5.8#2)
+     excuse();
+     look(REF_EARLY, owed == 1 && tick_at == cycle);
+     if (quiet_since != NEVER && owed_sure > 0) look(REF_IDLE, cycle == idle_from() + DEADLINE);

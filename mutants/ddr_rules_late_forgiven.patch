@@ -1,0 +1,16 @@
+What: a REFRESH that comes too late after a disable takes away what was found before it
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG urgent_then_proof_1_1_1_phase_0: REF_URGENT reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -649,7 +649,7 @@
+ 
+   function automatic void programmed_refresh();
+     if (owed_sure == 0 && unsure.size() > 0) refresh_ran(unsure[0]);  // it can only pay for this interval, so the debt grew at its end (5.8#2)
+-    excuse();
++    excuse(); open_findings.delete();
+     look(REF_EARLY, owed == 1 && tick_at == cycle);
+     if (quiet_since != NEVER && owed_sure > 0) look(REF_IDLE, cycle == idle_from() + DEADLINE);
+     if (owed_sure > int'(postpone)) look(REF_URGENT, cycle == wait_from(urgent_since) + DEADLINE);

@@ -1,0 +1,16 @@
+What: a limit that goes by after a disable is reported although nobody knows whether the refresh still ran
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG urgent_then_proof_1_0_1_phase_0: REF_URGENT reported 1 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -553,7 +553,7 @@
+   longint   unsure[$];                             // the first slots after the intervals that owed counts and owed_sure does not
+ 
+   function automatic void found(rule_e r, string text, longint ran_in);
+-    if (ran_in == NEVER) report(r, text); else open_findings.push_back('{r, text, ran_in});
++    if (1'b1) report(r, text); else open_findings.push_back('{r, text, ran_in});
+   endfunction
+ 
+   // The slot in which the refresh must have run for a debt of n, NEVER when the debt is that large in any case
