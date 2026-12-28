@@ -76,7 +76,9 @@ A report is an `$error` that begins with the place and the name of the rule, suc
 - REF_DEBT is judged 3 cycles after the end of an interval, because a refresh may be retired up to 3 cycles before its REFRESH. REF_DEBT and REF_GAP hold only with TRFC / 4 + 40 < TREFI, as section 5.8 says.
 - The last value of a mode register counts. MODE_VALUE is judged at the next command that is no MRS, or when the block is enabled.
 - Bit 8 of MR0 resets the DLL: it is the only bit that both values of section 5.3 have. A later write to MR0 without it leaves TDLLK as it is, and this bit is then not compared.
-- STABLE looks at a field only where section 2.4 gives it a meaning: the code only with a command, data and mask only in a data slot. RESET_n, CKE, CS_n and the enables always count.
+- STABLE looks at a field only where section 2.4 gives it a meaning: the code only with a command, and of it only the bits that the table specifies for this command, data and mask only in a data slot. RESET_n, CKE, CS_n and the enables always count. Every bit of the code still has to be 0 or 1 at the end of the cycle, which CMD_X looks at.
+- The middle of a cycle is half the time between two rising edges of clk. The falling edge says nothing about it. The value just before the middle is the one that has to stay.
+- The units that are retired are not visible in the two streams. A READ, WRITE or ACTIVATE while a refresh seems to be urgent is therefore reported only 4 cycles later, unless a REFRESH has come by then that shows a smaller debt. The report names the slot of the command.
 - A refresh is known to wait without a request only while STATUS.BUSY is 0. REF_IDLE says nothing about a busy block.
 - The rules of the device begin with the first ACTIVATE after a reset of the DRAM, since there is nothing to keep before it. DEV_WINDOW always holds.
 - After RESET_n is 0 the checker forgets the banks, the distances and the debt, also when CK stands still.
@@ -89,7 +91,7 @@ On 2026-12-28, when most of this part was written, the coordinating session pass
 | --- | --- | --- |
 | 2.4 | RESET_n and CKE take the same delay to the pins as the commands | Read like this before. The start now also compares the waits that both places measure |
 | 9.1 | A reset of the block resets the PHY. What is on its way is dropped, and the pins fall at once | Nothing to change. New parts reset the block while commands, data slots and a line are under way |
-| 2.4, 9.3 | The outputs at the PHY interface are valid from the middle of the cycle to its end | `dfi_mon` reads at the end. In `ddr_mon` the values now settle in the middle in half of the cycles |
+| 2.4, 9.3 | The outputs at the PHY interface are valid from the middle of the cycle to its end | `dfi_mon` reads at the end. In `ddr_mon` the values now settle just before the middle in half of the cycles |
 | 5.3 | Software may write a mode register again before step 6 | Changed. The checker had reported the second write, compared each value, and counted TDLLK from every write to MR0 |
 
 ## Tests
@@ -98,12 +100,12 @@ The benches are in `tests/sims/ddr/`, and `tests/sims/sims_ddr_rules.py` registe
 
 | Simulation | What it does | Result with seed 1 |
 | --- | --- | --- |
-| `ddr_mon` | Random slots, also with X, through both monitors, compared with what was driven. A bit that changes after the middle of a cycle and comes back, in half of the cycles. A reset of the block 1 ps before an edge of CK, at the edge and 1 ps after it. The numbers of section 5.3 against the text of the specification | Pass, 194,275 comparisons |
+| `ddr_mon` | Random slots, also with X, through both monitors, compared with what was driven. A bit that changes and comes back, in half of the cycles: in either half, over the middle, up to exactly the middle, and without a width. The length of the cycle and the time of clk at 1 change now and then. A reset of the block 1 ps before an edge of CK, at the edge and 1 ps after it. The numbers of section 5.3 against the text of the specification | Pass, 194,282 comparisons |
 | `ddr_rules_limits` | Each minimum at its limit and one clock below, alone, in all four phases, inside a group and between groups, for DDR4-1600, DDR4-2400 and 3 random settings of section 4.3. Then each limit that a register has, made greater and smaller between the two commands with a disable between them. TRCD, TRAS, TRTP and TWR need an open row, which an idle block does not have, so there the limits change without a disable | Pass, 4,141 checks in 2,077 parts, 2,076 reports, all wanted |
-| `ddr_rules_state` | Codes, X, the state of the banks, data slots and lines with every setting of their three switches, pulses, the handover to software and its phase | Pass, 510 parts, 558 reports, all wanted |
+| `ddr_rules_state` | Codes, X, the state of the banks, data slots and lines with every setting of their three switches, pulses, the handover to software and its phase | Pass, 522 parts, 566 reports, all wanted |
 | `ddr_rules_start` | The start, each wait at its limit and one below | Pass, 253 parts, 395 reports, all wanted |
 | `ddr_rules_refresh` | Both kinds of refresh limits at the limit and one above, across disable and enable | Pass, 176 parts, 110 reports, all wanted |
-| `ddr_rules_deadlines` | The deadlines of a refresh in the last cycle in time and in the next one, for a POSTPONE of 0, 3 and 7, before and after a REFRESH, and across a disable. All banks closed for requests while a refresh is due | Pass, 152 parts, 92 reports, all wanted |
+| `ddr_rules_deadlines` | The deadlines of a refresh in the last cycle in time and in the next one, for a POSTPONE of 0, 3 and 7, before and after a REFRESH, and across a disable. A request or a disable just after them. A READ or WRITE shortly before the REFRESH. All banks closed for requests while a refresh is due | Pass, 192 parts, 124 reports, all wanted |
 | `ddr_rules_random` | Legal streams of a generator that knows the limits by itself and sends as early as they allow, then streams with single violations | Pass, 21,882 commands. 12 legal streams without a report, and 10 with 833 violations, each reported once in each place |
 | `ddr_rules_full_1600`, `ddr_rules_full_2400`, `ddr_rules_full_refresh` | The waits of 200 us and 500 us, and the interval of 7.8 us, at full length | Pass, 1, 1 and 4 parts |
 
@@ -119,13 +121,14 @@ The seeds found three faults of the random bench, all corrected:
 
 ## Planted bugs
 
-`python3 scripts/mutate.py --out work/mutants` finds all 36 of them, with the script as it is at `c378332` and `scripts/verdict.py` of `0a8e21e`. Of a log with parts it counts only what a part did not announce.
+`python3 scripts/mutate.py --out work/mutants` finds all 46 of them, with the script as it is at `c378332` and `scripts/verdict.py` of `0a8e21e`. Of a log with parts it counts only what a part did not announce.
 
 | Patch | Bug | Found by |
 | --- | --- | --- |
 | `ddr_cmd_if_closed_row` | A READ to a closed bank gets the row that was open before | `ddr_mon` |
 | `ddr_rules_all_closed` | A PRECHARGE of all banks counts as one for a REFRESH whenever a refresh is due | `ddr_rules_deadlines` |
 | `ddr_rules_handover_trp` | The control may go to software before TRP is over | `ddr_rules_state` |
+| `ddr_rules_idle_excused` | A request or a disable after the 40 cycles excuses the REFRESH that has not come | `ddr_rules_deadlines` |
 | `ddr_rules_idle_requests` | The 40 cycles of an idle block count from the end of the interval, also while requests waited | `ddr_rules_deadlines` |
 | `ddr_rules_idle_retired` | An idle block has 3 cycles more for its REFRESH, as if the retirement counted | `ddr_rules_deadlines` |
 | `ddr_rules_limit_later` | A limit has the value of the time of the second command, not of the first | `ddr_rules_limits` |
@@ -134,12 +137,16 @@ The seeds found three faults of the random bench, all corrected:
 | `ddr_rules_mode_first` | Of two writes to a mode register the first value holds | `ddr_rules_start` |
 | `ddr_rules_never_refreshed` | A block that sends no REFRESH at all is not reported for the gap | `ddr_rules_refresh` |
 | `ddr_rules_next_column` | After a PRECHARGE of the idle block a READ or WRITE may come before the REFRESH | `ddr_rules_state` |
+| `ddr_rules_next_forgotten` | A disable forgets that a REFRESH has to be the next command | `ddr_rules_state` |
+| `ddr_rules_next_software` | A command of software counts as the next one after a PRECHARGE for a REFRESH | `ddr_rules_state` |
 | `ddr_rules_older_forgotten` | Of the commands to several banks only the last one counts, also when an older one holds for longer | `ddr_rules_limits` |
 | `ddr_rules_pkg_zqcl` | ZQCL is decoded without A10 | `ddr_mon` |
 | `ddr_rules_prea_bank` | PRECHARGE of all banks forgets bank 7 | `ddr_rules_limits` |
 | `ddr_rules_read_slots` | The data slots of a READ are expected after CWL | `ddr_rules_state` |
 | `ddr_rules_reset_pulse` | A reset while CK stands still is missed | `ddr_rules_start` |
 | `ddr_rules_reset_slots` | A reset keeps the data slots that are still to come | `ddr_rules_start` |
+| `ddr_rules_retired_longer` | A unit may be retired 4 cycles before its REFRESH | `ddr_rules_deadlines` |
+| `ddr_rules_retired_never` | A REFRESH soon after a READ or WRITE does not show that the urgency had ended | `ddr_rules_deadlines` |
 | `ddr_rules_software_phase` | Software may send in phase 1 too | `ddr_rules_state` |
 | `ddr_rules_tccd_group` | A READ after a READ of the other group is held to the limit inside a group | `ddr_rules_random` |
 | `ddr_rules_tdllk_any` | Every write to MR0 starts TDLLK again, also one that does not reset the DLL | `ddr_rules_start` |
@@ -150,10 +157,15 @@ The seeds found three faults of the random bench, all corrected:
 | `ddr_rules_trp_zqcl` | The wait from a PRECHARGE holds for MRS, but not for ZQCL | `ddr_rules_limits` |
 | `ddr_rules_twtr_burst` | The wait from a WRITE to a READ begins at the first data slot, not after the last | `ddr_rules_limits` |
 | `ddr_rules_unused_row` | Any command after the PRECHARGE of an unused row excuses it, not a REFRESH alone | `ddr_rules_state` |
+| `ddr_rules_urgent_anew` | A refresh that is urgent anew does not get its first cycles again | `ddr_rules_deadlines` |
 | `ddr_rules_urgent_late` | An urgent refresh has one cycle more | `ddr_rules_deadlines` |
 | `ddr_rules_urgent_stop` | The traffic may go on for one cycle more after the refresh has become urgent | `ddr_rules_deadlines` |
 | `ddr_rules_urgent_trfc` | The 40 cycles of an urgent refresh do not wait for the end of TRFC | `ddr_rules_deadlines` |
 | `ddr_rules_window` | 17 refreshes in two intervals are accepted | `ddr_rules_refresh` |
+| `dfi_mon_middle` | A change exactly in the middle of the cycle is in time | `ddr_mon` |
+| `dfi_mon_no_width` | A pulse without a width counts | `ddr_mon` |
+| `dfi_mon_open_bits` | The bits that the table of section 2.4 leaves open have to be stable too | `ddr_mon` |
+| `dfi_mon_period` | The middle is that of a clock of 5 ns, whatever the length of the cycle | `ddr_mon` |
 | `dfi_mon_pulse` | A signal that comes back before the end of the cycle has not changed | `ddr_mon` |
 | `dfi_mon_phase` | The slot number of a command at the PHY interface has no phase | `ddr_mon` |
 | `pin_mon_cke` | The monitor of the pins decodes commands while CKE is 0 | `ddr_mon` |
@@ -187,7 +199,7 @@ Q-13 and Q-17 have been compared with the public document [2] by Codex, not by t
 
 ## After the review
 
-Codex has reviewed step D4. This session was given the rows about the checker and its monitors, and later a new sentence of section 5.6. It compared each with the specification, and each was right. For the rows 4 and 8 the new tests first failed with the checker as it was. The corrections have not been reviewed.
+Codex has reviewed step D4. This session was given the rows about the checker and its monitors, and later a new sentence of section 5.6. It compared each with the specification, and each was right. For the rows 4 and 8 the new tests first failed with the checker as it was. A second look at these corrections has a section of its own below.
 
 | Row | Clause | What was found | What has changed |
 | --- | --- | --- | --- |
@@ -222,6 +234,25 @@ HANDOVER reads 5.1#8 with 5.1#9 and 5.1#13: STATUS.BUSY is 1 for as long as the 
 
 These parts of row 7 need more than the two streams, and remain for D5: the first four cycles after the write to SW_CMD, its WAIT and one command for each write need the APB; the deadline of a busy block that has no waiting request needs the AXI bursts; retirement and REF_LATE need the registers. So do CL and CWL of LAT against the mode registers at the enable.
 
+## After the second look
+
+Codex has looked at the monitors and the checker again, before the answers to Q-32 to Q-34 were in. This session was given the points 9 to 15 and a list of earlier checks. The coordinating session also passed on the questions Q-35 to Q-37 of the author of the models, with their answers. The specification has not changed for them. Each point was compared with the specification, and each holds. The new tests first failed with the checker and the monitor as they were.
+
+| Point | Clause | What was found | What has changed |
+| --- | --- | --- | --- |
+| 9 | 5.8#8 | The deadlines came up to 3 cycles late | Settled with Q-32 and Q-33 |
+| 9 | 5.8#8 | A request or a disable in the cycle after the 40 cycles hid that no REFRESH had come | REF_IDLE judges the cycles that have gone by before it looks at the new one |
+| 10 | 5.8#2, 5.8#7 | A READ was reported although the unit may have been retired before it, up to 3 cycles before its REFRESH | URGENT_CMD waits for a REFRESH. It asks whether the debt can have been small enough in the cycle of the command or in the two before it, because the first two cycles of an urgent refresh are free |
+| 11 | 5.6#9 | After a disable and an enable nothing had to follow the PRECHARGE of the idle block | The next command of the block counts, also after a disable. The commands of software between the two are none of the block |
+| 12 | 2.4#4, Q-36 | The middle was taken from the falling edge of clk, and a change exactly there passed | The middle is half the time between two rising edges, and a change at this moment is too late |
+| 13 | 2.4#4 to 2.4#15, Q-35 | A bit that has no meaning in a command had to be stable | Only the bits that the table specifies count |
+| 14 | 2.4#4, Q-37 | A change that is taken back in the same moment was reported | Of the values within one moment only the last one counts |
+| 15 | none | A planted bug could count as found by a report that its part had announced | Settled with the place at the start of each report. With the Expects of the reviewer's experiment `scripts/mutate.py` now says MISSED |
+
+Point 11 follows the words of 5.6#9, which name no exception. One case is hard on the block: it closes a used row for a refresh that is not due yet, and is then disabled. It may send no REFRESH for a debt of 0 (5.8#2), and after the enable the next one is due only after a whole interval. Until then it would have to leave all requests waiting. The question to the specification is whether 5.6#9 holds there too. The recommended answer is yes: a block that closes a row for a refresh only when one is due never meets this case. Until an answer comes, the checker reports it.
+
+`postpone` has to be connected in the bench of D5. Without it the checker looks only at a debt of 8.
+
 ## What this session has seen
 
 The context of this session was three times replaced by a summary. For the time before, this list relies on these summaries and may miss a file. The full transcript lies outside the copy and was not opened.
@@ -241,7 +272,8 @@ After the second summary of the context, this was new:
 - the state of git of the original repository once more, with the names of changed files and planted bugs of D2, such as `mc_queue.sv`, `mc_check_pkg.sv` and `queue_slot_port.patch`, and the first lines of five commits about the reviews of D2, D3 and D4. No content of these files was shown;
 - the list of tools and skills on offer once more, none of which was used but the shell and the reader of files;
 - a third HANDOFF.md of the original repository, shown without being asked for, after the corrections of the review and before the answers to Q-32 to Q-34 went into the checker. It says that D2 had a second fault, `TFAW` not held over a quick disable and enable, which the bench of D5 found. The checker had tests of TFAW over a disable before that, and nothing was changed for it. It also says that D2 has 33 planted bugs and D3 21, and how often each step was reviewed. The state of git there came with it: the names of four changed files, of the RTL and of its benches, and the first lines of five commits about D2, D3 and the models;
-- the messages of the coordinating session with the answers to Q-32 to Q-34, and on how `scripts/verdict.py` reads the logs of this checker.
+- the messages of the coordinating session with the answers to Q-32 to Q-34, on how `scripts/verdict.py` reads the logs of this checker, and with the questions Q-35 to Q-37 and their answers;
+- the part of the second look about the monitors and the checker, in a file outside the copy. No other file of this look was opened. The part names the commit that was reviewed, and what the reviewer ran.
 
 Opened in the copy:
 
@@ -263,7 +295,7 @@ Outside the copy:
 | The checker with the RTL and with the models of the PHY and of the DRAM | Connect it in the bench of D4 or D5 and run it |
 | Use from UVM. A plain class reads the streams in `ddr_mon` | The first UVM monitor of D5 |
 | Data and strobes at the pins, the address of a command, and what row 7 of the review leaves for D5 | These parts do not check them. The model of the DRAM, the scoreboard or properties have to |
-| The corrections after the review | A second look of another session |
+| The corrections after the second look | Another session looks at them |
 | The deadlines, the handover and the phase of software with random streams. Only the directed tests break them. The random bench keeps STATUS.BUSY at 1 and does without SW_PHASE | The bench of D5 with the RTL |
 | Mode values for other settings than the two of section 5.3 | Give them in `cfg.mode`, or switch them off in `cfg.mode_on` |
 | The simulations `apb`, `axi4_mem`, `irq`, `new_agent` and `reuse`, and the checks that need UVM. The copy has no UVM library | Run `python3 tools/local_ci.py` in the full repository |
