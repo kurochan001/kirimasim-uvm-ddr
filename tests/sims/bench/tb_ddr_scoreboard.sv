@@ -260,6 +260,27 @@ module tb;
     p.need(55);
   endfunction
 
+  // A refused address sets AXI_ERR once. Only a late set or another event can leave the bit high after the clear.
+  function automatic void story_w1c(player p);
+    bit late = p.bad("legal, late set meets the clear");
+    bit another = p.bad("legal, another error at the clear");
+    bit earlier = p.bad("legal, the bit was high already");
+    bit both = p.bad("legal, a read and a write split across the clear");
+    bit high = late || another || earlier || both || p.bad("AXI_ERR returns after its only event was cleared");
+    p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
+    p.apb(7, 1'b1, R_CTRL, 32'h1); p.apb(9, 1'b1, R_INT_ENABLE, 32'h1);
+    if (earlier || both || another) begin
+      p.address(earlier ? 10 : both ? 12 : 13, 1'b1, 4'd2, 32'h80, 1, 3, FIXED);
+      p.data(14, 64'h0, 1'b1); p.response(17, 4'd2, SLVERR);
+    end
+    p.address(12, 1'b0, 4'd1, 32'h40, 1, 3, FIXED);
+    p.beat(15, 4'd1, 64'h0, 1'b1, SLVERR);
+    p.irq(earlier ? 12 : late ? 14 : 13, high ? 18 : 13);
+    p.apb(13, 1'b1, R_INT_STATUS, 32'h1);
+    p.apb(16, 1'b0, R_INT_STATUS, high ? 32'h1 : 32'h0);
+    p.apb(18, 1'b1, R_INT_STATUS, 32'h1);
+  endfunction
+
   // Story 3: the order of requests to one line, and passes ------------------------------------------------------------------------------
 
   function automatic void story_order(player p);
@@ -553,7 +574,7 @@ module tb;
       p.apb(nine + 6, 1'b0, R_INT_STATUS, 32'h3);
       p.apb(nine + 12, 1'b1, R_INT_STATUS, 32'h3);
     end else begin
-      // The clear meets both events, so nobody knows which of the bits is 1 after it. irq says that one is
+      // irq is 1 before and after W1C. One event has set its bit before the clear, the other on the same edge as the clear.
       p.apb(nine, 1'b1, R_INT_STATUS, 32'h3);
       p.irq(nine, nine + 4);
       p.apb(nine + 4, 1'b1, R_INT_ENABLE, 32'h0);
@@ -646,6 +667,7 @@ module tb;
         "again":   story_again(p);
         "reads":   story_reads(p);
         "both":    story_both(p);
+        "w1c":     story_w1c(p);
         "passes":  story_passes(p);
         "speed":   begin story_speed(p); perf.start(3, 2); end
       endcase
@@ -926,7 +948,13 @@ module tb;
       play("reads", "a clear leaves a count that has shown", "SCB_REGISTER");
       play("both", "", "");
       for (int k = 0; k < 8; k++) play("both", $sformatf("irq is %0d, and INT_STATUS is %0d in the same cycle", k / 4, k % 4), (k / 4 == 1) == (k % 4 > 0) ? "" : "SCB_REGISTER");
-      for (int k = 0; k < 4; k++) play("both", $sformatf("irq was 1, and INT_STATUS is %0d after INT_ENABLE has become 0", k), k > 0 ? "" : "SCB_REGISTER");
+      for (int k = 0; k < 4; k++) play("both", $sformatf("irq was 1, and INT_STATUS is %0d after INT_ENABLE has become 0", k), k inside {1, 2} ? "" : "SCB_REGISTER");
+      play("w1c", "", "");
+      play("w1c", "AXI_ERR returns after its only event was cleared", "SCB_IRQ SCB_REGISTER");
+      play("w1c", "legal, late set meets the clear", "");
+      play("w1c", "legal, another error at the clear", "");
+      play("w1c", "legal, the bit was high already", "");
+      play("w1c", "legal, a read and a write split across the clear", "");
       play("passes", "", "");
       play("passes", "a write is passed by a write and by the read behind it", "SCB_PASS");
       play("passes", "the same, and AXI has the order", "SCB_PASS");

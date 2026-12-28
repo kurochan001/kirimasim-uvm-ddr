@@ -70,81 +70,93 @@ endclass
 // An event that sets a bit of INT_STATUS. The bit shows it for the first time in one of the cycles first to last.
 class ddr_mc_int_event;
   int which, first, last;
-  bit maybe;                       // perhaps there was no such event, or a clear has taken it away
+  bit maybe;                       // perhaps there was no such event
+  bit [15:0] tag;
 endclass
 
+// Keep the possible states of the three bits together. Each event sets its bit once, either now or later. The two choices
+// can show the same value now but different ones after W1C, even for two errors on the same edge (sections 4.1 and 5.9).
 class ddr_mc_interrupts;
   localparam int AXI_ERR = 0, REF_LATE = 1, IDLE = 2;
-  bit [2:0]        must, may;      // INT_STATUS in this cycle
-  ddr_mc_int_event events[$];
-  protected bit [2:0] one_of[$];   // irq has shown that at least one bit of each of these sets is 1. A clear of one of them ends this
+  bit [2:0] must, may;
+  typedef struct packed {
+    bit [2:0]  value;
+    bit [15:0] fired;              // events already counted and still inside their time window
+  } state_t;
+  protected state_t states[$];
+  protected ddr_mc_int_event events[$];
+  protected bit [15:0] used;
 
   function ddr_mc_int_event add(int which, int first, int last, bit maybe = 1'b0);
     ddr_mc_int_event e = new;
     e.which = which; e.first = first; e.last = last; e.maybe = maybe;
+    // Up to two refused addresses per cycle with a two-cycle window, plus REF_LATE and IDLE.
+    if (used == '1) `uvm_fatal("SCB_EVENTS", "too many interrupt events are open")
+    e.tag = ~used & (used + 16'd1);
+    used |= e.tag;
     events.push_back(e);
     return e;
   endfunction
 
-  // The state in `cycle`. Call it when all events that can show there are known.
+  protected function void summarize();
+    must = '1; may = '0;
+    foreach (states[n]) begin must &= states[n].value; may |= states[n].value; end
+  endfunction
+
   function void step(int cycle);
-    for (int n = events.size() - 1; n >= 0; n--)
-      if (cycle >= events[n].first) begin
-        may[events[n].which] = 1'b1;
-        if (cycle >= events[n].last) begin
-          if (!events[n].maybe) must[events[n].which] = 1'b1;
-          events.delete(n);
+    if (events.size() == 0) return;
+    for (int n = events.size() - 1; n >= 0; n--) begin
+      ddr_mc_int_event e = events[n];
+      bit              last = cycle >= e.last;
+      bit              possible[state_t];
+      if (cycle < e.first) continue;
+      foreach (states[k]) begin
+        state_t s = states[k];
+        bit fired = (s.fired & e.tag) != 0;
+        if (last) s.fired &= ~e.tag;
+        if (fired || !last || e.maybe) possible[s] = 1'b1;
+        if (!fired) begin
+          s.value[e.which] = 1'b1;
+          if (!last) s.fired |= e.tag;
+          possible[s] = 1'b1;
         end
       end
+      states.delete();
+      foreach (possible[s]) states.push_back(s);
+      if (last) begin used &= ~e.tag; events.delete(n); end
+    end
+    summarize();
   endfunction
 
-  // A write of 1 takes effect at the edge that ends `cycle`. An event at the same edge wins (section 4.1).
+  // Events that first set their bit on this edge are applied by the next step, after the clear.
   function void cleared(bit [2:0] bits, int cycle);
-    must &= ~bits; may &= ~bits;
-    for (int n = one_of.size() - 1; n >= 0; n--) if ((one_of[n] & bits) != 0) one_of.delete(n);
-    foreach (events[n]) if (bits[events[n].which] && events[n].first <= cycle) events[n].maybe = 1'b1;
+    foreach (states[n]) states[n].value &= ~bits;
+    summarize();
   endfunction
 
-  // The bit was seen in `cycle`. Returns 0 when it cannot have this value.
+  // An APB read observes one bit at a time. irq observes all enabled bits together.
+  protected function bit observe(bit [2:0] mask, bit high);
+    state_t kept[$];
+    if ((may & mask) == 0) return !high;
+    if ((must & mask) != 0) return high;
+    foreach (states[n]) if (((states[n].value & mask) != 0) == high) kept.push_back(states[n]);
+    if (kept.size() == 0) return 1'b0;
+    states = kept;
+    summarize();
+    return 1'b1;
+  endfunction
+
   function bit seen(int which, bit value, int cycle);
-    if (value ? !may[which] : must[which]) return 1'b0;
-    must[which] = value; may[which] = value;
-    if (!value)
-      for (int n = events.size() - 1; n >= 0; n--)
-        if (events[n].which == which && events[n].first <= cycle) begin
-          events[n].first = cycle + 1;
-          if (events[n].last <= cycle) events.delete(n);
-        end
-    for (int n = one_of.size() - 1; n >= 0; n--)
-      if (one_of[n][which]) begin
-        one_of[n][which] = 1'b0;
-        if (value || $onehot(one_of[n])) begin
-          if (!value) must |= one_of[n];               // the last one that is left
-          one_of.delete(n);
-        end
-      end
-    return 1'b1;
+    return observe(3'b1 << which, value);
   endfunction
 
-  // irq is 1 exactly when a bit is 1 together with its enable (section 5.9)
   function bit irq_seen(bit irq, bit [2:0] enable, int cycle);
-    bit [2:0] some = may & enable;
-    if (!irq) begin
-      irq_seen = 1'b1;
-      for (int b = 0; b < 3; b++) if (enable[b] && !seen(b, 1'b0, cycle)) irq_seen = 1'b0;
-      return irq_seen;
-    end
-    if (some == 0) return 1'b0;
-    if ($onehot(some)) must |= some;
-    else if ((must & some) == 0) begin
-      foreach (one_of[n]) if ((one_of[n] & ~some) == 0) return 1'b1;      // it says so already
-      one_of.push_back(some);
-    end
-    return 1'b1;
+    return observe(enable, irq);
   endfunction
 
   function void clear();
-    must = '0; may = '0; events.delete(); one_of.delete();
+    must = '0; may = '0; used = '0;
+    events.delete(); states.delete(); states.push_back('0);
   endfunction
 endclass
 

@@ -1,0 +1,10 @@
+What: The scoreboard allows one event to set its bit again after the bit was seen high and cleared
+Block: tb/env
+Check: ddr_scoreboard
+Expects: AXI_ERR returns after its only event was cleared: missing SCB_IRQ
+--- a/tb/env/ddr_mc_status.svh
++++ b/tb/env/ddr_mc_status.svh
+@@ -119,3 +119,2 @@
+           s.value[e.which] = 1'b1;
+-          if (!last) s.fired |= e.tag;
+           possible[s] = 1'b1;

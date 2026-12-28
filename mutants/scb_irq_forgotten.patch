@@ -4,11 +4,7 @@ Check: ddr_scoreboard
 Expects: irq is 1, and INT_STATUS is 0 in the same cycle: missing SCB_REGISTER
 --- a/tb/env/ddr_mc_status.svh
 +++ b/tb/env/ddr_mc_status.svh
-@@ -138,7 +138,6 @@
-     if ($onehot(some)) must |= some;
-     else if ((must & some) == 0) begin
-       foreach (one_of[n]) if ((one_of[n] & ~some) == 0) return 1'b1;      // it says so already
--      one_of.push_back(some);
-     end
-     return 1'b1;
-   endfunction
+@@ -154,2 +154,3 @@
+   function bit irq_seen(bit irq, bit [2:0] enable, int cycle);
++    if (irq && !$onehot(may & enable) && (may & enable) != 0) return 1'b1;
+     return observe(enable, irq);
