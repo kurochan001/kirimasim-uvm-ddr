@@ -152,13 +152,13 @@ module tb;
       if (late) d.want(REF_IDLE, 1, 0); else d.want_exact(REF_IDLE, 1'b1, 1'b0);
       d.begin_part($sformatf("idle_deadline_%0d_phase_%0d", late, phase));
       enable();                                    // from the end of the interval on
-      if (late < 2) begin d.cmd_at(tick(1) + 4 * (42 + late) + phase, REFRESH); d.align(); d.next_busy = 1'b1; end else d.until_slot(tick(2) - 8);
+      if (late < 2) begin d.cmd_at(tick(1) + 4 * (39 + late) + phase, REFRESH); d.align(); d.next_busy = 1'b1; end else d.until_slot(tick(2) - 8);
       d.next_busy = 1'b1; d.idle(40);
       stop();
       if (late) d.want(REF_IDLE, 1, 0); else d.want_exact(REF_IDLE, 1'b1, 1'b0);
       d.begin_part($sformatf("idle_deadline_after_requests_%0d_phase_%0d", late, phase));
       enable(); d.next_busy = 1'b1; d.until_slot(tick(1) + 4 * 90); d.next_busy = 1'b0;
-      if (late < 2) begin d.cmd_at(tick(1) + 4 * (90 + 42 + late) + phase, REFRESH); d.align(); end else d.until_slot(tick(2) - 8);
+      if (late < 2) begin d.cmd_at(tick(1) + 4 * (90 + 39 + late) + phase, REFRESH); d.align(); end else d.until_slot(tick(2) - 8);
       d.next_busy = 1'b1; d.idle(40);
       stop();
       if (late) d.want(REF_IDLE, 1, 0); else d.want_exact(REF_IDLE, 1'b1, 1'b0);
@@ -167,20 +167,20 @@ module tb;
       begin
         automatic longint first = d.t;
         d.cmd(REFRESH);
-        if (late < 2) d.cmd_at(cycle_slot(first + d.phy_lim.trfc, 42 + late, phase), REFRESH); else d.idle(400);
+        if (late < 2) d.cmd_at(cycle_slot(first + d.phy_lim.trfc, 39 + late, phase), REFRESH); else d.idle(400);
       end
       d.align(); d.next_busy = 1'b1; d.idle(40);
       stop();
     end
     d.begin_part($sformatf("idle_interrupted_phase_%0d", phase));   // a request comes in the last cycle in which the REFRESH may still come
-    enable(); d.until_slot(tick(1) + 4 * 42); d.next_busy = 1'b1; d.until_slot(tick(2) - 8);
+    enable(); d.until_slot(tick(1) + 4 * 39); d.next_busy = 1'b1; d.until_slot(tick(2) - 8);
     stop();
     for (int p = 0; p < 8; p += (p == 0 ? 3 : 4)) for (int late = 0; late < 3; late++) begin
       done(); d.settle(); d.postpone = 3'(p);                 // the register changes while the block is idle
       if (late) d.want(REF_URGENT, 1, 0); else d.want_exact(REF_URGENT, 1'b1, 1'b0);
       d.begin_part($sformatf("urgent_deadline_%0d_%0d_phase_%0d", p, late, phase));
       enable(); d.next_busy = 1'b1;
-      if (late < 2) d.cmd_at(tick(p + 1) + 4 * (40 + late) + phase, REFRESH); else d.until_slot(tick(p + 2) - 8);
+      if (late < 2) d.cmd_at(tick(p + 1) + 4 * (39 + late) + phase, REFRESH); else d.until_slot(tick(p + 2) - 8);
       d.idle(40);
       stop();
       if (late) d.want(REF_URGENT, 1, 0); else d.want_exact(REF_URGENT, 1'b1, 1'b0);
@@ -190,7 +190,7 @@ module tb;
       begin
         automatic longint first = d.t;
         d.cmd(REFRESH);
-        if (late < 2) d.cmd_at(cycle_slot(first + d.phy_lim.trfc, 40 + late, phase), REFRESH); else d.idle(400);
+        if (late < 2) d.cmd_at(cycle_slot(first + d.phy_lim.trfc, 39 + late, phase), REFRESH); else d.idle(400);
       end
       d.idle(40);
       stop();
@@ -202,18 +202,31 @@ module tb;
       if (k == 0) d.want_exact(URGENT_CMD, 1'b1, 1'b0);
       d.begin_part($sformatf("urgent_stop_%0d_phase_%0d", k, phase));
       enable(); d.next_busy = 1'b1;
-      if (k == 0) d.cmd_at(tick(d.postpone + 1) + 8 + phase, c, 1, 8);
-      else if (k < 4) d.cmd_at(tick(d.postpone + 1) + 12 + phase, c, 1, 8);
+      if (k == 0) d.cmd_at(tick(d.postpone + 1) + 4 + phase, c, 1, 8);
+      else if (k < 4) d.cmd_at(tick(d.postpone + 1) + 8 + phase, c, 1, 8);
       else if (k == 4) d.cmd_at(tick(d.postpone + 1) + 40, PRECHARGE, 1);
       d.until_slot(tick(d.postpone + 1) + 60); refreshes(1);
       d.cmd(c, 1, 8); d.idle(40);                  // the debt is POSTPONE again
       stop();
     end
+    // A refresh is due, and requests need other rows in every open bank. The block may close all banks for them and go on (5.6#4, #9)
+    d.phy_cfg.on[ROW_UNUSED] = 1'b1; d.phy_cfg.on[REF_NEXT] = 1'b1;
+    done(); d.settle(); d.postpone = 3'd7;
+    for (int k = 0; k < 2; k++) begin              // 0: one bank is open, 1: two are
+      d.begin_part($sformatf("all_closed_for_requests_%0d_phase_%0d", k, phase));
+      enable(); d.next_busy = 1'b1;
+      for (int b = 1; b < 2 + k; b++) begin d.cmd(ACTIVATE, b, 7); d.idle(15); d.cmd(READ, b, 8); d.idle(15); end
+      d.until_slot(tick(1) + 60 + phase); d.cmd(PRECHARGE_ALL); d.idle(19);
+      for (int b = 1; b < 2 + k; b++) begin d.cmd(ACTIVATE, b, 9); d.idle(15); d.cmd(READ, b, 8); d.idle(15); end
+      d.cmd(PRECHARGE_ALL); d.idle(19); refreshes(1);
+      stop();
+    end
+    d.phy_cfg.on[ROW_UNUSED] = 1'b0; d.phy_cfg.on[REF_NEXT] = 1'b0;
     // The interval ends after the disable. The READ shows that the refresh went on, and that it was urgent
     done(); d.settle(); d.postpone = 3'd1;
     d.want(URGENT_CMD, 1, 0); d.want(REF_URGENT, 1, 0);
     d.begin_part($sformatf("urgent_after_disable_phase_%0d", phase));
-    enable(); d.next_busy = 1'b1; d.until_slot(tick(2) - 40); d.next_enable = 1'b0; d.cmd_at(tick(2) + 12 + phase, READ, 1, 8);
+    enable(); d.next_busy = 1'b1; d.until_slot(tick(2) - 40); d.next_enable = 1'b0; d.cmd_at(tick(2) + 8 + phase, READ, 1, 8);
     d.until_slot(tick(2) + 4 * 60); refreshes(2); d.align();
     stop();
     done(); d.settle(); d.postpone = 3'd7;

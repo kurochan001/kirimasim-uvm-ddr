@@ -26,12 +26,10 @@ module ddr_rules
   localparam longint NEVER = -1;
   localparam string  WHERE = AT_PINS ? "at the pins" : "at the PHY interface";
   localparam int     DLL_RESET = 8;               // the bit of MR0: the only one that is 1 in both values of section 5.3
-  // The deadlines of a refresh (5.8#7, #8), in cycles after the first one. The text leaves two points open. Until they are answered (the
-  // record has the questions) the checker takes the later end, which reports less:
-  // LATE_EDGE: the edge at which a refresh becomes urgent begins the first cycle of the greater debt (0), or ends it (1, as 7.2#1 counts)
-  // RETIRED: an idle block sends the REFRESH itself within the 40 cycles (0), or it retires the unit there and sends it up to 3 later
-  localparam int     LATE_EDGE = 1, RETIRED = 3;
-  localparam int     URGENT_CYCLES = 39 + LATE_EDGE, IDLE_CYCLES = 39 + RETIRED, STOP_CYCLES = 2 + LATE_EDGE;
+  // A REFRESH stands in one of the 40 cycles after an edge (5.8#8), and the traffic stops in the third one (5.8#7). The first cycle
+  // after an edge begins with it (7.2#1), and both constants count from this cycle. The command counts, not the unit that is retired
+  // up to 3 cycles before it
+  localparam int     DEADLINE = 39, STOP = 2;
   localparam int     ALL = 8, KEPT = 6;           // the ninth history is that of all commands. Each has the last six
 
   rule_log log = new;
@@ -551,11 +549,11 @@ module ddr_rules
   // and with them from the edge at which the debt became greater than POSTPONE
   function automatic void deadlines(bit on);
     if (!on || busy !== 1'b0) begin quiet_since = NEVER; idle_told = 1'b0; end else if (quiet_since == NEVER) quiet_since = cycle;
-    if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle > idle_from() + IDLE_CYCLES) begin
+    if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle > idle_from() + DEADLINE) begin
       report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from()));
       idle_told = 1'b1;
     end
-    if (running && owed_sure > int'(postpone) && !urgent_told && cycle > wait_from(urgent_since) + URGENT_CYCLES) begin
+    if (running && owed_sure > int'(postpone) && !urgent_told && cycle > wait_from(urgent_since) + DEADLINE) begin
       report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since), urgent_since));
       urgent_told = 1'b1;
     end
@@ -563,8 +561,8 @@ module ddr_rules
 
   // Nothing for a request from the third cycle after the edge at which a refresh becomes urgent on (5.8#7)
   function automatic void urgent_command();
-    look(URGENT_CMD, owed_sure > int'(postpone) && cycle == urgent_since + STOP_CYCLES - 1);
-    if (owed_sure > int'(postpone) && cycle >= urgent_since + STOP_CYCLES)
+    look(URGENT_CMD, owed_sure > int'(postpone) && cycle == urgent_since + STOP - 1);
+    if (owed_sure > int'(postpone) && cycle >= urgent_since + STOP)
       report(URGENT_CMD, $sformatf("%s, and the refresh is urgent since cycle %0d", named(), urgent_since));
   endfunction
 
@@ -576,8 +574,8 @@ module ddr_rules
 
   function automatic void programmed_refresh();
     look(REF_EARLY, owed == 1 && tick_at == cycle);
-    if (quiet_since != NEVER && owed_sure > 0) look(REF_IDLE, cycle == idle_from() + IDLE_CYCLES);
-    if (owed_sure > int'(postpone)) look(REF_URGENT, cycle == wait_from(urgent_since) + URGENT_CYCLES);
+    if (quiet_since != NEVER && owed_sure > 0) look(REF_IDLE, cycle == idle_from() + DEADLINE);
+    if (owed_sure > int'(postpone)) look(REF_URGENT, cycle == wait_from(urgent_since) + DEADLINE);
     idle_told = 1'b0; urgent_told = 1'b0;
     if (owed == 0) report(REF_EARLY, "REFRESH of the block, and none is due"); else owed--;
     if (owed_sure > 0) owed_sure--;
