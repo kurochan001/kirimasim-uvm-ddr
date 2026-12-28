@@ -5,7 +5,7 @@ Expects: WRONG 1600_TRP_MRS_1_phase_0_below: TRP_MRS reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -357,7 +357,7 @@
+@@ -360,7 +360,7 @@
      if (s.cmd == MRS) minimum(TMRD, 8'h01, "an MRS");
      else begin minimum(TMOD, 8'h01, "an MRS"); drop(TMOD); drop(TMRD); end
      if (s.cmd != MRS && s.cmd != ZQCL) begin minimum(TDLLK, 8'h01, "the MRS of MR0 that reset the DLL"); drop(TDLLK); end

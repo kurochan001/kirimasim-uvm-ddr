@@ -1,0 +1,16 @@
+What: a unit may be retired 4 cycles before its REFRESH
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG retired_early_1_phase_0: URGENT_CMD reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -30,7 +30,7 @@
+   // after an edge begins with it (7.2#1), and both constants count from this cycle. The command counts, not the unit that is retired
+   // up to 3 cycles before it
+   localparam int     DEADLINE = 39, STOP = 2;
+-  localparam int     EARLY = 3;                   // cycles from the retirement of a unit to its REFRESH, at most (5.8#2)
++  localparam int     EARLY = 4;                   // cycles from the retirement of a unit to its REFRESH, at most (5.8#2)
+   localparam int     ALL = 8, KEPT = 6;           // the ninth history is that of all commands. Each has the last six
+ 
+   rule_log log = new;

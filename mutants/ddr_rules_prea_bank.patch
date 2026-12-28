@@ -5,7 +5,7 @@ Expects: WRONG 1600_TRC_1_phase_2_below: ACT_OPEN reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -398,7 +398,7 @@
+@@ -401,7 +401,7 @@
        READ:          column(b, 1'b0);
        WRITE:         column(b, 1'b1);
        PRECHARGE:     if (open[b]) close(b); else precharged(b);  // a closed bank counts too, but not for a PRECHARGE of all banks

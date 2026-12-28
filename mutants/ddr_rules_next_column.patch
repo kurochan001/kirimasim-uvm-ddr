@@ -5,8 +5,8 @@ Expects: WRONG closed_when_idle_4_phase_0: REF_NEXT reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -270,7 +270,7 @@
-   function automatic void next_is_refresh();
+@@ -273,7 +273,7 @@
+     if (!running) return;
      if (for_refresh && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
        look(REF_NEXT);
 -      if (s.cmd != REFRESH) report(REF_NEXT, $sformatf("%s follows a PRECHARGE of the idle block, not a REFRESH", named()));

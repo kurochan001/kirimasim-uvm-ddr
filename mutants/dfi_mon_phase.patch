@@ -5,7 +5,7 @@ Expects: WRONG phy slot 25 number
 
 --- a/tb/ddr/dfi_mon.sv
 +++ b/tb/ddr/dfi_mon.sv
-@@ -41,7 +41,7 @@
+@@ -69,7 +69,7 @@
        out.pins_are(dfi.phy_reset_n, dfi.phy_cke, now);
        for (int p = 0; p < 4; p++) begin
          s = decode(1'b1, dfi.phy_cs_n[p], dfi.phy_act_n[p], dfi.phy_bg[p], dfi.phy_ba[2*p +: 2], dfi.phy_a[17*p +: 17]);

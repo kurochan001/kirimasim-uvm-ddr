@@ -1,0 +1,16 @@
+What: a request or a disable after the 40 cycles excuses the REFRESH that has not come
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG idle_deadline_over_0_phase_0: REF_IDLE reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -553,7 +553,7 @@
+   // and with them from the edge at which the debt became greater than POSTPONE
+   function automatic void deadlines(bit on);
+     // The 40 cycles before this one are judged first: a request or a disable that comes now is too late to excuse them
+-    if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle > idle_from() + DEADLINE) begin
++    if (quiet_since != NEVER && on && busy === 1'b0 && owed_sure > 0 && !idle_told && cycle > idle_from() + DEADLINE) begin
+       report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from()));
+       idle_told = 1'b1;
+     end

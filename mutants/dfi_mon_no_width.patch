@@ -1,0 +1,16 @@
+What: a pulse without a width counts
+Block: dfi_mon
+Check: ddr_mon
+Expects: moved: 0x0000000000000001, wanted 0x0000000000000000
+
+--- a/tb/ddr/dfi_mon.sv
++++ b/tb/ddr/dfi_mon.sv
+@@ -35,7 +35,7 @@
+   always @(outputs) begin
+     automatic stood_t v;
+     v.from = longint'($realtime * 1000.0); v.value = outputs;
+-    if (stood.size() > 0 && stood[$].from == v.from) void'(stood.pop_back());
++    if (1'b0) void'(stood.pop_back());
+     stood.push_back(v);
+   end
+ 

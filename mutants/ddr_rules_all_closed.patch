@@ -5,7 +5,7 @@ Expects: WRONG all_closed_for_requests_0_phase_0: REF_NEXT reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -273,7 +273,7 @@
+@@ -276,7 +276,7 @@
        if (s.cmd != REFRESH) report(REF_NEXT, $sformatf("%s follows a PRECHARGE of the idle block, not a REFRESH", named()));
        for_refresh = 1'b0;
      end

@@ -5,7 +5,7 @@ Expects: WRONG line_switches_4_0: LINE_NONE reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -334,7 +334,7 @@
+@@ -337,7 +337,7 @@
        minimum(TWTR_S, ~group, "a WRITE in the other group");
        hold(TCCD_L_RD, b); hold(TCCD_S_RD, b); hold(TRTW, b); hold(TRTP, b);
        want_rd |= 64'hf << lim.cl;

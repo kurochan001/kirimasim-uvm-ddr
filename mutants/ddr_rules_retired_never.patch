@@ -1,0 +1,16 @@
+What: a REFRESH soon after a READ or WRITE does not show that the urgency had ended
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG retired_early_0_phase_0: URGENT_CMD reported 1 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -593,7 +593,7 @@
+   function automatic void excuse();               // a REFRESH has come
+     for (int n = hasty.size() - 1; n >= 0; n--) begin
+       automatic bit excused = 1'b0;
+-      for (int k = 0; k <= STOP; k++) if (cycle <= hasty[n].in_cycle - k + EARLY) begin
++      for (int k = 0; k <= STOP; k++) if (1'b0) begin
+         hasty[n].over[k]--;
+         if (hasty[n].over[k] <= 0) excused = 1'b1;
+       end

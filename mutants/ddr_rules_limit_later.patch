@@ -5,7 +5,7 @@ Expects: WRONG TRC_old_60_then_90_after_60_phase_0: TRC reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -128,7 +128,7 @@
+@@ -129,7 +129,7 @@
    // A smallest distance in slots, from an earlier command to the one of this slot
    function automatic void distance(rule_e r, from_t from, string first, int b = ALL);
      automatic longint d = now - from.at;

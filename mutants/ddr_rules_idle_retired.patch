@@ -5,10 +5,10 @@ Expects: WRONG idle_deadline_1_phase_0: REF_IDLE reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -549,7 +549,7 @@
+@@ -553,7 +553,7 @@
    // and with them from the edge at which the debt became greater than POSTPONE
    function automatic void deadlines(bit on);
-     if (!on || busy !== 1'b0) begin quiet_since = NEVER; idle_told = 1'b0; end else if (quiet_since == NEVER) quiet_since = cycle;
+     // The 40 cycles before this one are judged first: a request or a disable that comes now is too late to excuse them
 -    if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle > idle_from() + DEADLINE) begin
 +    if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle > idle_from() + DEADLINE + 3) begin
        report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from()));

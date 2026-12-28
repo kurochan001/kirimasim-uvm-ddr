@@ -1,0 +1,15 @@
+What: a command of software counts as the next one after a PRECHARGE for a REFRESH
+Block: ddr_rules
+Check: ddr_rules_state
+Expects: WRONG closed_then_disabled_1_phase_0: REF_NEXT reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -270,7 +270,6 @@
+   // none needs another row of the bank (5.6#4). The next command of the block counts, also after a disable. Software sends its own
+   // commands between the two, and they are none of the block
+   function automatic void next_is_refresh();
+-    if (!running) return;
+     if (for_refresh && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
+       look(REF_NEXT);
+       if (s.cmd != REFRESH) report(REF_NEXT, $sformatf("%s follows a PRECHARGE of the idle block, not a REFRESH", named()));

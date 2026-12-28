@@ -5,7 +5,7 @@ Expects: WRONG read_phase_0: RDDATA_EN reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -333,7 +333,7 @@
+@@ -336,7 +336,7 @@
        minimum(TWTR_L, group, "a WRITE in the same group");
        minimum(TWTR_S, ~group, "a WRITE in the other group");
        hold(TCCD_L_RD, b); hold(TCCD_S_RD, b); hold(TRTW, b); hold(TRTP, b);
