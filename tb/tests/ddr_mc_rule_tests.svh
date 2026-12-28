@@ -662,6 +662,7 @@ endclass
 // BAD-01: each shape that the block refuses, in both directions, inside the memory and outside, and the correct bursts at the
 // ends of the memory, for each size of it
 class t_shapes extends ddr_mc_directed_test;
+  protected bit [2:0] last_bytes;
   `uvm_component_utils(t_shapes)
 
   function new(string name, uvm_component parent);
@@ -675,6 +676,7 @@ class t_shapes extends ddr_mc_directed_test;
 
   virtual task body();
     int sizes[3] = '{0, 1, 2};
+    goals.need("one beat wrote and read the last byte of each size");
     goals.need("the last line of the memory was served"); goals.need("the first address outside was refused");
     start_dram();
     sizes.shuffle();
@@ -684,13 +686,14 @@ class t_shapes extends ddr_mc_directed_test;
       resume_block();
       one_size(addr_t'(32'h1000_0000) << sizes[n]);
     end
+    goals.hit("one beat wrote and read the last byte of each size", last_bytes == '1);
   endtask
 
   protected task one_size(addr_t size);
     ddr_mc_list_seq list = ddr_mc_list_seq::type_id::create("list"), edge_ = ddr_mc_list_seq::type_id::create("edge_");
     int             reads_before, writes_before, refused_before = env.scoreboard.refused_bursts;
     int             fixed[3] = '{1, 2, 16}, wrap[4] = '{2, 4, 8, 16}, incr[3] = '{1, 2, 256};
-    axi4_mgr_item   last_write, last_read;
+    axi4_mgr_item   last_write, last_read, high_write, high_read, byte_write, byte_read;
     for (int write = 0; write < 2; write++)
       for (int outside = 0; outside < 2; outside++) begin
         foreach (fixed[k]) add(list, write, outside, size, fixed[k], 3, FIXED);
@@ -714,14 +717,22 @@ class t_shapes extends ddr_mc_directed_test;
     goals.hit("the first address outside was refused", env.scoreboard.refused_bursts - refused_before == list.items.size());
 
     last_write = edge_.add(1'b1, 1, size - 16, 2);
-    void'(edge_.add(1'b1, 1, size - 8, 1));
+    high_write = edge_.add(1'b1, 1, size - 8, 1);
+    byte_write = edge_.add(1'b1, 1, size - 1, 1);
+    byte_write.data[0][63:56] = ~high_write.data[0][63:56];
     run_axi(edge_);
     edge_ = ddr_mc_list_seq::type_id::create("edge_");
     last_read = edge_.add(1'b0, 2, size - 16, 1);
-    void'(edge_.add(1'b0, 2, size - 8, 1));
+    high_read = edge_.add(1'b0, 2, size - 8, 1);
+    byte_read = edge_.add(1'b0, 2, size - 1, 1);
     run_axi(edge_);
     if (last_write.worst() != OKAY || last_read.worst() != OKAY || last_read.data[0] !== last_write.data[0]) `uvm_error("BAD_EDGE", "the last line of the memory does not keep its data")
     goals.hit("the last line of the memory was served", last_read.worst() == OKAY);
+    if (byte_write.at.addr != size-1 || byte_read.at.addr != size-1 || byte_write.beats() != 1 || byte_read.beats() != 1 ||
+        byte_write.strb[0] != 8'h80 || byte_write.worst() != OKAY || byte_read.worst() != OKAY ||
+        byte_read.data[0][63:56] !== byte_write.data[0][63:56] || high_read.data[0] !== {byte_write.data[0][63:56], high_write.data[0][55:0]})
+      `uvm_error("BAD_BYTE", $sformatf("the one-beat overwrite at %h did not preserve its neighbours", size - 1))
+    else last_bytes |= size[30:28];
   endtask
 
   protected function int count(ddr_pkg::command_e kind);
