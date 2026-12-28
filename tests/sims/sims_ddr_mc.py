@@ -12,13 +12,12 @@ trials of step D0 (docs/notes/d0-trials.md), in a short form.
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 from typing import Callable
 
 import gen_regs
-from harness import ROOT, counted, finished, simulate, sources
+from harness import ROOT, counted, finished, nothing_more_to_learn, simulate, sources
 
 MC = "tests/sims/mc"
 TRIALS = "docs/notes/d0-trials"
@@ -56,15 +55,14 @@ def _block(name: str, blocks: tuple[str, ...], *variants: str) -> Callable[[Path
 
 
 def _design(name: str, *variants: str, bench: str = "tb_ddr_mc") -> Callable[[Path], list[str]]:
-    """A bench of the whole design, once for each variant. SIMS_STOP_AT is a text that scripts/mutate.py waits for: once a variant
-    has reported it, the others cannot change the answer, so they do not run."""
+    """A bench of the whole design, once for each variant."""
     def run(work: Path) -> list[str]:
         files = [*sources("ddr_mc"), f"{MC}/mc_check_pkg.sv", f"{MC}/{bench}.sv"]
-        stop_at, reasons = os.environ.get("SIMS_STOP_AT"), []
+        reasons = []
         for number, variant in enumerate(variants):
-            found = counted(work, name if number == 0 else f"{name}_{number}", [*files, *variant.split()])
-            reasons += [f"{variant}: {reason}" for reason in found]
-            if stop_at and any(stop_at in reason for reason in found):
+            run_name = name if number == 0 else f"{name}_{number}"
+            reasons += [f"{variant}: {reason}" for reason in counted(work, run_name, [*files, *variant.split()])]
+            if nothing_more_to_learn(work, run_name):
                 break
         return reasons
     return run

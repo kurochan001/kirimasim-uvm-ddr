@@ -56,13 +56,21 @@ class WrongParts(unittest.TestCase):
         self.assertEqual(harness.wrong_parts("CHECKS 5\n"), ["the log has no part"])
 
     def test_a_planted_bug_needs_no_run_after_the_one_that_finds_it(self):
-        """Only the text that the patch names ends the runs early, and without a text all of them take place."""
-        faults = {"--seed=1": [], "--seed=2": ["a.sv:1: error: OTHER: no"], "--seed=3": ["a.sv:2: error: LIMIT: 3 slots"], "--seed=4": []}
-        for stop_at, runs in (("LIMIT:", 3), ("", 4), ("NOTHING:", 4)):
-            with self.subTest(stop_at=stop_at), mock.patch.dict(os.environ, {"SIMS_STOP_AT": stop_at}), \
-                    mock.patch.object(sims_ddr_mc, "counted", side_effect=lambda work, name, arguments: faults[arguments[-1]]) as counted:
-                self.assertEqual(len(sims_ddr_mc._design("one", *faults)(Path("work"))), 2)
-                self.assertEqual(counted.call_count, runs)
+        """The runs end early by the rule that judges the bug: a report of a simulation, wherever it stands in the log."""
+        noise = "a.sv:1: error: OTHER: no [tb @ 1ps]\n" * 9
+        logs = [("", "simulation"), ("a.sv:2: error: LIMIT: 3 slots [tb @ 1ps]\n", "elaboration"), (f"{noise}a.sv:2: error: LIMIT: 3 slots [tb @ 1ps]\n", "simulation"), ("", "simulation")]
+        for stop_at, runs in (("LIMIT:", 3), ("", 4), ("NOTHING:", 4), ("--seed=2", 4), ("exit code 1", 4)):
+            with self.subTest(stop_at=stop_at), tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, {"SIMS_STOP_AT": stop_at}):
+                work = Path(directory)
+
+                def simulate(_, name, arguments):
+                    log, stage = logs[int(arguments[-1][-1]) - 1]
+                    (work / f"{name}.log").write_text(log)
+                    (work / f"{name}.result.json").write_text(f'{{"stage": "{stage}"}}')
+                    return 1, log, {"stage": stage}
+                with mock.patch.object(harness, "simulate", side_effect=simulate) as simulated:
+                    sims_ddr_mc._design("one", *(f"--seed={seed}" for seed in range(1, 5)))(work)
+                self.assertEqual(simulated.call_count, runs)
 
     def test_only_a_normal_end_counts(self):
         finish, limit = {"end": {"reason": "finish"}}, {"end": {"reason": "time_limit"}}

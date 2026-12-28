@@ -13,7 +13,7 @@ from typing import Callable, Sequence
 import new_agent as skeleton
 import sim
 import toolchain
-from harness import PART, ROOT, NotRun, counted, finished, simulate, sources, uvm, wrong_parts
+from harness import PART, ROOT, NotRun, counted, finished, nothing_more_to_learn, simulate, sources, uvm, wrong_parts
 
 APB = "tb/agents/apb"
 AXI4 = "tb/agents/axi4_mem"
@@ -39,6 +39,8 @@ def agent(work: Path, name: str, files: list[str], seeds: Sequence[int] = (1,), 
         if f"Running test t_{name}..." not in log or not re.search(r"^CHECKS [1-9]\d*$", log, re.MULTILINE):
             found.append(f"t_{name} did not run, or it has no count of checks")
         reasons += [f"seed {seed}: {reason}" for reason in found]
+        if nothing_more_to_learn(work, f"{name}_{seed}", str(seed)):
+            break
     return reasons
 
 

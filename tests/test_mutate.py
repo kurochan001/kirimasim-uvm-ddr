@@ -5,6 +5,7 @@
 import contextlib
 import io
 import json
+import shutil
 import re
 import subprocess
 import sys
@@ -79,16 +80,21 @@ class MutantsTest(unittest.TestCase):
             def regress(arguments):
                 out = Path(arguments[arguments.index("--out") + 1])
                 out.mkdir(parents=True)
+                (out / "run.log").write_text("")
+                (out / "result.json").write_text(json.dumps({"stage": stage}))
                 (out / "results.jsonl").write_text("".join(json.dumps(row) + "\n" for row in (passed, slow)))
                 self.assertEqual([arguments[1], arguments[arguments.index("--item") + 1]], [str(root / "vplan/x_items.toml"), "PERF-02"])
                 return subprocess.CompletedProcess(arguments, 1, "", "")
-            with mock.patch.object(mutate.toolchain, "run_regress", side_effect=regress):
-                code, log = mutate.run_check(root, "PERF-02")
-            self.assertEqual((code, mutate.reported(log, root)), (1, {"copy: 900 cycles is outside its limits"}))
+            for stage, found in (("simulation", {"copy: 900 cycles is outside its limits"}), ("elaboration", set())):
+                with self.subTest(stage), mock.patch.object(mutate.toolchain, "run_regress", side_effect=regress):
+                    outcome = mutate.run_check(root, "PERF-02")
+                    self.assertEqual((outcome.code, outcome.found), (1, found))
+                    self.assertIn("900 cycles is outside", outcome.log)
+                shutil.rmtree(root / "out")
             with mock.patch.object(mutate.toolchain, "run_regress", side_effect=mutate.toolchain.NotRun("no tool")):
-                self.assertEqual(mutate.run_check(root, "PERF-02"), (3, "no tool"))
+                self.assertEqual(mutate.run_check(root, "PERF-02")[:2], (3, "no tool"))
             with mock.patch.object(mutate.toolchain, "run_regress", return_value=subprocess.CompletedProcess([], 2, "", "a wrong table")):
-                self.assertEqual(mutate.run_check(root, "PERF-03"), (2, "PERF-03: error: a wrong table"))
+                self.assertEqual(mutate.run_check(root, "PERF-03")[:2], (2, "PERF-03: error: a wrong table"))
 
     def test_an_item_with_a_formal_target_too(self):
         """Only its other tests run: the checkers are for --formal."""
@@ -118,11 +124,13 @@ class MutantsTest(unittest.TestCase):
                 (root / "one.sv").write_text("  ap_waits: assert property (@(posedge clk) a |-> b);\n")
                 (run / "runs/t_a/run.log").write_text("".join(f"one.sv:1:3: error: Assertion failed [tb.u @ {time}ps]\ntwo.sv:9: error: ap_kept: it changed [tb.u @ {time}ps]\n"
                                                                      for time in (5, 15)))
+                (run / "runs/t_a/result.json").write_text('{"stage": "simulation"}')
                 (run / "results.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
                 return subprocess.CompletedProcess(arguments, 1, "", "")
             with mock.patch.object(mutate.toolchain, "run_regress", side_effect=regress):
-                code, log = mutate.run_check(root, "STAT-03")
-            self.assertEqual((code, mutate.reported(log, root)), (1, {"t_a seed 1: the exit code is 1", "the exit code is 1", "STAT_CPL reads 1", "ap_waits", "ap_kept: it changed"}))
+                outcome = mutate.run_check(root, "STAT-03")
+            self.assertEqual((outcome.code, outcome.found), (1, {"STAT_CPL reads 1", "ap_waits", "ap_kept: it changed"}))
+            self.assertIn("t_a seed 1: the exit code is 1", outcome.log)
 
     def test_a_mutant_against_the_checkers(self):
         """It counts when the simulation confirms the counterexample, and when the design keeps the assertion without the mutant."""
@@ -157,14 +165,14 @@ class MutantsTest(unittest.TestCase):
                 (run / "results.jsonl").write_text(json.dumps({"test": "t_a", "class": "fail", "reason": "exit code 3", "first_error": None}) + "\n")
                 return subprocess.CompletedProcess(arguments, 1, "", "")
             with mock.patch.object(mutate.toolchain, "run_regress", side_effect=regress):
-                self.assertEqual(mutate.run_check(root, "PERF-02"), (3, "sim.py: not run: the UVM release is not here"))
+                self.assertEqual(mutate.run_check(root, "PERF-02")[:2], (3, "sim.py: not run: the UVM release is not here"))
 
     def test_the_copies_get_the_uvm_release(self):
         """third_party/ is in no copy, so the release of the repository goes to them by its path."""
         seen = []
         with tempfile.TemporaryDirectory() as name, mock.patch.dict(mutate.os.environ), contextlib.redirect_stdout(io.StringIO()) as said, \
                 mock.patch.object(mutate.toolchain, "find_uvm", return_value=Path("/a/uvm")), mock.patch.object(mutate, "copy_design"), \
-                mock.patch.object(mutate, "run_check", side_effect=lambda *_: seen.append(mutate.os.environ["UVM_HOME"]) or (1, "start\nx: error: the cause")):
+                mock.patch.object(mutate, "run_check", side_effect=lambda *_: seen.append(mutate.os.environ["UVM_HOME"]) or mutate.Outcome(1, "start\nx: error: the cause")):
             self.assertEqual(mutate.main(["--out", str(Path(name) / "out"), "--only", sorted(path.stem for path in (ROOT / "mutants").glob("*.patch"))[0]]), 1)
         self.assertEqual(seen, ["/a/uvm"])
         self.assertIn("does not pass without the mutant: x: error: the cause", said.getvalue())
@@ -185,28 +193,34 @@ class MutantsTest(unittest.TestCase):
             (root / "a.sv").write_text("  ap_one: assert property (@(posedge clk) a);\n  ap_two: assert property (@(posedge clk) a\n"
                                        "                           |-> b);\n  cp_x: cover property (@(posedge clk) a);\n")
             log = "a.sv:1: error: Assertion failed [tb @ 1ps]\ntb.sv:9: error: CQ_TAIL: 1, expected 2 [tb @ 2ps]\nMEASURED error\n"
-            self.assertEqual(mutate.reported(log, root), {"Assertion failed [tb @ 1ps]", "ap_one", "CQ_TAIL: 1, expected 2 [tb @ 2ps]"})
-            self.assertIn("ap_two", mutate.reported("a.sv:3: error: Assertion failed [tb @ 1ps]", root))
-            self.assertEqual(mutate.reported("a.sv:4: error: Assertion failed [tb @ 1ps]", root), {"Assertion failed [tb @ 1ps]"})
+            self.assertEqual(mutate.evidence.reported(log, root), {"Assertion failed [tb @ 1ps]", "ap_one", "CQ_TAIL: 1, expected 2 [tb @ 2ps]"})
+            self.assertIn("ap_two", mutate.evidence.reported("a.sv:3: error: Assertion failed [tb @ 1ps]", root))
+            self.assertEqual(mutate.evidence.reported("a.sv:4: error: Assertion failed [tb @ 1ps]", root), {"Assertion failed [tb @ 1ps]"})
             log = ("UVM_ERROR tb/a.sv(7) @ 25000: uvm_test_top.agent [CHECK] part one: got 1, expected 2\nUVM_FATAL tb/a.sv(8) @ 26000: uvm_test_top [CFG] no cfg\n"
                    "UVM_INFO tb/a.sv(9) @ 27000: uvm_test_top [SEEN] an error\nUVM_ERROR :    1\n[CHECK]     1\n")
-            self.assertEqual(mutate.reported(log, root), {"[CHECK] part one: got 1, expected 2", "[CFG] no cfg"})
+            self.assertEqual(mutate.evidence.reported(log, root), {"[CHECK] part one: got 1, expected 2", "[CFG] no cfg"})
 
-    def test_the_log_of_a_self_test(self):
-        """The self-test of an agent has a log for each seed, and a bench one for each variant. A report counts wherever it stands."""
-        with tempfile.TemporaryDirectory() as name:
-            root = Path(name)
-            (root / "out").mkdir()
-            said = "FAIL     irq\n  seed 1: legal: unexpected ap_x\n"
-            with mock.patch.object(mutate.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, said, "")):
-                self.assertEqual(mutate.run_check(root, "irq"), (1, said))
-                (root / "out/irq_1.log").write_text("first")
-                (root / "out/irq_2.log").write_text("second")
-                code, log = mutate.run_check(root, "irq")
-                self.assertEqual((code, log.splitlines()[:2]), (1, ["first", "second"]))
-                self.assertEqual(mutate.reported(log, root), {"seed 1: legal: unexpected ap_x"})
-                (root / "out/irq.log").write_text("only")
-                self.assertEqual(mutate.run_check(root, "irq")[1].splitlines()[0], "only")
+    def test_only_what_a_simulation_reported_counts(self):
+        """In whatever run it stands. No name of an identifier that is not declared, no argument of a run and no word about its end does."""
+        built, stopped = '{"stage": "simulation"}', '{"stage": "elaboration"}'
+        limit, typo = "a.sv:1: error: LIMIT: 3 slots, at least 4 [tb @ 1ps]\n", "a.sv:9: error: use of undeclared identifier 'ap_trc'\n"
+        other = "a.sv:2: error: ap_trcd: too early [tb @ 1ps]\n"
+        for expects, runs, wanted in (("LIMIT: 3 slots", (("", built), (limit, built)), 0), ("LIMIT:", ((limit, stopped), ("", built)), 1), ("LIMIT:", ((limit, None), ), 1),
+                                      ("ap_trc", ((typo, stopped), ), 1), ("ap_trc", ((other, built), ), 1), ("ap_trcd", ((other, built), ), 0),
+                                      ("+PART=0", ((limit, built), ), 1), ("exit code 1", ((limit, built), ), 1)):
+            with self.subTest(expects=expects, runs=runs), tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+
+                def simulate(*_, **__):
+                    (root / "out").mkdir()
+                    for number, (log, result) in enumerate(runs):
+                        path = root / f"out/{f'bench_{number}' if number else 'bench'}.log"
+                        path.write_text(log)
+                        if result is not None:
+                            path.with_suffix(".result.json").write_text(result)
+                    return subprocess.CompletedProcess([], 1, f"FAIL     bench\n  +PART=0: {(runs[0][0] or runs[-1][0]).strip()}\n  +PART=0: exit code 1, without a normal end\n", "")
+                with mock.patch.object(mutate, "copy_design"), mock.patch.object(mutate, "apply", return_value=""), mock.patch.object(mutate.subprocess, "run", side_effect=simulate):
+                    self.assertEqual(mutate.judge(mutate.Mutant("one", Path("one.patch"), "a bug", "b", "bench", expects), root)[0], wanted)
 
     def test_a_self_test_with_parts(self):
         """What a part announces is no report of the bug, wherever it stands. A report that is missing is one only for a patch that says so."""
@@ -216,7 +230,7 @@ class MutantsTest(unittest.TestCase):
         for expects, seeds, wanted in (("BUS_STRAY", (legal, wrong), 1), ("ap_prot", (legal, wrong), 0), ("fast: unexpected ap_prot: twice", (legal, wrong), 0),
                                        ("stray: unexpected", (legal, wrong), 1), ("BUS_STRAY", (silent, legal), 1), ("stray: missing BUS_STRAY", (silent, legal), 0),
                                        ("fast: missing", (silent, legal), 1), ("seed 2: fast: unexpected ap_prot", (legal, wrong), 0),
-                                       ("seed 1: fast: unexpected ap_prot", (legal, wrong), 1), ("ap_quiet", (legal, legal), 1), ("ap_quiet", (legal, wrong), 1)):
+                                       ("seed 1: fast: unexpected ap_prot", (legal, wrong), 1), ("ap_quiet", (legal, legal), 1), ("ap_quiet", (legal, wrong), 1), ("ap_pro", (legal, wrong), 1)):
             with self.subTest(expects=expects), tempfile.TemporaryDirectory() as name:
                 root = Path(name)
 
@@ -225,6 +239,7 @@ class MutantsTest(unittest.TestCase):
                     reasons = [f"  seed {seed}: {fault}" for seed, log in enumerate(seeds, 1) for fault in mutate.verdict.part_faults(log)]
                     for seed, log in enumerate(seeds, 1):
                         (root / f"out/bus_{seed}.log").write_text(log)
+                        (root / f"out/bus_{seed}.result.json").write_text('{"stage": "simulation"}')
                     # The last one is a remark of the self-test, and no report
                     return subprocess.CompletedProcess([], 1, "\n".join(["FAIL     bus", *reasons, "  no part breaks ap_quiet"]), "")
                 with mock.patch.object(mutate, "copy_design"), mock.patch.object(mutate, "apply", return_value=""), mock.patch.object(mutate.subprocess, "run", side_effect=simulate):

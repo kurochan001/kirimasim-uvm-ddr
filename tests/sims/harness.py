@@ -8,6 +8,7 @@ function that takes the directory for the logs and returns the reasons for a fai
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -18,6 +19,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import evidence  # noqa: E402
 import toolchain  # noqa: E402
 import verdict  # noqa: E402
 
@@ -37,6 +39,16 @@ def simulate(work: Path, name: str, arguments: list[str]) -> tuple[int, str, Any
     done = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=300)
     (work / f"{name}.log").write_text(done.stdout, encoding="utf-8")
     return done.returncode, done.stdout, verdict.read_result(result)
+
+
+def nothing_more_to_learn(work: Path, name: str, seed: str = "") -> bool:
+    """scripts/mutate.py waits for the report SIMS_STOP_AT of a planted bug, and the run has given it. The later runs of the same
+    simulation cannot change the answer then."""
+    wanted = os.environ.get("SIMS_STOP_AT")
+    if not wanted:
+        return False
+    found = evidence.of_run((work / f"{name}.log").read_text(encoding="utf-8"), verdict.read_result(work / f"{name}.result.json"), ROOT, seed)
+    return any(evidence.names(wanted, report) for report in found)
 
 
 def sources(block: str) -> list[str]:

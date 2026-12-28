@@ -14,7 +14,8 @@ A mutant is a patch whose first lines say what it breaks:
     Check: the simulation of tests/sims/run.py that must fail, or the ID of an item of the item table
     Expects: the label of the property, or a part of the message, that must report it. A self-test with parts counts only what
              a part did not announce, as "<part>: unexpected <label>: <message>", or "<part>: missing <label>". A report that
-             is missing counts only when Expects says "missing". What else the self-test says never counts
+             is missing counts only when Expects says "missing". A name at an end of the text has to be whole: ap_trc is not
+             ap_trcd. How a run ended, its arguments and an error of the build never count (evidence.py)
     Formal: the property of a formal target that must break, as <label> or <target>/<label>. Only where there is one
 
 A mutant counts as detected only when the design without it passes the same check, and the check
@@ -49,8 +50,9 @@ import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import NamedTuple, Sequence
 
+import evidence
 import formal
 import items
 import regression
@@ -64,7 +66,7 @@ SCHEMA = "kirimasim-uvm-template.mutants/1"
 KEYS = ("What", "Block", "Check", "Expects")
 FORMAL = "Formal"                                     # the assertion that a formal checker breaks. Only a formal target has one
 ITEM = re.compile(r"[A-Z][A-Z0-9-]*-[0-9]+")          # the ID of an item, where a simulation has a name in small letters
-UVM_MESSAGE = re.compile(r"UVM_(?:ERROR|FATAL) .*? @ \d+: \S+ (\[\S+\] .*)")   # the ID and the text
+EXIT_CODE = re.compile(r"\bexit code\b")               # how a run ended, which is no report
 PLACE = re.compile(r" \[\S+ @ \w+\]$")               # where and when, at the end of a message of kirimasim
 
 
@@ -106,61 +108,65 @@ def copy_design(target: Path) -> None:
             shutil.copy2(source, target / name)
 
 
-def reported(log: str, root: Path) -> set[str]:
-    """What the log says went wrong: the labels of failed properties, and the messages."""
-    messages = {line.split(": error: ", 1)[1] for line in log.splitlines() if ": error: " in line}
-    return messages | {found[1] for line in log.splitlines() if (found := UVM_MESSAGE.match(line))} | sim.labels_at_places(log, root)
+class Outcome(NamedTuple):
+    """What the simulations of a check gave."""
+    code: int
+    log: str                             # what the command said
+    found: frozenset[str] = frozenset()  # what the runs reported (evidence.py)
+    notes: tuple[str, ...] = ()          # what else explains a failure, which detects nothing
 
 
-def run_check(root: Path, check: str, stop_at: str = "") -> tuple[int, str]:
-    """The exit code of the simulation in the copy `root`, and its log. Its later runs may be left out once one has reported `stop_at`."""
+def run_check(root: Path, check: str, stop_at: str = "") -> Outcome:
+    """The simulation in the copy `root`. Its later runs may be left out once one has reported `stop_at`."""
     out = root / "out"
     if ITEM.fullmatch(check):
         return run_item(root, check, out)
     done = subprocess.run([sys.executable, str(root / "tests/sims/run.py"), "--out", str(out), "--only", check],
-                          capture_output=True, text=True, errors="replace", timeout=600, env={**os.environ, "SIMS_STOP_AT": stop_at})
+                          capture_output=True, text=True, errors="replace", timeout=1200, env={**os.environ, "SIMS_STOP_AT": stop_at})
     # The self-test of an agent has a log for each seed, and a bench of the design one for each variant
-    logs = {path.stem.removeprefix(check).lstrip("_"): path.read_text(encoding="utf-8")
-            for path in (out / f"{check}.log", *sorted(out.glob(f"{check}_[0-9]*.log"))) if path.is_file()}
-    if not logs:
-        return done.returncode, done.stdout + done.stderr
-    reasons = [line.strip() for line in done.stdout.splitlines() if line.startswith("  ")]
-    faults = {seed: verdict.part_faults(log) for seed, log in logs.items()}
-    if any(found is not None for found in faults.values()):
-        # A self-test also provokes reports, so what counts is what a part did not announce, and not the log. What else the
-        # self-test says, for example that no part breaks a property, explains the failure and detects nothing.
-        told = [f"{seed and f'seed {seed}: '}{fault}" for seed, found in faults.items() for fault in found or []]
-        return done.returncode, "\n".join([*(f"{check}: error: {text}" for text in told), *(f"{check}: note: {reason}" for reason in reasons if reason not in told)])
-    return done.returncode, "\n".join([*logs.values(), *(f"{check}: error: {reason}" for reason in dict.fromkeys(reasons))])
+    found = set()
+    for path in (out / f"{check}.log", *sorted(out.glob(f"{check}_[0-9]*.log"))):
+        if path.is_file():
+            seed = path.stem.removeprefix(check).lstrip("_")
+            found |= evidence.of_run(path.read_text(encoding="utf-8"), verdict.read_result(path.with_suffix(".result.json")), root, seed)
+    notes = [line.strip() for line in done.stdout.splitlines() if line.startswith("  ")]
+    return Outcome(done.returncode, done.stdout + done.stderr, frozenset(found), tuple(dict.fromkeys(notes)))
 
 
-def run_item(root: Path, item: str, out: Path) -> tuple[int, str]:
-    """The same for the tests of an item, which kirimasim-regress runs and judges. The log has every reason of each run that fails,
-    and what each assertion that failed said: a property that fails too can stand before the report that the patch names."""
+def run_item(root: Path, item: str, out: Path) -> Outcome:
+    """The same for the tests of an item, which kirimasim-regress runs and judges. Every reason of a run that fails counts, and what each
+    assertion that failed said: a property that fails too can stand before the report that the patch names."""
     try:
         table = items.find_workbook(root / "vplan").with_suffix(".toml")
         done = toolchain.run_regress(["run", str(table), "--root", str(root), *_selection(table, item), "--jobs", "1", "--out", str(out / item)])
     except toolchain.NotRun as error:
-        return 3, str(error)
+        return Outcome(3, str(error))
     except toolchain.ToolError as error:
-        return 2, f"{item}: error: {error}"
+        return Outcome(2, f"{item}: error: {error}")
     results = out / item / "results.jsonl"
     if not results.is_file():
-        return 2, f"{item}: error: {(done.stderr or done.stdout).strip()}"
+        return Outcome(2, f"{item}: error: {(done.stderr or done.stdout).strip()}")
     rows = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()]
     if any(row["reason"] == "exit code 3" for row in rows):     # what a runner of this repository gives without a tool
         logs = sorted((out / item).rglob("output.log"))
         said = logs[0].read_text(encoding="utf-8", errors="replace").strip() if logs else ""
-        return 3, said.splitlines()[-1] if said else "a runner misses a tool"
-    said = []
+        return Outcome(3, said.splitlines()[-1] if said else "a runner misses a tool")
+    said, found = [], set()
     for row in rows:
-        if row["class"] != "pass":
-            log = out / item / row.get("directory", "") / "output.log"
-            more = [line.strip() for line in log.read_text(encoding="utf-8", errors="replace").splitlines() if line.startswith("  ")] if log.is_file() else []
-            seen = set().union(*(reported(run.read_text(encoding="utf-8", errors="replace"), root) for run in (out / item / row.get("directory", "")).rglob("run.log")))
-            broken = sorted({PLACE.sub("", text) for text in seen if not text.startswith("Assertion failed")})
-            said += [f"{row['test']}: error: {text}" for text in dict.fromkeys([row["first_error"] or row["reason"], *more, *broken])]
-    return done.returncode, "\n".join(said)
+        if row["class"] == "pass":
+            continue
+        place = out / item / row.get("directory", "")
+        log = place / "output.log"
+        more = [line.strip() for line in log.read_text(encoding="utf-8", errors="replace").splitlines() if line.startswith("  ")] if log.is_file() else []
+        reasons = list(dict.fromkeys([row["first_error"] or row["reason"], *more]))
+        runs = [(run, verdict.read_result(run.with_name("result.json"))) for run in place.rglob("run.log")]
+        seen = set().union(*(evidence.of_run(run.read_text(encoding="utf-8", errors="replace"), result, root) for run, result in runs))
+        broken = sorted({PLACE.sub("", text) for text in seen if not text.startswith("Assertion failed")})
+        said += [f"{row['test']}: error: {text}" for text in dict.fromkeys([*reasons, *broken])]
+        # A limit of a measurement is a reason of the judge alone. A run that did not get to the simulation has nothing to say.
+        if any(evidence.simulated(result) for _, result in runs):
+            found |= {*broken, *(reason for reason in reasons if not EXIT_CODE.search(reason))}
+    return Outcome(done.returncode, "\n".join(said), frozenset(found))
 
 
 def _selection(table: Path, item: str) -> list[str]:
@@ -184,17 +190,15 @@ def judge(mutant: Mutant, root: Path) -> tuple[int, str]:
     reason = apply(mutant.path, root)
     if reason:
         return 1, reason
-    code, log = run_check(root, mutant.check, mutant.expects)
+    code, log, found, notes = run_check(root, mutant.check, mutant.expects)
     if code == 3:
         return 3, log.strip()
-    found = reported(log, root)
-    # A report that did not come is another finding than one that came
-    hits = sorted(text for text in found if mutant.expects in text and (": missing " not in text or "missing " in mutant.expects))
     if code == 0:
         return 1, f"{mutant.check} passes"
+    hits = sorted(text for text in found if evidence.names(mutant.expects, text))
     if not hits:
-        notes = [line.split(": note: ", 1)[1] for line in log.splitlines() if ": note: " in line]
-        return 1, f"{mutant.check} fails, but not with {mutant.expects}: {'; '.join([*sorted(found), *notes][:3])}"
+        said = [*sorted(found)[:3], *(note for note in notes if note not in found)] or [_first_report(log)]
+        return 1, f"{mutant.check} fails, but not with {mutant.expects}: {'; '.join(said[:4])}"
     return 0, hits[0]
 
 
@@ -275,7 +279,7 @@ def run_tests(root: Path, tests: list[str], seeds: int, patch: Path | None) -> t
                 return 2, (done.stderr or done.stdout).strip()
             if done.returncode != 0:
                 log = (out / "run.log").read_text(encoding="utf-8", errors="replace")
-                messages = sorted(reported(log, root)) or [line.strip() for line in log.splitlines() if line.startswith(("UVM_ERROR", "UVM_FATAL")) and "[" in line]
+                messages = sorted(evidence.reported(log, root)) or [line.strip() for line in log.splitlines() if line.startswith(("UVM_ERROR", "UVM_FATAL")) and "[" in line]
                 return 1, f"{test} seed {seed}: {messages[0] if messages else done.stdout.strip().splitlines()[1].strip()}"
     return 0, "every test passes"
 
@@ -344,8 +348,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         good = dict(zip(checks, pool.map(lambda check: run_check(out / "good", check), checks)))
         for mutant in chosen:
             (out / mutant.name).mkdir()
-        outcomes = list(pool.map(lambda mutant: judge(mutant, out / mutant.name) if good[mutant.check][0] == 0 else
-                                 (good[mutant.check][0], f"{mutant.check} does not pass without the mutant: {_first_report(good[mutant.check][1])}"), chosen))
+        outcomes = list(pool.map(lambda mutant: judge(mutant, out / mutant.name) if good[mutant.check].code == 0 else
+                                 (good[mutant.check].code, f"{mutant.check} does not pass without the mutant: {_first_report(good[mutant.check].log)}"), chosen))
     found = []
     for mutant, (state, detail) in zip(chosen, outcomes):
         found.append({"name": mutant.name, "what": mutant.what, "check": mutant.check, "state": {0: "detected", 3: "not run"}.get(state, "missed")})
