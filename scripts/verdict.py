@@ -35,8 +35,9 @@ REGISTERS = re.compile(r"REGISTERS: operations (\d+) failed (\d+)\s*$", re.MULTI
 
 # A self-test that provokes reports says with a line "PART <name>: <labels>" which ones belong to what follows
 PART = re.compile(r"^PART ([^:]+):(.*)$")
-# An error of kirimasim, with the label of an assertion when its message starts with one
-ERROR = re.compile(r"(?:^|: )(?:error|fatal): ((ap_\w+)?.*)")
+# An error of kirimasim, with the label when its message starts with one: that of an assertion, or a name in capitals before a
+# colon, as the models of a bench give to their reports. A place may stand before the name, as in "phy/TRCD: "
+ERROR = re.compile(r"(?:^|: )(?:error|fatal): ((ap_\w+|(?:[a-z]\w*/)?[A-Z][A-Z0-9_]*(?=: ))?.*)")
 UVM_MESSAGE = re.compile(r"^UVM_(?:ERROR|FATAL)\b(?! :).*?\[([^\]\s]+)\]\s*(.*)")
 
 
@@ -55,7 +56,7 @@ class Fault:
     """What one part of a self-test reported and did not announce, or announced and did not report."""
     part: str
     kind: str       # "unexpected" or "missing"
-    label: str      # of an assertion, or the ID of a UVM message, or the message when it has neither
+    label: str      # of an assertion or of a report, or the ID of a UVM message, or the message when it has none of them
     message: str = ""
 
     def __str__(self) -> str:

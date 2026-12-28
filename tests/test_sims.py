@@ -42,6 +42,14 @@ class WrongParts(unittest.TestCase):
         self.assertEqual(harness.wrong_parts(LOG + "tb.sv:9: error: null class handle access [tb @ 5ps]\n"), ["end: unexpected null class handle access [tb @ 5ps]"])
         self.assertEqual(harness.wrong_parts("UVM_FATAL tb.sv(3) @ 0: t [CFG] no cfg\n" + LOG), ["the start: unexpected CFG: no cfg"])
 
+    def test_the_reports_of_a_model(self):
+        """They have a name in capitals before a colon, and perhaps a place before the name."""
+        log = "PART late: PHY_LATE phy/TRCD\ntb.sv:3: error: PHY_LATE: phy_a changed [tb @ 5ps]\ntb.sv:4: error: phy/TRCD: 3 slots [tb @ 5ps]\n"
+        self.assertEqual(harness.wrong_parts(log), [])
+        self.assertEqual(harness.wrong_parts(log.replace("PHY_LATE phy/", "")),
+                         ["late: unexpected PHY_LATE: phy_a changed [tb @ 5ps]", "late: unexpected phy/TRCD: 3 slots [tb @ 5ps]", "late: missing TRCD"])
+        self.assertEqual(harness.wrong_parts(log.replace("late: PHY", "late: PINS_X PHY")), ["late: missing PINS_X"])
+
     def test_a_log_without_parts(self):
         self.assertEqual(harness.wrong_parts("CHECKS 5\n"), ["the log has no part"])
 
