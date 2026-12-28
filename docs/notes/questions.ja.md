@@ -103,4 +103,4 @@ Q-13 と Q-17 について、仕様書 5.3 節の資料 [2] は [Device Operatio
 | A-03 | 戦略の 19 行、LIM-08 と LIM-09 の達成基準 C-07、作業 T-02 から T-07、T-09、T-11、T-12 の 9 件 | [計画のワークブック](../../vplan/ddr_mc_plan.xlsx)の `strategy` と `criteria` で `Status` が `draft` の行。`schedule` の作業 9 件は `done` で `Reviewed by` が空欄 |
 | A-04 | D2、D3、D4、D5 が[受け入れ基準](../ddr/PLAN.ja.md#各段階で示すこと)を満たすか、段階ごとに判断する | 計画のワークブックの `schedule` で、D2 は T-08、D3 は T-10、D4 は T-13 で、どれも `done`。D5 は T-17 で、`planned` |
 
-2026-12-28 時点で、[D2](review-d2.ja.md)、[D3](review-d3.ja.md)、[D4](review-d4.ja.md)、[D5](review-d5.ja.md) のレビューに未対応の指摘はありません。D5 は、計画では完了の前に T-14（ポートとクロックのレビュー、PORT-01 と CLK-01）が要り、まだ `planned` です。
+2026-12-28 時点で、[D2](review-d2.ja.md)、[D3](review-d3.ja.md)、[D4](review-d4.ja.md)、[D5](review-d5.ja.md) のレビューに未対応の指摘はありません。計画で D5 の完了の前に要る T-14（ポートとクロックのレビュー）は、[Codex が終え](review-t14.ja.md)、仕様書との違いはありませんでした。D5 は、保守者が完了を判断できます。

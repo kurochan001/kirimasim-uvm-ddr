@@ -59,7 +59,7 @@ The plan had left these points open:
 
 ## Next work
 
-1. The maintainer decides whether D5 is done (A-04 of the [questions](docs/notes/questions.md#what-waits-for-somebody-to-read-it)). Its review has no open point. The plan puts T-14 before it, the review of the ports and the clocking (PORT-01 and CLK-01). Codex was asked for it on 2026-12-29.
+1. The maintainer decides whether D5 is done (A-04 of the [questions](docs/notes/questions.md#what-waits-for-somebody-to-read-it)). Its review has no open point. Codex has also done the review that the plan puts before it, T-14 ([record](docs/notes/review-t14.md)): the 54 ports are those of section 2.1, and every flip-flop has the rising edge of `clk`. With the decision, T-14 to T-17 of the plan workbook become `done`.
 2. When D5 or its review finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
 3. After D5 is done, and before D6 measures coverage, move to kirimasim 0.7.5 ([Q-39](docs/notes/questions.md#decisions)). The [gaps 1 and 3](docs/notes/d0-trials.md#gaps) are gone there, so the check `d0_gaps` needs new expected results.
 4. D6 needs a go of its own.
