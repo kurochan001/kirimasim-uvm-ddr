@@ -4,7 +4,7 @@ Check: ddr_dram_reports
 Expects: a whole start without a reset: 2 reports in the place of 3
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -452,7 +452,7 @@
+@@ -454,7 +454,7 @@
        if (pins.cke !== 1'b0) report("DRAM_CKE", $sformatf("CKE is %b when RESET_n rises", pins.cke));
      end else begin
        if (was_reset && pins.reset_n !== 1'b0) report("DRAM_PIN", $sformatf("RESET_n is %b", pins.reset_n));

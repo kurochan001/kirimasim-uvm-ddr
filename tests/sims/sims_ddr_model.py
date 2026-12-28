@@ -4,6 +4,7 @@
 
 `ddr_dram` drives the pins of the model of the DRAM with legal commands, and `ddr_dram_2400` does so with the other clock.
 `ddr_dram_reports` makes one mistake after the other and sees that the model names each of them. It also takes the DRAM off the pins.
+Its second run has the other clock, which begins after 9000 s, when a real number of ns takes two times for one.
 
 `ddr_phy` has both models behind the PHY interface: all pairs of CL and CWL, every delay of the PHY, and resets at any time.
 `ddr_phy_2400` does so with the clock of the faster device, and once more with a clock that four periods of CK do not divide.
@@ -55,6 +56,7 @@ def announced(work: Path, name: str, arguments: list[str], parts: int, limit: st
     return reasons[:8] + finished(code, result) + counted_checks(log)
 
 
+# Where a simulation has several runs, the names of the later ones go on with a digit: scripts/mutate.py reads no other log beside the first one
 def ddr_dram(work: Path) -> list[str]:
     return legal(work, "ddr_dram", [*DRAM, "--seed=1"])
 
@@ -64,7 +66,8 @@ def ddr_dram_2400(work: Path) -> list[str]:
 
 
 def ddr_dram_reports(work: Path) -> list[str]:
-    return announced(work, "ddr_dram_reports", [*DRAM, "-GFAULTS=1", "--seed=1"], 106)
+    return (announced(work, "ddr_dram_reports", [*DRAM, "-GFAULTS=1", "--seed=1"], 107)
+            + announced(work, "ddr_dram_reports_2400_late", [*DRAM, "-GFAULTS=1", "-GTCK=833", "-GSTART=9000", "--seed=2"], 107, "9001s"))
 
 
 def ddr_phy(work: Path) -> list[str]:
@@ -77,7 +80,6 @@ def ddr_phy_2400(work: Path) -> list[str]:
 
 
 def ddr_phy_reports(work: Path) -> list[str]:
-    # A name that goes on with a digit, since scripts/mutate.py reads no other log beside the first one
     return (announced(work, "ddr_phy_reports", [*BOTH, "-GFAULTS=1", "-GAT_ONCE=1", "--seed=1"], 124)
             + announced(work, "ddr_phy_reports_2400", [*BOTH, "-GFAULTS=1", "-GPERIOD=3332", "--seed=2"], 124)
             + announced(work, "ddr_phy_reports_3333", [*BOTH, "-GFAULTS=1", "-GPERIOD=3333", "-GAT_ONCE=1", "--seed=3"], 124)

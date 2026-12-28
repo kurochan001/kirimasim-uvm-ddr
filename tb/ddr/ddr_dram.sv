@@ -28,7 +28,7 @@ module ddr_dram #(
 ) (
   ddr4_if pins
 );
-  timeunit 1ns;
+  timeunit 1ps;                           // so $time is a whole number of ps
   timeprecision 1ps;
   import ddr_pkg::*;
 
@@ -399,24 +399,26 @@ module ddr_dram #(
   wire [1:0] dqs_0 = {pins.dqs_t[1] === 1'b0 && pins.dqs_c[1] === 1'b1, pins.dqs_t[0] === 1'b0 && pins.dqs_c[0] === 1'b1};
 
   // The strobes of the PHY stand in the middle of its data. An edge goes from one level to the other at one time. A strobe
-  // that comes out of Z or X, as the preamble does, is none
+  // that comes out of Z or X, as the preamble does, is none. The times are whole ps and never real numbers, since these take two
+  // times for one when it is late enough. Time 0 is a time like any other, so NEVER says that no level was lost
+  localparam longint NEVER = -1;
   bit [1:0]    rose, fell;
   logic [15:0] rise_dq, fall_dq;
   logic [1:0]  rise_dm, fall_dm;
   for (genvar i = 0; i < 2; i++) begin : strobe
     bit [1:0] last = 2'b00;               // the last level: bit 1 for 1, bit 0 for 0
-    realtime  lost = 0;                   // when the pair lost it
+    longint   lost = NEVER;               // when the pair lost it
     always @(dqs_1[i], dqs_0[i], attached) begin
       if (!attached) begin
         {last, rose[i], fell[i]} = '0;
-        lost = 0;
-      end else if (!dqs_1[i] && !dqs_0[i]) lost = $realtime;
+        lost = NEVER;
+      end else if (!dqs_1[i] && !dqs_0[i]) lost = longint'($time);
       else begin
-        if (lost != $realtime && lost != 0) last = 2'b00;
+        if (lost != NEVER && lost != longint'($time)) last = 2'b00;
         if (dqs_1[i] && last[0]) begin rose[i] = 1'b1; rise_dq[8 * i +: 8] = pins.dq[8 * i +: 8]; rise_dm[i] = pins.dm_n[i]; end
         if (dqs_0[i] && last[1]) begin fell[i] = 1'b1; fall_dq[8 * i +: 8] = pins.dq[8 * i +: 8]; fall_dm[i] = pins.dm_n[i]; end
         last = {dqs_1[i], dqs_0[i]};
-        lost = 0;
+        lost = NEVER;
       end
     end
   end

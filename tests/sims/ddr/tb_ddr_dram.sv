@@ -11,6 +11,7 @@ module tb;
   import ddr_pkg::*;
   parameter int TCK    = 1250;                     // the clock in ps
   parameter bit FAULTS = 1'b0;
+  parameter int START  = 0;                        // s before the clock begins. The model may not depend on how late it is
 
   ddr4_if pins ();
   ddr_dram dram (.pins(pins));
@@ -43,11 +44,25 @@ module tb;
   logic [15:0] dq_out;
   logic [1:0]  dq_on = '0, dqs_on = '0;
   logic        dqs_out = 1'b0;
+  bit   [1:0]  gap_on = '0;                        // the pairs of strobes that have no level now, and what they have instead
+  logic        gap_value = 1'bz;
   for (genvar i = 0; i < 2; i++) begin : lane
     assign pins.dq[8 * i +: 8] = dq_on[i] ? dq_out[8 * i +: 8] : 'z;
-    assign pins.dqs_t[i] = dqs_on[i] ? dqs_out : 1'bz;
-    assign pins.dqs_c[i] = dqs_on[i] ? !dqs_out : 1'bz;
+    assign pins.dqs_t[i] = gap_on[i] ? gap_value : dqs_on[i] ? dqs_out : 1'bz;
+    assign pins.dqs_c[i] = gap_on[i] ? gap_value : dqs_on[i] ? !dqs_out : 1'bz;
   end
+
+  // The time to the next edge of the clock, which is number 2 * n for the falling edge of the clock n and one less for its rising
+  // edge. Before one chosen edge the strobes of gap_lanes lose their level for gap_ps
+  int          gap_edge = -1, gap_ps = 1;
+  bit   [1:0]  gap_lanes = '0;
+  task automatic until_edge(input int number, input int ps);
+    if (number != gap_edge) #(ps * 1ps);
+    else begin
+      #((ps - gap_ps) * 1ps) gap_on = gap_lanes;
+      #(gap_ps * 1ps) gap_on = '0;                 // at the time of the edge
+    end
+  endtask
 
   // A quarter of a clock after each edge: what the DRAM sends, and Z when it sends nothing
   function automatic void look(input bit second);
@@ -72,6 +87,7 @@ module tb;
     pins.ck_t = 1'b0;
     pins.ck_c = 1'b1;
     pins.dm_n = 2'b11;
+    if (START > 0) #(START * 1s);
     #10;
     forever begin
       clock++;
@@ -85,7 +101,7 @@ module tb;
       look(1'b0);
       dq_out = tape[clock % SIZE].dq[31:16];
       pins.dm_n = tape[clock % SIZE].dm_n[3:2];
-      #((TCK / 2 - quarter) * 1ps);
+      until_edge(2 * clock, TCK / 2 - quarter);
       pins.ck_t = 1'b0;
       pins.ck_c = 1'b1;
       dqs_out = 1'b0;
@@ -99,7 +115,7 @@ module tb;
       pins.dm_n = s.dm_n[1:0];
       tape[clock % SIZE] = DES;
       rd_on[clock % SIZE] = 1'b0;
-      #((TCK - TCK / 2 - quarter) * 1ps);
+      until_edge(2 * clock + 1, TCK - TCK / 2 - quarter);
     end
   end
 
@@ -776,6 +792,36 @@ module tb;
   endtask
 
   // What the content is after data in the wrong place
+  // An edge of a strobe goes from one level to the other at one time. A pair that has no level before it, if only for 1 ps, gives
+  // no edge, and the byte that belongs to this edge is lost (section 2.4). Its neighbours are not
+  task automatic lost_edges();
+    automatic logic [127:0] line, stored;
+    automatic int earlier, lost = 0;
+    part("a strobe has no level for 1 or 2 ps before one of its edges", "DRAM_DATA");
+    for (int at = 0; at < 8; at++) for (int lane = 0; lane < 2; lane++) for (int kind = 0; kind < 4; kind++) begin
+      line = random_line();
+      earlier = dram.reports;
+      catch_up();
+      gap_edge = 2 * (cursor + cwl + al) + at - 1;
+      gap_lanes = 2'b01 << lane;
+      gap_ps = 1 + kind / 2;
+      gap_value = kind % 2 == 0 ? 1'bz : 1'bx;
+      drive_line(line, '0);
+      send(1'b1, 3'd4, {3'd4, 14'h1020}, 40);
+      stored = line;
+      stored[8 * (2 * at + lane) +: 8] = 'x;
+      content[place(3'd4, 10'h020)] = stored;
+      read(3'd4, 10'h020, 40);
+      catch_up();
+      lost++;
+      check(dram.reports == earlier + 1 && dram.read_line(1'b1, 2'd0, row_of[4], 10'h020) === stored,
+            $sformatf("%0d reports for %0d ps without a level before the edge %0d of the strobe %0d", dram.reports - earlier, gap_ps, at, lane));
+    end
+    gap_edge = -1;
+    expect_reports(64);
+    check(lost == 64, "cover: an edge of a strobe is missing");
+  endtask
+
   task automatic wrong_data();
     automatic logic [127:0] line = random_line(), other = random_line(), stored;
     settings(11, 2);
@@ -800,6 +846,7 @@ module tb;
     content[place(3'd4, 10'h020)] = stored;
     read(3'd4, 10'h020, 40);
     expect_reports(1);
+    lost_edges();
     part("unknown data", "DRAM_DATA");
     stored = line;
     stored[37] = 1'bx;

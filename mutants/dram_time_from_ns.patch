@@ -1,0 +1,15 @@
+What: The time at which a strobe loses its level is a real number of ns, which takes two times for one very late in a simulation
+Block: ddr_dram
+Check: ddr_dram_reports
+Expects: 0 reports for 1 ps without a level before the edge 0 of the strobe 1
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -414,7 +414,7 @@
+         lost = NEVER;
+       end else if (!dqs_1[i] && !dqs_0[i]) lost = longint'($time);
+       else begin
+-        if (lost != NEVER && lost != longint'($time)) last = 2'b00;
++        if (lost != NEVER && lost / 1000.0 != $realtime / 1000.0) last = 2'b00;
+         if (dqs_1[i] && last[0]) begin rose[i] = 1'b1; rise_dq[8 * i +: 8] = pins.dq[8 * i +: 8]; rise_dm[i] = pins.dm_n[i]; end
+         if (dqs_0[i] && last[1]) begin fell[i] = 1'b1; fall_dq[8 * i +: 8] = pins.dq[8 * i +: 8]; fall_dm[i] = pins.dm_n[i]; end
+         last = {dqs_1[i], dqs_0[i]};
