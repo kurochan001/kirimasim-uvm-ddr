@@ -188,10 +188,11 @@ def commits(_: Path) -> Outcome:
     return _listed(problems, off)
 
 
-def _command(arguments: list[str]) -> Outcome:
-    """Run a script of this repository. Its exit code 3 says that a part was not run, and 4 that there is nothing to check."""
+def _command(arguments: list[str], limit: int = 1800) -> Outcome:
+    """Run a script of this repository. Its exit code 3 says that a part was not run, and 4 that there is nothing to check.
+    Without a result in `limit` seconds the check fails."""
     done = subprocess.run([sys.executable, *arguments], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          text=True, errors="replace", timeout=1800)
+                          text=True, errors="replace", timeout=limit)
     output = done.stdout.strip()
     notes = tuple(line for line in output.splitlines() if line.startswith((NOTHING, "off in project.toml: ")))
     if done.returncode == EXIT_NONE:
@@ -241,7 +242,8 @@ def assessment(work: Path) -> Outcome:
 
 
 def mutants(work: Path) -> Outcome:
-    return _command(["scripts/mutate.py", "--out", str(work / "mutants")])
+    # About 15 minutes on a Mac and three times that on Ubuntu in CI, where the job itself ends after 90
+    return _command(["scripts/mutate.py", "--out", str(work / "mutants")], limit=4800)
 
 
 def properties(work: Path) -> Outcome:
