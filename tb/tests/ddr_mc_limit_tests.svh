@@ -21,7 +21,7 @@ class t_limits extends ddr_mc_base_test;
     settings.map_rows = $urandom_range(2);
     settings.postpone = $urandom_range(7);
     settings.max_pass = $urandom_range(3) == 0 ? $urandom_range(3) : 16;
-    settings.trefi = $urandom_range(1500, 600);        // TRFC takes 256 cycles at the most, and software has to keep up as well
+    settings.trefi = $urandom_range(1000, 600);        // TRFC takes 256 cycles at the most, and each set takes longer than one interval
   endfunction
 
   virtual task body();
@@ -85,7 +85,8 @@ class t_limits extends ddr_mc_base_test;
   endfunction
 endclass
 
-// LIM-01: each limit of one bank is met exactly
+// LIM-01: each limit of one bank is met exactly. For each of them to decide in one set at least, TRC is the longest in the first set, TRAS in the
+// second one, and in the third one both are as short as they can be, so that TRTP, TWR and TRP remain
 class t_bank_limits extends t_limits;
   `uvm_component_utils(t_bank_limits)
 
@@ -95,6 +96,16 @@ class t_bank_limits extends t_limits;
 
   protected virtual function bit enough_met(rule_log log);
     return met(log, rules_t'(1) << TRCD | rules_t'(1) << TRAS | rules_t'(1) << TRC | rules_t'(1) << TRP | rules_t'(1) << TRTP | rules_t'(1) << TWR) == 6;
+  endfunction
+
+  protected virtual function limits_t random_limits();
+    limits_t l = super.random_limits();
+    case (part)
+      1: begin l.trcd = $urandom_range(8, 4); l.twr = $urandom_range(12, 8); l.tras = $urandom_range(63, 45); l.trc = $urandom_range(l.tras + l.trp, 20); end
+      2: begin l.tras = 16; l.trc = 20; end
+      default: ;
+    endcase
+    return l;
   endfunction
 endclass
 
