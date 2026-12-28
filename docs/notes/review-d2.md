@@ -167,3 +167,70 @@ I compared the `strategy` sheets at both revisions and checked the exported rows
 | 22, statistics | The recurrences, clear, and wrap cover support the new formal method. The origin of the events and reset need separate evidence. |
 
 I did not rerun CI, evaluate D4, or establish a formal bound for all loads and queue depths as part of this second look. Check the interface properties at depths 8 and 16 and exercise 22–26 with the proposed tests. No approval or workbook status was recorded.
+
+## Third look, 2026-12-28
+
+I reviewed `5955e0d` against the [request](d2-review-request.md#the-third-look). I read the changed properties, benches and five patches, checked the relevant clauses in sections 1–7, compared the two versions of `strategy` and checked the [author's account](d2-rtl.md#after-the-second-look). I used `git archive` under `work/recheck-d2-5955e0d/` to keep this run separate from later work. TB and Edges have the meanings above. All line numbers below refer to `5955e0d`. Point 28 also uses the later answer to [Q-27](questions.md) at `84bc300`.
+
+I found no new fault in the submitted RTL. The two rules in `tests/sims/mc/mc_check_pkg.sv` hold for the inputs described below. The remaining findings concern what the bench supplies to those rules and what it checks separately. I did not run full CI, review D3–D5 here or prove service for every traffic pattern or queue depth. No approval is recorded.
+
+- `python3 tests/sims/run.py --only mc_checks mc_map mc_queue mc_waits mc_refresh mc_errlog ddr_mc_edges ddr_mc_rand ddr_mc_shapes ddr_mc_perf --out ...` reported `pass` for all ten groups. Edges printed `CHECKS 102582`. The clear sweeps printed `1111111110` for AXI_ERR and `1111111111` for both REF_LATE and IDLE.
+- `python3 scripts/dv.py formal --jobs 2 --out ...` reported `11 of 11 targets pass`. The runs overlapped with simulations. Only kirimasim-formal answered for `sync_fifo.ap_order` and `mc_limits.ap_sound` within the default time. I repeated `formal --block mc_limits --checker native --seconds 60 --total 400 --jobs 1 --out ...`. The two-sample report then gave `BOUNDED_SAFE` for all eight assertions. The retry also reached 5 of 5 covers at depth 6. The extra assertion result for `ap_sound` at that depth still timed out. I used the deeper runs only for covers.
+- `python3 scripts/mutate.py --formal --only queue_slot_port stats_reset_one --jobs 1 --out ...` reported two counterexamples confirmed by replay. The simulation command was `python3 scripts/mutate.py --only axi_write_order queue_slot_port sched_rest_short stats_reset_one top_refresh_after_debt --out ...`. See the results below.
+
+### Findings in the bench
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 27 | check | TB 153–177, 254–276, 596–619 | 5.5#6, 5.6#7 | With MAX_PASS 0, B for W(X) precedes AR for R(Y) on a different line. READ Y before WRITE X passes the write once. The common order has W(X) first, but `leaves` counts only requests of the same direction. | O3 below, `owed=0 pass=0 W-R=1`, exit 0. | Include the pass limit in the same order. Test both directions and a case with a free choice of order. |
+| 28 | check | TB 353–379 | 5.8#2, Q-27 | With REF in cycle 40 the debt check accepts the first zero in 38–41. The answer calls for 37–40. This affects both ends of the window, independently of the deadline in 22. | H3 below. A first zero in 37 gives `DEBT: 0, expected 1 to 1`. In 41 it gives no error. | Check the sample three cycles back against the commands through that sample and through the current cycle. Include a simultaneous interval end and payment. |
+| 29 | check | TB 811–826, 847–851, 878–889 | 7.1#2, 7.2#8–9 | The register check runs before the first measure. A mistake in the second REFRESH setup can give a limited longest latency at POSTPONE 1. The checked-in setup writes 0 correctly. | P3 below, `PERF longest_latency 108 250`, exit 0. | Read back REFRESH after the second write and before enable. For the limited run require POSTPONE 0 and TREFI 1560 independently of the driver. |
+| 30 | other | TB 270, 588–598, 611, 622–629, 645–652, 735–743 | 5.5#6, #8–9 | B and AR for the same line coincide. The new pair check correctly imposes no order. The old `settle` check rejects a legal READ before WRITE if the response process runs first. | O3, exit 0 or 1 for the same edge. | Remove the duplicate `settled_w` check or give it the same previous-cycle snapshot as `ends`. |
+| 31 | other | TB 257, 276, 360–392, 609–615, 645–663, 693 | 1.4#12, 5.8#8 | With debt one and POSTPONE 7, AR in cycle 40 ends the idle stretch at 39 cycles. Sampling `owed` before AR can report a late REF in 41. Decrementing `owed` before sampling can also count the last command cycle as idle. | H3 reproduces the AR case. The decrement case is from reading the code. | Sample waiting requests once, including accepted AR and completing write data in this cycle and retaining a request through its command. Test both boundaries. |
+
+### Order and completion
+
+For 23, a contradiction is a cycle. Take the greatest write index i on a cycle. Its next edge must go to a read j. Follow the reads up to the first edge back to a write, from read k to write l. Then j ≤ k and l ≤ i. Conversely, these two edges close a cycle along the two fixed chains. The second edge added to the book therefore detects the first contradiction, including equality. Only the greatest completed opposite request is needed at an address. The latest opposite command to a line suffices because commands of one direction to that line are matched in address order.
+
+`forget` is safe here. A future pair can end only at a new request or a request still awaiting its command. TB adds the pair before `leaves` removes the target. A saved source strictly before the oldest such request of its direction cannot satisfy the reverse inequality. An empty queue uses the next number. This argument requires increasing request numbers without wrap and the two fixed chains.
+
+`mc_checks` printed `ORDERS 2435 with an order, 565 without` and `CHECKS 166921`, including the original four-command example and its legal control. Separately I ran `put_before` on all 19,683 assignments of no edge or either direction to each of nine read/write pairs, with three requests each way. Trying all 20 merges independently gave the same 4,032 possible and 15,651 impossible cases. This enumeration tests the pair rule. The randomized test also exercises deletion.
+
+O3 used T above with `tests/sims/mc/mc_check_pkg.sv` before a copy of TB. I replaced the run with calls to `owe`, `ends`, `settle` for writes and `command`. These are isolated observations of the bench. They do not demonstrate that the RTL emits these traces.
+
+- For 5.5#7, leave read 0 at address 0 pending. Read 1 on another ID has four beats from 16. After ACT at slot 0, issue its two READs at 40 and 80. Accept a write to 0, then issue its WRITE at 120 and the pending READ at 160. Calling `ends` for read 1 on the AW edge in either process order gave exit 0. Moving it one edge earlier gave `ORDER` for read 0 after write 3. The actual call at TB 746–771 requires an accepted last beat. In separate runs with three reads, a same-edge completion kept the earlier completed index 1 in either process order. Completing read 2 then read 1 before AW kept index 2.
+- For 30, give a one-beat write at 0 its data. Call `owe` for a read at 0 on the B edge, before or after `settle` and `ends`. Send READ then WRITE at slots 40 and 80. The two runs both stored zero write-to-read pairs. Only the second stored `settled=1` and reported `before a write that had its response`. B one edge earlier correctly gave a pair and a rejection.
+- For 27, keep B earlier, move the read to 16 and set MAX_PASS to 0. Allowing one pass or moving B onto the AR edge gave legal controls. One possible check at each command uses the remaining allowance m after passes of the same direction. Sort the k opposite requests already served by their address handshake and part. If k > m, request k − m in this list (counting from 1) must precede the current request. Otherwise more than m would follow it in the order. This one pair also suffices because the list is a chain. Reject a negative m directly. I compared this proposal with direct pass counts for every service permutation, merge and limit from zero to one below the request count, with two and three requests each way. All 576 and 86,400 comparisons agreed. I did not integrate it into the bench.
+
+### Refresh, counters and performance
+
+H3 used `"$KIRIMASIM" --timescale=1ns/1ps --top=tb --fail-on-error tests/sims/mc/mc_check_pkg.sv <probe>`. I extracted TB 353–400, drove the debt, let the first interval end just before cycle 1 and used TREFI 1560, TRFC 280, no previous hold and no requests. With POSTPONE 0 or 7 and the first zero from c − 2 through c + 1, all eight REF commands at c = 40 were accepted. All eight at c = 41 triggered the idle error and the four with POSTPONE 0 also triggered the urgent error. A falling debt no longer erases the deadline. `step` tests lateness before clearing the obligation. It keeps the original deadline through an early payment, using the previous `trfc_then` for a hold.
+
+- For 28, I swept the first zero from c − 4 through c + 2. Comparing `debt_then[2]` with `due_then[2]` less the two command counts, `sent_then[1]` and `refreshes_now + seen_refresh`, gated by `sure_then[2]`, accepted exactly c − 3 through c in a copy. At c = 41 the deadline still fired in all seven cases. This trial covers one payment.
+- For 31, set POSTPONE 7, c = 41 and the first zero at 41. Add a separate rising-edge process that increments `owed` and `outstanding_reads` in cycle 40. Putting it before the extracted process gave exit 0. Putting it after gave `REFRESH: none in 40 cycles without a request`. The same edge ends both versions with one outstanding request.
+- P3 used T with the package, `+PERF --seed=1`. The six results were 14, 1037, 1027, 957, 717 and 108 cycles. For 26, `+TREFI=1800` now gives `REGISTER REFRESH: 00070708, expected 00070618` and changing delay from −2 to −3 gives `a line comes 3 cycles after its last slot`. Both exit 1 despite printing measures. For 29, change just TB 879–880 so the bench and the APB write both use POSTPONE 1. All six limited results are printed and the longest gap grows to 3,129 cycles.
+
+### The five planted faults
+
+The simulation script reported `detected` for all five. I checked the diagnostics in the individual runs.
+
+| Fault | Observation |
+| --- | --- |
+| `axi_write_order` | Only shapes seeds 10 and 11 gave the new `ORDER` at TB 176. The first conflicts were write 81 after read 89 and write 732 after read 735. |
+| `queue_slot_port` | `ENTRY: place 0`. For 24 the formal replay breaks `ap_new` at sample 1. As a separate test I flipped slot bit 0 only on the shift at `mc_queue` 73 with `^ W'(1)`. `formal --checker fork --block mc_queue --jobs 1 --out ...` broke `ap_kept` and `ap_sound` at sample 1, both replayed. |
+| `sched_rest_short` | Changing TRFC from 64 to 300 gave a distance of 56 slots against 64. The reverse gave 54 against 300. Both checks used the earlier limit. |
+| `stats_reset_one` | For 25, `mc_stats` 40 and Edges 467–471 check all five counters. I got `REGISTER STAT_CYCLES: 00000001, expected 00000000` and `ap_reset` at sample 1 with both checkers and replay. |
+| `top_refresh_after_debt` | The urgent error at TB 391 occurred with random seeds 1 and 2. H3 isolates the boundary of 22. |
+
+### The 11 changes to strategy
+
+I compared cells of `vplan/ddr_mc_plan.xlsx` with the same sheet at the parent commit. `python3 scripts/dv.py vplan check` reported 0 errors and 0 warnings for each workbook. The updated reasons and limits agree with the following evidence and qualifications.
+
+| Rows | What the checks establish |
+| --- | --- |
+| 2, FIFO | Depth 16. The qualification on `ap_order` applied again. I did not repeat UNR. |
+| 4–5, top and AXI | The observed pairs and the remaining gap in per-ID proof are described. Add that the external pass count is per direction only (27). Document the timing scope of the checks in 28–31. |
+| 7–8, queue and scheduler | The exported payload is compared on insertion and while watched, including shifts. The formal queue has four places. Only kirimasim-formal takes these blocks. The scheduler depends on seven external assumptions. `ap_oldest_on` requires no wait and no stop and gives no service bound. |
+| 9–11, bank, limits and refresh | The two-sample checks cover initialization and preservation of `sound` under the local contracts, including stable settings. This is the basis of the induction argument. The long covers use selected settings. The interval property alone cannot establish a pin deadline. |
+| 12–13, software and PHY | Edges 522–527 applies waits 0, 1, 7, 255, 256 and 4095 to all four operations. The shapes run with delay 60 exercises stress outside 1–16. It supplies no in-range guarantee. |
+| 22, statistics | The recurrences, clear and reset checks agree with the new text. D2 tests event wiring on the traces run. Verification by the later monitor remains to be checked separately. |
