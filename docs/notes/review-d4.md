@@ -274,3 +274,19 @@ I reviewed `cdc4bb7` and `90af20b`. Point 25 is addressed. I found no further is
 Under `work/` with kirimasim 0.7.4, six suites printed `pass` across 11 simulations. Each `ddr_dram_reports` run had 107 parts and 184,653 checks. The late run used `9001s`. All 39 model patches applied with `--fuzz=0`. I ran `mutate.judge` for the 18 `dram_` patches and found each expected error in a finished simulation. Both runs detected `dram_gap_ignored`. Only the late run detected `dram_time_from_ns`.
 
 I did not repeat the 21 PHY fault simulations, the checker, D5 or full CI. To repeat the remaining fault simulations use `scripts/mutate.py` with the `phy_` patch names. No approval is recorded.
+
+## Sixth look at the monitors and checker, 2026-12-28
+
+I reviewed `f78beb2`, `e3c7e75` and `5d09fef`. Point 26 is addressed. I found no further issue in these changes. Both monitors now read `$time` in ps at changes and rising edges. I restored the old conversion at each of the four sites separately in copies. The new tests caught all four.
+
+### Evidence for 26
+
+- I repeated A and B from the fifth look with the old and new monitors. In A, each version had 216 cases. The first reset fall was 1 ps before, at or 1 ps after the limit of 70,200,000 ps. The old version missed one of 48 late falls after 4500 s and six of 12 after 8800 s. The new version recorded both timestamps exactly. Each of `DEV_POSTPONED`, `DEV_GAP` and `DEV_ROW` reported once in every late case and never otherwise.
+- In B, I varied the wait (0, 4500 or 8800 s) and period (3332, 3333 or 5000 ps). For each pair I moved CKE on the last ps before the midpoint and on the first ps at or after it, for 256 cycles each. At 4500 s and 3333 ps the old counts of `STABLE` were 4 and 254. All nine new pairs gave 0 and 256.
+- In a copy I timed ACT and the first reset fall independently at the pins for `+BY_PS` with `--seed=17` and `+AFTER` set to 0, 4500, 8800 and 9100 s. Each run had eight pairs. The ages were 242,820 ps at a limit of 242,820 ps and 244,486 ps at a limit of 244,485 ps. Only the latter gave the three reports.
+
+### Runs and limits
+
+Under `work/` with kirimasim 0.7.4, all 12 monitor and checker suites printed `pass` and ended with `finish`. Only `ddr_mon_late` and `ddr_rules_late` used `4501s`. They printed `CHECKS 213643` and `CHECKS 16`. With the default 1 ms both timed out and were rejected. A separate test printed `CHECKS 1` early and finished at 1001 µs. `counted` rejected it with the default limit and with 500 µs, accepted it with 2 ms, then rejected it again with the default.
+
+I ran `mutate.judge` on all 13 monitor patches. Each produced the expected error in a finished simulation. The two late suites caught `dfi_mon_real_time` and `pin_mon_real_time` respectively. I did not rerun other patches, D5 or full CI. To check another delay, set `+AFTER` in seconds and raise the simulation limit above the wait. No approval is recorded.
