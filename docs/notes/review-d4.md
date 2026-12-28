@@ -231,3 +231,30 @@ I ran both speeds with four start shifts (0 to 3 ps) at each of 0, 4500, 8800 an
 - I ran `mutate.judge` on all 37 model patches at `257a45a` and found each expected error in a finished simulation log. Both time-zero runs detected `phy_edge_at_zero`. Only `3333_late` detected `phy_time_from_ns` and `phy_real_time`. Applying the 37 patches again with `--fuzz=0` at `3125808` gave byte-for-byte identical models.
 
 The directed DRAM tests shorten startup. I did not seek the earliest offset for 25. To narrow it, vary the initial delay around 8800 s with the same 1 ps gap and shifts. I did not repeat D5, the checker or full CI. No approval is recorded.
+
+## Fifth look at the monitors and checker, 2026-12-28
+
+I reviewed `8e97f1f`, `c6a23db`, `7f6f3de`, `c6a392d` and `49c2e04`. I used a copy of `b6afeef` under `work/` with kirimasim 0.7.4. The monitors, checker, their benches and patches were unchanged since `49c2e04`. The original cases for 21 and 22 are addressed. I reproduced the failure behind Q-40 and checked its correction.
+
+### Finding
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 26 | other | `pin_mon.sv:12,21,27`, `dfi_mon.sv:9,38,78` | 2.4#4, 5.8#10, 9.1#2 | At large synthetic offsets, converting `$realtime` in ns to integer ps can shift a timestamp. The first reset fall is selected correctly but the measured age can be short. The midpoint check can both miss and invent changes. This is outside the supplied runs. | A and B below | Use a 1 ps local time unit and `longint'($time)` at all four timestamp reads, or document the limit. |
+
+A. Wait 4500 s without clocks. Use CK of 1250 ps and tREFI of 7.8 µs. Put ACT to bank 1 row 3 at 4780 ps after the wait. Give one more deselect and stop CK. Drop RESET_n and CKE 70,200,001 ps after ACT. Raise RESET_n alone after 201 µs. Lower it 50 µs later for another 201 µs, raise it and resume CK. Relative to the wait, the ACT slot has 4781 ps and `reset_ps` has 70,204,781 ps. This gives exactly 70,200,000 ps. There was no `DEV_POSTPONED`, `DEV_GAP` or `DEV_ROW`. Each should report once.
+
+With ACT at 4750 ps after the wait and the start shifted by successive whole ps from 0, this missed one of 48 late resets after 4500 s and six of 12 after 8800 s. All 12 without the wait were detected. At the limit and 1 ps before it all three rules stayed silent. Integer timestamps in a copy gave the expected counts in all 216 trials.
+
+B. Start clk 1000 ps after the same 4500 s wait. Use a 3333 ps period. Hold reset for three rising edges. From the fourth edge, keep DES with data enables low and toggle CKE once per cycle. In 256 cycles per setting, changes 1666 and 1667 ps after the rising edge gave 4 and 254 `STABLE` reports instead of 0 and 256. At 3332 ps, changes at 1665 and 1666 ps gave 3 and 248. With integer timestamps, all 18 combinations of waits (0, 4500 and 8800 s), periods (3332, 3333 and 5000 ps) and the two sides of the midpoint matched. All ten suites passed in the copy with both monitors changed.
+
+### Earlier points and runs
+
+- 21. Here T starts the first cycle with the debt in question and G is the first slot nine intervals after enable. The 72 combinations of speed, phase, disable time and first REF at T+39, T+40 or T+41 gave 0, 1 and 1 `REF_URGENT` respectively. I repeated the late case at both device intervals. With POSTPONE 1, the second tick counted when a later ACT proved continued service. Handing control to software instead gave no report. All 12 gap cases gave 0, 1 and 1 `REF_GAP` at G−1, G and G+1.
+- In 96 further trials two successive deadlines fell during the drain. I varied POSTPONE, the number of further REFRESH commands, evidence from ACT, READ or WRITE and the state of RESET_n and CKE. Only the proven violations were reported. A further 100 cases varied the phase of a previous REFRESH, evidence from ACT or from eight or nine payments, and re-enable without proof. The counts for `REF_GAP` and `REF_DEBT` matched throughout.
+- 22. All 24 pin cases matched. They included a first fall 1 ps before, at and 1 ps after the limit, a second fall before CK resumed, and CK running through 70,198,750 ps after ACT in the original reproduction. A READ coincident with reset was dropped. At 1 or 2 ps before reset it kept row 3 with blocking and nonblocking reset drives.
+- Q-40. In 96 cases I enabled `START_ORDER` and `CMD_CKE` independently. I used both speeds, all four phases, RESET_n and CKE both low, CKE alone low or both high, and no start. With POSTPONE 0 and BUSY low, REF at T and T+39 gave no deadline report. At T+40 both `REF_IDLE` and `REF_URGENT` reported once. REF at T−1 gave `REF_EARLY` and did not pay for T. Both deadlines then ran after TRFC. The switches affected only their own reports. Section 9#1 still applies.
+- `t_registers` seed 5 at `b6afeef` failed with exactly one `REF_IDLE` at slot 7459 when I substituted just the checker from `c6a23db`. The unmodified copy printed `pass`, as did `eb25e28` with the start added to the test.
+- All ten suites printed `pass`. The monitor made 194,441 comparisons, the state suite had 603 parts and the deadline suite had 368. For each of the ten new patches from `c6a392d`, `mutate.judge` returned 0 and I found the expected error in a finished simulation log.
+
+I did not determine the earliest offset affected by 26. To narrow it, vary the initial wait and shift in A and B. I did not review D5, run other D5 tests or run full CI. No approval is recorded.
