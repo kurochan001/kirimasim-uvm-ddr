@@ -85,11 +85,13 @@ On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`
 
 Each has a small example, which the check `d0_gaps` runs. 0.7.4 gives the same three results. When this session looked on 2026-12-27, kirimasim already had an issue for gap 1 and one for gap 3, so it filed none.
 
+On 2026-12-28 the three examples ran with 0.7.5 on macOS arm64. Those of the gaps 1 and 3 run now, and gap 2 is as before. The project stays on 0.7.4 until [Q-39](questions.md#decisions) is answered, so the check expects the results of 0.7.4.
+
 | Gap | What happens in 0.7.1, 0.7.3 and `main` at `52b90da9e71d` | Way around | Issue |
 | --- | --- | --- | --- |
-| [1](d0-trials/gap_strobe_clock.sv): a port takes one bit of a net with two drivers, and an assertion uses it as its clock | An internal error, exit code 3: `a strength net operand must be read-only` | A variable that follows the net | [#409](https://github.com/kurochan001/kirimasim/issues/409), open. A commit after 0.7.4 corrects it on `main` |
+| [1](d0-trials/gap_strobe_clock.sv): a port takes one bit of a net with two drivers, and an assertion uses it as its clock | An internal error, exit code 3: `a strength net operand must be read-only` | A variable that follows the net | [#409](https://github.com/kurochan001/kirimasim/issues/409), closed. Corrected in 0.7.5 |
 | [2](d0-trials/gap_property_delay.sv): an argument of a property after `##`, with a local variable that is set behind it | `cannot reference local variable 'due' because it is unassigned at this point in the sequence` | A parameter in the place of the argument | Not filed |
-| [3](d0-trials/gap_page_array.sv): an associative array whose elements are arrays of a fixed size | `unsupported: type 'logic[15:0]$[0:1023]' (not implemented yet)` | One of the forms of trial 2 | [#412](https://github.com/kurochan001/kirimasim/issues/412), open |
+| [3](d0-trials/gap_page_array.sv): an associative array whose elements are arrays of a fixed size | `unsupported: type 'logic[15:0]$[0:1023]' (not implemented yet)` | One of the forms of trial 2 | [#412](https://github.com/kurochan001/kirimasim/issues/412), open. The example runs with 0.7.5 |
 
 ## What follows for the project
 

@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Q-01 to Q-38 were answered as recommended. A-01 to A-04 still await the maintainer's review.
+2026-12-28 · Q-01 to Q-38 were answered as recommended. Q-39 is open. A-01 to A-04 still await the maintainer's review.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -80,6 +80,7 @@ The checker and the models asked these when they had corrected what the [review 
 | Q-05 | The limits of section 7.2 were estimates, and the RTL [keeps all six](d2-rtl.md#performance). Make them tighter now? | Leave them | The specification needs no change, and the tests of D6 still show a design that has become slower | Keep all six limits |
 | Q-06 | D2 has answered the risks R-03 (the limits are estimates) and R-07 (a formal checker does not take a block). Close them? | Leave them open until Codex has looked at the corrections of D2 | A correction of the RTL could change both answers | Keep both open until the second look at D2 |
 | Q-07 | [Gap 2 of kirimasim](d0-trials.md#gaps), an argument of a property after `##`, has no issue yet. File it? | Not yet | Whether it is an error depends on clauses 16.8 and 16.10 of the standard, which nobody has read for this | Do not file yet |
+| Q-39 | [kirimasim 0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5) came out on 2026-12-28 (JST). When does the project move to it? | As the first work after D5 is done, before D6 measures coverage | The bench of D5 has been tried with 0.7.4 alone. 0.7.5 corrects [the gaps 1 and 3](d0-trials.md#gaps) and makes `randomize()` faster, but some seeds give other values, so all checks and the regression have to run again. No work of D5 waits for it | |
 
 ## How the work goes on
 

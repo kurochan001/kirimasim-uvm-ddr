@@ -62,7 +62,7 @@ The plan had left these points open:
 1. Codex looks at the last corrections of D4 ([request](docs/notes/d3-d4-review-request.md#the-next-look)). The maintainer then decides about D2 and the rows of the plan workbook.
 2. Correct what the third look at D4 found. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
 3. Go on with D5, the UVM bench of the whole design. The go for it is given. D6 needs one of its own.
-4. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
+4. When [Q-39](docs/notes/questions.md#decisions) is answered, move to kirimasim 0.7.5 as it says. The [gaps 1 and 3](docs/notes/d0-trials.md#gaps) are gone there, so the check `d0_gaps` needs new expected results.
 
 ## After a change of a Word or Excel file
 
@@ -84,7 +84,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-38 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-38 are answered, and Q-39 is open. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
 
 ## Not confirmed
 

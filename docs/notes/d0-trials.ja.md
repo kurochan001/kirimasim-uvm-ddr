@@ -85,11 +85,13 @@ python3 tests/sims/run.py --out work/sims --only d0_pins d0_pages d0_two_clocks 
 
 どれにも小さな例があり、検査 `d0_gaps` で動かします。0.7.4 でも、3 つとも同じ結果です。2026-12-27 に調べたところ、不足 1 と 3 の Issue は kirimasim にすでにあったので、新しくは出していません。
 
+2026-12-28 に、3 つの例を macOS arm64 の 0.7.5 で動かしました。不足 1 と 3 の例は動くようになり、不足 2 は前と同じです。[Q-39](questions.ja.md#決めること) の答えが出るまでは 0.7.4 を使うので、検査が期待するのも 0.7.4 の結果です。
+
 | 不足 | 0.7.1、0.7.3、`main` の `52b90da9e71d` での結果 | 回避の方法 | Issue |
 | --- | --- | --- | --- |
-| [1](d0-trials/gap_strobe_clock.sv)：駆動源が 2 つあるネットの 1 ビットをポートで受け、アサーションのクロックに使う | 内部エラー、終了コード 3：`a strength net operand must be read-only` | ネットを追う変数を使う | [#409](https://github.com/kurochan001/kirimasim/issues/409)、未完了。0.7.4 より後のコミットで、`main` では修正済み |
+| [1](d0-trials/gap_strobe_clock.sv)：駆動源が 2 つあるネットの 1 ビットをポートで受け、アサーションのクロックに使う | 内部エラー、終了コード 3：`a strength net operand must be read-only` | ネットを追う変数を使う | [#409](https://github.com/kurochan001/kirimasim/issues/409)、完了。0.7.5 で修正済み |
 | [2](d0-trials/gap_property_delay.sv)：プロパティの引数を `##` の後に置き、その後ろでローカル変数に代入する | `cannot reference local variable 'due' because it is unassigned at this point in the sequence` | 引数の代わりにパラメータを使う | 未提出 |
-| [3](d0-trials/gap_page_array.sv)：要素が固定長の配列である連想配列 | `unsupported: type 'logic[15:0]$[0:1023]' (not implemented yet)` | 試行 2 のどれかの形を使う | [#412](https://github.com/kurochan001/kirimasim/issues/412)、未完了 |
+| [3](d0-trials/gap_page_array.sv)：要素が固定長の配列である連想配列 | `unsupported: type 'logic[15:0]$[0:1023]' (not implemented yet)` | 試行 2 のどれかの形を使う | [#412](https://github.com/kurochan001/kirimasim/issues/412)、未完了。例は 0.7.5 で動く |
 
 ## プロジェクトへの影響
 
