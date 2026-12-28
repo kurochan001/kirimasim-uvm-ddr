@@ -391,6 +391,74 @@ module tb;
     d.next_busy = 1'b1;
   endtask
 
+  // The block is enabled without a start of the DRAM: PINS is 0, or CKE alone is. Software must not do so (9.2), and a test that does it
+  // has to switch the rules of the start off. What the block sends is judged as always. low: 0 RESET_n and CKE are 0, 1 CKE alone
+  longint on_at;
+
+  function automatic longint tick(int n);          // the first slot after interval n
+    return on_at + 4 * longint'(d.phy_lim.trefi) * n;
+  endfunction
+
+  task automatic part_without_start(string name, int low, int phase);
+    d.next_enable = 1'b0; d.next_busy = 1'b1;
+    d.begin_part($sformatf("%s_%0d_phase_%0d", name, low, phase));
+    d.align(); d.reset_n = 1'b0; d.cke = 1'b0; d.next_busy = 1'b0; d.idle(8); d.reset_n = low == 1; d.idle(8);
+    d.next_enable = 1'b1; on_at = d.t;
+  endtask
+
+  task automatic traffic(int bank);                // each command with its data slots and its line
+    d.cmd(ACTIVATE, bank, 7); d.idle(15); d.cmd(READ, bank, 8); d.idle(15); d.cmd(WRITE, bank, 16); d.idle(59);
+  endtask
+
+  task automatic without_start(int phase);
+    automatic limits_t l = d.phy_lim, usual = l;
+    d.settle(); l.trefi = 100; l.trfc = 64; d.set_limits(l);
+    d.rules_on(~start_rules());
+    for (int low = 0; low < 2; low++) begin
+      part_without_start("no_start_refreshed", low, phase);          // each REFRESH in the cycle after the end of its interval
+      for (int n = 1; n < 11; n++) d.cmd_at(tick(n) + 4 + phase, REFRESH);
+      d.end_part();
+      d.want(REF_IDLE, 1, 0);
+      part_without_start("no_start_idle_late", low, phase);
+      d.cmd_at(tick(1) + 4 * 40 + phase, REFRESH);
+      d.end_part();
+      d.want(REF_IDLE, 1, 0); d.want(REF_URGENT, 1, 0); d.want(REF_DEBT, 1, 0); d.want(REF_GAP, 1, 0);
+      part_without_start("no_start_never", low, phase);
+      d.until_slot(tick(9) + 40);
+      d.end_part();
+      d.want(REF_EARLY, 1, 0);
+      part_without_start("no_start_early", low, phase);
+      d.cmd_at(tick(1) - 4 + phase, REFRESH);
+      d.end_part();
+      for (int late = 0; late < 2; late++) begin
+        d.next_enable = 1'b0; d.next_busy = 1'b1; d.settle(); d.postpone = 3'd0;
+        if (late) d.want(REF_URGENT, 1, 0);
+        part_without_start($sformatf("no_start_urgent_%0d", late), low, phase);
+        d.next_busy = 1'b1; d.cmd_at(tick(1) + 4 * (39 + late) + phase, REFRESH);
+        d.end_part();
+      end
+      d.next_enable = 1'b0; d.next_busy = 1'b1; d.settle(); d.postpone = 3'd7;
+      d.want(TRCD, 1, 0);
+      part_without_start("no_start_trcd", low, phase);
+      d.next_busy = 1'b1; d.idle(8 + phase); d.cmd(ACTIVATE, 1, 7); d.idle(d.phy_lim.trcd - 2); d.cmd(READ, 1, 8); d.idle(40);
+      d.end_part();
+      // Traffic before and after a disable, and after the next enable. The bank of the last ACTIVATE is closed by then
+      part_without_start("no_start_traffic", low, phase);
+      d.next_busy = 1'b1; d.idle(8 + phase); traffic(1); d.align();
+      d.next_enable = 1'b0; d.idle(4 + phase); traffic(2); d.cmd(PRECHARGE_ALL); d.idle(40); d.align();
+      d.next_busy = 1'b0; d.idle(8); d.next_enable = 1'b1; d.next_busy = 1'b1; d.idle(8 + phase); traffic(2);
+      d.end_part();
+    end
+    // A reset of the block with RESET_n at 0 already: no pin shows it, but the block is disabled and idle at once. What was open is closed
+    part_without_start("no_start_block_reset", 0, phase);
+    d.next_busy = 1'b1; d.idle(8 + phase); traffic(1); d.cmd(READ, 1, 8); d.align();
+    d.next_enable = 1'b0; d.next_busy = 1'b0; d.due_rd = '0; d.line_cycles.delete(); d.idle(40);
+    d.next_enable = 1'b1; d.next_busy = 1'b1; d.idle(8 + phase); traffic(1);
+    d.end_part();
+    d.align(); d.next_enable = 1'b0; d.next_busy = 1'b0; d.idle(8); d.next_busy = 1'b1; d.settle(); d.set_limits(usual);
+    d.rules_on(~(start_rules() | refresh_rules()) | rules_from(CMD_CKE, CMD_CKE));
+  endtask
+
   // The control goes to software TRC after the last ACTIVATE, TRP after the last PRECHARGE and TRFC after the last REFRESH (5.1), and the
   // commands of software stand in phase 0 (5.2)
   task automatic hands_over(int phase);
@@ -434,7 +502,7 @@ module tb;
     d.set_speed(1600); d.set_limits(device_limits(1600));
     d.rules_on(~(start_rules() | refresh_rules()) | rules_from(CMD_CKE, CMD_CKE));
     d.first_reset();
-    for (int phase = 0; phase < 4; phase++) begin codes(phase); data(phase); lines(phase); senders(phase); hands_over(phase); end
+    for (int phase = 0; phase < 4; phase++) begin codes(phase); data(phase); lines(phase); senders(phase); hands_over(phase); without_start(phase); end
     line_switches();
     pulses(); vague_bits();
     unknown_bits();

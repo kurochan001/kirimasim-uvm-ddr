@@ -468,8 +468,13 @@ module ddr_rules
   function automatic void cycle_begin();
     automatic bit on = enable === 1'b1, idle = enable === 1'b0 && busy === 1'b0;
     fits = lim.trfc + 160 < 4 * lim.trefi;   // TRFC / 4 + 40 < TREFI, without the rounding
+    // PINS stays as it is while the block is enabled or busy (4.3), so a RESET_n that falls with the enable comes from a reset of the block.
+    // Without a start of the DRAM it has been 0 all the time. A reset makes the block idle at once then, and after a disable it is busy for
+    // a cycle at least (5.1#13). While it ends its work a reset looks like the end of this work, so nothing is judged there. Nothing stays
+    // either way: the DRAM keeps nothing, and the block takes every bank as closed (5.1#1)
+    if (idle && (was_enabled || draining) && s.reset_n === 1'b0) begin before_reset(); forget(); end
     if (on && !was_enabled) enabled();
-    else if (!on && was_enabled) draining = s.reset_n === 1'b1;
+    else if (!on && was_enabled) draining = s.reset_n === 1'b1 || (busy !== 1'b0 && !was_reset_n);
     else if (draining && idle) begin
       draining = 1'b0;
       look(REF_DRAIN);
@@ -772,7 +777,9 @@ module ddr_rules
       pin_looks = 0;
       look(CMD_CKE);
       if (s.reset_n !== 1'b1 || s.cke !== 1'b1) report(CMD_CKE, $sformatf("CS_n is 0 with RESET_n %b and CKE %b", s.reset_n, s.cke));
-      else if (was_cke && was_reset_n) command();   // in the slot in which CKE rises it has been reported
+      // The DRAM hears nothing without CKE, and what stands in the slot in which CKE rises has been reported. But the clauses about what an
+      // enabled block sends do not ask for RESET_n and CKE, so its commands count in any case, as the intervals and the data slots do
+      if (running || (s.reset_n === 1'b1 && s.cke === 1'b1 && was_cke && was_reset_n)) command();
     end
     if (AT_PINS) device_time();
     else begin
