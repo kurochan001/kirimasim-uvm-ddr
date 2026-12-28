@@ -44,7 +44,7 @@ module tb_ddr_mc;
   ddr_dram #(.ROW_BITS(16))                u_dram (.pins);
 
   // One ddr_rules at the PHY interface and one at the pins
-  ddr_mc_checks u_checks (.apb, .axi, .dfi, .pins);
+  ddr_mc_checks u_checks (.apb, .axi, .dfi, .pins, .dram_cl(u_dram.cl), .dram_cwl(u_dram.cwl));
 
   // What a test may ask or change of the models
   class memory_here extends ddr_mc_memory;

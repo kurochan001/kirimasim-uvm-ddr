@@ -9,7 +9,8 @@ module ddr_mc_checks
   apb_if  apb,
   axi4_if axi,
   dfi_if  dfi,
-  ddr4_if pins
+  ddr4_if pins,
+  input int dram_cl, dram_cwl                          // the latencies that the DRAM has from its mode registers
 );
   limits_t   device = device_limits(1600);             // of the pins, and the waits of the start for both places
   settings_t phy_cfg = phy_settings(1600), pin_cfg = pin_settings(1600);
@@ -24,6 +25,15 @@ module ddr_mc_checks
   ddr_mc_register_view    u_view (.apb, .axi, .dfi, .start(device), .limits(registers), .enable, .busy, .postpone);
   ddr_rules               u_phy_rules (.in(phy_cmds), .lim(registers), .cfg(phy_cfg), .enable, .busy, .postpone);
   ddr_rules #(.AT_PINS(1'b1)) u_pin_rules (.in(pin_cmds), .lim(device), .cfg(pin_cfg));
+
+  // Sections 5.3 and 9.2: when software enables the block, CL and CWL of LAT are those of the mode registers. Without this the
+  // data comes wrong, and nothing says why. A test that keeps the DRAM in reset has no mode registers
+  logic was_enabled = 1'b0;
+  always @(posedge apb.clk) begin
+    was_enabled <= enable === 1'b1;
+    if (enable === 1'b1 && !was_enabled && dfi.phy_reset_n === 1'b1 && (registers.cl != dram_cl || registers.cwl != dram_cwl))
+      $error("LATENCY: the block is enabled with CL %0d and CWL %0d in LAT, and the mode registers of the DRAM give %0d and %0d", registers.cl, registers.cwl, dram_cl, dram_cwl);
+  end
 endmodule
 
 // The registers that ddr_rules needs, as the accesses on APB have left them. No signal from inside the block is in use, so a
