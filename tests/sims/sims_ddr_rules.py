@@ -23,7 +23,7 @@ CHECKER = [*FILES, f"{HOME}/ddr_rules.sv", f"{TESTS}/slot_driver.sv"]
 
 # The rules that each bench breaks: the first and the last one of each piece of the list in ddr_rules_pkg.sv
 OWNERS = {
-    "state": (("PIN_X", "ODT"), ("ACT_OPEN", "ROW_UNUSED"), ("WRDATA_EN", "HANDOVER")),
+    "state": (("PIN_X", "ODT"), ("ACT_OPEN", "REF_NEXT"), ("WRDATA_EN", "HANDOVER")),
     "start": (("RESET_LOW", "ENABLE_EARLY"),),
     "limits": (("TRCD", "TRFC"),),
     "refresh": (("REF_EARLY", "REF_DRAIN"), ("DEV_POSTPONED", "DEV_ROW")),
@@ -32,7 +32,7 @@ OWNERS = {
 # Where a rule is not looked at
 NOT_AT = {
     "phy": (("ODT", "ODT"), ("CK_STABLE", "CK_STABLE"), ("DEV_POSTPONED", "DEV_ROW")),
-    "pins": (("STABLE", "STABLE"), ("ENABLE_EARLY", "ENABLE_EARLY"), ("WRDATA_EN", "URGENT_CMD")),
+    "pins": (("STABLE", "STABLE"), ("ENABLE_EARLY", "ENABLE_EARLY"), ("REF_NEXT", "REF_NEXT"), ("WRDATA_EN", "URGENT_CMD")),
 }
 
 ANNOUNCED = re.compile(r"^(?:PART ([^:]+):|WANT)(.*)$")

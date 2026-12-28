@@ -34,7 +34,7 @@ package ddr_rules_pkg;
     // Start (5.3)
     RESET_LOW, CKE_WAIT, CK_STABLE, CKE_DES, CKE_DROP, CMD_CKE, START_ORDER, MODE_VALUE, TXPR, TMRD, TMOD, TZQINIT, TDLLK, ENABLE_EARLY,
     // State of the banks (5.6, 5.8)
-    ACT_OPEN, RW_CLOSED, REF_OPEN, MRS_OPEN, ZQ_OPEN, ROW_UNUSED,
+    ACT_OPEN, RW_CLOSED, REF_OPEN, MRS_OPEN, ZQ_OPEN, ROW_UNUSED, REF_NEXT,
     // The table of section 5.7. TRC_REF and TRP_REF are the paths to a REFRESH, TRP_MRS that to MRS and ZQCL, _RD and _WR the two rows for columns
     TRCD, TRAS, TRC, TRC_REF, TRRD_L, TRRD_S, TFAW, TRP, TRP_REF, TRP_MRS, TCCD_L_RD, TCCD_S_RD, TCCD_L_WR, TCCD_S_WR,
     TRTW, TWTR_L, TWTR_S, TRTP, TWR, TRFC,
@@ -160,7 +160,7 @@ package ddr_rules_pkg;
     settings_t c = common_settings(speed);
     c.on = '1;
     c.on &= ~rules_from(WRDATA_EN, URGENT_CMD);
-    c.on[ENABLE_EARLY] = 1'b0; c.on[STABLE] = 1'b0;
+    c.on[ENABLE_EARLY] = 1'b0; c.on[STABLE] = 1'b0; c.on[REF_NEXT] = 1'b0;
     return c;
   endfunction
 endpackage

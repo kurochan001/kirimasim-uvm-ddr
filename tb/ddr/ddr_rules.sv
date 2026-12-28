@@ -153,6 +153,7 @@ module ddr_rules
   // State ----------------------------------------------------------------------------------------------
 
   // All banks, by bank group and bank address. A slot number, or NEVER since the reset of the DRAM
+  bit       for_refresh = 1'b0;                   // a PRECHARGE came that can only be for a REFRESH, and this has not come
   bit [7:0] open = '0, touched = '0, vain = '0;   // open; a READ or WRITE since the ACTIVATE; closed without one
   longint   act_ps[8];
 
@@ -184,7 +185,7 @@ module ddr_rules
   int       dev_owed = 0, ref_n = 0;
 
   function automatic void forget();  // the reset of the DRAM
-    open = '0; touched = '0; vain = '0;
+    open = '0; touched = '0; vain = '0; for_refresh = 1'b0;
     foreach (held[r, b]) held[r][b].at = NEVER;
     foreach (last_acts[k]) last_acts[k].at = NEVER;
     foreach (past_n[b]) past_n[b] = 0;
@@ -263,6 +264,18 @@ module ddr_rules
   function automatic void rows_in_vain(string why);
     for (int b = 0; b < 8; b++) if (vain[b]) report(ROW_UNUSED, $sformatf("bank %0d was opened and closed without a READ or WRITE, and %s", b, why), b);
     vain = '0;
+  endfunction
+
+  // After a PRECHARGE for a REFRESH this REFRESH is the next command (5.6#9). The commands do not say what a PRECHARGE is for. It is
+  // certain for an unused row, which ROW_UNUSED looks at, and for an enabled block that is not busy: no request waits then (5.1#12), so
+  // none needs another row of the bank (5.6#4)
+  function automatic void next_is_refresh();
+    if (for_refresh && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
+      look(REF_NEXT);
+      if (s.cmd != REFRESH) report(REF_NEXT, $sformatf("%s follows a PRECHARGE of the idle block, not a REFRESH", named()));
+      for_refresh = 1'b0;
+    end
+    if (enable === 1'b1 && busy === 1'b0 && s.cmd inside {PRECHARGE, PRECHARGE_ALL}) for_refresh = 1'b1;
   endfunction
 
   function automatic void close(int b);
@@ -379,6 +392,7 @@ module ddr_rules
     if (vain != '0 && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
       if (s.cmd == REFRESH) vain = '0; else rows_in_vain($sformatf("%s follows, not a REFRESH", s.cmd.name()));
     end
+    if (!AT_PINS) next_is_refresh();
     if (draining && s.cmd inside {ACTIVATE, READ, WRITE}) still_running();
     if (running && s.cmd inside {ACTIVATE, READ, WRITE}) urgent_command();
     case (s.cmd)
@@ -453,7 +467,7 @@ module ddr_rules
     if (on && !was_enabled) enabled();
     else if (!on && was_enabled) draining = s.reset_n === 1'b1;
     else if (draining && idle) begin
-      draining = 1'b0;
+      draining = 1'b0; for_refresh = 1'b0;
       look(REF_DRAIN);
       if (owed_sure > 0) report(REF_DRAIN, $sformatf("the block has ended its work, and %0d refreshes are still due", owed_sure));
       handover(TRC_REF, "an ACTIVATE"); handover(TRP_REF, "a PRECHARGE"); handover(TRFC, "a REFRESH");

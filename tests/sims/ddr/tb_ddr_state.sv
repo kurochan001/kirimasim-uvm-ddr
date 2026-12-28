@@ -313,6 +313,26 @@ module tb;
       d.next_enable = 1'b0; d.next_busy = 1'b1; d.idle(4);
       d.end_part();
     end
+    // An idle block closes a bank for a REFRESH alone, and then this comes next, also when a request has come meanwhile (5.6). With a
+    // request, 0, nobody can tell. 1: right, 2: right with more PRECHARGE commands, 3 to 5: something else comes
+    for (int k = 0; k < 6; k++) begin
+      if (k > 2) d.want(REF_NEXT, 1, 0);
+      d.begin_part($sformatf("closed_when_idle_%0d_phase_%0d", k, phase));
+      d.next_enable = 1'b1; d.next_busy = 1'b1; d.idle(8);
+      for (int b = 1; b < 4; b++) begin d.cmd(ACTIVATE, b, 7); d.idle(15); d.cmd(READ, b, 8); d.idle(15); end
+      d.idle(40); d.align(); if (k > 0) d.next_busy = 1'b0; d.idle(4 + phase);
+      d.cmd(PRECHARGE, 1); if (k == 2) begin d.cmd(PRECHARGE, 2); d.align(); d.next_busy = 1'b1; d.idle(4); d.cmd(PRECHARGE_ALL); end
+      d.align(); d.next_busy = 1'b1; d.idle(20);
+      case (k)
+        0, 3: d.cmd(ACTIVATE, 1, 9);
+        4: d.cmd(READ, 2, 16);
+        5: d.cmd(WRITE, 3, 16);
+        default: begin if (k == 1) begin d.cmd(PRECHARGE_ALL); d.idle(19); end d.cmd(REFRESH); d.idle(299); d.cmd(ACTIVATE, 1, 9); end
+      endcase
+      d.idle(20); d.cmd(READ, k == 0 || k == 3 || k < 3 ? 1 : 2, 24); d.idle(60); d.align();
+      d.next_enable = 1'b0; d.idle(4);
+      d.end_part();
+    end
     // Nothing follows a PRECHARGE of an unused row, and the block says that it has ended its work
     d.want(ROW_UNUSED, 1, 0);
     d.begin_part($sformatf("vain_at_the_end_phase_%0d", phase));
