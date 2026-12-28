@@ -20,7 +20,9 @@ D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session
 
 D3 is written: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), which plays the masters on the AXI4 port. Its [record](docs/notes/d3-axi4-mgr.md) has the choices and the results. The self-test passes, and 24 planted faults are found. Codex has [looked at it](docs/notes/review-d3.md) five times, with 13 findings about the bench and four about the script for planted bugs, which are corrected. Its last look at these corrections found nothing more.
 
-D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions have corrected what it found, each with its own part of the findings. Nobody has looked at the corrections yet. Three questions of each session, Q-32 to Q-37, are answered, and the sessions put the answers into their files. The session of D2 has read neither the files nor this review.
+D4 is written by two sessions that did not see the RTL: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions have corrected what it found, each with its own part of the findings. Nobody has looked at the corrections yet. The answers to Q-32 to Q-38 are in their files. The session of D2 has read neither the files nor this review.
+
+D5 is under way: the environment in `tb/env/`, the C driver in `tb/sw/`, the tests in `tb/tests/` and the top in `tb/top/`. One session writes it, which may see the RTL, the models and the checker. [tb/sim.toml](tb/sim.toml) has 12 tests so far, and `python3 scripts/dv.py sim --test t_random --seed 1` runs one. The planted bugs `scb_*` try the scoreboard. The tests of the other items of priority 1, the first regression and the record are still to come.
 
 D0 is done:
 
@@ -58,7 +60,7 @@ The plan had left these points open:
 ## Next work
 
 1. Codex looks at the last corrections of D4 ([request](docs/notes/d3-d4-review-request.md#the-next-look)). The maintainer then decides about D2 and the rows of the plan workbook.
-2. Put the answers to Q-32 to Q-37 into the checker and the models. CMD-03 has the one to Q-34. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
+2. Correct what the third look at D4 found. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
 3. Go on with D5, the UVM bench of the whole design. The go for it is given. D6 needs one of its own.
 4. When the release after kirimasim 0.7.4 is there, run `d0_gaps` with it: gap 1 should have gone.
 
