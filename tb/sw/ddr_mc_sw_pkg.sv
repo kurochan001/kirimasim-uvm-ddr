@@ -82,8 +82,9 @@ package ddr_mc_sw_pkg;
       take(); ddr_sw_disable(error); give("ddr_mc_disable", error);
     endtask
 
-    task refresh(speed_e speed, int count, output int error);
-      take(); ddr_sw_refresh(speed, count, error); give("ddr_mc_refresh", error);
+    // A TRFC of -1 is the one of section 5.3
+    task refresh(speed_e speed, int count, output int error, input int trfc = -1);
+      take(); ddr_sw_refresh(speed, trfc, count, error); give("ddr_mc_refresh", error);
     endtask
 
     protected task take();
@@ -134,7 +135,7 @@ package ddr_mc_sw_pkg;
                                            input int postpone, input int trefi, output int error);
   import "DPI-C" context task ddr_sw_enable(output int error);
   import "DPI-C" context task ddr_sw_disable(output int error);
-  import "DPI-C" context task ddr_sw_refresh(input int speed, input int count, output int error);
+  import "DPI-C" context task ddr_sw_refresh(input int speed, input int trfc, input int count, output int error);
   export "DPI-C" task ddr_sw_reg_read;
   export "DPI-C" task ddr_sw_reg_write;
   export "DPI-C" task ddr_sw_wait;

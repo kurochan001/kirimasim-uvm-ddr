@@ -74,3 +74,13 @@ kind = "scoreboard"
 name = "t_faw_over_enable"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_limits"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_turn_over_enable"
+build = "ddr_mc"
+kind = "scoreboard"

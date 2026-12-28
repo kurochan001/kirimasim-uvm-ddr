@@ -73,10 +73,12 @@ int ddr_sw_disable(int *error)
     return 0;
 }
 
-int ddr_sw_refresh(int speed, int count, int *error)
+int ddr_sw_refresh(int speed, int trfc, int count, int *error)
 {
     struct ddr_mc_settings settings;
     *error = ddr_mc_settings_for((enum ddr_mc_speed)speed, &settings);
+    if (trfc >= 0)
+        settings.trfc = (uint32_t)trfc;
     if (!*error)
         *error = ddr_mc_refresh(&settings, (uint32_t)count);
     return 0;

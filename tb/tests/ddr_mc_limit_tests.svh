@@ -1,20 +1,174 @@
 // Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-// Directed tests of the limits between commands (section 5.7). The two ddr_rules judge the distances.
+// The limits between commands (section 5.7). The two ddr_rules judge the distances. The DRAM of these tests is as fast as the
+// registers say: the checker at the pins gets the limits that the test writes, and the model of the DRAM has no limits.
 
-// LIM-02: TFAW reaches across a disable and an enable. Before the block gives the control to software, it waits for TRC, TRP and
-// TRFC alone (section 5.1), but section 5.7 holds for every command of its own. So TFAW is as long as it can be and the other
-// limits are as short as they can be. The software turns the block off as soon as it has taken a few writes, and on again in the
-// first cycle in which the block lets it, while the next writes wait at the port.
+// LIM-01, LIM-02, LIM-03 and LIM-05: random limits at both speeds, three sets in one run, each with another share of reads. With
+// the limits of a real device some rows of the table never decide: there TRC is TRAS + TRP, for example.
+class t_limits extends ddr_mc_base_test;
+  int unsigned bursts = 330;                           // for each set
+
+  `uvm_component_utils(t_limits)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.speed = $urandom_range(1) ? DDR4_2400 : DDR4_1600;
+    settings.map_mode = $urandom_range(2);
+    settings.map_rows = $urandom_range(2);
+    settings.postpone = $urandom_range(7);
+    settings.max_pass = $urandom_range(3) == 0 ? $urandom_range(3) : 16;
+    settings.trefi = $urandom_range(1500, 600);        // TRFC takes 256 cycles at the most, and software has to keep up as well
+  endfunction
+
+  virtual task body();
+    int unsigned reads[3] = '{50, 11, 89};             // 1 to 1, 1 to 8 and 8 to 1
+    goals.need("TRC was longer than TRAS and TRP together"); goals.need("a REFRESH came"); goals.need("at least 12 of the limits were met exactly");
+    start_dram();
+    reads.shuffle();
+    foreach (reads[part]) begin
+      ddr_mc_traffic_seq traffic = ddr_mc_traffic_seq::type_id::create("traffic");
+      limits_t           l = random_limits();
+      goals.hit("TRC was longer than TRAS and TRP together", l.trc > l.tras + l.trp);
+      disable_block();
+      write_limits(l);
+      rules.set_limits(l);
+      `uvm_info("LIMITS", $sformatf("%0s %p", settings.speed.name(), l), UVM_LOW)
+      resume_block();
+      traffic.spread(settings.map_rows, 2, 4);
+      traffic.count = bursts; traffic.longest = 4; traffic.singles = 25; traffic.longs = 0; traffic.reads = reads[part];
+      traffic.late_address = 0; traffic.late_data = 0;
+      run_axi(traffic);
+      wait_served();
+    end
+    goals.hit("a REFRESH came", env.scoreboard.commands.exists(ddr_pkg::REFRESH));
+    goals.hit("at least 12 of the limits were met exactly", exact_limits() >= 12);
+  endtask
+
+  protected function int exact_limits();
+    rule_log log = rules.log(1'b0);
+    rules_t  set = limit_rules();
+    exact_limits = 0;
+    foreach (log.exact[r]) if (set[r] && log.exact[r] > 0) exact_limits++;
+  endfunction
+
+  // One third of the limits are at an end of their range, and one third are those of the device
+  protected function int choose_limit(int device, int least, int most);
+    case ($urandom_range(5))
+      0: return least;
+      1: return most;
+      2, 3: return device;
+      default: return $urandom_range(most, least);
+    endcase
+  endfunction
+
+  protected function limits_t random_limits();
+    limits_t l = device_limits(settings.speed == DDR4_2400 ? 2400 : 1600), d = l;
+    l.trcd = choose_limit(d.trcd, 4, 31); l.trp = choose_limit(d.trp, 4, 31); l.tras = choose_limit(d.tras, 16, 63); l.trtp = choose_limit(d.trtp, 4, 15);
+    l.twr = choose_limit(d.twr, 8, 31); l.trfc = choose_limit(d.trfc, 64, 1023);
+    l.trc = $urandom_range(2) == 0 ? l.tras + l.trp + $urandom_range(20, 1) : choose_limit(d.trc, 20, 127);
+    l.trrd_s = choose_limit(d.trrd_s, 4, 15); l.trrd_l = choose_limit(d.trrd_l, 4, 15); l.tfaw = choose_limit(d.tfaw, 16, 63); l.tccd_l = choose_limit(d.tccd_l, 4, 15);
+    l.twtr_s = choose_limit(d.twtr_s, 1, 15); l.twtr_l = choose_limit(d.twtr_l, 1, 15);
+    l.trtw = choose_limit(d.trtw, d.cl - d.cwl + 6, 31);                       // less would bring two drivers together on DQ (section 5.3)
+    return l;
+  endfunction
+endclass
+
+// What the tests over a quick disable and enable share. The software turns the block off as soon as it has taken a few bursts,
+// and on again in the first cycle in which the block lets it, while the next bursts wait at the port.
 //
-// The distance over the enable depends on the phase of the last ACTIVATE before it, and on how close the next ones follow. So
+// Before the block gives the control to software, it waits for TRC, TRP and TRFC alone (section 5.1), but section 5.7 holds for
+// every command of its own.
+virtual class ddr_mc_over_enable_test extends ddr_mc_base_test;
+  protected int taken, enabled;                        // addresses that the block has taken, and changes of CTRL.ENABLE to 1
+  protected int acts[$], act_enables[$];               // the slots of the last four ACTIVATEs, and `enabled` at each of them
+  protected int columns[2] = '{-1, -1}, column_enables[2];                     // the last READ and the last WRITE
+  // The least distances over an enable: ACTIVATE to the fourth one after it, WRITE to READ, and READ to WRITE
+  protected int least_acts = 10000, least_turn[2] = '{10000, 10000};
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.map_mode = 0;                             // the bank group is A11 and the bank A13 to A12
+    settings.trefi = 8191;                             // no refresh in the way
+    cfg.apb.err_mode = APB_ERR_TO_SEQ;
+  endfunction
+
+  protected function limits_t shortest();
+    limits_t l = device_limits(1600);                  // CL and CWL have to fit the mode registers
+    l.trcd = 4; l.trp = 4; l.tras = 16; l.trtp = 4; l.trc = 20; l.twr = 8; l.trfc = 64;
+    l.trrd_s = 4; l.trrd_l = 4; l.tfaw = 16; l.tccd_l = 4; l.twtr_s = 1; l.twtr_l = 1; l.trtw = 4;
+    return l;
+  endfunction
+
+  protected task use_limits(limits_t l);
+    write_limits(l);
+    rules.set_limits(l);
+  endtask
+
+  protected task write_ctrl(bit enable, output bit refused);
+    bit [31:0] value;
+    raw_access(1'b1, R_CTRL, 32'(enable), 4'hf, refused, value, 0);
+  endtask
+
+  // Section 4.3 refuses the change while STATUS.BUSY is 1, so the software tries again and again
+  protected task enable_quickly();
+    bit refused = 1'b1;
+    while (refused) write_ctrl(1'b1, refused);
+    enabled++;
+  endtask
+
+  // The bursts wait at the port when the block is enabled. It is disabled when it has taken them all
+  protected task one_round(ddr_mc_list_seq few, bit is_enabled);
+    int goal = taken + few.items.size();
+    bit refused;
+    fork
+      run_axi(few);
+    join_none
+    if (!is_enabled) enable_quickly();
+    while (taken < goal) clk_rst.wait_cycles(1);
+    write_ctrl(1'b0, refused);
+  endtask
+
+  protected task watch();
+    int cycle = 0;
+    forever begin
+      @(cfg.probe.cb);
+      cycle++;
+      taken += int'(cfg.probe.cb.now.awvalid && cfg.probe.cb.now.awready) + int'(cfg.probe.cb.now.arvalid && cfg.probe.cb.now.arready);
+      for (int p = 0; p < 4; p++) begin
+        command_t c = command_in(cfg.probe.cb.now, p);
+        int       slot = 4 * cycle + p;
+        case (c.kind)
+          ddr_pkg::ACTIVATE: begin
+            if (acts.size() == 4) begin
+              if (act_enables[0] != enabled && slot - acts[0] < least_acts) least_acts = slot - acts[0];
+              void'(acts.pop_front()); void'(act_enables.pop_front());
+            end
+            acts.push_back(slot); act_enables.push_back(enabled);
+          end
+          ddr_pkg::READ, ddr_pkg::WRITE: begin
+            bit write = c.kind == ddr_pkg::WRITE;
+            if (columns[!write] >= 0 && column_enables[!write] != enabled && slot - columns[!write] < least_turn[write]) least_turn[write] = slot - columns[!write];
+            columns[write] = slot; column_enables[write] = enabled;
+          end
+          default: ;
+        endcase
+      end
+    end
+  endtask
+endclass
+
+// LIM-02: TFAW reaches across a disable and an enable. It is as long as it can be, and the other limits are as short as they can
+// be. The distance over the enable depends on the phase of the last ACTIVATE before it, and on how close the next ones follow. So
 // the rounds take turns: up to four banks of one group, whose ACTIVATEs TRRD_L moves from phase to phase, and then four banks of
 // both groups, 4 clocks apart. TRCD also goes from 4 to 7, because with 4 a WRITE takes the slot of the next ACTIVATE.
-class t_faw_over_enable extends ddr_mc_base_test;
-  protected int acts[$];                               // the slots of the last four ACTIVATEs
-  protected int enables[$];                            // the number of changes of CTRL.ENABLE to 1 before each of them
-  protected int rounds = 24, taken, enabled;
-  protected int least = 1000;                          // the least distance of an ACTIVATE to the fourth before it, over an enable
+class t_faw_over_enable extends ddr_mc_over_enable_test;
+  protected int rounds = 24;
 
   localparam int TFAW_MOST = 63;
 
@@ -24,48 +178,31 @@ class t_faw_over_enable extends ddr_mc_base_test;
     super.new(name, parent);
   endfunction
 
-  virtual function void choose();
-    settings.map_mode = 0;                             // the bank group is A11 and the bank A13 to A12
-    settings.trefi = 8191;                             // no refresh in the way
-  endfunction
-
   virtual task body();
-    limits_t shortest = device_limits(1600);
+    limits_t l = shortest();
     goals.need("the fifth ACTIVATE came right at the end of TFAW, after an enable");
     start_dram();
-    disable_block();
-    // CL and CWL have to fit the mode registers, and 9 is also the least value of CWL
-    shortest.trp = 4; shortest.tras = 16; shortest.trtp = 4; shortest.trc = 20; shortest.twr = 8; shortest.trfc = 64;
-    shortest.trrd_s = 4; shortest.tfaw = TFAW_MOST; shortest.tccd_l = 4; shortest.twtr_s = 1; shortest.twtr_l = 1; shortest.trtw = 4;
     fork
       watch();
     join_none
-    for (int k = 0; k < 16; k++) begin
-      if (k > 0) disable_block();
-      shortest.trcd = 4 + k / 4; shortest.trrd_l = 4 + k % 4;
-      write_limits(shortest);
-      rules.set_limits(shortest);                      // the DRAM of this test is as fast as the registers say
+    for (int k = 0; k < 20; k++) begin
+      disable_block();
+      l.trcd = 4 + (k / 4) % 4; l.trrd_l = 4 + k % 4;
+      l.tfaw = k < 16 ? TFAW_MOST : $urandom_range(TFAW_MOST - 1, 48);
+      use_limits(l);
       enable_quickly();
-      for (int n = 0; n < rounds; n++) one_round(n);
+      for (int n = 0; n < rounds; n++) begin
+        ddr_mc_list_seq few = ddr_mc_list_seq::type_id::create("few");
+        if (n % 2) add_writes(few, 4, 1'b1); else add_writes(few, $urandom_range(4, 1), 1'b0);
+        one_round(few, n == 0);
+      end
       enable_quickly();
       wait_served();
+      if (k == 15) begin
+        `uvm_info("TFAW", $sformatf("over an enable, the least distance of an ACTIVATE to the fourth one before it is %0d clocks", least_acts), UVM_LOW)
+        goals.hit("the fifth ACTIVATE came right at the end of TFAW, after an enable", least_acts inside {[TFAW_MOST-3:TFAW_MOST+3]});
+      end
     end
-    `uvm_info("TFAW", $sformatf("over an enable, the least distance of an ACTIVATE to the fourth one before it is %0d clocks", least), UVM_LOW)
-    goals.hit("the fifth ACTIVATE came right at the end of TFAW, after an enable", least inside {[TFAW_MOST-3:TFAW_MOST+3]});
-  endtask
-
-  protected task one_round(int n);
-    ddr_mc_list_seq few = ddr_mc_list_seq::type_id::create("few");
-    int             goal;
-    if (n % 2) add_writes(few, 4, 1'b1); else add_writes(few, $urandom_range(4, 1), 1'b0);
-    goal = taken + few.items.size();
-    fork
-      run_axi(few);
-    join_none
-    // The writes of this round are at the port when the block is enabled
-    if (n > 0) enable_quickly();
-    while (taken < goal) clk_rst.wait_cycles(1);
-    write_ctrl(1'b0);
   endtask
 
   // Writes to `count` banks, of both groups in turn or of one group
@@ -77,36 +214,61 @@ class t_faw_over_enable extends ddr_mc_base_test;
       void'(few.add(1'b1, $urandom_range(15), addr_t'(row) << 14 | addr_t'(bank % 4) << 12 | addr_t'(group) << 11 | addr_t'($urandom_range(127)) << 4, 1));
     end
   endfunction
+endclass
 
-  protected task write_ctrl(bit enable);
-    bit        refused;
-    bit [31:0] value;
-    raw_access(1'b1, R_CTRL, 32'(enable), 4'hf, refused, value, 0);
-  endtask
+// LIM-02: WRITE to READ and READ to WRITE across a disable and an enable. CWL, TWTR and TRTW are as long as they can be, and what
+// the end of the work waits for, TWR, TRTP and TRP, is as short as it can be. Software sets the CWL in MR2, too.
+class t_turn_over_enable extends ddr_mc_over_enable_test;
+  protected int    rounds = 160;
+  protected addr_t rows[8];                            // one row in each bank. Its first eight lines are written at the start
 
-  // Section 4.3 refuses the change while STATUS.BUSY is 1, so the software tries again and again
-  protected task enable_quickly();
-    bit        refused = 1'b1;
-    bit [31:0] value;
-    cfg.apb.err_mode = APB_ERR_TO_SEQ;
-    while (refused) raw_access(1'b1, R_CTRL, 32'h1, 4'hf, refused, value, 0);
-    enabled++;
-  endtask
+  localparam bit [13:0] MR2_CWL_20 = 14'h0038;
 
-  protected task watch();
-    int cycle = 0;
-    forever begin
-      @(cfg.probe.cb);
-      cycle++;
-      if (cfg.probe.cb.now.awvalid && cfg.probe.cb.now.awready) taken++;
-      for (int p = 0; p < 4; p++) if (!cfg.probe.cb.now.phy_cs_n[p] && !cfg.probe.cb.now.phy_act_n[p]) begin
-        if (acts.size() == 4) begin
-          int distance = 4 * cycle + p - acts[0];
-          if (enables[0] != enabled && distance < least) least = distance;
-          void'(acts.pop_front()); void'(enables.pop_front());
-        end
-        acts.push_back(4 * cycle + p); enables.push_back(enabled);
-      end
+  `uvm_component_utils(t_turn_over_enable)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual task body();
+    limits_t        l = shortest();
+    ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
+    bit             refused;
+    bit [31:0]      value;
+    goals.need("a READ after an enable followed a WRITE before it"); goals.need("a WRITE after an enable followed a READ before it");
+    start_dram();
+    disable_block();
+    // MRS of MR2, with TMOD after it (section 5.3)
+    raw_access(1'b1, R_SW_CMD, 32'd12 << 20 | 32'h8000 | 32'(MR2_CWL_20), 4'hf, refused, value);
+    if (refused) `uvm_error("SW_REFUSED", "the block refused the MRS of MR2")
+    rules.set_mode(2, MR2_CWL_20);
+    do raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value); while (value[0]);
+    l.cwl = 20; l.twtr_s = 15; l.twtr_l = 15; l.trtw = 31;
+    use_limits(l);
+    enable_quickly();
+    foreach (rows[b]) begin
+      rows[b] = addr_t'($urandom_range(16'hffff)) << 14 | addr_t'(b) << 11;
+      void'(fill.add(1'b1, b, rows[b], 16));
     end
+    run_axi(fill);
+    wait_served();
+    fork
+      watch();
+    join_none
+    for (int n = 0; n < rounds; n++) begin
+      ddr_mc_list_seq few = ddr_mc_list_seq::type_id::create("few");
+      int unsigned    bank = $urandom_range(7);
+      repeat ($urandom_range(3, 1)) begin
+        void'(few.add(1'(n % 2), $urandom_range(15), rows[bank] | addr_t'($urandom_range(7)) << 4, $urandom_range(2, 1)));
+        if ($urandom_range(1)) bank = $urandom_range(7);
+      end
+      one_round(few, n == 0);
+    end
+    enable_quickly();
+    wait_served();
+    `uvm_info("TURN", $sformatf("over an enable, the least distance of a WRITE to the next READ is %0d clocks, the limit is %0d, and of a READ to the next WRITE %0d, the limit is %0d",
+      least_turn[0], l.cwl + 4 + l.twtr_l, least_turn[1], l.trtw), UVM_LOW)
+    goals.hit("a READ after an enable followed a WRITE before it", least_turn[0] < 10000);
+    goals.hit("a WRITE after an enable followed a READ before it", least_turn[1] < 10000);
   endtask
 endclass

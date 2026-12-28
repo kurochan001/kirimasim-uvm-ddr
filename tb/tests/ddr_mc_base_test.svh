@@ -15,6 +15,7 @@ endclass
 virtual class ddr_mc_rules;
   pure virtual function void set_device(limits_t device, settings_t phy, settings_t pins);
   pure virtual function void set_limits(limits_t device);             // of the DRAM alone, while the block is idle
+  pure virtual function void set_mode(int register, bit [13:0] value);    // software gives a mode register another value on purpose
   pure virtual function void switch_off(bit at_pins, rules_t rules);
   pure virtual function rule_log log(bit at_pins);
 endclass
@@ -176,7 +177,7 @@ class ddr_mc_base_test extends uvm_test;
   // random.
   task resume_block();
     int interval = int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff), postpone = int'(env.scoreboard.register_value(R_REFRESH) >> 16 & 7);
-    int trfc = int'(env.scoreboard.register_value(R_TIM1) >> 16) / 4 + 12;                     // with the accesses for one command
+    int trfc_now = int'(env.scoreboard.register_value(R_TIM1) >> 16), trfc = trfc_now / 4 + 12;                 // in cycles, with the accesses for one command
     int least, most, count, error;
     unpaid += interval + int'(($realtime - off_since) / (2 * clk_rst.half)) + 20;
     least = unpaid - (7 - postpone) * interval;
@@ -186,7 +187,7 @@ class ddr_mc_base_test extends uvm_test;
     unpaid -= count * (interval - trfc);
     if (unpaid < 0) unpaid = 0;
     if (count > 0) begin
-      env.sw.refresh(settings.speed, count, error);
+      env.sw.refresh(settings.speed, count, error, trfc_now);
       if (error != 0) `uvm_error("SW_REFRESH", $sformatf("the C driver ended with the error %h", error))
     end
     enable_block();
