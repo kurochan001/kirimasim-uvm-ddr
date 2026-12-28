@@ -5,7 +5,7 @@ Expects: WRONG 1600_mr3_corrected: MODE_VALUE reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -377,7 +377,7 @@
+@@ -405,7 +405,7 @@
        MRS: begin
          look(MRS_OPEN);
          if (open != '0) report(MRS_OPEN, $sformatf("%s with the banks %b open", named(), open));

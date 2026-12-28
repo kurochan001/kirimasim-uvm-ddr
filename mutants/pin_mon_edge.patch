@@ -5,7 +5,7 @@ Expects: WRONG pins slot 7 number
 
 --- a/tb/ddr/pin_mon.sv
 +++ b/tb/ddr/pin_mon.sv
-@@ -9,7 +9,7 @@
+@@ -12,7 +12,7 @@
    timeunit 1ns; timeprecision 1ps;
    import ddr_rules_pkg::*;
  

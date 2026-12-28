@@ -1,0 +1,16 @@
+What: the traffic may go on for one cycle more after the refresh has become urgent
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG urgent_stop_1_phase_0: URGENT_CMD reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -564,7 +564,7 @@
+   // Nothing for a request from the third cycle after the edge at which a refresh becomes urgent on (5.8#7)
+   function automatic void urgent_command();
+     look(URGENT_CMD, owed_sure > int'(postpone) && cycle == urgent_since + STOP_CYCLES - 1);
+-    if (owed_sure > int'(postpone) && cycle >= urgent_since + STOP_CYCLES)
++    if (owed_sure > int'(postpone) && cycle > urgent_since + STOP_CYCLES)
+       report(URGENT_CMD, $sformatf("%s, and the refresh is urgent since cycle %0d", named(), urgent_since));
+   endfunction
+ 

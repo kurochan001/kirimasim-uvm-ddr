@@ -5,7 +5,7 @@ Expects: WRONG limit: REF_GAP reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -590,7 +590,7 @@
+@@ -677,7 +677,7 @@
      if (s.reset_n === 1'b0) begin if (!clean) forget(); clean = 1'b1; end else clean = 1'b0;
      start_pins();
      if (!AT_PINS && s.slot[1:0] == 2'd0) cycle_begin();
@@ -13,4 +13,4 @@ Expects: WRONG limit: REF_GAP reported 0 times
 +    
      if (AT_PINS) device_ticks(at - 1);
      if (s.cs_n === 1'b0) begin
-       look(PIN_X, 1'b0, pin_looks); if (AT_PINS) look(ODT, 1'b0, pin_looks);  // counted here, because a slot without a command has to cost little
+       look(PIN_X, 1'b0, pin_looks); look(STABLE, 1'b0, pin_looks); if (AT_PINS) look(ODT, 1'b0, pin_looks);  // counted here, because a slot without a command has to cost little

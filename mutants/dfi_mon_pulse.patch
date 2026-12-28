@@ -1,0 +1,16 @@
+What: a signal that comes back before the end of the cycle has not changed
+Block: dfi_mon
+Check: ddr_mon
+Expects: moved: 0x0000000000000000, wanted 0x0000000000000001
+
+--- a/tb/ddr/dfi_mon.sv
++++ b/tb/ddr/dfi_mon.sv
+@@ -30,7 +30,7 @@
+   always @(negedge dfi.clk) middle = longint'($realtime * 1000.0);
+   always @(outputs) begin
+     if (dfi.clk === 1'b0 && longint'($realtime * 1000.0) > middle)
+-      for (int k = 0; k < $bits(outputs_t); k++) if (outputs[k] !== last[k]) moved[k] = 1'b1;
++      for (int k = 0; k < $bits(outputs_t); k++) if (outputs[k] !== last[k]) moved[k] = ~moved[k];
+     last = outputs;
+   end
+ 

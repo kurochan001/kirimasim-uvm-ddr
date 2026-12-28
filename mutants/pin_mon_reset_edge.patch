@@ -1,0 +1,16 @@
+What: a command at the edge of CK at which RESET_n falls counts
+Block: pin_mon
+Check: ddr_mon
+Expects: WRONG reset 0 ps from the edge: commands
+
+--- a/tb/ddr/pin_mon.sv
++++ b/tb/ddr/pin_mon.sv
+@@ -36,7 +36,7 @@
+       s = decode(cb.cke, cb.cs_n, cb.act_n, cb.bg, cb.ba, cb.a);
+       s.reset_n = cb.reset_n; s.cke = cb.cke; s.odt = cb.odt;
+       #1ps;
+-      if (out.reset_fell == now) begin s = decode(1'b0, 1'b1, 1'b1, 1'b0, 2'd0, 17'd0); s.reset_n = 1'b0; s.cke = 1'b0; s.odt = 1'b0; end
++      if (out.reset_fell == now && 0) begin s = decode(1'b0, 1'b1, 1'b1, 1'b0, 2'd0, 17'd0); s.reset_n = 1'b0; s.cke = 1'b0; s.odt = 1'b0; end
+       s.slot = 64'(slot); s.at_ps = 64'(now);
+       out.put(s);
+     end

@@ -1,0 +1,16 @@
+What: after a PRECHARGE of the idle block a READ or WRITE may come before the REFRESH
+Block: ddr_rules
+Check: ddr_rules_state
+Expects: WRONG closed_when_idle_4_phase_0: REF_NEXT reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -272,7 +272,7 @@
+   function automatic void next_is_refresh();
+     if (for_refresh && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
+       look(REF_NEXT);
+-      if (s.cmd != REFRESH) report(REF_NEXT, $sformatf("%s follows a PRECHARGE of the idle block, not a REFRESH", named()));
++      if (s.cmd == ACTIVATE) report(REF_NEXT, $sformatf("%s follows a PRECHARGE of the idle block, not a REFRESH", named()));
+       for_refresh = 1'b0;
+     end
+     if (enable === 1'b1 && busy === 1'b0 && s.cmd inside {PRECHARGE, PRECHARGE_ALL}) for_refresh = 1'b1;

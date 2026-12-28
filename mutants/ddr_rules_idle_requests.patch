@@ -1,0 +1,16 @@
+What: the 40 cycles of an idle block count from the end of the interval, also while requests waited
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG idle_deadline_after_requests_0_phase_0: REF_IDLE reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -544,7 +544,7 @@
+   endfunction
+ 
+   function automatic longint idle_from();
+-    return wait_from(owed_since > quiet_since ? owed_since : quiet_since);
++    return wait_from(owed_since);
+   endfunction
+ 
+   // A busy block may have requests that wait, which nobody sees here. Without them the 40 cycles count from the first unit of the debt,

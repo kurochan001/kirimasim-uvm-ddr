@@ -5,7 +5,7 @@ Expects: WRONG TRC_REF_older_holds_after_49: TRC_REF reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -102,7 +102,7 @@
+@@ -109,7 +109,7 @@
    // The one of two first commands whose distance ends later. With other limits meanwhile it can be the older one
    function automatic from_t longer(from_t x, from_t y);
      if (x.at == NEVER) return y;

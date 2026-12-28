@@ -1,0 +1,16 @@
+What: software may send in phase 1 too
+Block: ddr_rules
+Check: ddr_rules_state
+Expects: WRONG software_in_phase_1: SW_PHASE reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -382,7 +382,7 @@
+     if (!AT_PINS && enable === 1'b0 && busy === 1'b0) report(IDLE_CMD, $sformatf("%s while the block is disabled and idle", named()));
+     else if (!AT_PINS && !running) begin          // a command of software (5.2)
+       look(SW_PHASE);
+-      if (s.slot[1:0] != 2'd0) report(SW_PHASE, $sformatf("%s of software in phase %0d", named(), s.slot[1:0]));
++      if (s.slot[1:0] > 2'd1) report(SW_PHASE, $sformatf("%s of software in phase %0d", named(), s.slot[1:0]));
+     end
+     if (s.cmd == NONE) begin if (place_of(s) == 7) start_step(7, "ZQCL"); return; end
+     if ($isunknown(s.bank) && s.cmd inside {ACTIVATE, READ, WRITE, PRECHARGE, MRS}) return;  // reported, and nobody knows which bank
