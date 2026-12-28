@@ -37,7 +37,6 @@ module ddr_rules
 
   slot_t  s;                                      // the slot that is looked at
   longint now, at, step_ps = 0, before_ps = NEVER;  // its number, its time, and the time since the one before
-  longint before_last_ps = NEVER;                 // the time of the one before, also after before_ps has moved on
 
   // Reports --------------------------------------------------------------------------------------------
 
@@ -698,12 +697,13 @@ module ddr_rules
   endfunction
 
   // A reset of the DRAM ends everything that waits for something. What was late before it is reported all the same. At the pins the
-  // reset may come between two slots, or long after the last one, when CK stands still
+  // reset may come between two slots, or long after the last one, when CK stands still. RESET_n may even fall more than once there, and the
+  // first fall is the one that counts
   function automatic void before_reset();
     automatic longint slot_at = at;
     if (!AT_PINS) line_missing();
     else if (kept) begin
-      if (in.reset_fell > before_last_ps && in.reset_fell < at) at = in.reset_fell;
+      if (s.reset_ps != 0) at = longint'(s.reset_ps);
       device_ticks(at - 1);
       device_late();
       at = slot_at;
@@ -735,11 +735,9 @@ module ddr_rules
   function automatic void slot();
     now = longint'(s.slot); at = longint'(s.at_ps); cycle = now / 4;
     // A reset between two slots, while CK stood still
-    if (s.reset_n !== 1'b0 && in.reset_fell >= before_ps && in.reset_fell < at && was_reset_n) begin
-      before_last_ps = before_ps; before_reset(); forget(); was_reset_n = 1'b0; was_cke = 1'b0;
-    end
+    if (s.reset_n !== 1'b0 && s.reset_ps != 0 && was_reset_n) begin before_reset(); forget(); was_reset_n = 1'b0; was_cke = 1'b0; end
     if (before_ps != NEVER && at > before_ps) step_ps = at - before_ps;
-    before_last_ps = before_ps; before_ps = at;
+    before_ps = at;
     known();
     if (s.reset_n === 1'b0) begin if (!clean) begin before_reset(); forget(); end clean = 1'b1; end else clean = 1'b0;
     start_pins();

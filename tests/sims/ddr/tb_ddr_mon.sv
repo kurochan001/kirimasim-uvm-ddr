@@ -326,6 +326,17 @@ module tb;
     #12.4; pins.cke = 1'b1; #0.1; same("high_ps", 64'(pin_cmds.high_ps), 64'd12_500);
     pins.cke = 1'b0; #1; pins.reset_n = 1'b0; pins.cke = 1'b1; #5; pins.reset_n = 1'b1;
     #0.1; same("low_ps with CKE at 1", 64'(pin_cmds.low_ps), 64'd0);
+    // Two falls without a clock: the next slot has the time of the first one, and the slot after it has none
+    begin
+      automatic int unsigned n;
+      automatic longint      first;
+      pins.cke = 1'b0; ck(1, 1000); n = pin_cmds.slot_count;
+      #2; pins.reset_n = 1'b0; first = longint'($realtime * 1000.0); #30; pins.reset_n = 1'b1; #30; pins.reset_n = 1'b0; #30; pins.reset_n = 1'b1;
+      ck(2, 1000);
+      same("first fall", pin_cmds.slots[n % pin_cmds.DEPTH].reset_ps, 64'(first)); same("last fall", 64'(pin_cmds.reset_fell - first), 64'd60_000);
+      same("no fall", pin_cmds.slots[(n + 1) % pin_cmds.DEPTH].reset_ps, 64'd0);
+      #100;
+    end
     ck(3, 1000); same("clocks after a pause", 64'(pin_cmds.ck_clocks), 64'd2); same("time after a pause", 64'(pin_cmds.ck_ps), 64'd2000);
     ck(7, 1000); same("clocks", 64'(pin_cmds.ck_clocks), 64'd9);
     ck(4, 1100); same("clocks after a change", 64'(pin_cmds.ck_clocks), 64'd3); same("time after a change", 64'(pin_cmds.ck_ps), 64'd3300);

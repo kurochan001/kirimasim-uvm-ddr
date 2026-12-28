@@ -22,6 +22,7 @@ package ddr_rules_pkg;
     logic        wrdata_en, rddata_en, line;   // at the PHY interface only. line: phy_rddata_valid, in phase 0 of its cycle
     logic [3:0]  mask;                         // at the PHY interface only
     logic [2:0]  moved;                        // at the PHY interface only: what changed after the middle of its cycle
+    logic [63:0] reset_ps;                     // when RESET_n fell first after the slot before this one, 0 when it did not. ddr_cmd_if fills it in
   } slot_t;
 
   // The bits of slot_t.moved. A field counts only where section 2.4 gives it a meaning

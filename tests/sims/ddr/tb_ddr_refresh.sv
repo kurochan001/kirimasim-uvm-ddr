@@ -318,6 +318,20 @@ module tb;
       d.ck = 1'b1; d.idle(8); d.reset_n = 1'b1; d.cke = 1'b1; d.idle(24);
       d.end_part();
     end
+    // The same with a second fall of RESET_n long after the first one. The first one ends what the DRAM keeps. CK comes back with
+    // RESET_n at 0, or when it is 1 again
+    for (int k = 0; k < 4; k++) begin
+      automatic longint first;
+      automatic rule_e  late[3] = '{DEV_POSTPONED, DEV_GAP, DEV_ROW};
+      if (k % 2) foreach (late[n]) d.want(late[n], 0, 1);
+      d.begin_part($sformatf("device_two_resets_%0d_%0d", k / 2, k % 2));
+      d.align(); first = d.t; d.cmd(ACTIVATE, 1, 5); d.idle(20); d.align();
+      d.ck = 1'b0; d.until_slot(first + 9 * d.pin_cfg.trefi_ps / d.period + 4 * (k % 2));
+      d.reset_n = 1'b0; d.cke = 1'b0; d.idle(200); d.reset_n = 1'b1; d.idle(200); d.reset_n = 1'b0; d.idle(200);
+      if (k > 1) begin d.reset_n = 1'b1; d.idle(8); end
+      d.ck = 1'b1; d.idle(8); d.reset_n = 1'b1; d.cke = 1'b1; d.idle(24);
+      d.end_part();
+    end
   endtask
 
   // With TRFC / 4 + 40 at TREFI or above there is no limit (5.8). The debt stops at 9, and what is lost is not paid
