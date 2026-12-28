@@ -150,3 +150,34 @@ In 20,003 cycles each, the 1666 ps case gave zero early samples at initial delay
 - With kirimasim 0.7.4 under `work/` the six model suites listed in the request printed six `pass` lines across nine runs, both on the submitted files and on the copy with the two trial changes. The DRAM report run had 104 parts and each PHY report run had 123. On the submitted files `mutate.py` detected `dram_back_after_reset`, `dram_back_with_state`, `phy_late_one_byte`, `phy_open_a0` and `phy_middle_early`. The last one failed at 3333 ps.
 
 I did not test a switch at a CK edge, exhaust simultaneous signal changes or determine the first affected absolute time. To narrow that boundary, repeat B around 2³⁰ ns. The checker, D5 and full CI were outside this run. No approval is recorded.
+
+## Fourth look at the monitors and checker, 2026-12-28
+
+I checked `8bade15`, `52e4bc0`, `55d1466`, `77bc344`, `eac3ab9` and `313c902` in a copy of `313c902`. The original cases for 16 and 17 now give the expected results. Two further cases need attention. These are findings about the checks on synthetic inputs. Neither establishes a controller fault.
+
+### Findings
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 21 | check | `ddr_rules.sv:400,485–492,543–546,562–571,624–634,758` | 5.1#5–7, 5.8#8 and #10, Q-20, Q-32–33 | After disable a late REF can clear the debt and restart the gap measurement before a later ACT proves that automatic refresh was still running. The checker then misses `REF_URGENT` or `REF_GAP`. | A and B below | Keep any conditional violation with its original deadline and REF slot. Resolve it when a later request command proves continued service. Retain the two bounds when the stop time is genuinely unknown. |
+| 22 | check | `ddr_cmd_if.sv:23,45`, `ddr_rules.sv:702–709,738–744` | 3#16, 5.8#10, 9.1#2 | Two falls of RESET_n between CK edges leave only the last time. The checker can charge the old row and refresh history for time after the first reset and give three false reports. | C below | For the history being closed, preserve the first fall since the preceding sample. Keep the latest transition information needed for startup and the reset at an edge under Q-25. Test both levels at the next CK edge. |
+
+### Reproductions
+
+A. Use `slot_driver` with startup rules off, TREFI 200, POSTPONE 0 and BUSY high. Let T begin the first cycle with debt. Disable at T−10. Send the first REF at T+39, T+40 or T+41 and ACT to bank 1 at TRFC + 8 slots after REF. There is no handover before ACT. Finish with reset. The ACT proves that request service continued across T. Under Q-33 the REF command itself must arrive by T+39.
+
+- At 1600 and 2400 in all four phases, `REF_URGENT` counts were 0, 0, 0. Keeping enable high or disabling at T+1 gave 0, 1, 1. With TREFI 1560 and 2340 respectively, phase 3 also missed T+40 after the earlier disable.
+- For a necessary control use POSTPONE 1, T at the second tick and REF at T+40 in phase 0. Without ACT, let BUSY fall after TRFC + 8 slots. The REF could pay just the first unit. Silence is correct. Inserting ACT instead proves the second tick counted. The checker remained silent at both speeds. On this path `owed_sure` omits the tick, then `programmed_refresh` consumes the unit before `still_running` can establish the earlier debt.
+
+B. Isolate `REF_GAP` with TREFI 200. Disable at the eighth tick with BUSY high and no previous REF. Let G be the first slot of the ninth tick. Send REF at G−1, G or G+1, then ACT as in A. At both speeds the three counts were 0, 0, 0. With enable held high they were 0, 1, 1. At ACT the saved `gap_from` already refers to the late REF. This isolates the gap rule from the other consequences of waiting nine intervals.
+
+C. At the pins use CK of 1250 ps and tREFI of 7.8 µs. Enable only `DEV_POSTPONED`, `DEV_GAP` and `DEV_ROW`. From the first ACT to bank 1, row 3, run CK through 70,198,750 ps. Drop RESET_n and CKE at 70,199,999 ps, 1 ps before the limit. Leave CK stopped. After 201 µs raise RESET_n alone. Without another reset the next CK gives no reports. Instead, 50 µs after that rise, lower RESET_n again for 201 µs. At the next CK, whether RESET_n stays low or has risen again, each rule reports once. The reported row age is 321,199,999 ps. The second fall has overwritten the first. A single fall 1 ps after the limit correctly gives all three reports. With CK stopped earlier, single falls at limit − 1 ps, at the limit and at limit + 1 ps gave 0, 0 and 3 reports.
+
+### Earlier points and runs
+
+- 16. Repeating the original idle and urgent probes with reset at T+39, T+40 and T+41 gave 0, 1 and 1 reports respectively for each rule. For ACT at T+2, reset three, four or five cycles later gave 0, 1 and 1 `URGENT_CMD` reports. ACT at T+1 remained legal. Three overdue intervals on separate enables gave three `REF_URGENT` reports with reset between runs and also with disable alone, isolating this rule at both speeds.
+- With two consecutive READs to different bank groups, omit zero, one or both replies due at delay 16. Reset 16, 17 or 18 cycles after the first line's last data slot. All 72 combinations of phase, speed, replies and reset time gave exactly one `LINE_LATE` per expired missing line and no other report.
+- 17. At each of 5000, 3332 and 3333 ps I varied the 62 open command and bit combinations in all phases. Twelve trials per combination and phase gave 2,976 trials, 1,736 `CMD_X`, zero `STABLE` and no differences. These included X already present at the midpoint, returning to a known value exactly there, 1 ps pulses, Z, a persistent X, DES, known changes and two ways to restore in the same time step.
+- With kirimasim 0.7.4 under `work/`, all ten suites printed `pass`, including the full waits at both speeds and full refresh. The monitor had 194,438 comparisons, the limit suite 2,077 parts and the deadline suite 232 parts. With those controls I ran `mutate.judge` serially. All eight new patches from `eac3ab9` and both updated expectations from `8bade15` matched their own failures. `ddr_rules_handover_trp` found one HANDOVER where two were expected. `ddr_rules_window` found zero DEV_WINDOW where one was expected.
+
+The directed probes shorten startup. I did not test every reset ordering, D5 or full CI. For further checks vary the number of uncertain ticks before REF and the phase of the first reset fall relative to CK. No approval is recorded.
