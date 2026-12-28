@@ -187,3 +187,19 @@ In a copy at `axi4_mgr_driver.svh:186` replace `moved` in the update of `silence
 In a separate one-beat read with wait 8, READY high, limit 10 and replies enabled, both versions accepted AR at 15 and R at 16 on both seeds. The submitted item completed at 16. The changed one timed out at 15 and returned no data.
 
 I used kirimasim 0.7.4 in copies under `work/`. I did not rerun all manager patches or full CI. For stalled READY, record the first VALID separately and restart the count only on an actual handshake. No approval is recorded.
+
+## Follow-up on 15–17, 2026-12-28
+
+I repeated A and B at `5fef4f8` with the shared matcher renamed to `scripts/detection.py` in `b4ce707`. Both earlier false detections were gone. The tests in `test_mutate.py`, `test_sim.py` and `test_sims.py` gave 14, 19 and 10 tests, all OK.
+
+- 15. Both the fatal exit and the early finish stopped in part 5 of 52. Neither earned credit for `ready_known: missing ap_ready_known`. The reason printed for the early finish can still mention the absence. The detection decision excludes it. With the assertion made silent and the run reaching `PART end:`, it counted.
+- 16. The 6,000 failures at line 56 yielded no label in the unlabelled case and only `ap_control` in the labelled control. Neither matched `ap_map2`. The 2,824 failures of `map_bank_or` on line 54 still matched. I also supplied synthetic locations at 220 lines starting with a labelled assert, assume or cover property in the project sources. All returned the declared name for assertions and assumptions, or no name for covers.
+- `python3 scripts/mutate.py --only` gave four `MISSED` and two `detected`, exit 1 as expected for this mixture of controls. I called `nothing_more_to_learn` on all six runs. Only the two detections would stop the search. With nine additional synthetic logs the stop decision agreed with `judge` each time. A later part or a final `CHECKS 8` allowed a missing report to count. A count before the last part did not. An actual unexpected fatal report in the unfinished part still counted for its own text.
+
+### Boundary handshake
+
+`17ba240` arrived during this check. The test now measures from the last handshake, including a beat accepted before its address. The clean manager runs gave `CHECKS 74504` and `CHECKS 76428`. Both `mgr_limit_before_move` and `mgr_read_lost_at_end` were detected on seed 1. The first gave zero elapsed cycles instead of ten in exactly the four boundary cases of 17. The second failed the address count in case 3 at wait 8.
+
+I also ran the new read and write with a reset between them, so a bad read could not leave the driver halted for the write. On both seeds the submitted driver completed the read at 16 after AR at 15 and the write at 38 after AW and W at 37. With the first patch the read timed out at 15 and the write at 36, each on its handshake, with the reply one cycle later. This reproduces the distinction in 17.
+
+I used copies in `work/` with kirimasim 0.7.4. I did not rerun full CI or every patch. The location trial covers the labelled property lines scanned. For macro expansions and other source layouts, check the location printed by a real failure in each layout. No approval is recorded.
