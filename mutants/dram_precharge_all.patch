@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: DRAM_BANK: REFRESH while the banks
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -353,7 +353,7 @@
+@@ -354,7 +354,7 @@
        READ:          start_read({bg, ba}, a);
        WRITE:         start_write({bg, ba}, a);
        PRECHARGE:     begin open[{bg, ba}] = 1'b0; unsure[{bg, ba}] = 1'b0; end

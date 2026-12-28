@@ -4,7 +4,7 @@ Check: ddr_dram_reports
 Expects: and xxxx was expected
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -230,7 +230,6 @@
+@@ -231,7 +231,6 @@
      unsure[bank] = 1'b0;
      if (open[bank]) begin
        report("DRAM_BANK", $sformatf("ACTIVATE for the bank %0d, whose row %h is open", bank, row_of[bank]));

@@ -62,7 +62,7 @@ def ddr_dram_2400(work: Path) -> list[str]:
 
 
 def ddr_dram_reports(work: Path) -> list[str]:
-    return announced(work, "ddr_dram_reports", [*DRAM, "-GFAULTS=1", "--seed=1"], 104)
+    return announced(work, "ddr_dram_reports", [*DRAM, "-GFAULTS=1", "--seed=1"], 106)
 
 
 def ddr_phy(work: Path) -> list[str]:

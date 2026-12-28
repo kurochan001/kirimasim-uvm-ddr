@@ -4,7 +4,7 @@ Check: ddr_dram
 Expects: was expected
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -307,9 +307,9 @@
+@@ -308,9 +308,9 @@
        if (!strobed[i]) begin
          wb_keep[b][at] = 1'b0;
          wb_lost[b]++;

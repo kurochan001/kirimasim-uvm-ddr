@@ -215,9 +215,10 @@ module ddr_dram #(
     no_zqcl_told = 1'b1;
   endfunction
 
-  // Without the whole start the latencies and the content would be a guess, so READ and WRITE have no effect
+  // Without the whole start the latencies and the content would be a guess, so READ and WRITE have no effect. Its first step is
+  // RESET_n at 0, and it does not help that RESET_n at 1 was reported before
   function automatic bit started(input string command);
-    if (&mode_set && calibrated && dll_reset && foreign_mode == 0) return 1'b1;
+    if (was_reset && &mode_set && calibrated && dll_reset && foreign_mode == 0) return 1'b1;
     if (!deaf_told) report("DRAM_START", $sformatf("this %s and all later READs and WRITEs have no effect, because the start is not complete", command));
     deaf_told = 1'b1;
     return 1'b0;
@@ -447,11 +448,11 @@ module ddr_dram #(
   // RESET_n has a new value, or the DRAM finds this value when its power comes
   function automatic void new_reset();
     if (pins.reset_n === 1'b1) begin
-      if (!was_reset) report("DRAM_START", "RESET_n is 1, and was not 0 since the power came");
+      if (!was_reset) report("DRAM_START", "RESET_n is 1, and was not 0 before");
       if (pins.cke !== 1'b0) report("DRAM_CKE", $sformatf("CKE is %b when RESET_n rises", pins.cke));
     end else begin
       if (was_reset && pins.reset_n !== 1'b0) report("DRAM_PIN", $sformatf("RESET_n is %b", pins.reset_n));
-      was_reset |= pins.reset_n === 1'b0;
+      was_reset = pins.reset_n === 1'b0;                          // X may be a reset or none, so a new one is due
       clear();
     end
   endfunction

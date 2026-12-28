@@ -4,12 +4,12 @@ Check: ddr_phy_reports
 Expects: the DRAM answers without MR3
 --- a/tb/ddr/ddr_dram.sv
 +++ b/tb/ddr/ddr_dram.sv
-@@ -217,7 +217,7 @@
- 
-   // Without the whole start the latencies and the content would be a guess, so READ and WRITE have no effect
+@@ -218,7 +218,7 @@
+   // Without the whole start the latencies and the content would be a guess, so READ and WRITE have no effect. Its first step is
+   // RESET_n at 0, and it does not help that RESET_n at 1 was reported before
    function automatic bit started(input string command);
--    if (&mode_set && calibrated && dll_reset && foreign_mode == 0) return 1'b1;
-+    if (calibrated && dll_reset && foreign_mode == 0) return 1'b1;
+-    if (was_reset && &mode_set && calibrated && dll_reset && foreign_mode == 0) return 1'b1;
++    if (was_reset && calibrated && dll_reset && foreign_mode == 0) return 1'b1;
      if (!deaf_told) report("DRAM_START", $sformatf("this %s and all later READs and WRITEs have no effect, because the start is not complete", command));
      deaf_told = 1'b1;
      return 1'b0;

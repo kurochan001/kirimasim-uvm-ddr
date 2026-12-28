@@ -507,6 +507,16 @@ module tb;
     check(dram.read_line(1'b0, 2'd3, 16'd9, 10'd0) === 'x, $sformatf("part %s: a WRITE has had an effect", part_name));
   endtask
 
+  // Everything of the start but its first step: CKE rises, and all the commands come
+  task automatic start_without_reset();
+    cursor += 8;
+    catch_up();
+    next_cke = 1'b1;
+    cursor += 8;
+    foreach (ORDER[i]) mrs(ORDER[i], mr[ORDER[i]]);
+    zqcl();
+  endtask
+
   // After a mistake that leaves the model at work: write and read back
   task automatic sound(input int number);
     activate(3'd6, 16'hBEE0);
@@ -836,13 +846,15 @@ module tb;
     read(3'd4, 10'h050, 40);
     expect_reports(0);
     precharge_all();
-    part("RESET_n at X", "DRAM_PIN DRAM_CKE");
+    part("RESET_n at X, and a whole start without a reset", "DRAM_PIN DRAM_START DRAM_CKE");
     next_reset_n = 1'bx;
     cursor += 8;
     settle();
     check(dram.read_line(1'b1, 2'd0, 16'd99, 10'h050) === 'x, "the content after RESET_n at X");
     next_reset_n = 1'b1;
-    expect_reports(2);
+    expect_reports(3);                             // nobody can say whether this was a reset
+    start_without_reset();
+    deaf_read(4);
   endtask
 
   // The switch that takes the DRAM off the pins ------------------------------------------------------------
@@ -922,6 +934,22 @@ module tb;
     set_attached(1'b1);
     check(dram.reports - reports_before == 2, "RESET_n and CKE at 1 are reported at once when the DRAM comes back");
     deaf_read(5);
+    // RESET_n was at 0, but while no DRAM was there. So the start lacks its first step, although it looks whole at the pins
+    part("the DRAM comes back while RESET_n is 1, and a whole start follows without a reset", "DRAM_START");
+    start();
+    activate(3'd1, 16'd3);
+    write(3'd1, 10'h008, random_line(), '0, 40);
+    set_attached(1'b0);
+    next_reset_n = 1'b0;
+    next_cke = 1'b0;
+    cursor += 8;
+    catch_up();
+    next_reset_n = 1'b1;
+    cursor += 8;
+    set_attached(1'b1);
+    check(dram.reports - reports_before == 1, "RESET_n at 1 is reported at once when the DRAM comes back");
+    start_without_reset();
+    deaf_read(2);
     for (int whole = 1; whole >= 0; whole--) begin
       part(whole == 1 ? "the DRAM comes back while RESET_n is 0" : "the DRAM comes back while RESET_n is 0, and the start has no MRS",
            whole == 1 ? "" : "DRAM_MRS DRAM_START");
@@ -960,6 +988,10 @@ module tb;
     catch_up();
     next_reset_n = 1'b1;
     expect_reports(1);
+    settings(11, 0);
+    part("a whole start after that, still without RESET_n at 0", "DRAM_START");
+    start_without_reset();
+    deaf_read(1);
     wrong_starts();
     wrong_modes();
     wrong_commands();

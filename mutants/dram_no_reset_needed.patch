@@ -1,0 +1,15 @@
+What: READ and WRITE work after a start without RESET_n at 0, which is only reported
+Block: ddr_dram
+Check: ddr_dram_reports
+Expects: a whole start follows without a reset: 1 reports in the place of 2
+--- a/tb/ddr/ddr_dram.sv
++++ b/tb/ddr/ddr_dram.sv
+@@ -218,7 +218,7 @@
+   // Without the whole start the latencies and the content would be a guess, so READ and WRITE have no effect. Its first step is
+   // RESET_n at 0, and it does not help that RESET_n at 1 was reported before
+   function automatic bit started(input string command);
+-    if (was_reset && &mode_set && calibrated && dll_reset && foreign_mode == 0) return 1'b1;
++    if (&mode_set && calibrated && dll_reset && foreign_mode == 0) return 1'b1;
+     if (!deaf_told) report("DRAM_START", $sformatf("this %s and all later READs and WRITEs have no effect, because the start is not complete", command));
+     deaf_told = 1'b1;
+     return 1'b0;
