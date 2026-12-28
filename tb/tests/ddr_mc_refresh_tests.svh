@@ -226,7 +226,11 @@ endclass
 // TRFC and TREFI are short, so that many intervals end while the block pays. Some of them end at the edge at which a unit is
 // retired, and no refresh may get lost there (section 5.8). STATUS shows the debt after each of them.
 class t_refresh_idle extends ddr_mc_stream_test;
+  localparam int TRFC = 64;
   protected int rounds = 18, period;
+  protected int paid, second_slot, old_debt, interruptions, resumed, held, uninterrupted;
+  protected bit collecting, interrupted, served, holding;
+  protected int beats_left, after_address;
 
   `uvm_component_utils(t_refresh_idle)
 
@@ -248,14 +252,17 @@ class t_refresh_idle extends ddr_mc_stream_test;
     goals.need("an interval ended within 3 cycles before a REFRESH that paid another one");
     start_dram();
     disable_block();
-    l.trfc = 64;                                       // 16 cycles, and with the 40 of section 5.8 less than any TREFI
+    l.trfc = TRFC;                                     // 16 cycles, and with the 40 of section 5.8 less than any TREFI
     write_limits(l);
     rules.set_limits(l);
+    fork watch_payments(); join_none
     resume_block();
+    clk_rst.wait_cycles(5 * period);
     for (int k = 0; k < 16; k++) void'(fill.add(1'b1, k, 32'h1000 * k, 8));
     run_axi(fill);
     for (int n = 0; n < rounds; n++) begin
-      int owed, before_it;
+      collecting = 1'b1;
+      interrupted = 1'b0; served = 1'b0; holding = 1'b0;
       start_stream();
       repeat (longest_wait) begin
         if (env.scoreboard.owed() >= 5) break;
@@ -263,18 +270,20 @@ class t_refresh_idle extends ddr_mc_stream_test;
       end
       clk_rst.wait_cycles($urandom_range(20));
       end_stream();
-      owed = env.scoreboard.owed(); before_it = refreshes();
+      collecting = 1'b0;
       case (n % 3)
         0: begin
-          read_status(120);
-          goals.hit("a debt of 5 was paid in one go", owed >= 4 && refreshes() - before_it >= 5);
+          read_status(160);
+          if (old_debt >= 5 && paid >= old_debt) uninterrupted++;
         end
         1: begin
           ddr_mc_list_seq one = ddr_mc_list_seq::type_id::create("one");
           void'(one.add(1'b0, 1, 32'h1000 * $urandom_range(15), $urandom_range(8, 1)));
-          repeat (4 * period) if (refreshes() < before_it + 2) clk_rst.wait_cycles(1);
-          clk_rst.wait_cycles($urandom_range(10));
-          goals.hit("a request came in between two payments", env.scoreboard.owed() > 0);
+          repeat (4 * period) begin
+            if (paid >= 2) break;
+            clk_rst.wait_cycles(1);
+          end
+          clk_rst.wait_cycles($urandom_range(5, 1));
           run_axi(one);
           read_status(100);
         end
@@ -283,12 +292,61 @@ class t_refresh_idle extends ddr_mc_stream_test;
           axi4_mgr_item   t = one.add(1'b1, 1, 32'h1000 * $urandom_range(15), $urandom_range(8, 1));
           t.data_wait = 300;
           run_axi(one);
-          goals.hit("the block paid while a write held its data back", refreshes() - before_it >= 5);
         end
       endcase
     end
+    goals.hit("a debt of 5 was paid in one go", uninterrupted > 0);
+    goals.hit("a request came in between two payments", resumed > 0);
+    goals.hit("the block paid while a write held its data back", held > 0);
+    `uvm_info("PAYMENTS", $sformatf("%0d uninterrupted, %0d interrupted at the second TRFC, %0d resumed, %0d with data held", uninterrupted, interruptions, resumed, held), UVM_LOW)
     goals.hit("an interval ended within 3 cycles before a REFRESH that paid another one", env.scoreboard.paid_at_an_end > 0);
     `uvm_info("PAID", $sformatf("TREFI %0d: %0d intervals ended within 3 cycles before a REFRESH that paid another one", period, env.scoreboard.paid_at_an_end), UVM_LOW)
+  endtask
+
+  // The last READ or WRITE of the stream starts the count. Count ticks from the accepted enable, and subtract only commands
+  // already issued. Once the next three cycles are clear of REFRESH, no payment can have retired early at that starting edge.
+  protected task watch_payments();
+    int cycle = 0, enabled_at = -1, total = 0, stopped_at;
+    forever begin
+      ddr_mc_ports_t s;
+      @(cfg.probe.cb);
+      cycle++;
+      s = cfg.probe.cb.now;
+      if (s.psel && s.penable && s.pready && !s.pslverr && s.pwrite && s.paddr == R_CTRL && s.pwdata[0]) enabled_at = cycle + 1;
+      if (cycle < enabled_at || enabled_at < 0) continue;
+      if (!collecting && s.arvalid && s.arready && old_debt >= 5 && paid == 2 &&
+          4 * cycle > second_slot && 4 * cycle < second_slot + TRFC) begin
+        interrupted = 1'b1;
+        interruptions++;
+      end
+      if (!collecting && s.awvalid && s.awready) begin
+        holding = 1'b1; after_address = 0;
+        beats_left = s.awlen == 0 ? 1 : 2;             // each such burst starts at byte 0 of a line
+      end
+      if (holding && s.wvalid && s.wready) begin
+        beats_left--;
+        if (beats_left == 0) begin
+          if (old_debt >= 5 && after_address >= 5) held++;
+          holding = 1'b0;
+        end
+      end
+      for (int p = 0; p < 4; p++) if (!s.phy_cs_n[p]) begin
+        command_t c = command_in(s, p);
+        if (collecting && c.kind inside {ddr_pkg::READ, ddr_pkg::WRITE}) begin
+          paid = 0; stopped_at = cycle;
+          old_debt = (cycle - enabled_at) / period - total;
+        end
+        if (interrupted && c.kind == ddr_pkg::READ) served = 1'b1;
+        if (c.kind == ddr_pkg::REFRESH) begin
+          total++; paid++;
+          if (paid == 1 && cycle - stopped_at <= 3) old_debt = 0;
+          if (paid == 2) second_slot = 4 * cycle + p;
+          if (holding && !(s.awvalid && s.awready)) after_address++;
+          if (interrupted && served) resumed++;
+          interrupted = 1'b0;
+        end
+      end
+    end
   endtask
 
   protected task read_status(int cycles);
@@ -303,7 +361,8 @@ endclass
 // REFRESH commands of the time without the block and enables it again, and the next round ends before an interval of the refresh
 // is over. The DRAM keeps its content all the time, and the checker at the pins sees the REFRESH commands of both.
 class t_disable extends ddr_mc_base_test;
-  protected int rounds = 11;
+  protected int rounds = 11, interval;
+  protected int open_reads, open_writes, missing, loaded, short_runs;
 
   `uvm_component_utils(t_disable)
 
@@ -321,9 +380,9 @@ class t_disable extends ddr_mc_base_test;
     ddr_mc_mirror   mirror = new;
     addr_t          base = addr_t'($urandom) & addr_t'(32'h3fff_0000);
     ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill"), look = ddr_mc_list_seq::type_id::create("look");
-    int             interval;
     goals.need("8 reads and 8 writes were outstanding at a disable"); goals.need("a write still held data back at a disable");
     goals.need("software sent a REFRESH, and the block sent one"); goals.need("a round ended before an interval was over");
+    fork watch_disable(); join_none
     start_dram();
     read_interval(interval);
     for (int k = 0; k < 16; k++) void'(fill.add(1'b1, k, base + addr_t'(32'h1000 * k), 40));
@@ -331,36 +390,67 @@ class t_disable extends ddr_mc_base_test;
     mirror.write_all(fill);
     for (int n = 0; n < rounds; n++) begin
       ddr_mc_list_seq many = ddr_mc_list_seq::type_id::create("many");
-      int             from = clk_rst.cycle, open_reads, open_writes;
       // Eight writes to pages of their own, and eight reads of other pages
       for (int k = 0; k < 8; k++) begin
-        axi4_mgr_item w = many.add(1'b1, k, base + addr_t'(32'h1000 * (n % 2 * 8 + k)), $urandom_range(40, 4)), r;
+        axi4_mgr_item w = many.add(1'b1, k, base + addr_t'(32'h1000 * (n % 2 * 8 + k)), k == 0 ? 40 : $urandom_range(40, 4)), r;
         if (k >= 6) w.data_wait = $urandom_range(200, 40);
-        r = many.add(1'b0, 8 + k, base + addr_t'(32'h1000 * ((n + 1) % 2 * 8 + k)), $urandom_range(40, 4));
+        r = many.add(1'b0, 8 + k, base + addr_t'(32'h1000 * ((n + 1) % 2 * 8 + k)), k == 0 ? 40 : $urandom_range(40, 4));
       end
       fork
         run_axi(many);
         begin
           repeat (longest_wait / 10) begin
-            env.scoreboard.outstanding(open_reads, open_writes);
             if (open_reads == 8 && open_writes == 8) break;
             clk_rst.wait_cycles(1);
           end
-          goals.hit("8 reads and 8 writes were outstanding at a disable", open_reads == 8 && open_writes == 8);
-          goals.hit("a write still held data back at a disable", env.scoreboard.missing_data() > 0);
           disable_block();
         end
       join
       foreach (many.items[k]) if (many.items[k].write) mirror.write(many.items[k]); else mirror.compare(many.items[k]);
-      goals.hit("a round ended before an interval was over", clk_rst.cycle - from < interval);
       if (n % 5 == 4) clk_rst.wait_cycles($urandom_range(3 * interval));
       resume_block();
     end
+    goals.hit("8 reads and 8 writes were outstanding at a disable", loaded == rounds);
+    goals.hit("a round ended before an interval was over", short_runs >= 2);
+    `uvm_info("DISABLE", $sformatf("%0d of %0d disables with full queues, %0d short rounds through drain", loaded, rounds, short_runs), UVM_LOW)
     for (int k = 0; k < 16; k++) void'(look.add(1'b0, k, base + addr_t'(32'h1000 * k), 40));
     run_axi(look);
     mirror.compare_all(look);
     clk_rst.wait_cycles(2 * interval);
     goals.hit("software sent a REFRESH, and the block sent one", env.scoreboard.software_refreshes > 0 && refreshes() > env.scoreboard.software_refreshes);
+  endtask
+
+  // Count handshakes up to and including the accepted disable. A short round ends at the driver's first read of BUSY low.
+  protected task watch_disable();
+    int cycle = 0, enabled_at = -1;
+    bit draining;
+    forever begin
+      ddr_mc_ports_t s;
+      @(cfg.probe.cb);
+      cycle++;
+      s = cfg.probe.cb.now;
+      if (!s.rst_n) continue;
+      if (s.arvalid && s.arready) open_reads++;
+      if (s.rvalid && s.rready && s.rlast) open_reads--;
+      if (s.awvalid && s.awready) begin open_writes++; missing++; end
+      if (s.bvalid && s.bready) open_writes--;
+      if (s.wvalid && s.wready && s.wlast) missing--;
+      if (!(s.psel && s.penable && s.pready && !s.pslverr)) continue;
+      if (s.pwrite && s.paddr == R_CTRL) begin
+        if (s.pwdata[0]) enabled_at = cycle;
+        else if (enabled_at >= 0) begin
+          draining = 1'b1;
+          if (open_reads == 8 && open_writes == 8 && missing > 0) begin
+            loaded++;
+            goals.hit("a write still held data back at a disable");
+          end
+        end
+      end
+      if (draining && !s.pwrite && s.paddr == R_STATUS && !s.prdata[0]) begin
+        if (cycle - enabled_at < interval) short_runs++;
+        draining = 1'b0; enabled_at = -1;
+      end
+    end
   endtask
 endclass
 
