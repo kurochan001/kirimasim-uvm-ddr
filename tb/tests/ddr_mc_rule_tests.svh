@@ -27,6 +27,28 @@ virtual class ddr_mc_directed_test extends ddr_mc_base_test;
     if (refused !== wanted) `uvm_error("REG_REFUSED", $sformatf("%0s: PSLVERR is %b and not %b for the write of %h with PSTRB %b to %h", when_, refused, wanted, data, strb, offset))
   endtask
 
+  // REG-ACCESS. A W1C transition needs three accepted accesses to the same register, with the bit read high before the
+  // write and low afterwards. An intervening clear cannot borrow the earlier observation.
+  protected bit [2:0] cleared;
+
+  protected task watch_clears(bit [11:0] offset);
+    bit [2:0] high, pending;
+    forever begin
+      ddr_mc_ports_t s;
+      @(cfg.probe.cb);
+      s = cfg.probe.cb.now;
+      if (!s.rst_n) begin high = 0; pending = 0; continue; end
+      if (!(s.psel && s.penable && s.pready && !s.pslverr && s.paddr == offset)) continue;
+      if (s.pwrite) begin
+        pending = (pending & ~s.pwdata[2:0]) | (high & s.pwdata[2:0]);
+        high &= ~s.pwdata[2:0];
+      end else begin
+        cleared |= pending & ~s.prdata[2:0];
+        high = s.prdata[2:0]; pending = 0;
+      end
+    end
+  endtask
+
   // The column Reset of section 4.2
   protected function bit [31:0] after_reset(bit [11:0] offset);
     case (offset)
@@ -50,7 +72,7 @@ virtual class ddr_mc_directed_test extends ddr_mc_base_test;
 endclass
 
 // What REG-RESET, REG-ACCESS, REG-LIMITS and REG-REFUSED share. The DRAM stays in reset, and the block disabled, but for the end of
-// REG-LIMITS, which starts the DRAM before it enables the block (9.2#1).
+// REG-ACCESS and REG-LIMITS, which start the DRAM before they enable the block (9.2#1).
 virtual class ddr_mc_field_test extends ddr_mc_directed_test;
   typedef struct { bit [11:0] offset; int low, width, first, last; } field_t;
 
@@ -95,38 +117,38 @@ virtual class ddr_mc_field_test extends ddr_mc_directed_test;
     return word & ~(((32'h1 << f.width) - 1) << f.low) | 32'(value) << f.low;
   endfunction
 
-  // Four values of each field: the first and the last legal one, and those beside them where the field can hold them. First
-  // while the block is disabled, then while it is enabled, and then while a command of software waits. The C driver enables the
-  // block at the end of the start, and its settings for DDR4-1600 are those after a reset
-  protected task each_limit();
-    int sides = 0;
+  // For each state count only a witnessed attempt, the expected disposition and the exact readback.
+  protected task limits_in(int state);
+    int tried = 0;
     foreach (fields[n]) begin
       field_t f = fields[n];
-      write_setting(f.offset, with_field(after_reset(f.offset), f, f.first), 1'b0, "the first legal value");
-      write_setting(f.offset, with_field(after_reset(f.offset), f, f.last), 1'b0, "the last legal value");
-      if (f.first > 0) begin write_setting(f.offset, with_field(after_reset(f.offset), f, f.first - 1), 1'b1, "below the first legal value"); sides++; end
-      if (f.last < (1 << f.width) - 1) begin write_setting(f.offset, with_field(after_reset(f.offset), f, f.last + 1), 1'b1, "above the last legal value"); sides++; end
-      write_setting(f.offset, after_reset(f.offset), 1'b0, "the value after a reset");
+      bit [31:0] base = kept[f.offset];
+      int values[4] = '{f.first, f.last, f.first - 1, f.last + 1};
+      if (state == 0) write_setting(f.offset, with_field(base, f, f.first + 1), 1'b0, "an interior value");
+      foreach (values[k]) begin
+        bit refused, read_refused;
+        bit [31:0] data, want, value;
+        bit blocked = k >= 2 || (state != 0 && f.offset != R_INT_ENABLE);
+        if (values[k] < 0 || values[k] >= (1 << f.width)) continue;
+        data = with_field(base, f, values[k]);
+        if (data == kept[f.offset]) `uvm_error("REG_LIMIT", $sformatf("field %h bit %0d already has %0d in state %0d", f.offset, f.low, values[k], state))
+        want = blocked ? kept[f.offset] : data;
+        raw_access(1'b1, f.offset, data, 4'hf, refused, value);
+        raw_access(1'b0, f.offset, 0, 4'hf, read_refused, value);
+        if (refused !== blocked || read_refused || value !== want)
+          `uvm_error("REG_LIMIT", $sformatf("state %0d, write %h at %h, PSLVERR %b expected %b, read %h expected %h", state, data, f.offset, refused, blocked, value, want))
+        else tried++;
+        kept[f.offset] = want;
+      end
+      if (state == 0) write_setting(f.offset, base, 1'b0, "the value after a reset");
     end
-    goals.hit("each limit was met from both sides", sides == 21);
-    start_dram();
-    refused_settings("while the block is enabled");
-    expect_write(R_CTRL, 32'h1, 1'b0, "an enable of the enabled block");
-    expect_write(R_CTRL, 32'h0, 1'b0, "the disable");
-    wait_idle();
-    // REFRESH with a wait of 4000 cycles
-    expect_write(R_SW_CMD, 32'd4000 << 20 | 32'h2_0000, 1'b0, "a command of software");
-    refused_settings("while a command of software waits");
-    expect_write(R_CTRL, 32'h1, 1'b1, "an enable while a command of software waits");
-    expect_read(R_CTRL, 32'h0, "after a refused enable");
-    wait_idle();
-  endtask
-
-  protected task refused_settings(string when_);
-    foreach (fields[n]) write_setting(fields[n].offset, with_field(after_reset(fields[n].offset), fields[n], fields[n].last), fields[n].offset != 12'h044, when_);
-    expect_write(R_PINS, 32'h2, 1'b1, when_);
-    expect_write(R_SW_CMD, 32'h2_0000, 1'b1, when_);
-    expect_read(R_PINS, 32'h3, when_);
+    if (state != 0) begin
+      expect_write(R_PINS, 32'h2, 1'b1, "restricted writes");
+      expect_write(R_SW_CMD, 32'h2_0000, 1'b1, "restricted writes");
+      expect_read(R_PINS, 32'h3, "after the refused write");
+    end
+    `uvm_info("FIELD_LIMITS", $sformatf("state %0d, %0d endpoint and neighbour checks", state, tried), UVM_LOW)
+    goals.hit($sformatf("each limit was met from both sides in state %0d", state), tried == 65);
   endtask
 
   protected task wait_idle();
@@ -188,8 +210,22 @@ class t_reset_values extends ddr_mc_field_test;
 endclass
 
 // REG-ACCESS: each bit of the settings with both values, random reserved bits, and the registers that ignore a write or read as 0.
-// The bits that a write of 1 clears are those of t_events and t_log
+// The actual transitions of bits that a write of 1 clears are checked by t_events, t_irq and t_log.
 class t_access extends ddr_mc_field_test;
+  protected bit [31:0] low[bit [11:0]], high[bit [11:0]];
+
+  protected task watch_writes();
+    forever begin
+      ddr_mc_ports_t s;
+      @(cfg.probe.cb);
+      s = cfg.probe.cb.now;
+      if (s.rst_n && s.psel && s.penable && s.pready && s.pwrite && !s.pslverr) begin
+        if (!low.exists(s.paddr)) begin low[s.paddr] = '0; high[s.paddr] = '0; end
+        low[s.paddr] |= ~s.pwdata; high[s.paddr] |= s.pwdata;
+      end
+    end
+  endtask
+
   `uvm_component_utils(t_access)
 
   function new(string name, uvm_component parent);
@@ -199,7 +235,8 @@ class t_access extends ddr_mc_field_test;
   virtual task steps();
     bit [11:0] ignores[8] = '{12'h000, 12'h008, 12'h04c, 12'h050, 12'h054, 12'h058, 12'h05c, 12'h060};
     bit        all_written = 1'b1;
-    goals.need("each bit of the settings was written with 0 and with 1");
+    goals.need("each writable bit was written with 0 and with 1");
+    fork watch_writes(); join_none
     legal_values();
     foreach (ignores[n]) for (int k = 0; k < 2; k++) begin
       bit [31:0] was;
@@ -210,9 +247,35 @@ class t_access extends ddr_mc_field_test;
     end
     expect_read(R_SW_CMD, 32'h0, "a write-only register");
     expect_read(R_STAT_CLEAR, 32'h0, "a write-only register");
-    foreach (fields[n])
-      if (((zeros[fields[n].offset] & ones[fields[n].offset]) >> fields[n].low & ((32'h1 << fields[n].width) - 1)) != (32'h1 << fields[n].width) - 1) all_written = 1'b0;
-    goals.hit("each bit of the settings was written with 0 and with 1", all_written);
+    expect_write(R_PINS, 0, 1'b0, "before starting the DRAM");
+    start_dram();
+    disable_block();
+    // A PRECHARGE with WAIT zero, then a REFRESH with the longest WAIT and every forwarded bit high.
+    expect_write(R_SW_CMD, 32'h4_0000, 1'b0, "PRECHARGE");
+    clk_rst.wait_cycles(16);
+    expect_write(R_SW_CMD, 32'hfff3_ffff, 1'b0, "REFRESH");
+    wait_idle();
+    for (int k = 0; k < 2; k++) begin
+      expect_write(R_STAT_CLEAR, 32'(k), 1'b0, "clear counters");
+      expect_write(R_INT_STATUS, k ? 7 : 0, 1'b0, "clear events");
+      expect_write(R_ERR_INFO, k ? 3 : 0, 1'b0, "clear the error log");
+    end
+    for (int at = 0; at <= 'h64; at += 4) begin
+      bit [11:0] offset = 12'(at);
+      bit [31:0] mask = stored_bits(offset);
+      case (offset)
+        R_SW_CMD: mask = 32'hfff7_ffff;
+        R_STAT_CLEAR: mask = 1;
+        R_INT_STATUS: mask = 7;
+        R_ERR_INFO: mask = 3;
+        default: ;
+      endcase
+      if (mask != 0 && (!low.exists(offset) || (low[offset] & high[offset] & mask) != mask)) begin
+        all_written = 1'b0;
+        `uvm_error("ACCESS", $sformatf("at %h, writable %h, written low %h, high %h", offset, mask, low[offset], high[offset]))
+      end
+    end
+    goals.hit("each writable bit was written with 0 and with 1", all_written);
   endtask
 endclass
 
@@ -224,9 +287,36 @@ class t_field_limits extends ddr_mc_field_test;
     super.new(name, parent);
   endfunction
 
+  // Interior values in the restricted states make both legal endpoints differ from the old field.
+  virtual function void choose();
+    super.choose();
+    settings.speed = DDR4_2400;
+    settings.map_rows = 1; settings.postpone = 3;
+  endfunction
+
   virtual task steps();
-    goals.need("each limit was met from both sides");
-    each_limit();
+    for (int k = 0; k < 3; k++) goals.need($sformatf("each limit was met from both sides in state %0d", k));
+    limits_in(0);
+    start_dram();
+    expect_write(R_INT_ENABLE, 3, 1'b0, "an interior value");
+    foreach (kept[offset]) begin
+      bit refused;
+      bit [31:0] was;
+      raw_access(1'b0, offset, 0, 4'hf, refused, was);
+      kept[offset] = was;
+    end
+    expect_read(R_CTRL, 32'h1, "before the enabled attempts");
+    limits_in(1);
+    expect_write(R_CTRL, 32'h1, 1'b0, "an enable of the enabled block");
+    expect_write(R_CTRL, 32'h0, 1'b0, "the disable");
+    wait_idle();
+    expect_write(R_SW_CMD, 32'd4000 << 20 | 32'h2_0000, 1'b0, "a command of software");
+    expect_read(R_STATUS, 32'h1, "before the busy attempts");
+    limits_in(2);
+    expect_read(R_STATUS, 32'h1, "after the busy attempts");
+    expect_write(R_CTRL, 32'h1, 1'b1, "an enable while a command of software waits");
+    expect_read(R_CTRL, 32'h0, "after a refused enable");
+    wait_idle();
   endtask
 endclass
 
@@ -444,6 +534,7 @@ endclass
 // of the bit is judged by the scoreboard.
 class t_events extends ddr_mc_directed_test;
   protected bit [2:0] enables[$];
+  protected int saturated;
   protected bit [2:0] raised, alone, silent;           // the events that raised irq, those that did so alone, and those that were 1 without it
 
   `uvm_component_utils(t_events)
@@ -460,6 +551,9 @@ class t_events extends ddr_mc_directed_test;
   endtask
 
   protected task each_event();
+    goals.need("all three event bits were seen high and cleared");
+    fork watch_clears(R_INT_STATUS); join_none
+    goals.need("a further interval ended at debt 9 without a new REF_LATE");
     enables.shuffle();
     start_dram();
     foreach (enables[n]) begin
@@ -472,6 +566,8 @@ class t_events extends ddr_mc_directed_test;
       if (enables[n] inside {0, 2, 5, 7}) late_refresh(enables[n]);    // 9 intervals, and 9 long TRFC after them. The scoreboard judges irq all the time
       resume_block();                                  // its commands of software set the bit IDLE, too
     end
+    goals.hit("all three event bits were seen high and cleared", cleared == '1);
+    goals.hit("a further interval ended at debt 9 without a new REF_LATE", saturated >= 2);
   endtask
 
   protected task clear_status(bit [2:0] bits);
@@ -517,7 +613,7 @@ class t_events extends ddr_mc_directed_test;
     write_limits(slow);
     expect_write(R_REFRESH, 32'h7_0040, 1'b0, "a short interval");
     enable_block();
-    clk_rst.wait_cycles(1100);
+    clk_rst.wait_cycles(920);
     check_late(enable);
     disable_block();
     clear_status(3'h7);
@@ -529,12 +625,21 @@ class t_events extends ddr_mc_directed_test;
   protected task check_late(bit [2:0] enable);
     bit        refused;
     bit [31:0] value;
+    int before_tick = refreshes();
+    expect_read(R_STATUS, 32'h90, "debt has reached 9");
     raw_access(1'b0, R_INT_STATUS, 0, 4'hf, refused, value);
-    if (value != 32'h2) `uvm_error("LATE", $sformatf("INT_STATUS is %h after nine intervals of a refresh that comes too late", value))
+    if (refused || value != 32'h2) `uvm_error("LATE", $sformatf("INT_STATUS is %h after nine intervals of a refresh that comes too late", value))
     if (cfg.irq.vif.irq !== enable[1]) `uvm_error("IRQ", $sformatf("irq is %b with REF_LATE and INT_ENABLE %b", cfg.irq.vif.irq, enable))
     if (enable == 3'b010 && cfg.irq.vif.irq === 1'b1) alone[1] = 1'b1;
     if (cfg.irq.vif.irq === 1'b1) raised[1] = 1'b1;
     if (!enable[1] && cfg.irq.vif.irq === 1'b0) silent[1] = 1'b1;
+    clear_status(3'h2);
+    expect_read(R_INT_STATUS, 0, "REF_LATE was cleared");
+    // More than one interval with no REFRESH proves that the debt stayed at 9 across a further tick.
+    clk_rst.wait_cycles(65);
+    expect_read(R_STATUS, 32'h90, "debt saturated");
+    expect_read(R_INT_STATUS, 0, "no new REF_LATE at saturation");
+    if (refreshes() == before_tick) saturated++;
   endtask
 endclass
 
@@ -658,8 +763,9 @@ class t_log extends ddr_mc_directed_test;
     int        order[64];
     bit [7:0]  next_cycle;                             // each direction, response and register of the log
     goals.need("both directions, both responses, each ID and each low address were logged");
+    goals.need("VALID and OVERFLOW were each seen high and then cleared");
     goals.need("ERR_INFO and ERR_ADDR were read in the first cycle after the address, for each direction and response");
-    fork watch(); join_none
+    fork watch(); watch_clears(R_ERR_INFO); join_none
     start_dram();
     foreach (order[n]) order[n] = n;
     order.shuffle();
@@ -695,6 +801,7 @@ class t_log extends ddr_mc_directed_test;
       expect_read(R_ERR_INFO, info | (n % 4 == 0 ? 32'h2 : 32'h0), "after the clear of VALID");
       expect_write(R_ERR_INFO, 32'h2, 1'b0, "the clear of OVERFLOW");
       expect_read(R_ERR_INFO, info, "after both clears");
+      goals.hit("VALID and OVERFLOW were each seen high and then cleared", cleared[1:0] == '1);
       expect_read(R_ERR_ADDR, addr, "after both clears");
       kinds[{write, outside}] = 1'b1; ids[id] = 1'b1; low[addr[2:0]] = 1'b1;
     end
