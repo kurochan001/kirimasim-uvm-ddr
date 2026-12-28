@@ -1,0 +1,14 @@
+What: A late change of the address counts also in a slot without a command
+Block: ddr_phy
+Check: ddr_phy
+Expects: PHY_LATE: the phases
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -83,7 +83,6 @@
+ 
+   // Without a command or data the rest of a slot means nothing, and may change at any time
+   function automatic slot_t meaning(input slot_t s);
+-    if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
+     if (s.wr === 1'b0) {s.data, s.mask} = '0;
+     return s;
+   endfunction

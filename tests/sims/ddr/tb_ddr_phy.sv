@@ -8,8 +8,9 @@
 //   - the content of the DRAM with its own, through the back door.
 //
 // With FAULTS at 0 all pairs of CL and CWL come up that the mode registers can encode with CWL up to CL (item INIT-05), with
-// the delays 1, 2, 7 and 16 and a changing one (item PHY-04), and resets at any time. With FAULTS at 1 the bench plays a
-// controller with a mistake in each part. "PART" lines say which reports of the models have to come until the next one.
+// the delays 1, 2, 7 and 16 and a changing one (item PHY-04), and resets at any time. The outputs of the controller move until
+// just before the middle of some cycles, and those that mean nothing move at any time (section 2.4). With FAULTS at 1 the bench
+// plays a controller with a mistake in each part. "PART" lines say which reports of the models have to come until the next one.
 module tb;
   import ddr_pkg::*;
   parameter int PERIOD = 5000;                     // of clk, in ps: 5000 for DDR4-1600, 3332 or 3333 for DDR4-2400
@@ -79,6 +80,7 @@ module tb;
   slot_t tape [SIZE];
   int    cycle = 0, first_cycle = 1 << 30;         // rising edges of clk, and the first one after the last reset
   logic  want_reset_n = 1'b0, want_cke = 1'b0;     // phy_reset_n and phy_cke from the next cycle on
+  logic  want_reset_n_now = 1'b0, want_cke_now = 1'b0;         // and in this one
 
   task automatic drive(input int from);
     for (int p = 0; p < 4; p++) begin
@@ -143,11 +145,59 @@ module tb;
         tape[(4 * cycle + p) % SIZE].reset_n = want_reset_n;
         tape[(4 * cycle + p) % SIZE].cke = want_cke;
       end
+      want_reset_n_now = want_reset_n;
+      want_cke_now = want_cke;
       dfi.phy_reset_n <= want_reset_n;
       dfi.phy_cke <= want_cke;
       drive(4 * cycle);
     end
+    if (known && !FAULTS) case ($urandom_range(7))
+      0, 1: move_early();
+      2, 3: move_unused();
+      default: ;
+    endcase
   end
+
+  // Each output is wrong for a part of the first half of the cycle. The PHY may use none of it before the middle
+  int moved_early = 0, moved_unused = 0;
+  task automatic move_early();
+    automatic int from = $urandom_range(20, 1), till = $urandom_range(49, 21);       // in percent of the cycle
+    #(period * from / 100.0 * 1ps);
+    dfi.phy_reset_n = !dfi.phy_reset_n;
+    dfi.phy_cke = !dfi.phy_cke;
+    dfi.phy_cs_n = ~dfi.phy_cs_n;
+    dfi.phy_act_n = 4'($urandom);
+    dfi.phy_bg = 4'($urandom);
+    dfi.phy_ba = 8'($urandom);
+    dfi.phy_a = {$urandom, $urandom, $urandom};
+    dfi.phy_wrdata_en = ~dfi.phy_wrdata_en;
+    dfi.phy_wrdata = ~dfi.phy_wrdata;
+    dfi.phy_wrdata_mask = ~dfi.phy_wrdata_mask;
+    dfi.phy_rddata_en = ~dfi.phy_rddata_en;
+    #(period * (till - from) / 100.0 * 1ps);
+    dfi.phy_reset_n <= want_reset_n_now;
+    dfi.phy_cke <= want_cke_now;
+    drive(4 * cycle);
+    moved_early++;
+  endtask
+
+  // The signals of a slot without a command or without write data are not specified, so they may change up to the end
+  task automatic move_unused();
+    #(period * $urandom_range(98, 51) / 100.0 * 1ps);
+    for (int p = 0; p < 4; p++) begin
+      if (dfi.phy_cs_n[p]) begin
+        dfi.phy_act_n[p] = 1'($urandom);
+        dfi.phy_bg[p] = 1'($urandom);
+        dfi.phy_ba[2 * p +: 2] = 2'($urandom);
+        dfi.phy_a[17 * p +: 17] = 17'($urandom);
+      end
+      if (!dfi.phy_wrdata_en[p]) begin
+        dfi.phy_wrdata[32 * p +: 32] = $urandom;
+        dfi.phy_wrdata_mask[4 * p +: 4] = 4'($urandom);
+      end
+    end
+    moved_unused++;
+  endtask
 
   // The pins ---------------------------------------------------------------------------------------------
 
@@ -484,6 +534,7 @@ module tb;
     check(resets_with_lines > 0 && resets_with_writes > 0 && short_resets > 0, "cover: no reset with lines or write data under way");
     check(unwritten > 0 && unwritten < returned / 2, "cover: no unwritten bytes, or hardly anything else");
     check(returned > 1000 && compared > 100, "cover: hardly any traffic");
+    check(moved_early > 1000 && moved_unused > 1000, "cover: the outputs hardly move within a cycle");
     $display("lines %0d, %0d with unwritten bytes, compared through the back door %0d, clocks at the pins %0d", returned, unwritten, compared, pin_checks);
   endtask
 
@@ -570,6 +621,63 @@ module tb;
     end
   endtask
 
+  // The outputs of the block one after the other: 0 to 4 always mean something, 5 to 8 with a command, 9 and 10 with write data
+  localparam string OUTPUT_NAMES [11] = '{"phy_cs_n", "phy_wrdata_en", "phy_rddata_en", "phy_reset_n", "phy_cke", "phy_act_n", "phy_bg", "phy_ba", "phy_a",
+                                          "phy_wrdata", "phy_wrdata_mask"};
+  function automatic void flip(input int which, input int p);
+    case (which)
+      0: dfi.phy_cs_n[p]                = dfi.phy_cs_n[p] !== 1'b1;
+      1: dfi.phy_wrdata_en[p]           = dfi.phy_wrdata_en[p] !== 1'b1;
+      2: dfi.phy_rddata_en[p]           = dfi.phy_rddata_en[p] !== 1'b1;
+      3: dfi.phy_reset_n                = dfi.phy_reset_n !== 1'b1;
+      4: dfi.phy_cke                    = dfi.phy_cke !== 1'b1;
+      5: dfi.phy_act_n[p]               = dfi.phy_act_n[p] !== 1'b1;
+      6: dfi.phy_bg[p]                  = dfi.phy_bg[p] !== 1'b1;
+      7: dfi.phy_ba[2 * p + 1]          = dfi.phy_ba[2 * p + 1] !== 1'b1;
+      8: dfi.phy_a[17 * p + 16]         = dfi.phy_a[17 * p + 16] !== 1'b1;
+      9: dfi.phy_wrdata[32 * p + 31]    = dfi.phy_wrdata[32 * p + 31] !== 1'b1;
+      default: dfi.phy_wrdata_mask[4 * p + 3] = dfi.phy_wrdata_mask[4 * p + 3] !== 1'b1;
+    endcase
+  endfunction
+
+  // A WRITE, and in the cycle of its command or of its data a pulse on one output, between two parts of the cycle in percent. With
+  // used at 0 the pulse is in a slot to which the signal means nothing. At 100 the next cycle takes the pulse back
+  task automatic pulse(input int which, input bit used, input int from, input int till);
+    automatic int slot;
+    access(1'b1, 3'($urandom), 16'd5, 7'd9, random_line(), '0, 0);
+    slot = last_move + (which >= 9 ? t.cwl : 0);
+    if (!used || which < 5) slot = last_move / 4 * 4 + (last_move + 2) % 4;          // no command and no data in this slot
+    while (cycle < slot / 4) begin @(posedge clk); #1ps; end
+    #((period * from / 100 - 1) * 1ps) flip(which, slot % 4);
+    if (till < 100) #((period * till / 100 - period * from / 100) * 1ps) flip(which, slot % 4);
+    @(posedge clk);
+    #1ps;
+  endtask
+
+  localparam int LATE [4][2] = '{'{51, 52}, '{65, 75}, '{95, 98}, '{97, 100}};       // the third and the fourth after 15/16 of the cycle
+  task automatic late_pulses();
+    automatic int earlier;
+    foreach (OUTPUT_NAMES[which]) begin
+      part($sformatf("%s has a pulse in the second half of a cycle", OUTPUT_NAMES[which]), "PHY_LATE");
+      foreach (LATE[i]) begin
+        earlier = phy.reports;
+        pulse(which, 1'b1, LATE[i][0], LATE[i][1]);
+        check(phy.reports == earlier + 1, $sformatf("%0d reports for a pulse on %s from %0d to %0d percent",
+                                                    phy.reports - earlier, OUTPUT_NAMES[which], LATE[i][0], LATE[i][1]));
+      end
+    end
+    part("pulses that the specification allows", "");
+    earlier = phy.reports;
+    foreach (OUTPUT_NAMES[which]) begin
+      pulse(which, 1'b1, 5, 15);
+      pulse(which, 1'b1, 20, 49);
+      if (which >= 5) foreach (LATE[i]) pulse(which, 1'b0, LATE[i][0], LATE[i][1]);
+    end
+    check(phy.reports == earlier, "a report for a pulse that the specification allows");
+    refresh();                                     // the next part begins with closed banks
+    drain();
+  endtask
+
   task automatic wrong_interface();
     @(posedge clk);
     reset(1);
@@ -585,6 +693,7 @@ module tb;
     #(period * 0.7 * 1ps) dfi.phy_a = '0;
     dfi.phy_wrdata = '0;
     repeat (4) @(posedge clk);
+    late_pulses();
     part("an enable is unknown", "PHY_PIN");
     @(posedge clk);
     #(period * 0.2 * 1ps) dfi.phy_wrdata_en = 4'b0x00;

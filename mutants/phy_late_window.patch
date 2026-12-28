@@ -1,0 +1,13 @@
+What: The PHY stops looking for late changes at 15/16 of a cycle
+Block: ddr_phy
+Check: ddr_phy_reports
+Expects: 0 reports for a pulse on phy_cs_n from 95 to 98 percent
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -282,5 +282,6 @@
+       if (i > 0) #(start + period * i / 16 - $realtime);
+       step(i);
+     end
++    watching = 1'b0;
+   end
+ endmodule

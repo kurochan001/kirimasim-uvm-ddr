@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: a line comes after 2 cycles
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -167,7 +167,7 @@
+@@ -189,7 +189,7 @@
      if (lost_bytes > 0) report("PHY_STROBE", $sformatf("the DRAM sent no strobe for %0d bytes of a line", lost_bytes));
      lost_bytes = 0;
      if (delay_min < 1 || delay_max > 16 || delay_min > delay_max) report("PHY_SETTING", $sformatf("delays from %0d to %0d", delay_min, delay_max));

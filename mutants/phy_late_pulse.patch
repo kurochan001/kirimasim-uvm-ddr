@@ -1,0 +1,18 @@
+What: A late change of the interface that ends before the next edge of clk is forgotten
+Block: ddr_phy
+Check: ddr_phy_reports
+Expects: 0 reports for a pulse on phy_cs_n from 65 to 75 percent
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -96,9 +96,9 @@
+   realtime  late_at = 0;
+   always @(dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_act_n, dfi.phy_bg, dfi.phy_ba, dfi.phy_a,
+            dfi.phy_wrdata_en, dfi.phy_wrdata, dfi.phy_wrdata_mask, dfi.phy_rddata_en) look <= !look;
+-  always @(look) if (watching) for (int phase = 0; phase < 4; phase++) if (meaning(slot_of(phase)) !== meaning(held[phase])) begin
++  always @(look) if (watching) for (int phase = 0; phase < 4; phase++) begin
+     if (late == 0) late_at = $realtime;
+-    late[phase] = 1'b1;
++    late[phase] = meaning(slot_of(phase)) !== meaning(held[phase]);
+   end
+ 
+   // At an edge of clk. The new values of the next cycle come at this same time, maybe before this process runs, and are not late

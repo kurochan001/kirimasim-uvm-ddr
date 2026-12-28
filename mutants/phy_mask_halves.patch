@@ -4,7 +4,7 @@ Check: ddr_phy
 Expects: the first transfer of a slot with write data
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -217,7 +217,7 @@
+@@ -239,7 +239,7 @@
        end
        1: if (here.wr === 1'b1) begin      // the second transfer
          dq_out = here.data[31:16];
@@ -13,7 +13,7 @@ Expects: the first transfer of a slot with write data
        end
        2: begin                            // CK falls
          pins.ck_t = 1'b0;
-@@ -230,7 +230,7 @@
+@@ -252,7 +252,7 @@
        default: begin                      // the first transfer of the next slot
          dq_on = ahead.wr === 1'b1;
          dq_out = ahead.data[15:0];

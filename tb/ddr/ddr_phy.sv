@@ -6,7 +6,7 @@
 // CK rises for a slot 3 DRAM clocks after the beginning of the slot at the PHY interface, for commands and data alike. A
 // command changes half a clock before that edge. The strobes of a WRITE have their edges with those of CK, and its data
 // changes a quarter of a clock before them. The model reads the interface in the middle of a cycle, because a line could not
-// go back one cycle after its last slot otherwise. What drives the interface has to be stable by then.
+// go back one cycle after its last slot otherwise. What drives the interface has to be stable from then to the end of the cycle.
 //
 // A line goes back delay_min to delay_max cycles after the cycle with its last read slot. With two different values each line
 // gets a random delay between them, and waits longer only for the line before it. With a delay of 1 the line appears within
@@ -17,7 +17,7 @@
 //
 // Reports go through $error and begin with one of these labels:
 //   PHY_CLOCK    the period of clk has changed
-//   PHY_LATE     the interface changed in the second half of a cycle
+//   PHY_LATE     the interface changed in the second half of a cycle, if only for a moment. The next edge of clk brings the report
 //   PHY_PIN      phy_reset_n, phy_cke, phy_cs_n or an enable is X or Z
 //   PHY_SETTING  delay_min or delay_max is out of range
 //   PHY_SLOTS    phy_rddata_en was 1 for a number of slots that makes no whole line
@@ -88,8 +88,30 @@ module ddr_phy #(
     return s;
   endfunction
 
+  // From the moment at which the PHY has read the interface to the next edge of clk nothing that means something may change
+  // (section 2.4), also not for a time that ends before that edge. Each change is looked at when all others of its moment are done
+  bit       watching = 1'b0;
+  bit       look = 1'b0;
+  bit [3:0] late = '0;                    // the phases that have changed in this cycle, and when the first of them did
+  realtime  late_at = 0;
+  always @(dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_act_n, dfi.phy_bg, dfi.phy_ba, dfi.phy_a,
+           dfi.phy_wrdata_en, dfi.phy_wrdata, dfi.phy_wrdata_mask, dfi.phy_rddata_en) look <= !look;
+  always @(look) if (watching) for (int phase = 0; phase < 4; phase++) if (meaning(slot_of(phase)) !== meaning(held[phase])) begin
+    if (late == 0) late_at = $realtime;
+    late[phase] = 1'b1;
+  end
+
+  // At an edge of clk. The new values of the next cycle come at this same time, maybe before this process runs, and are not late
+  function automatic void end_watch();
+    if (late != 0 && late_at < $realtime)
+      report("PHY_LATE", $sformatf("the phases %b changed in the second half of the cycle, %0.3f ns after its beginning", late, late_at - start));
+    late = '0;
+    watching = 1'b0;
+  endfunction
+
   task automatic read_interface();
     for (int phase = 0; phase < 4; phase++) held[phase] = quiet ? QUIET : slot_of(phase);
+    watching = !quiet;
     if (!quiet && $isunknown({dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_wrdata_en, dfi.phy_rddata_en}))
       report("PHY_PIN", $sformatf("RESET_n %b, CKE %b, CS_n %b, phy_wrdata_en %b, phy_rddata_en %b",
                                   dfi.phy_reset_n, dfi.phy_cke, dfi.phy_cs_n, dfi.phy_wrdata_en, dfi.phy_rddata_en));
@@ -245,7 +267,7 @@ module ddr_phy #(
 
   always @(posedge dfi.clk) begin
     automatic realtime now = $realtime;
-    automatic slot_t late;
+    end_watch();
     if (period > 0 && !quiet && (now - start > period + 0.0025 || now - start < period - 0.0025))
       report("PHY_CLOCK", $sformatf("a period of %0.3f ns after one of %0.3f ns", now - start, period));
     if (start > 0) period = now - start;
@@ -259,10 +281,6 @@ module ddr_phy #(
     if (period > 0) for (int i = 0; i < 16; i++) begin
       if (i > 0) #(start + period * i / 16 - $realtime);
       step(i);
-    end
-    if (!quiet) for (int phase = 0; phase < 4; phase++) begin
-      late = slot_of(phase);
-      if (meaning(late) !== meaning(held[phase])) report("PHY_LATE", $sformatf("phase %0d changed in the second half of the cycle", phase));
     end
   end
 endmodule

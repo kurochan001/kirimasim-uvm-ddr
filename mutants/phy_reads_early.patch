@@ -1,0 +1,15 @@
+What: The PHY reads the interface after a quarter of the cycle, when the outputs of the block may still move
+Block: ddr_phy
+Check: ddr_phy
+Expects: CS_n is not that of the slot
+--- a/tb/ddr/ddr_phy.sv
++++ b/tb/ddr/ddr_phy.sv
+@@ -224,7 +224,7 @@
+   task automatic step(input int number);
+     case (number % 4)
+       0: begin                            // CK rises for the next slot, whose write data has its first strobe
+-        if (number == 8) read_interface();
++        if (number == 4) read_interface();
+         past = here;
+         here = ahead;
+         ahead = held[(number / 4 + 2) % 4];
