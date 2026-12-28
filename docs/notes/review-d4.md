@@ -90,3 +90,36 @@ M. At `bf9c312` I ran `python3 scripts/mutate.py --only` with the 55 patches for
 At `0a8e21e` I copied `ddr_rules_trp_zqcl` as `unrelated` and changed only the expected diagnostic to `TRCD: READ`. The tool printed `detected  unrelated`. Both logs contained the same 56 TRCD READ reports by count. The first was announced as `phy/TRCD pins/TRCD`, but the parser treated all 56 as unexpected. The actual difference was 180 `WRONG` lines in the changed run and zero in the control. The patch as submitted asks for the missing TRP check. It does not rely on this false match.
 
 I did not rerun full CI or review D5. To check the remaining boundaries, compare against the actual request and debt history, include a final check for obligations still open, and rerun the midpoint cases with different event orders. No approval is recorded.
+
+## Third look, 2026-12-28
+
+I checked `8d672cf` through `4811417` and the model changes `464403b` and `4199273`. The combined snapshot at `4811417` contains those model changes. I used [Q-32–38](questions.md), including the later answer to Q-38. The earlier reproductions for 9–15 now give the intended results. I found three further gaps in the checks. None demonstrates a fault in the submitted controller.
+
+### Findings
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16 | check | `ddr_rules.sv:186–192,491–492,554–565,604–609,714–720` | 5.8#2, #7–8, Q-32/33 | Reset forgets the debt and queued commands before the checker judges the completed window. An overdue REF or a forbidden ACT can escape. | A below | Decide at the end of phase 3 of the last allowed cycle, or settle completed windows before clearing history. Keep the full retirement allowance for pending commands. |
+| 17 | check | `dfi_mon.sv:42–60,70–79`, `ddr_rules.sv:366–368` | 2.4#4–5, #13, Q-35–37 | On a command, an open bit can become X or Z in the second half and recover before the final sample. The monitor masks the change and the sampled command is known. | B below | Track unknown bits in the settled command values from the midpoint, including the value in use there. Keep the mask for changes between known values. Exclude DES and zero-width changes. |
+| 18 | check | `tb_ddr_phy.sv:817–818,845–861` | 2.4#5, #11–15 | The 44 late-unknown trials cover 11 representative command and bit combinations. A defect confined to A0 of REFRESH passes the PHY suites. | C below | Sweep all 62 open command and bit combinations by phase, including both BA bits and every open A bit. Keep the persistent and midpoint cases. |
+
+### Reproductions
+
+A. Use `slot_driver` at 1600 with startup rules off, TREFI 128, TRFC 280, enabled and no prior REF. T starts the first cycle with debt. Assert RESET_n low at phase 0, with CKE, enable and BUSY low for six cycles.
+
+- With no commands, try POSTPONE 7 with BUSY low before reset, then POSTPONE 0 with BUSY high. At T+39 reset interrupts the window. At T+40 the 40 cycles have already elapsed without REF. Both settings were silent at both reset times. At T+41 the first gave one `REF_IDLE` and the second one `REF_URGENT`.
+- With POSTPONE 0 and BUSY high, send ACT at T+2 in phase 0 and no REF. Reset four cycles after ACT gives zero `URGENT_CMD`. At five it gives one. By the earlier reset all three possible later REF cycles have passed. ACT at T+1 gave zero for reset offsets 1–5. The finding uses completed windows only.
+
+B. Start with closed banks at a 5000 ps period. Put REF in phase 0 or 3. Change A0 from zero to X or Z at 2700 ps and restore zero after 1 ps. In all four cases both rule instances were silent. The PHY model gave `PHY_LATE` each time. The transient did not reach the pins. A0 held at X until sampling gave `phy/CMD_X`. Changing A14 for 1 ps at 2501 ps gave `phy/STABLE`. A known change on A0 and same-time restoration were silent. The A0 miss also occurred with X at 2500 and 4998 ps, and after the midpoint at periods 3332 and 3333 ps.
+
+C. In a copy of `ddr_phy.sv`, keep the XOR in the REFRESH arm of `meaning` for BG, BA and A[13:1] but set A0 to zero. `ddr_phy`, `ddr_phy_2400` and `ddr_phy_reports` still printed `pass`. The two report runs gave `CHECKS 913059` and `CHECKS 993213`. In a separate sweep I varied each of 13 open bits for PRE, 16 for PREA, 17 for REF and 16 for ZQCL. In each phase at 65% of the period I changed zero to 1, X or Z for 1 ps. The submitted model gave 744 trials, 496 late reports, no DRAM reports and no differences at each of 5000, 3332 and 3333 ps. At 5000 ps the copy missed eight reports, X and Z on A0 in every phase of REF.
+
+### Earlier cases and runs
+
+- 9–11. In all phases the last legal REF was T+39. With BUSY rising at T+40 the idle miss now reports. At POSTPONE 0 an unexcused ACT at T+1 was silent and T+2 reported. In U with TRTP and TRP 4, READ at T+4 and PRE at T+5, REF two or three cycles after READ excused it, four did not. These are register limits. With the input omitted, `postpone` read 7. In N, ACT after the idle PRE now gives `REF_NEXT` both continuously enabled and after handover. A used-row conflict with requests waiting and a first REF at the next tick after restart were silent.
+- 12–14. The counts of `STABLE` and `PHY_LATE` at 2499, 2500 and 2501 ps were each 0, 1, 1, excluding data-slot diagnostics. A 10 ps pulse at 2300 ps with a high time of 2000 ps gave zero. At 2700 ps with a high time of 3000 ps it gave one. Both same-time restorations were silent. The 1 ps pulses at 2700 and 4998 ps each reported once.
+- 15. Repeating M, `TRCD: READ` occurred 56 times in each log. The unrelated expectation received no credit despite 180 `WRONG` lines in the changed run. `ddr_rules_trp_zqcl` still matched its own report.
+
+I used kirimasim 0.7.4 under `work/`. The same 16 simulations as in the second look gave 16 pass lines. The expanded limit test again gave 1,552 parts and `CHECKS 3056`. I used the passing controls and called `mutate.judge` serially on the new patches. All ten from `40ebae6` and both from `464403b` matched their requested failures. The joined masked data and three unwritten neighbours matched at both speeds, including when a consistent bank-group inversion moved the data. The need for an independent physical address check remains.
+
+I used shortened startup in directed probes and the full waits in the dedicated suites. I disabled the software phase check for synthetic traffic in the joined tests. I did not repeat full CI, audit D5, verify every simulator event ordering or reread external publications. Repeat A varying the phase of the last command before reset, B with all command masks, and C with the single-bit fault. The earlier limits on verifying session independence still apply. No approval is recorded.
