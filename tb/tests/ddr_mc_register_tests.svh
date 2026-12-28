@@ -1,18 +1,17 @@
 // Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // REG-RESET, REG-ACCESS, REG-LIMITS and REG-REFUSED with random accesses. The scoreboard knows for each of them whether the
-// block refuses it and what a read returns, and the assertions of the APB interface watch the bus.
+// block refuses it and what a read returns, and the assertions of the APB interface watch the bus. In the first part the block
+// stays disabled and the DRAM in reset. Before the first enable software has to start the DRAM (9.2#1), so the second part begins
+// with the start. When it has disabled the block, it puts settings that fit the DRAM back before the next enable (9.2#2).
 class t_registers extends ddr_mc_base_test;
+  protected bit [31:0] fitting[bit [11:0]];            // the settings that the C driver has written
+  protected bit        off;                            // the block is disabled
+
   `uvm_component_utils(t_registers)
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
-  endfunction
-
-  // The DRAM stays in reset. The write of 0 to SW_CMD sends an MRS all the same, and the block is enabled without a start
-  protected virtual function void set_rules();
-    super.set_rules();
-    for (int at_pins = 0; at_pins < 2; at_pins++) rules.switch_off(1'(at_pins), rules_t'(1) << CMD_CKE | rules_t'(1) << START_ORDER);
   endfunction
 
   virtual task body();
@@ -21,9 +20,15 @@ class t_registers extends ddr_mc_base_test;
     cfg.apb.err_mode = APB_ERR_TO_SEQ;
     foreach_register(1'b0);
     goals.hit("each register was read after its reset");
+    off = 1'b1;
     random_accesses(400, 1'b0);
     foreach_register(1'b1);
+    start_dram();
+    clk_rst.wait_cycles(ddr_mc_scoreboard::AHEAD + 1);
+    for (int offset = R_SCHED; offset <= R_LAT; offset += 4) fitting[12'(offset)] = env.scoreboard.register_value(12'(offset));
+    off = 1'b0;
     random_accesses(400, 1'b1);
+    if (off) enable_again();
   endtask
 
   protected task foreach_register(bit both);
@@ -31,14 +36,25 @@ class t_registers extends ddr_mc_base_test;
     bit [31:0] value;
     for (int offset = 0; offset < 'h70; offset += 4) begin
       raw_access(1'b0, 12'(offset), 0, 4'hf, refused, value);
-      if (both) raw_access(1'b1, 12'(offset) & ~12'h3, stored_value(12'(offset)), 4'hf, refused, value);
+      // A write to SW_CMD would send a command to a DRAM that is not ready for it. t_software does so
+      if (both && offset != R_SW_CMD) raw_access(1'b1, 12'(offset), offset inside {R_CTRL, R_PINS} ? 0 : env.scoreboard.register_value(12'(offset)), 4'hf, refused, value);
     end
   endtask
 
-  // CTRL stays 0 in the first part, and SW_CMD keeps its commands away from a DRAM that is not ready for them
-  protected function bit [31:0] stored_value(bit [11:0] offset);
-    return offset inside {R_CTRL, R_SW_CMD, R_PINS} ? 0 : env.scoreboard.register_value(offset);
-  endfunction
+  // The block may be enabled again: with settings that fit, and after the refreshes that the DRAM has missed
+  protected task enable_again();
+    bit        refused;
+    bit [31:0] value;
+    int        error;
+    env.sw.disable_block(error);                       // CTRL is 0 already. The driver waits until STATUS.BUSY is 0, too
+    if (error != 0) `uvm_error("SW_DISABLE", $sformatf("the C driver ended with the error %h", error))
+    foreach (fitting[offset]) begin
+      raw_access(1'b1, offset, fitting[offset], 4'hf, refused, value);
+      if (refused) `uvm_error("SETTING", $sformatf("the disabled block refuses %h at %h", fitting[offset], offset))
+    end
+    resume_block();
+    off = 1'b0;
+  endtask
 
   protected task random_accesses(int count, bit enabled);
     bit        refused, write;
@@ -50,9 +66,17 @@ class t_registers extends ddr_mc_base_test;
       write = $urandom_range(1);
       strb = $urandom_range(9) == 0 ? 4'($urandom) : 4'hf;
       data = near_a_limit(offset);
-      if (offset == R_CTRL) data = enabled ? 32'($urandom_range(9) != 0) : 32'h0;
+      if (offset == R_CTRL) data = 32'h0;
       if (offset inside {R_PINS, R_SW_CMD}) write = 1'b0;
-      if (offset == R_CTRL && write && data[0]) data[0] = enabled;
+      // The enabled block gets a write of 1 or a disable. The disabled one stays so for some accesses, which can change its settings
+      if (offset == R_CTRL && write && strb == 4'hf && enabled) begin
+        if (off) enable_again();
+        else begin
+          off = 1'($urandom_range(1)); off_since = $realtime;
+          raw_access(1'b1, R_CTRL, 32'(!off), 4'hf, refused, value);
+        end
+        continue;
+      end
       raw_access(write, offset, data, strb, refused, value);
       if (!refused) continue;
       goals.hit("an offset without a register was refused", !is_register(offset));

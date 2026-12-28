@@ -49,8 +49,8 @@ virtual class ddr_mc_directed_test extends ddr_mc_base_test;
   endtask
 endclass
 
-// What REG-RESET, REG-ACCESS, REG-LIMITS and REG-REFUSED share. The DRAM stays in reset, so two rules about it are switched off, as
-// in t_registers. PINS.RESET_N is written by the tests that start the DRAM.
+// What REG-RESET, REG-ACCESS, REG-LIMITS and REG-REFUSED share. The DRAM stays in reset, and the block disabled, but for the end of
+// REG-LIMITS, which starts the DRAM before it enables the block (9.2#1).
 virtual class ddr_mc_field_test extends ddr_mc_directed_test;
   typedef struct { bit [11:0] offset; int low, width, first, last; } field_t;
 
@@ -60,11 +60,6 @@ virtual class ddr_mc_field_test extends ddr_mc_directed_test;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
-  endfunction
-
-  protected virtual function void set_rules();
-    super.set_rules();
-    for (int at_pins = 0; at_pins < 2; at_pins++) rules.switch_off(1'(at_pins), rules_t'(1) << CMD_CKE | rules_t'(1) << START_ORDER);
   endfunction
 
   protected function void add(bit [11:0] offset, int low, int width, int first, int last);
@@ -101,7 +96,8 @@ virtual class ddr_mc_field_test extends ddr_mc_directed_test;
   endfunction
 
   // Four values of each field: the first and the last legal one, and those beside them where the field can hold them. First
-  // while the block is disabled, then while it is enabled, and then while a command of software waits
+  // while the block is disabled, then while it is enabled, and then while a command of software waits. The C driver enables the
+  // block at the end of the start, and its settings for DDR4-1600 are those after a reset
   protected task each_limit();
     int sides = 0;
     foreach (fields[n]) begin
@@ -113,7 +109,7 @@ virtual class ddr_mc_field_test extends ddr_mc_directed_test;
       write_setting(f.offset, after_reset(f.offset), 1'b0, "the value after a reset");
     end
     goals.hit("each limit was met from both sides", sides == 21);
-    expect_write(R_CTRL, 32'h1, 1'b0, "the enable");
+    start_dram();
     refused_settings("while the block is enabled");
     expect_write(R_CTRL, 32'h1, 1'b0, "an enable of the enabled block");
     expect_write(R_CTRL, 32'h0, 1'b0, "the disable");
@@ -130,7 +126,7 @@ virtual class ddr_mc_field_test extends ddr_mc_directed_test;
     foreach (fields[n]) write_setting(fields[n].offset, with_field(after_reset(fields[n].offset), fields[n], fields[n].last), fields[n].offset != 12'h044, when_);
     expect_write(R_PINS, 32'h2, 1'b1, when_);
     expect_write(R_SW_CMD, 32'h2_0000, 1'b1, when_);
-    expect_read(R_PINS, 32'h0, when_);
+    expect_read(R_PINS, 32'h3, when_);
   endtask
 
   protected task wait_idle();
