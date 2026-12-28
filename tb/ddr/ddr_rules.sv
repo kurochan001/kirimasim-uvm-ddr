@@ -548,11 +548,12 @@ module ddr_rules
   // A busy block may have requests that wait, which nobody sees here. Without them the 40 cycles count from the first unit of the debt,
   // and with them from the edge at which the debt became greater than POSTPONE
   function automatic void deadlines(bit on);
-    if (!on || busy !== 1'b0) begin quiet_since = NEVER; idle_told = 1'b0; end else if (quiet_since == NEVER) quiet_since = cycle;
+    // The 40 cycles before this one are judged first: a request or a disable that comes now is too late to excuse them
     if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle > idle_from() + DEADLINE) begin
       report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from()));
       idle_told = 1'b1;
     end
+    if (!on || busy !== 1'b0) begin quiet_since = NEVER; idle_told = 1'b0; end else if (quiet_since == NEVER) quiet_since = cycle;
     if (running && owed_sure > int'(postpone) && !urgent_told && cycle > wait_from(urgent_since) + DEADLINE) begin
       report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since), urgent_since));
       urgent_told = 1'b1;

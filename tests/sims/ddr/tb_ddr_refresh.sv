@@ -175,6 +175,14 @@ module tb;
     d.begin_part($sformatf("idle_interrupted_phase_%0d", phase));   // a request comes in the last cycle in which the REFRESH may still come
     enable(); d.until_slot(tick(1) + 4 * 39); d.next_busy = 1'b1; d.until_slot(tick(2) - 8);
     stop();
+    for (int k = 0; k < 4; k++) begin              // all 40 cycles have gone by, and only then a request (0, 1) or a disable (2, 3) comes
+      d.want(REF_IDLE, 1, 0);
+      d.begin_part($sformatf("idle_deadline_over_%0d_phase_%0d", k, phase));
+      enable(); d.until_slot(tick(1) + 4 * 40); d.next_busy = 1'b1; d.next_enable = k < 2;
+      if (k % 2 == 0) d.cmd_at(tick(1) + 4 * 40 + phase, REFRESH);
+      d.idle(40);
+      stop();
+    end
     for (int p = 0; p < 8; p += (p == 0 ? 3 : 4)) for (int late = 0; late < 3; late++) begin
       done(); d.settle(); d.postpone = 3'(p);                 // the register changes while the block is idle
       if (late) d.want(REF_URGENT, 1, 0); else d.want_exact(REF_URGENT, 1'b1, 1'b0);
