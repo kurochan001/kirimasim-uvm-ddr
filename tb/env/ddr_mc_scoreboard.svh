@@ -40,7 +40,7 @@ endclass
 class ddr_mc_scoreboard extends uvm_component;
   localparam int AHEAD = 4;        // cycles that the check looks ahead
   localparam int BUSY_FALLS = 4;   // STATUS.BUSY becomes 0 within so many cycles (section 5.1)
-  localparam int COUNT_NEAR = 3;   // a counter changes at most so many cycles before or after its command (section 5.10)
+  localparam int COUNT_NEAR = 3;   // the first cycle with a new count is at most so many before or after the command (section 5.10)
 
   uvm_analysis_imp #(ddr_mc_ports_t, ddr_mc_scoreboard) analysis_export;
 
@@ -83,7 +83,7 @@ class ddr_mc_scoreboard extends uvm_component;
   protected write_slots_t  write_slots[$];
   protected bit [7:0]      open_banks, used_banks;     // used: a READ or WRITE has come since the ACTIVATE
   protected bit [15:0]     open_row[8];
-  protected bit            closed_unused, closed_early;               // a PRECHARGE that only a REFRESH after it can explain
+  protected bit            closed_unused, closed_early;               // a PRECHARGE for a REFRESH, which has to be the next command
 
   // Enable, busy, commands of software
   protected bit            draining;                   // CTRL.ENABLE is 0 again, and the work is not known to have ended
@@ -419,17 +419,17 @@ class ddr_mc_scoreboard extends uvm_component;
     if (slot > quiet_all) quiet_all = slot;
   endfunction
 
-  // A PRECHARGE needs a reason (section 5.6): a request for another row, a REFRESH, or the end of the work.
+  // A PRECHARGE needs a reason (section 5.6): a request for another row, the end of the work, or a REFRESH. If it is the last one,
+  // the REFRESH has to be the next command.
   protected function void close_banks(bit [7:0] banks, int slot);
-    bit reason = !debt.none() || (draining && unserved == 0);
+    bit the_end = draining && unserved == 0;
     for (int b = 0; b < 8; b++)
       if (banks[b] && open_banks[b]) begin
         int same_row = row_waits.exists({3'(b), open_row[b]}) ? row_waits[{3'(b), open_row[b]}] : 0;
-        if (bank_waits[b] > same_row) reason = 1'b1;
+        if (!the_end && bank_waits[b] <= same_row) closed_early = 1'b1;
         if (!used_banks[b]) closed_unused = 1'b1;
         later(slot + int'(stored[R_TIM0][12:8]));
       end
-    if (!reason) closed_early = 1'b1;
     open_banks &= ~banks;
   endfunction
 
@@ -573,7 +573,7 @@ class ddr_mc_scoreboard extends uvm_component;
       if (tick) next_tick += int'(stored[R_REFRESH][12:0]);
       if (unsure && unsure_ticks > BUSY_FALLS + 1) tick = 1'b0;
       if (!debt.step(cycle, tick, tick && unsure, refresh_ahead())) problem("SCB_REFRESH", "a REFRESH stands at the PHY interface, and no refresh was due");
-      if (debt.became_9) void'(interrupts.add(ddr_mc_interrupts::REF_LATE, cycle, cycle + 2, !debt.became_9_for_sure));
+      if (debt.became_9) void'(interrupts.add(ddr_mc_interrupts::REF_LATE, cycle, cycle + 1, !debt.became_9_for_sure));
     end
 
     // Busy (section 5.1). `reason` holds for sure, `maybe` in one reading of the cycle in which something begins or ends
@@ -607,7 +607,8 @@ class ddr_mc_scoreboard extends uvm_component;
     for (int phase = 0; phase < 4; phase++) if (command_in(s, phase).kind inside {ddr_pkg::READ, ddr_pkg::WRITE}) columns_now++;
   endfunction
 
-  // STATUS.BUSY is known to be 0 in this cycle. Its fall sets INT_STATUS.IDLE while CTRL.ENABLE is 0 (section 5.9).
+  // STATUS.BUSY is known to be 0 in this cycle. Its fall sets INT_STATUS.IDLE while CTRL.ENABLE is 0, at the latest one cycle after
+  // the first one with BUSY at 0 (section 5.9).
   protected function void not_busy_now();
     last_reason = cycle - BUSY_FALLS - 1;
     busy_may = 1'b0;
@@ -615,8 +616,8 @@ class ddr_mc_scoreboard extends uvm_component;
     draining = 1'b0;
     if (!was_busy) return;
     was_busy = 1'b0;
-    if (idle_event == null) idle_event = interrupts.add(ddr_mc_interrupts::IDLE, cycle, cycle + 2);
-    idle_event.last = cycle + 2;
+    if (idle_event == null) idle_event = interrupts.add(ddr_mc_interrupts::IDLE, cycle, cycle + 1);
+    idle_event.last = cycle + 1;
     idle_event = null;
   endfunction
 
@@ -674,11 +675,12 @@ class ddr_mc_scoreboard extends uvm_component;
     if (clear_counters) begin
       busy_cycles.least = 0; busy_cycles.most = 0;
       foreach (total[n]) begin
-        // A command counts after the clear for sure, or perhaps, depending on the cycles between them
+        // The clear shows in the next cycle, and a count that would show there for the first time is lost. So a command up to
+        // 2 cycles before the write is gone, and one 5 cycles or more after it counts. Between them both is right
         cleared_least[n] = total[n];
         for (int k = 1; k <= COUNT_NEAR + 1; k++) cleared_least[n] += counted_in(cycle + k, n);
         cleared_most[n] = total[n];
-        for (int k = 0; k < COUNT_NEAR; k++) cleared_most[n] -= counted_in(cycle - k, n);
+        for (int k = 0; k < COUNT_NEAR - 1; k++) cleared_most[n] -= counted_in(cycle - k, n);
       end
     end
   endfunction
@@ -735,7 +737,7 @@ class ddr_mc_scoreboard extends uvm_component;
       R_ERR_ADDR: want = error_log.addr;
       R_STAT_RD, R_STAT_WR, R_STAT_ACT, R_STAT_REF: begin
         int n = int'(offset - R_STAT_RD) / 4, sure = int'(total[n]), most = int'(total[n]);
-        for (int k = 0; k <= COUNT_NEAR; k++) sure -= counted_in(cycle - k, n);
+        for (int k = 0; k < COUNT_NEAR; k++) sure -= counted_in(cycle - k, n);
         for (int k = 1; k <= COUNT_NEAR; k++) most += counted_in(cycle + k, n);
         counters[n].least = sure > int'(cleared_least[n]) ? 32'(sure) - cleared_least[n] : 32'h0;
         counters[n].most = 32'(most) - cleared_most[n];

@@ -8,8 +8,8 @@ Expects: debt retired after its REFRESH: missing SCB_REGISTER
      step = 1'b1;
      if (refresh) begin
        if (window) open = paid != 0 ? paid : open;      // two REFRESH commands so close break TRFC, which others report
--      paid = '0; window = 1'b1; window_end = cycle + 4;
-+      paid = {1'b0, open[9:1]}; window = 1'b1; window_end = cycle + 6;
+-      paid = '0; window = 1'b1; window_end = cycle + 3;
++      paid = {1'b0, open[9:1]}; window = 1'b1; window_end = cycle + 5;
      end
      for (int t = 0; t < 2; t++) begin
        if (t == 0 && tick && !maybe) continue;

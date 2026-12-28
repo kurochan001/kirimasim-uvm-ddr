@@ -8,8 +8,8 @@ Expects: counted 4 cycles early: missing SCB_REGISTER
  class ddr_mc_scoreboard extends uvm_component;
    localparam int AHEAD = 4;        // cycles that the check looks ahead
    localparam int BUSY_FALLS = 4;   // STATUS.BUSY becomes 0 within so many cycles (section 5.1)
--  localparam int COUNT_NEAR = 3;   // a counter changes at most so many cycles before or after its command (section 5.10)
-+  localparam int COUNT_NEAR = 4;   // a counter changes at most so many cycles before or after its command (section 5.10)
+-  localparam int COUNT_NEAR = 3;   // the first cycle with a new count is at most so many before or after the command (section 5.10)
++  localparam int COUNT_NEAR = 4;   // the first cycle with a new count is at most so many before or after the command (section 5.10)
  
    uvm_analysis_imp #(ddr_mc_ports_t, ddr_mc_scoreboard) analysis_export;
  

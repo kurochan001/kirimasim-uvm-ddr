@@ -171,11 +171,12 @@ module tb;
     if (!p.bad("WRITE before its data")) p.command(51, 0, ddr_pkg::WRITE, other, column_c);
     p.line(p.bad("WRITE before its data") ? 45 : 51, 0, word(2));
 
-    // A counter may change up to 3 cycles before its command, or after it. The two WRITE commands stand in the cycles 50 and 51
+    // The first cycle with a new count is at most 3 cycles before the command, or after it. The two WRITE commands stand in the
+    // cycles 50 and 51
     if (p.bad("legal, counted 3 cycles early")) p.apb(47, 1'b0, R_STAT_WR, 32'd1);
     if (p.bad("counted 4 cycles early")) p.apb(46, 1'b0, R_STAT_WR, 32'd1);
-    if (p.bad("legal, counted 3 cycles late")) p.apb(53, 1'b0, R_STAT_WR, 32'd0);
-    if (p.bad("counted 4 cycles late")) p.apb(54, 1'b0, R_STAT_WR, 32'd0);
+    if (p.bad("legal, counted 3 cycles late")) p.apb(52, 1'b0, R_STAT_WR, 32'd0);
+    if (p.bad("counted 4 cycles late")) p.apb(53, 1'b0, R_STAT_WR, 32'd0);
 
     // The read of it, by two bursts with one ID and one with another ID
     p.address(60, 1'b0, 4'd3, 32'h40, 2);
@@ -209,7 +210,8 @@ module tb;
     p.command(94, 0, ddr_pkg::PRECHARGE_ALL);
     if (p.bad("command after the end of the work")) p.command(125, 0, ddr_pkg::PRECHARGE_ALL);
     p.apb(95, 1'b0, R_STATUS, p.bad("not busy after a disable") ? 32'h0 : 32'h1);
-    if (!p.bad("no interrupt for IDLE")) p.irq(p.bad("interrupt too early") ? 93 : 99, 112);
+    // TRP ends in the cycle 96. STATUS.BUSY may then be 1 up to the cycle 100, and INT_STATUS.IDLE is 1 from 102 on at the latest
+    if (!p.bad("no interrupt for IDLE")) p.irq(p.bad("interrupt too early") ? 93 : p.bad("legal, IDLE as late as it may be") ? 102 : p.bad("IDLE too late") ? 103 : 99, 112);
     p.apb(108, 1'b0, R_STATUS, p.bad("busy after the end of the work") ? 32'h1 : 32'h0);
     p.apb(110, 1'b0, R_INT_STATUS, p.bad("INT_STATUS without IDLE") ? 32'h0 : 32'h4);
     p.apb(112, 1'b1, R_INT_STATUS, 32'h4);
@@ -318,18 +320,18 @@ module tb;
     p.apb(tick + 1, 1'b0, R_STATUS, p.bad("debt missing") ? 32'h0 : 32'h10);
     if (p.bad("REFRESH before the debt")) p.command(tick - 2, 0, ddr_pkg::REFRESH);
     if (!p.bad("REFRESH counted, not sent")) p.command(tick + 10, 0, ddr_pkg::REFRESH);
-    // The unit retires in the cycle of the REFRESH, tick + 10, or up to 3 cycles earlier
+    // The first cycle with the lower debt is that of the REFRESH, tick + 10, or one of the 3 before it
     if (p.bad("legal, debt retired 3 cycles before its REFRESH")) p.apb(tick + 7, 1'b0, R_STATUS, 32'h0);
     if (p.bad("debt retired 4 cycles before its REFRESH")) p.apb(tick + 6, 1'b0, R_STATUS, 32'h0);
-    if (p.bad("legal, debt retired in the cycle of its REFRESH")) p.apb(tick + 10, 1'b0, R_STATUS, 32'h10);
-    if (p.bad("debt retired after its REFRESH")) p.apb(tick + 11, 1'b0, R_STATUS, 32'h10);
+    if (p.bad("legal, debt retired in the cycle of its REFRESH")) p.apb(tick + 9, 1'b0, R_STATUS, 32'h10);
+    if (p.bad("debt retired after its REFRESH")) p.apb(tick + 10, 1'b0, R_STATUS, 32'h10);
     p.apb(tick + 14, 1'b0, R_STATUS, 32'h0);
     p.apb(tick + 16, 1'b0, R_STAT_REF, p.bad("STAT_REF not counted") ? 32'h0 : 32'h1);
     // A row stays open and nothing is refreshed until the debt is 9: eight intervals from the next one on, and one more
     p.address(tick + 20, 1'b0, 4'd1, 32'h40, 1); p.command(tick + 22, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
     p.command(tick + 25, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(tick + 31, 4'd1, 64'h0, 1'b1);
     p.apb(tick + 8 * 64 + 2, 1'b0, R_STATUS, 32'h80);
-    if (!p.bad("REF_LATE missing")) p.irq(p.bad("REF_LATE too early") ? tick + 9 * 64 - 1 : p.bad("REF_LATE too late") ? tick + 9 * 64 + 3 : p.bad("legal, REF_LATE 2 cycles after the debt") ? tick + 9 * 64 + 2 : tick + 9 * 64 + 1, tick + 9 * 64 + 8);
+    if (!p.bad("REF_LATE missing")) p.irq(p.bad("REF_LATE too early") ? tick + 9 * 64 - 1 : p.bad("REF_LATE too late") ? tick + 9 * 64 + 2 : p.bad("legal, REF_LATE in the first cycle of the debt") ? tick + 9 * 64 : tick + 9 * 64 + 1, tick + 9 * 64 + 8);
     p.apb(tick + 9 * 64 + 4, 1'b0, R_STATUS, p.bad("debt above 9") ? 32'ha0 : 32'h90);
     p.apb(tick + 9 * 64 + 8, 1'b1, R_INT_STATUS, 32'h2);
     if (!p.bad("REFRESH with an open bank")) p.command(tick + 9 * 64 + 10, 0, ddr_pkg::PRECHARGE_ALL);
@@ -338,6 +340,12 @@ module tb;
       p.command(tick + 9 * 64 + 14, 0, ddr_pkg::PRECHARGE_ALL);
       p.command(tick + 9 * 64 + 15, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row)); p.command(tick + 9 * 64 + 16, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000});
       p.beat(tick + 9 * 64 + 20, 4'd1, 64'h0, 1'b1);
+      p.command(tick + 9 * 64 + 21, 0, ddr_pkg::PRECHARGE_ALL);
+    end
+    // The row that was closed for the REFRESH had its READ, and a request comes before the REFRESH
+    if (p.bad("request before the REFRESH")) begin
+      p.address(tick + 9 * 64 + 11, 1'b0, 4'd1, 32'h40, 1); p.command(tick + 9 * 64 + 12, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
+      p.command(tick + 9 * 64 + 16, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(tick + 9 * 64 + 20, 4'd1, 64'h0, 1'b1);
       p.command(tick + 9 * 64 + 21, 0, ddr_pkg::PRECHARGE_ALL);
     end
     for (int n = 0; n < 9; n++) p.command(tick + 9 * 64 + 23 + 4 * n, 0, ddr_pkg::REFRESH);
@@ -363,7 +371,23 @@ module tb;
     p.need(45);
   endfunction
 
-  // Story 6: a reset in the middle ---------------------------------------------------------------------------------------------------------------
+  // Story 6: a clear of the statistics next to a REFRESH of software, which counts too -----------------------------------------------------
+
+  function automatic void story_clear(player p);
+    int after = p.bad("legal, a clear takes a REFRESH that comes 4 cycles later") ? 34 : 35;
+    p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
+    p.apb(7, 1'b1, R_SW_CMD, 32'h0002_0000);
+    p.command(p.bad("legal, a REFRESH counts after a clear in the next cycle") ? 9 : 8, 0, ddr_pkg::REFRESH);
+    p.apb(10, 1'b1, R_STAT_CLEAR, 32'h1);
+    p.apb(20, 1'b0, R_STAT_REF, 32'(p.fault == "legal, a REFRESH counts after a clear in the next cycle" || p.bad("a REFRESH counts after a clear 2 cycles later")));
+    p.apb(28, 1'b1, R_STAT_CLEAR, 32'h1);
+    p.apb(30, 1'b1, R_STAT_CLEAR, 32'h1);
+    p.apb(32, 1'b1, R_SW_CMD, 32'h0002_0000);
+    p.command(after, 0, ddr_pkg::REFRESH);
+    p.apb(44, 1'b0, R_STAT_REF, 32'(after == 35 && !p.bad("a clear takes a REFRESH that comes 5 cycles later")));
+  endfunction
+
+  // Story 7: a reset in the middle ---------------------------------------------------------------------------------------------------------------
 
   function automatic void story_reset(player p);
     p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
@@ -376,7 +400,7 @@ module tb;
     p.need(30);
   endfunction
 
-  // Story 7: a measurement of three reads and two writes. The numbers that check_speed() wants are counted by hand here ---------------------------
+  // Story 8: a measurement of three reads and two writes. The numbers that check_speed() wants are counted by hand here ---------------------------
 
   function automatic void story_speed(player p);
     place_t    a = place_of(2'd1, 32'h40), c = place_of(2'd1, 32'h50), d = place_of(2'd1, 32'h60);
@@ -437,6 +461,7 @@ module tb;
         "refresh": story_refresh(p);
         "limits":  story_limits(p);
         "reset":   story_reset(p);
+        "clear":   story_clear(p);
         "speed":   begin story_speed(p); perf.start(3, 2); end
       endcase
       $display("PART %s, %s: %s", story, fault == "" ? "no fault" : fault, labels);
@@ -545,6 +570,8 @@ module tb;
       play("first", "not busy after a disable", "SCB_REGISTER");
       play("first", "no interrupt for IDLE", "SCB_IRQ");
       play("first", "interrupt too early", "SCB_IRQ");
+      play("first", "legal, IDLE as late as it may be", "");
+      play("first", "IDLE too late", "SCB_IRQ");
       play("first", "busy after the end of the work", "SCB_REGISTER");
       play("first", "INT_STATUS without IDLE", "SCB_REGISTER");
       play("first", "counter not cleared", "SCB_REGISTER");
@@ -602,7 +629,8 @@ module tb;
       play("refresh", "legal, debt retired in the cycle of its REFRESH", "");
       play("refresh", "debt retired after its REFRESH", "SCB_REGISTER");
       play("refresh", "REF_LATE too late", "SCB_IRQ");
-      play("refresh", "legal, REF_LATE 2 cycles after the debt", "");
+      play("refresh", "legal, REF_LATE in the first cycle of the debt", "");
+      play("refresh", "request before the REFRESH", "SCB_REASON");
       play("limits", "", "");
       play("limits", "ARREADY with 8 reads open", "SCB_READY");
       play("limits", "AWREADY with 8 writes open", "SCB_READY");
@@ -611,6 +639,11 @@ module tb;
       play("reset", "ARREADY after a reset", "SCB_RESET");
       play("reset", "answer to a burst before the reset", "SCB_STRAY");
       play("reset", "CTRL keeps its value", "SCB_REGISTER");
+      play("clear", "", "");
+      play("clear", "legal, a REFRESH counts after a clear in the next cycle", "");
+      play("clear", "a REFRESH counts after a clear 2 cycles later", "SCB_REGISTER");
+      play("clear", "legal, a clear takes a REFRESH that comes 4 cycles later", "");
+      play("clear", "a clear takes a REFRESH that comes 5 cycles later", "SCB_REGISTER");
       play("speed", "", "");
       play("speed", "a setting is not the reset value", "PERF_CONDITIONS");
       play("speed", "a gap in the addresses", "PERF_CONDITIONS");

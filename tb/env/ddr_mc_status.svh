@@ -4,8 +4,8 @@
 // value here is a range: what must be true in this cycle, and what may be. A register that has been read, and irq, make the
 // range smaller. A design that contradicts itself is so found, even inside the range.
 
-// The refresh debt (section 5.8) as a set of values, one bit for each of 0 to 9. A REFRESH retires its unit in the cycle in
-// which it stands at the PHY interface or up to 3 cycles earlier. `paid` has the values with this unit retired already.
+// The refresh debt (section 5.8) as a set of values, one bit for each of 0 to 9. With a REFRESH in cycle c, the first
+// cycle with the lower value is one of c - 3 to c. `paid` has the values with this unit retired already.
 class ddr_mc_debt;
   bit [9:0] open = 10'h1, paid;
   bit       window;                // a REFRESH is near: its unit is retired in one of these cycles
@@ -31,7 +31,7 @@ class ddr_mc_debt;
     step = 1'b1;
     if (refresh) begin
       if (window) open = paid != 0 ? paid : open;      // two REFRESH commands so close break TRFC, which others report
-      paid = '0; window = 1'b1; window_end = cycle + 4;
+      paid = '0; window = 1'b1; window_end = cycle + 3;
     end
     for (int t = 0; t < 2; t++) begin
       if (t == 0 && tick && !maybe) continue;

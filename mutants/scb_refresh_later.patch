@@ -1,0 +1,15 @@
+What: The scoreboard lets a request come between a PRECHARGE for a REFRESH and this REFRESH
+Block: tb/env
+Check: ddr_scoreboard
+Expects: request before the REFRESH: missing SCB_REASON
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -426,7 +426,7 @@
+     for (int b = 0; b < 8; b++)
+       if (banks[b] && open_banks[b]) begin
+         int same_row = row_waits.exists({3'(b), open_row[b]}) ? row_waits[{3'(b), open_row[b]}] : 0;
+-        if (!the_end && bank_waits[b] <= same_row) closed_early = 1'b1;
++        if (!the_end && debt.none() && bank_waits[b] <= same_row) closed_early = 1'b1;
+         if (!used_banks[b]) closed_unused = 1'b1;
+         later(slot + int'(stored[R_TIM0][12:8]));
+       end

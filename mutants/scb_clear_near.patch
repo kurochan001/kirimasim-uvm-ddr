@@ -1,0 +1,15 @@
+What: The scoreboard lets a counter keep a command that came 2 cycles before its clear
+Block: tb/env
+Check: ddr_scoreboard
+Expects: a REFRESH counts after a clear 2 cycles later: missing SCB_REGISTER
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -680,7 +680,7 @@
+         cleared_least[n] = total[n];
+         for (int k = 1; k <= COUNT_NEAR + 1; k++) cleared_least[n] += counted_in(cycle + k, n);
+         cleared_most[n] = total[n];
+-        for (int k = 0; k < COUNT_NEAR - 1; k++) cleared_most[n] -= counted_in(cycle - k, n);
++        for (int k = 0; k < COUNT_NEAR; k++) cleared_most[n] -= counted_in(cycle - k, n);
+       end
+     end
+   endfunction
