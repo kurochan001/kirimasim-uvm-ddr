@@ -11,6 +11,13 @@ virtual class ddr_mc_memory;
   pure virtual function bit busy();
 endclass
 
+// ... and of the two checkers of the DRAM commands
+virtual class ddr_mc_rules;
+  pure virtual function void set_device(limits_t device, settings_t phy, settings_t pins);
+  pure virtual function void switch_off(bit at_pins, rules_t rules);
+  pure virtual function rule_log log(bit at_pins);
+endclass
+
 // The frame of every test: a reset, the steps of the test, and an end that waits for the last command and reads the counters.
 // A test has its steps in body(). The settings of choose() hold before the environment is built.
 class ddr_mc_base_test extends uvm_test;
@@ -18,6 +25,7 @@ class ddr_mc_base_test extends uvm_test;
   ddr_mc_env          env;
   ddr_mc_sw_settings  settings;                        // for the C driver, the speed among them
   ddr_mc_memory       memory;
+  ddr_mc_rules        rules;
   virtual clk_rst_if  clk_rst;
   tb_reg_ops          ops;
   tb_goals            goals;
@@ -46,15 +54,30 @@ class ddr_mc_base_test extends uvm_test;
     goals = tb_goals::type_id::create("goals");
     if (!uvm_config_db#(virtual clk_rst_if)::get(this, "", "clk_rst", clk_rst) || !uvm_config_db#(virtual apb_if)::get(this, "", "apb", cfg.apb.vif) ||
         !uvm_config_db#(virtual axi4_if)::get(this, "", "axi", cfg.axi.vif) || !uvm_config_db#(virtual irq_if)::get(this, "", "irq", cfg.irq.vif) ||
-        !uvm_config_db#(virtual ddr_mc_probe_if)::get(this, "", "probe", cfg.probe) || !uvm_config_db#(ddr_mc_memory)::get(this, "", "memory", memory))
+        !uvm_config_db#(virtual ddr_mc_probe_if)::get(this, "", "probe", cfg.probe) || !uvm_config_db#(ddr_mc_memory)::get(this, "", "memory", memory) ||
+        !uvm_config_db#(ddr_mc_rules)::get(this, "", "rules", rules))
       `uvm_fatal("CFG", "the top module did not give every interface")
     cfg.clk_rst = clk_rst;
     cfg.axi.max_silence = 5000;                        // nine refreshes of the longest TRFC take about 2400 cycles
     choose();
     // Four clocks of the DRAM, of 1.25 ns or 0.833 ns (section 5.3)
     clk_rst.half = settings.speed == DDR4_2400 ? 1.666ns : 2.5ns;
+    set_rules();
     uvm_config_db#(ddr_mc_env_cfg)::set(this, "env", "cfg", cfg);
     env = ddr_mc_env::type_id::create("env", this);
+  endfunction
+
+  // The checkers know the speed, the waits of the start that the test has made shorter, and the interval of the refresh. For the
+  // DRAM of a test, tREFI is what the test writes into REFRESH, or the limits of the device would forbid a short interval.
+  protected virtual function void set_rules();
+    int        speed = settings.speed == DDR4_2400 ? 2400 : 1600;
+    settings_t phy = phy_settings(speed), pins = pin_settings(speed);
+    if (settings.power_up_ns >= 0) begin
+      phy.reset_low_ps = 1000 * longint'(settings.power_up_ns); phy.cke_low_ps = phy.reset_low_ps;
+      pins.reset_low_ps = phy.reset_low_ps; pins.cke_low_ps = phy.cke_low_ps;
+    end
+    if (settings.trefi >= 0) pins.trefi_ps = longint'(settings.trefi) * (settings.speed == DDR4_2400 ? 3332 : 5000);
+    rules.set_device(device_limits(speed), phy, pins);
   endfunction
 
   // A block that hangs ends the test. Otherwise the software would go on, up to the limit of simulated time.
@@ -71,6 +94,16 @@ class ddr_mc_base_test extends uvm_test;
   endtask
 
   virtual function void report_phase(uvm_phase phase);
+    for (int at_pins = 0; at_pins < 2; at_pins++) begin
+      rule_log log = rules.log(1'(at_pins));
+      int      used = 0;
+      string   unused = "";
+      rule_e   rule;
+      foreach (log.used[r]) if (log.used[r] > 0) used++; else begin rule = rule_e'(r); unused = {unused, " ", rule.name()}; end
+      `uvm_info("RULES", $sformatf("ddr_rules at the %0s: %0d rules looked at, %0d reports, limits never met exactly:%0s", at_pins ? "pins" : "PHY interface",
+        used, log.reports(), log.never_exact(limit_rules())), UVM_LOW)
+      if (!at_pins) `uvm_info("UNUSED", $sformatf("rules that ddr_rules at the PHY interface never looked at:%0s", unused), UVM_LOW)
+    end
     ops.report();
     goals.report();
   endfunction

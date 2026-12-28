@@ -9,8 +9,13 @@ class t_registers extends ddr_mc_base_test;
     super.new(name, parent);
   endfunction
 
+  // The DRAM stays in reset. The write of 0 to SW_CMD sends an MRS all the same, and the block is enabled without a start
+  protected virtual function void set_rules();
+    super.set_rules();
+    for (int at_pins = 0; at_pins < 2; at_pins++) rules.switch_off(1'(at_pins), rules_t'(1) << CMD_CKE | rules_t'(1) << START_ORDER);
+  endfunction
+
   virtual task body();
-    int unsigned refused_ones[string];
     goals.need("a value outside its range was refused"); goals.need("an offset without a register was refused"); goals.need("a write with strobes was refused");
     goals.need("a setting was refused while the block is enabled"); goals.need("each register was read after its reset");
     cfg.apb.err_mode = APB_ERR_TO_SEQ;
@@ -73,6 +78,11 @@ class t_software extends ddr_mc_base_test;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
+  endfunction
+
+  protected virtual function void set_rules();
+    super.set_rules();
+    for (int at_pins = 0; at_pins < 2; at_pins++) rules.switch_off(1'(at_pins), rules_t'(1) << CMD_CKE);
   endfunction
 
   virtual task body();

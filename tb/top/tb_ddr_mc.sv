@@ -4,6 +4,8 @@
 // section 2.1 of the specification.
 module tb_ddr_mc;
   import uvm_pkg::*;
+  import ddr_pkg::limits_t;
+  import ddr_rules_pkg::*;
   import ddr_mc_test_pkg::*;
 
 `ifndef QDEPTH
@@ -41,6 +43,9 @@ module tb_ddr_mc;
   ddr_phy  #(.DELAY_MIN(2), .DELAY_MAX(2)) u_phy  (.dfi, .pins);
   ddr_dram #(.ROW_BITS(16))                u_dram (.pins);
 
+  // One ddr_rules at the PHY interface and one at the pins
+  ddr_mc_checks u_checks (.apb, .axi, .dfi, .pins);
+
   // What a test may ask or change of the models
   class memory_here extends ddr_mc_memory;
     virtual function logic [127:0] line(bit group, bit [1:0] bank, bit [15:0] row, bit [9:0] column);
@@ -63,14 +68,29 @@ module tb_ddr_mc;
     endfunction
   endclass
 
+  // ... and of the two checkers
+  class rules_here extends ddr_mc_rules;
+    virtual function void set_device(limits_t device, settings_t phy, settings_t pins);
+      u_checks.device = device; u_checks.phy_cfg = phy; u_checks.pin_cfg = pins;
+    endfunction
+    virtual function void switch_off(bit at_pins, rules_t rules);
+      if (at_pins) u_checks.pin_cfg.on &= ~rules; else u_checks.phy_cfg.on &= ~rules;
+    endfunction
+    virtual function rule_log log(bit at_pins);
+      return at_pins ? u_checks.u_pin_rules.log : u_checks.u_phy_rules.log;
+    endfunction
+  endclass
+
   initial begin
     static memory_here memory = new;
+    static rules_here  rules = new;
     uvm_config_db#(virtual clk_rst_if)::set(null, "uvm_test_top", "clk_rst", clk_rst);
     uvm_config_db#(virtual apb_if)::set(null, "uvm_test_top", "apb", apb);
     uvm_config_db#(virtual axi4_if)::set(null, "uvm_test_top", "axi", axi);
     uvm_config_db#(virtual irq_if)::set(null, "uvm_test_top", "irq", irq);
     uvm_config_db#(virtual ddr_mc_probe_if)::set(null, "uvm_test_top", "probe", probe);
     uvm_config_db#(ddr_mc_memory)::set(null, "uvm_test_top", "memory", memory);
+    uvm_config_db#(ddr_mc_rules)::set(null, "uvm_test_top", "rules", rules);
     run_test();
   end
 endmodule

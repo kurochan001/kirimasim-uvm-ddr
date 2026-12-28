@@ -9,6 +9,8 @@ package ddr_mc_test_pkg;
   import axi4_mgr_agent_pkg::*;
   import irq_agent_pkg::*;
   import ddr_mc_reg_pkg::*;
+  import ddr_pkg::limits_t;
+  import ddr_rules_pkg::*;
   import ddr_mc_ports_pkg::*;
   import ddr_mc_sw_pkg::*;
   import ddr_mc_env_pkg::*;
