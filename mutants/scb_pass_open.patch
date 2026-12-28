@@ -1,0 +1,15 @@
+What: The scoreboard counts a pass between a read and a write only where section 5.5 fixes their order
+Block: tb/env
+Check: ddr_scoreboard
+Expects: a write is passed by a write and by the read behind it: missing SCB_PASS
+--- a/tb/env/ddr_mc_order.svh
++++ b/tb/env/ddr_mc_order.svh
+@@ -160,7 +160,7 @@
+     certain = own + (write ? served_from(1'b0, known.first_read_behind(number)) : served_from(1'b1, known.writes_before_at_most(number)));
+     if (own > limit) return;       // it has been reported, and nothing more follows from it
+     other = served_but(!write, limit - own);
+-    if (other >= 0) no_order = !(write ? kept.read_first(other, number) : kept.write_first(other, number));
++    if (1'b0) no_order = !(write ? kept.read_first(other, number) : kept.write_first(other, number));
+   endfunction
+ 
+   function void clear();

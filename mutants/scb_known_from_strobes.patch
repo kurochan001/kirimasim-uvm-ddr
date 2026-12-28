@@ -4,10 +4,10 @@ Check: ddr_scoreboard
 Expects: byte without a strobe differs: unexpected SCB_DATA
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -491,7 +491,7 @@
-       write_slots.push_back(w);
-     end else begin
-       if (line.last_write >= 0 && !order.write_first(line.last_write, r.number)) problem("SCB_ORDER", {what, " comes after a WRITE that it must not see (section 5.5)"});
+@@ -505,7 +505,7 @@
+         if (!order.fact(1'b1, line.last_write, r.number)) problem("SCB_ORDER", {what, " comes after a WRITE that it must not see (section 5.5)"});
+         no_order = order.no_order;
+       end
 -      r.data = line.data; r.bytes = line.known;
 +      r.data = line.data; r.bytes = '1;
        line.last_read = r.number;

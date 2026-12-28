@@ -1,0 +1,14 @@
+What: The scoreboard forgets what the last read of STAT_CYCLES has shown
+Block: tb/env
+Check: ddr_scoreboard
+Expects: STAT_CYCLES goes on after its last cycle: missing SCB_REGISTER
+--- a/tb/env/ddr_mc_status.svh
++++ b/tb/env/ddr_mc_status.svh
+@@ -225,7 +225,6 @@
+ 
+   function bit seen(bit [31:0] value);
+     if (value - least > most - least) return 1'b0;
+-    least = value; most = value;
+     return 1'b1;
+   endfunction
+ 

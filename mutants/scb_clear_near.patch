@@ -4,12 +4,12 @@ Check: ddr_scoreboard
 Expects: a REFRESH counts after a clear 2 cycles later: missing SCB_REGISTER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -701,7 +701,7 @@
-         cleared_least[n] = total[n];
-         for (int k = 1; k <= COUNT_NEAR + 1; k++) cleared_least[n] += counted_in(cycle + k, n);
-         cleared_most[n] = total[n];
--        for (int k = 0; k < COUNT_NEAR - 1; k++) cleared_most[n] -= counted_in(cycle - k, n);
-+        for (int k = 0; k < COUNT_NEAR; k++) cleared_most[n] -= counted_in(cycle - k, n);
-       end
+@@ -696,7 +696,7 @@
+       busy_cycles.clear();
+       // The clear shows in the next cycle, and a count that would show there for the first time is lost. So a command up to
+       // 2 cycles before the write is gone, and one 5 cycles or more after it counts. Between them both is right
+-      foreach (counters[n]) counters[n].clear(counted_least(cycle + 1, n), counted_most(cycle + 1, n));
++      foreach (counters[n]) counters[n].clear(counted_least(cycle, n), counted_most(cycle + 1, n));
      end
    endfunction
+ 

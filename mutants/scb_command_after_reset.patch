@@ -1,0 +1,15 @@
+What: The scoreboard wants a command of software that a reset has dropped
+Block: tb/env
+Check: ddr_scoreboard
+Expects: a reset 3 cycles after a write to SW_CMD: unexpected SCB_SW_CMD
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -564,7 +564,7 @@
+     sw_command.a = {code[value[18:17]], value[13:0]}; sw_command.bank = value[15:14]; sw_command.group = value[16];
+     sw_from = cycle + 1; sw_cycle = -1;
+     for (int k = 1; k <= AHEAD; k++)
+-      if (ports_in(cycle + k).rst_n !== 1'b1) begin dropped_it = 1'b1; break; end      // a reset drops the command (section 3)
++      if (ports_in(cycle + k).rst_n !== 1'b1) begin dropped_it = k == 1; break; end      // a reset drops the command (section 3)
+       else if (ports_in(cycle + k).phy_cs_n[0] !== 1'b1) begin sw_cycle = cycle + k; break; end
+     if (sw_cycle < 0 && !dropped_it) problem("SCB_SW_CMD", "no command in phase 0 of the 4 cycles after a write to SW_CMD");
+     sw_to = (sw_cycle < 0 ? cycle + 1 : sw_cycle) + int'(value[31:20]);

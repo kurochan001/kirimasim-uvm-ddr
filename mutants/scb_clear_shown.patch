@@ -1,0 +1,15 @@
+What: The scoreboard forgets at a clear what the counter has shown before it
+Block: tb/env
+Check: ddr_scoreboard
+Expects: a clear leaves a count that has shown: missing SCB_REGISTER
+--- a/tb/env/ddr_mc_status.svh
++++ b/tb/env/ddr_mc_status.svh
+@@ -209,7 +209,7 @@
+ 
+   // The register is 0 now, and at this moment the block has counted `least` to `most` commands
+   function void clear(longint least, longint most);
+-    zero_least = least > zero_least + last ? least : zero_least + last;
++    zero_least = least;
+     zero_most = most;
+     last = 0;
+   endfunction

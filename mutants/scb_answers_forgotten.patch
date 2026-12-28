@@ -4,12 +4,12 @@ Check: ddr_scoreboard
 Expects: read passes an answered write: missing SCB_ORDER
 --- a/tb/env/ddr_mc_scoreboard.svh
 +++ b/tb/env/ddr_mc_scoreboard.svh
-@@ -265,7 +265,7 @@
-         r.write = write;
+@@ -271,7 +271,7 @@
          r.place = place_of(stored[R_MAP][1:0], {line, 4'h0});
          // Section 5.5: a write stands before a read whose address comes after its response
--        r.number = write ? order.add_write() : order.add_read(answered_writes);
-+        r.number = write ? order.add_write() : order.add_read(0);
-         if (write) begin
-           write_queue.push_back(r);
-           // ... and a read before a write whose address comes after its last beat
+         // ... and a read before a write whose address comes after its last beat
+-        r.number = write ? order.add_write(finished_reads) : order.add_read(answered_writes);
++        r.number = write ? order.add_write(finished_reads) : order.add_read(0);
+         if (write) write_queue.push_back(r);
+         else begin
+           read_queue.push_back(r);

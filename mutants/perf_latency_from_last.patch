@@ -1,7 +1,7 @@
 What: The performance monitor counts the cycle of the address too
 Block: tb/env
 Check: ddr_scoreboard
-Expects: TB_SPEED
+Expects: TB_BY_HAND
 --- a/tb/env/ddr_mc_perf_monitor.svh
 +++ b/tb/env/ddr_mc_perf_monitor.svh
 @@ -115,7 +115,7 @@

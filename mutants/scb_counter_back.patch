@@ -1,0 +1,14 @@
+What: The scoreboard forgets what the last read of a counter has shown
+Block: tb/env
+Check: ddr_scoreboard
+Expects: a counter goes back: missing SCB_REGISTER
+--- a/tb/env/ddr_mc_status.svh
++++ b/tb/env/ddr_mc_status.svh
+@@ -197,7 +197,6 @@
+     longint    count;
+     bit [31:0] above;              // a variable of its own: kirimasim 0.7.4 computes a cast of this difference with 64 bits
+     low = least - zero_most; high = most - zero_least;
+-    if (low < last) low = last;
+     above = value - low[31:0];
+     count = low + longint'(above);                     // the first number from `low` on that shows this value
+     if (count > high) return 1'b0;

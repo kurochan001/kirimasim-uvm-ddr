@@ -77,6 +77,7 @@ class ddr_mc_interrupts;
   localparam int AXI_ERR = 0, REF_LATE = 1, IDLE = 2;
   bit [2:0]        must, may;      // INT_STATUS in this cycle
   ddr_mc_int_event events[$];
+  protected bit [2:0] one_of[$];   // irq has shown that at least one bit of each of these sets is 1. A clear of one of them ends this
 
   function ddr_mc_int_event add(int which, int first, int last, bit maybe = 1'b0);
     ddr_mc_int_event e = new;
@@ -100,6 +101,7 @@ class ddr_mc_interrupts;
   // A write of 1 takes effect at the edge that ends `cycle`. An event at the same edge wins (section 4.1).
   function void cleared(bit [2:0] bits, int cycle);
     must &= ~bits; may &= ~bits;
+    for (int n = one_of.size() - 1; n >= 0; n--) if ((one_of[n] & bits) != 0) one_of.delete(n);
     foreach (events[n]) if (bits[events[n].which] && events[n].first <= cycle) events[n].maybe = 1'b1;
   endfunction
 
@@ -113,23 +115,36 @@ class ddr_mc_interrupts;
           events[n].first = cycle + 1;
           if (events[n].last <= cycle) events.delete(n);
         end
+    for (int n = one_of.size() - 1; n >= 0; n--)
+      if (one_of[n][which]) begin
+        one_of[n][which] = 1'b0;
+        if (value || $onehot(one_of[n])) begin
+          if (!value) must |= one_of[n];               // the last one that is left
+          one_of.delete(n);
+        end
+      end
     return 1'b1;
   endfunction
 
   // irq is 1 exactly when a bit is 1 together with its enable (section 5.9)
   function bit irq_seen(bit irq, bit [2:0] enable, int cycle);
+    bit [2:0] some = may & enable;
     if (!irq) begin
-      if ((must & enable) != 0) return 1'b0;
-      for (int b = 0; b < 3; b++) if (enable[b] && may[b]) void'(seen(b, 1'b0, cycle));
-    end else begin
-      if ((may & enable) == 0) return 1'b0;
-      for (int b = 0; b < 3; b++) if ((may & enable) == (3'b1 << b)) must[b] = 1'b1;
+      irq_seen = 1'b1;
+      for (int b = 0; b < 3; b++) if (enable[b] && !seen(b, 1'b0, cycle)) irq_seen = 1'b0;
+      return irq_seen;
+    end
+    if (some == 0) return 1'b0;
+    if ($onehot(some)) must |= some;
+    else if ((must & some) == 0) begin
+      foreach (one_of[n]) if ((one_of[n] & ~some) == 0) return 1'b1;      // it says so already
+      one_of.push_back(some);
     end
     return 1'b1;
   endfunction
 
   function void clear();
-    must = '0; may = '0; events.delete();
+    must = '0; may = '0; events.delete(); one_of.delete();
   endfunction
 endclass
 
@@ -167,11 +182,54 @@ class ddr_mc_error_log;
   endfunction
 endclass
 
-// A statistics counter (section 5.10) between two bounds, both modulo 2^32
-class ddr_mc_counter;
+// A counter of commands (section 5.10). `least` and `most` say how many commands the block has counted since the reset, a number
+// that never falls. The register shows how many of them came after the last clear. The number at this clear is known as a range, too,
+// and each read makes it smaller. So a later read has to fit the ones before it: a counter goes back only at a clear, and what it has
+// shown before a clear is gone after it.
+class ddr_mc_count;
+  longint low, high;               // what the last read could show
+  longint last;                    // what the register has shown since the clear
+
+  protected longint zero_least, zero_most;             // the number at the clear
+
+  // The register was read. Returns 0 when it cannot have this value. It wraps at 2^32
+  function bit seen(bit [31:0] value, longint least, longint most);
+    longint    count;
+    bit [31:0] above;              // a variable of its own: kirimasim 0.7.4 computes a cast of this difference with 64 bits
+    low = least - zero_most; high = most - zero_least;
+    if (low < last) low = last;
+    above = value - low[31:0];
+    count = low + longint'(above);                     // the first number from `low` on that shows this value
+    if (count > high) return 1'b0;
+    last = count;
+    if (least - count > zero_least) zero_least = least - count;
+    if (most - count < zero_most) zero_most = most - count;
+    return 1'b1;
+  endfunction
+
+  // The register is 0 now, and at this moment the block has counted `least` to `most` commands
+  function void clear(longint least, longint most);
+    zero_least = least > zero_least + last ? least : zero_least + last;
+    zero_most = most;
+    last = 0;
+  endfunction
+
+  function void reset();
+    zero_least = 0; zero_most = 0; last = 0;
+  endfunction
+endclass
+
+// STAT_CYCLES between two bounds, both modulo 2^32. A read shows the exact count of this cycle, so both start again from there
+class ddr_mc_cycle_count;
   bit [31:0] least, most;
 
-  function bit fits(bit [31:0] value);
-    return value - least <= most - least;
+  function bit seen(bit [31:0] value);
+    if (value - least > most - least) return 1'b0;
+    least = value; most = value;
+    return 1'b1;
+  endfunction
+
+  function void clear();
+    least = 0; most = 0;
   endfunction
 endclass

@@ -19,7 +19,6 @@ class ddr_mc_request;
   bit         waits;               // a write waits from its last beat on (section 1.4)
   bit         served;
   int         served_cycle;
-  int         passes;              // later requests that went before it (section 5.6)
   bit [127:0] data;                // of a write what it brings, of a read what it must return
   bit [15:0]  bytes;               // of a write those with a strobe, of a read those whose value is known
 endclass
@@ -73,7 +72,7 @@ class ddr_mc_scoreboard extends uvm_component;
   protected ddr_mc_request waiting[bit [26:0]][$];     // by direction and place
   protected int            row_waits[bit [18:0]], bank_waits[8];      // requests that wait, by bank and row
   protected int            unserved;
-  protected ddr_mc_order   order;
+  protected ddr_mc_passes  order;                      // the order of all requests, and how often each is passed
   protected int            answered_writes, finished_reads;           // the greatest request number of such bursts, plus 1
 
   // The DRAM as the commands leave it
@@ -110,8 +109,9 @@ class ddr_mc_scoreboard extends uvm_component;
   protected int               next_tick, unsure_ticks;
   protected ddr_mc_interrupts interrupts;
   protected ddr_mc_error_log  error_log;
-  protected ddr_mc_counter    counters[4], busy_cycles;                // READ, WRITE, ACTIVATE, REFRESH
-  protected int unsigned      total[4], cleared_least[4], cleared_most[4];
+  protected ddr_mc_count      counters[4];                             // READ, WRITE, ACTIVATE, REFRESH
+  protected longint           total[4];                // the commands since the reset, up to this cycle
+  protected ddr_mc_cycle_count busy_cycles;
 
   // For the edge that ends the cycle
   protected bit     read_error, write_error;
@@ -190,8 +190,8 @@ class ddr_mc_scoreboard extends uvm_component;
     last_reason = -10; busy_must = 1'b0; busy_may = 1'b0; was_busy = 1'b0; idle_event = null;
     sw_from = -1; sw_to = -2; sw_cycle = -1; quiet_own = 0; quiet_all = 0;
     debt.clear(); refresh_time.clear(); next_tick = -1; unsure_ticks = 0; interrupts.clear(); error_log.clear();
-    foreach (counters[n]) begin total[n] = 0; cleared_least[n] = 0; cleared_most[n] = 0; end
-    busy_cycles.least = 0; busy_cycles.most = 0;
+    foreach (counters[n]) begin total[n] = 0; counters[n].reset(); end
+    busy_cycles.clear();
     stored.delete();
     for (int offset = 0; offset < 'h68; offset += 4) stored[12'(offset)] = reset_value(12'(offset));
   endfunction
@@ -270,12 +270,10 @@ class ddr_mc_scoreboard extends uvm_component;
         r.write = write;
         r.place = place_of(stored[R_MAP][1:0], {line, 4'h0});
         // Section 5.5: a write stands before a read whose address comes after its response
-        r.number = write ? order.add_write() : order.add_read(answered_writes);
-        if (write) begin
-          write_queue.push_back(r);
-          // ... and a read before a write whose address comes after its last beat
-          if (line == first && finished_reads > 0) void'(order.read_first(finished_reads - 1, r.number));
-        end else begin
+        // ... and a read before a write whose address comes after its last beat
+        r.number = write ? order.add_write(finished_reads) : order.add_read(answered_writes);
+        if (write) write_queue.push_back(r);
+        else begin
           read_queue.push_back(r);
           start_waiting(r);
           foreach (write_queue[n]) if (write_queue[n].number < answered_writes && !write_queue[n].served && write_queue[n].place == r.place) begin posted_reads++; break; end
@@ -469,6 +467,7 @@ class ddr_mc_scoreboard extends uvm_component;
     bit [18:0]     row = {place.group, place.bank, place.row};
     ddr_mc_request r;
     line_t         line;
+    bit            no_order;
     string         what = $sformatf("%0s in phase %0d, group %0d bank %0d row %h column %h", write ? "WRITE" : "READ", slot % 4, place.group, place.bank,
                                     place.row, {place.column, 3'b000});
     if (lines.exists(place)) line = lines[place];
@@ -491,59 +490,48 @@ class ddr_mc_scoreboard extends uvm_component;
     unserved--;
     r.served = 1'b1; r.served_cycle = cycle;
 
-    count_passes(r, what);
     if (write) begin
       write_slots_t w;
-      if (line.last_read >= 0 && !order.read_first(line.last_read, r.number)) problem("SCB_ORDER", {what, " comes after a READ that has to see it (section 5.5)"});
+      if (line.last_read >= 0) begin
+        if (!order.fact(1'b0, r.number, line.last_read)) problem("SCB_ORDER", {what, " comes after a READ that has to see it (section 5.5)"});
+        no_order = order.no_order;
+      end
       for (int k = 0; k < 16; k++) if (r.bytes[k]) begin line.data[8*k +: 8] = r.data[8*k +: 8]; line.known[k] = 1'b1; end
       line.last_write = r.number;
       w.slot = slot + int'(stored[R_LAT][12:8]); w.data = r.data; w.bytes = r.bytes;
       write_slots.push_back(w);
     end else begin
-      if (line.last_write >= 0 && !order.write_first(line.last_write, r.number)) problem("SCB_ORDER", {what, " comes after a WRITE that it must not see (section 5.5)"});
+      if (line.last_write >= 0) begin
+        if (!order.fact(1'b1, line.last_write, r.number)) problem("SCB_ORDER", {what, " comes after a WRITE that it must not see (section 5.5)"});
+        no_order = order.no_order;
+      end
       r.data = line.data; r.bytes = line.known;
       line.last_read = r.number;
     end
     lines[place] = line;
+    count_passes(r, what, no_order);
     while (read_queue.size() > 0 && read_queue[0].served) void'(read_queue.pop_front());
     while (write_queue.size() > 0 && write_queue[0].served) void'(write_queue.pop_front());
-    order.settle(read_queue.size() > 0 ? read_queue[0].number : order.reads);
   endfunction
 
-  // Section 5.6: a request is passed when one that stands behind it gets its READ or WRITE first. Between the directions
-  // this counts where the order is known at this moment.
-  protected function void count_passes(ddr_mc_request r, string what);
-    int limit = int'(stored[R_SCHED][7:0]), known;
-    if (r.write) begin
-      foreach (write_queue[n]) begin
-        if (write_queue[n].number >= r.number) break;
-        passed(write_queue[n], limit, what);
-      end
-      foreach (read_queue[n]) begin
-        if (order.writes_before_at_most(read_queue[n].number) > r.number) break;
-        passed(read_queue[n], limit, what);
-      end
-    end else begin
-      foreach (read_queue[n]) begin
-        if (read_queue[n].number >= r.number) break;
-        passed(read_queue[n], limit, what);
-      end
-      if (write_queue.size() == 0) return;
-      known = order.writes_before(r.number);
-      foreach (write_queue[n]) begin
-        if (write_queue[n].number >= known) break;
-        passed(write_queue[n], limit, what);
-      end
+  // Section 5.6, after what this command says about the order. `no_order`: this alone leaves no order that keeps MAX_PASS
+  protected function void count_passes(ddr_mc_request r, string what, bit no_order);
+    int limit = int'(stored[R_SCHED][7:0]);
+    order.serve(r.write, r.number, limit);
+    foreach (order.too_often[n]) begin
+      place_t p = place_of_request(r.write, order.too_often[n]);
+      problem("SCB_PASS", $sformatf("%s goes before the %0s request %0d to group %0d bank %0d row %h, which has been passed %0d times already", what, r.write ? "write" : "read",
+        order.too_often[n], p.group, p.bank, p.row, limit));
     end
-    if (passes_seen.exists(r.passes)) passes_seen[r.passes]++; else passes_seen[r.passes] = 1;
+    if (no_order || order.no_order)
+      problem("SCB_PASS", $sformatf("%s. In each order that section 5.5 allows, a request has now been passed more often than %0d times", what, limit));
+    if (passes_seen.exists(order.certain)) passes_seen[order.certain]++; else passes_seen[order.certain] = 1;
   endfunction
 
-  protected function void passed(ddr_mc_request r, int limit, string what);
-    if (r.served) return;
-    r.passes++;
-    if (r.passes == limit + 1)
-      problem("SCB_PASS", $sformatf("%s goes before the %0s request %0d to group %0d bank %0d row %h, which has been passed %0d times already", what, r.write ? "write" : "read", r.number,
-        r.place.group, r.place.bank, r.place.row, limit));
+  protected function place_t place_of_request(bit write, int number);
+    if (write) begin foreach (write_queue[n]) if (write_queue[n].number == number) return write_queue[n].place; end
+    else foreach (read_queue[n]) if (read_queue[n].number == number) return read_queue[n].place;
+    return '0;
   endfunction
 
   // The bytes of a WRITE and their mask (section 2.4). ddr_rules checks which slots have data.
@@ -571,13 +559,14 @@ class ddr_mc_scoreboard extends uvm_component;
   // A write to SW_CMD takes effect at the edge that ends this cycle. Its command stands in phase 0 of one of the next 4.
   protected function void expect_software_command(bit [31:0] value);
     static bit [2:0] code[4] = '{3'd0, 3'd1, 3'd2, 3'd6};
+    bit              dropped_it = 1'b0;
     sw_command = '0;
     sw_command.a = {code[value[18:17]], value[13:0]}; sw_command.bank = value[15:14]; sw_command.group = value[16];
     sw_from = cycle + 1; sw_cycle = -1;
     for (int k = 1; k <= AHEAD; k++)
-      if (ports_in(cycle + k).rst_n !== 1'b1) break;
+      if (ports_in(cycle + k).rst_n !== 1'b1) begin dropped_it = 1'b1; break; end      // a reset drops the command (section 3)
       else if (ports_in(cycle + k).phy_cs_n[0] !== 1'b1) begin sw_cycle = cycle + k; break; end
-    if (sw_cycle < 0 && ports_in(cycle + 1).rst_n === 1'b1) problem("SCB_SW_CMD", "no command in phase 0 of the 4 cycles after a write to SW_CMD");
+    if (sw_cycle < 0 && !dropped_it) problem("SCB_SW_CMD", "no command in phase 0 of the 4 cycles after a write to SW_CMD");
     sw_to = (sw_cycle < 0 ? cycle + 1 : sw_cycle) + int'(value[31:20]);
   endfunction
 
@@ -704,16 +693,23 @@ class ddr_mc_scoreboard extends uvm_component;
     if (busy_must || busy_seen) busy_cycles.least++;
     if (busy_may) busy_cycles.most++;
     if (clear_counters) begin
-      busy_cycles.least = 0; busy_cycles.most = 0;
-      foreach (total[n]) begin
-        // The clear shows in the next cycle, and a count that would show there for the first time is lost. So a command up to
-        // 2 cycles before the write is gone, and one 5 cycles or more after it counts. Between them both is right
-        cleared_least[n] = total[n];
-        for (int k = 1; k <= COUNT_NEAR + 1; k++) cleared_least[n] += counted_in(cycle + k, n);
-        cleared_most[n] = total[n];
-        for (int k = 0; k < COUNT_NEAR - 1; k++) cleared_most[n] -= counted_in(cycle - k, n);
-      end
+      busy_cycles.clear();
+      // The clear shows in the next cycle, and a count that would show there for the first time is lost. So a command up to
+      // 2 cycles before the write is gone, and one 5 cycles or more after it counts. Between them both is right
+      foreach (counters[n]) counters[n].clear(counted_least(cycle + 1, n), counted_most(cycle + 1, n));
     end
+  endfunction
+
+  // The commands of one kind that the block has counted when cycle `at` begins, which is this one or the next one: those from
+  // COUNT_NEAR cycles before it for sure, and up to COUNT_NEAR cycles after it perhaps
+  protected function longint counted_least(int at, int n);
+    counted_least = total[n];
+    for (int k = at - COUNT_NEAR + 1; k <= cycle; k++) counted_least -= counted_in(k, n);
+  endfunction
+
+  protected function longint counted_most(int at, int n);
+    counted_most = total[n];
+    for (int k = cycle + 1; k <= at + COUNT_NEAR; k++) counted_most += counted_in(k, n);
   endfunction
 
   // Sections 4.1 and 4.3. `perhaps`: STATUS.BUSY decides, and it may have either value in this cycle
@@ -767,18 +763,15 @@ class ddr_mc_scoreboard extends uvm_component;
       R_ERR_INFO: want = error_log.info();
       R_ERR_ADDR: want = error_log.addr;
       R_STAT_RD, R_STAT_WR, R_STAT_ACT, R_STAT_REF: begin
-        int n = int'(offset - R_STAT_RD) / 4, sure = int'(total[n]), most = int'(total[n]);
-        for (int k = 0; k < COUNT_NEAR; k++) sure -= counted_in(cycle - k, n);
-        for (int k = 1; k <= COUNT_NEAR; k++) most += counted_in(cycle + k, n);
-        counters[n].least = sure > int'(cleared_least[n]) ? 32'(sure) - cleared_least[n] : 32'h0;
-        counters[n].most = 32'(most) - cleared_most[n];
-        if (counters[n].fits(value)) return;
-        problem("SCB_REGISTER", $sformatf("the counter at %h is %0d, and %0d to %0d commands count", offset, value, counters[n].least, counters[n].most));
+        int n = int'(offset - R_STAT_RD) / 4;
+        if (!counters[n].seen(value, counted_least(cycle, n), counted_most(cycle, n)))
+          problem("SCB_REGISTER", $sformatf("the counter at %h is %0d, and %0d to %0d commands count since the clear and the last read, which gave %0d", offset, value, counters[n].low,
+            counters[n].high, counters[n].last));
         return;
       end
       R_STAT_CYCLES: begin
-        if (!busy_cycles.fits(value))
-          problem("SCB_REGISTER", $sformatf("STAT_CYCLES is %0d, and STATUS.BUSY was 1 in %0d to %0d cycles", value, busy_cycles.least, busy_cycles.most));
+        if (!busy_cycles.seen(value))
+          problem("SCB_REGISTER", $sformatf("STAT_CYCLES is %0d, and with the last read STATUS.BUSY was 1 in %0d to %0d cycles", value, busy_cycles.least, busy_cycles.most));
         return;
       end
       default: ;

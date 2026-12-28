@@ -439,6 +439,12 @@ module tb;
     p.apb(7, 1'b1, R_CTRL, 32'h1);
     p.address(10, 1'b0, 4'd1, 32'h40, 1);
     p.need(20); p.frames[14].rst_n = 1'b0; p.pins_to = 14;
+    // A second reset in or after the 4 cycles in which a command of software may stand. The command never comes
+    for (int k = 1; k <= 5; k++)
+      if (p.bad($sformatf(k < 5 ? "legal, a reset %0d cycles after a write to SW_CMD" : "no command, and a reset %0d cycles after the write to SW_CMD", k))) begin
+        p.apb(20, 1'b1, R_SW_CMD, 32'h0002_0000);
+        p.need(20 + k); p.frames[20+k].rst_n = 1'b0;
+      end
     if (p.bad("ARREADY after a reset")) p.frames[15].arready = 1'b1;
     if (p.bad("answer to a burst before the reset")) p.beat(17, 4'd1, 64'h0, 1'b1);
     p.apb(18, 1'b0, R_CTRL, p.bad("CTRL keeps its value") ? 32'h1 : 32'h0);
@@ -501,6 +507,111 @@ module tb;
     p.need(tick + 12);
   endfunction
 
+  // Story 11: two reads of a counter say more than each by itself. Two commands of software with a WAIT of 0 stand in the cycles 9 and 30 ------------
+
+  function automatic void story_reads(player p);
+    int busy = p.bad("legal, the fewest busy cycles") || p.bad("STAT_CYCLES goes on after its last cycle") ? 2 : 5, late, again;
+    p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
+    p.apb(7, 1'b1, R_SW_CMD, 32'h0002_0000);
+    p.command(9, 0, ddr_pkg::REFRESH);
+    // The count comes between the cycles 6 and 12, so either value is right in both reads. But it does not go back
+    p.apb(9, 1'b0, R_STAT_REF, 32'(p.bad("legal, counted in both reads") || p.bad("a counter goes back")));
+    p.apb(11, 1'b0, R_STAT_REF, 32'(p.fault != "a counter goes back" && !p.bad("legal, counted in neither read")));
+    // STATUS.BUSY is 1 in the cycles 8 and 9 and in up to 4 more, and then no cycle counts any more
+    p.apb(16, 1'b0, R_STAT_CYCLES, 32'(busy));
+    p.apb(18, 1'b0, R_STAT_CYCLES, p.bad("STAT_CYCLES goes back") ? 32'd2 : p.fault == "STAT_CYCLES goes on after its last cycle" ? 32'd6 : 32'(busy));
+    // The clear comes one cycle after the second command. It takes a count that has shown already, and may leave one that has not
+    late = p.bad("legal, a clear leaves the count of the cycle before") ? 1 : 0;
+    again = late || p.bad("a clear leaves a count that has shown") ? 1 : 0;
+    p.apb(27, 1'b1, R_SW_CMD, 32'h0002_0000);
+    p.command(30, 0, ddr_pkg::REFRESH);
+    p.apb(29, 1'b0, R_STAT_REF, 32'(late ? 1 : 2));
+    p.apb(31, 1'b1, R_STAT_CLEAR, 32'h1);
+    p.apb(40, 1'b0, R_STAT_REF, 32'(again));
+    p.need(45);
+  endfunction
+
+  // Story 12: AXI_ERR and REF_LATE come at one time, and irq does not say which of them it shows. TREFI is 64 and TRFC 1023, as in story 5 -------------
+
+  function automatic void story_both(player p);
+    int on = 13, tick = on + 1 + 64, nine = tick + 11 * 64;
+    bit irq = 1'b1, cleared = 1'b0;
+    bit [1:0] now = 2'b11, after = 2'b11;
+    for (int k = 0; k < 8; k++) if (p.bad($sformatf("irq is %0d, and INT_STATUS is %0d in the same cycle", k / 4, k % 4))) begin irq = 1'(k / 4); now = 2'(k); end
+    for (int k = 0; k < 4; k++) if (p.bad($sformatf("irq was 1, and INT_STATUS is %0d after INT_ENABLE has become 0", k))) begin cleared = 1'b1; after = 2'(k); end
+    p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
+    p.apb(7, 1'b1, R_REFRESH, 32'h0007_0040); p.apb(9, 1'b1, R_TIM1, 32'h03ff_0c27); p.apb(11, 1'b1, R_INT_ENABLE, 32'h3);
+    p.apb(on, 1'b1, R_CTRL, 32'h1);
+    for (int n = 0; n < 3; n++) p.command(tick + 10 + 260 * n, 0, ddr_pkg::REFRESH);
+    p.apb(nine - 2, 1'b0, R_STATUS, 32'h80);
+    p.address(nine - 1, 1'b0, 4'd5, 32'h100, 1, 3, FIXED); p.beat(nine + 9, 4'd5, 64'h0, 1'b1, SLVERR);
+    // Both bits come in the cycle `nine` or in the next one
+    if (!cleared) begin
+      p.apb(nine, 1'b0, R_INT_STATUS, 32'(now));
+      if (irq) p.irq(nine, nine);
+      p.irq(nine + 1, nine + 12);
+      p.apb(nine + 6, 1'b0, R_INT_STATUS, 32'h3);
+      p.apb(nine + 12, 1'b1, R_INT_STATUS, 32'h3);
+    end else begin
+      // The clear meets both events, so nobody knows which of the bits is 1 after it. irq says that one is
+      p.apb(nine, 1'b1, R_INT_STATUS, 32'h3);
+      p.irq(nine, nine + 4);
+      p.apb(nine + 4, 1'b1, R_INT_ENABLE, 32'h0);
+      p.apb(nine + 8, 1'b0, R_INT_STATUS, 32'(after));
+    end
+    p.need(nine + 13);
+  endfunction
+
+  // Story 13: passes between a read and the writes. The lines 0x00 and 0x20 and the others here lie in one row of one bank ------------------------------------
+
+  function automatic void story_passes(player p);
+    place_t   at[4];
+    bit [2:0] bank;
+    int       most = 2;
+    foreach (at[n]) at[n] = place_of(2'd1, 32'h20 * n);
+    bank = {at[0].group, at[0].bank};
+    p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
+    if (p.bad("a write is passed by a write and by the read behind it") || p.bad("the same, and AXI has the order") || p.bad("no order keeps the limit") ||
+        p.bad("a later READ settles an earlier pass")) most = 1;
+    if (p.bad("legal, any order of a read and a write with MAX_PASS 0")) most = 0;
+    p.apb(5, 1'b1, R_SCHED, 32'(most));
+    p.apb(7, 1'b1, R_CTRL, 32'h1);
+    // Two writes, to the lines 0 and 1
+    p.address(11, 1'b1, 4'd0, 32'h0, 1); p.address(12, 1'b1, 4'd1, 32'h20, 1);
+    p.data(13, 64'h1, 1'b1); p.data(14, 64'h2, 1'b1);
+    p.response(15, 4'd0); p.response(16, 4'd1);
+    p.command(20, 0, ddr_pkg::ACTIVATE, bank, 17'(at[0].row));
+    if (p.fault == "legal, any order of a read and a write with MAX_PASS 0") begin
+      // Nothing says where the read of line 2 stands
+      p.address(14, 1'b0, 4'd2, 32'h40, 1);
+      serve(p, 24, 1'b0, at[2]); serve(p, 30, 1'b1, at[0], 64'h1); serve(p, 34, 1'b1, at[1], 64'h2);
+      p.beat(40, 4'd2, 64'h0, 1'b1);
+    end else if (p.bad("legal, one order of three keeps the limit") || p.fault == "no order keeps the limit") begin
+      // The reads of the lines 2 and 3 go out in the wrong order, between the two writes, which do so, too. The first read has been passed by a read
+      // already, so the write that went before it must stand before it, and with it the other write. This one is then passed by all three
+      p.address(14, 1'b0, 4'd2, 32'h40, 1); p.address(15, 1'b0, 4'd3, 32'h60, 1);
+      serve(p, 24, 1'b1, at[1], 64'h2); serve(p, 30, 1'b0, at[3]); serve(p, 34, 1'b0, at[2]); serve(p, 38, 1'b1, at[0], 64'h1);
+      p.beat(40, 4'd3, 64'h0, 1'b1); p.beat(44, 4'd2, 64'h0, 1'b1);
+    end else if (p.bad("legal, a later READ settles an earlier pass") || p.fault == "a later READ settles an earlier pass") begin
+      // The read of line 2 goes first, and nobody knows whether it has passed the write of line 0. The older read of line 1 comes after both writes
+      // and returns the new data, so it does
+      p.address(14, 1'b0, 4'd2, 32'h20, 1); p.address(15, 1'b0, 4'd3, 32'h40, 1);
+      serve(p, 24, 1'b0, at[2]); serve(p, 30, 1'b1, at[1], 64'h2); serve(p, 34, 1'b1, at[0], 64'h1); serve(p, 38, 1'b0, at[1]);
+      p.beat(36, 4'd3, 64'h0, 1'b1); p.beat(44, 4'd2, 64'h2, 1'b1);
+    end else begin
+      // The line of the read is that of the second write, so the order is the first write, the second one and the read
+      p.address(p.fault == "the same, and AXI has the order" ? 18 : 14, 1'b0, 4'd2, 32'h20, 1);
+      serve(p, 24, 1'b1, at[1], 64'h2); serve(p, 30, 1'b0, at[1]); serve(p, 34, 1'b1, at[0], 64'h1);
+      p.beat(40, 4'd2, 64'h2, 1'b1);
+    end
+    p.need(50);
+  endfunction
+
+  function automatic void serve(player p, int at, bit write, place_t place, bit [63:0] value = 64'h0);
+    p.command(at, 0, write ? ddr_pkg::WRITE : ddr_pkg::READ, {place.group, place.bank}, {7'h0, place.column, 3'b000});
+    if (write) p.line(at, 0, 128'(value), 16'h00ff);
+  endfunction
+
   // The parts -------------------------------------------------------------------------------------------------------------------------------------
 
   class test extends uvm_test;
@@ -533,6 +644,9 @@ module tb;
         "reset":   story_reset(p);
         "clear":   story_clear(p);
         "again":   story_again(p);
+        "reads":   story_reads(p);
+        "both":    story_both(p);
+        "passes":  story_passes(p);
         "speed":   begin story_speed(p); perf.start(3, 2); end
       endcase
       $display("PART %s, %s: %s", story, fault == "" ? "no fault" : fault, labels);
@@ -554,7 +668,7 @@ module tb;
 
     function void same(string what, int value, int by_hand);
       checks++;
-      if (value != by_hand) `uvm_error("TB_SPEED", $sformatf("%s is %0d, and %0d by hand", what, value, by_hand))
+      if (value != by_hand) `uvm_error("TB_BY_HAND", $sformatf("%s is %0d, and %0d by hand", what, value, by_hand))
     endfunction
 
     function void check_speed();
@@ -568,6 +682,71 @@ module tb;
       same("changes of direction", perf.turns, 1);
       same("clocks of a change of direction", perf.turn_clocks, 56);
       same("REFRESH", perf.refreshes, 0);
+    endfunction
+
+    // A counter wraps at 2^32 (section 5.10), which no story is long enough for
+    function void check_wrap();
+      ddr_mc_count c = new;
+      longint      near = 64'h1_0000_0000;
+      $display("PART wrap, no fault: ");
+      c.reset();
+      same("a read below the wrap", int'(c.seen(32'hffff_fffe, near - 4, near + 1)), 1);
+      same("a read below the one before", int'(c.seen(32'hffff_fffd, near - 3, near + 2)), 0);
+      same("a read above the wrap", int'(c.seen(32'h1, near - 2, near + 3)), 1);
+      same("a read that goes back over the wrap", int'(c.seen(32'hffff_ffff, near - 2, near + 3)), 0);
+      same("a read above the most", int'(c.seen(32'h4, near - 2, near + 3)), 0);
+      c.clear(near, near + 3);                         // it has shown near + 1, so 1 to 3 more commands than `near` are gone
+      same("a read after the clear", int'(c.seen(32'h3, near + 4, near + 4)), 1);
+      same("the same command before the clear and after it", int'(c.seen(32'h4, near + 4, near + 4)), 0);
+    endfunction
+
+    // The check of MAX_PASS against every order that there is. Up to 4 reads and 4 writes get their commands in a random order, some facts of
+    // section 5.5 are given, and ddr_mc_passes has to find an order exactly when one of the at most 70 has all facts and keeps the limit
+    function void check_orders();
+      int found[2];
+      $display("PART orders, no fault: ");
+      repeat (4000) begin
+        ddr_mc_passes passes = new;
+        int           count[2] = '{$urandom_range(4, 1), $urandom_range(4, 1)}, limit = $urandom_range(3), row[$], when_[2][4], place[4];
+        bit           says = 1'b1, fact[4][4], first[4][4], exists_ = 1'b0;
+        for (int w = 0; w < count[1]; w++) void'(passes.add_write(0));
+        for (int r = 0; r < count[0]; r++) void'(passes.add_read(0));
+        for (int d = 0; d < 2; d++) for (int n = 0; n < count[d]; n++) row.push_back(4 * d + n);
+        row.shuffle();
+        foreach (row[k]) begin
+          bit d = row[k] >= 4;
+          int n = row[k] % 4, other = $urandom_range(count[!d] - 1);
+          when_[d][n] = k;
+          // Now and then the request has its line in common with one of the other direction that has had its command
+          if ($urandom_range(2) == 0 && row.find_first_index(x) with (x == 4 * int'(!d) + other)[0] < k) begin
+            int w = d ? n : other, r = d ? other : n;
+            fact[w][r] = 1'b1; first[w][r] = !d;
+            if (!passes.fact(!d, w, r) || passes.no_order) says = 1'b0;
+          end
+          passes.serve(d, n, limit);
+          if (passes.too_often.size() > 0 || passes.no_order) says = 1'b0;
+        end
+        // place[r] is the number of writes before the read r. It never falls
+        for (int code = 0; code < 625; code++) begin
+          bit right = 1'b1;
+          for (int r = 0, c = code; r < 4; r++, c /= 5) place[r] = c % 5;
+          for (int r = 0; r < 4; r++) if (r < count[0] ? place[r] > count[1] || (r > 0 && place[r] < place[r-1]) : place[r] != 0) right = 1'b0;
+          if (!right) continue;
+          for (int w = 0; w < count[1]; w++) for (int r = 0; r < count[0]; r++) if (fact[w][r] && first[w][r] != (w < place[r])) right = 1'b0;
+          for (int d = 0; d < 2; d++) for (int n = 0; n < count[d]; n++) begin
+            int passed = 0;
+            for (int m = n + 1; m < count[d]; m++) if (when_[d][m] < when_[d][n]) passed++;
+            for (int m = 0; m < count[!d]; m++) if (when_[!d][m] < when_[d][n] && (d ? n < place[m] : m >= place[n])) passed++;
+            if (passed > limit) right = 1'b0;
+          end
+          if (right) begin exists_ = 1'b1; break; end
+        end
+        found[exists_]++;
+        if (says != exists_) `uvm_error("TB_ORDER", $sformatf("%0d reads and %0d writes, MAX_PASS %0d, commands %p: an order %0s", count[0], count[1], limit, row, exists_ ? "exists" : "does not exist"))
+      end
+      checks++;
+      if (found[0] < 500 || found[1] < 500) `uvm_error("TB_ORDER", $sformatf("only %0d cases without an order and %0d with one", found[0], found[1]))
+      $display("ORDERS %0d cases without an order, %0d with one", found[0], found[1]);
     endfunction
 
     task give(ddr_mc_ports_t s);
@@ -727,6 +906,8 @@ module tb;
       play("reset", "ARREADY after a reset", "SCB_RESET");
       play("reset", "answer to a burst before the reset", "SCB_STRAY");
       play("reset", "CTRL keeps its value", "SCB_REGISTER");
+      for (int k = 1; k <= 4; k++) play("reset", $sformatf("legal, a reset %0d cycles after a write to SW_CMD", k), "");
+      play("reset", "no command, and a reset 5 cycles after the write to SW_CMD", "SCB_SW_CMD");
       play("clear", "", "");
       play("clear", "legal, a REFRESH counts after a clear in the next cycle", "");
       play("clear", "a REFRESH counts after a clear 2 cycles later", "SCB_REGISTER");
@@ -734,6 +915,28 @@ module tb;
       play("clear", "a clear takes a REFRESH that comes 5 cycles later", "SCB_REGISTER");
       play("again", "", "");
       play("again", "request before the REFRESH, after an enable", "SCB_REASON");
+      play("reads", "", "");
+      play("reads", "legal, counted in both reads", "");
+      play("reads", "legal, counted in neither read", "");
+      play("reads", "a counter goes back", "SCB_REGISTER");
+      play("reads", "legal, the fewest busy cycles", "");
+      play("reads", "STAT_CYCLES goes back", "SCB_REGISTER");
+      play("reads", "STAT_CYCLES goes on after its last cycle", "SCB_REGISTER");
+      play("reads", "legal, a clear leaves the count of the cycle before", "");
+      play("reads", "a clear leaves a count that has shown", "SCB_REGISTER");
+      play("both", "", "");
+      for (int k = 0; k < 8; k++) play("both", $sformatf("irq is %0d, and INT_STATUS is %0d in the same cycle", k / 4, k % 4), (k / 4 == 1) == (k % 4 > 0) ? "" : "SCB_REGISTER");
+      for (int k = 0; k < 4; k++) play("both", $sformatf("irq was 1, and INT_STATUS is %0d after INT_ENABLE has become 0", k), k > 0 ? "" : "SCB_REGISTER");
+      play("passes", "", "");
+      play("passes", "a write is passed by a write and by the read behind it", "SCB_PASS");
+      play("passes", "the same, and AXI has the order", "SCB_PASS");
+      play("passes", "legal, any order of a read and a write with MAX_PASS 0", "");
+      play("passes", "legal, one order of three keeps the limit", "");
+      play("passes", "no order keeps the limit", "SCB_PASS");
+      play("passes", "legal, a later READ settles an earlier pass", "");
+      play("passes", "a later READ settles an earlier pass", "SCB_PASS");
+      check_wrap();
+      check_orders();
       play("speed", "", "");
       play("speed", "a setting is not the reset value", "PERF_CONDITIONS");
       play("speed", "a gap in the addresses", "PERF_CONDITIONS");
