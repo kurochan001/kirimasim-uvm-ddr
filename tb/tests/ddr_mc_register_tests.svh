@@ -72,7 +72,7 @@ class t_registers extends ddr_mc_base_test;
       if (offset == R_CTRL && write && strb == 4'hf && enabled) begin
         if (off) enable_again();
         else begin
-          off = 1'($urandom_range(1)); off_since = $realtime;
+          off = 1'($urandom_range(1));
           raw_access(1'b1, R_CTRL, 32'(!off), 4'hf, refused, value);
         end
         continue;

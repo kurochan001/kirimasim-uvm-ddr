@@ -3358,10 +3358,25 @@ check = "Reconcile debt with ticks and retirements. Early service is legal. Once
 to_cover = "Service under load. Exercise debt 8 with controlled scheduler responses in the isolated test."
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
+notes = "The runs with the 12 intervals at both speeds are t_refresh_load and t_refresh_load_2400. The accelerated test is t_refresh_urgent. The simulation ddr_scoreboard has a debt of 8 with controlled answers."
 test = "t_refresh_urgent"
 script = "regress/runners/sim.py"
 args = "--test t_refresh_urgent"
 seeds = "3"
+tags = "functional"
+
+[[plan]]
+test = "t_refresh_load"
+script = "regress/runners/sim.py"
+args = "--test t_refresh_load"
+seeds = "1"
+tags = "functional"
+
+[[plan]]
+test = "t_refresh_load_2400"
+script = "regress/runners/sim.py"
+args = "--test t_refresh_load_2400"
+seeds = "1"
 tags = "functional"
 
 [[plan]]
@@ -3444,17 +3459,17 @@ check = "If TRFC / 4 + 40 < TREFI, check debt ≤ 8 and initial and successive g
 to_cover = "Directed delay beyond 8 intervals in isolation. At the pins, test both sides of the gap and rolling count limits using checker stimuli."
 status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
-notes = "Use 7.8 µs for physical tREFI at 0 to 85 °C. Count software and automatic commands together at the pins."
-test = "t_refresh_load"
+notes = "Use 7.8 µs for physical tREFI at 0 to 85 °C. Count software and automatic commands together at the pins. The simulations ddr_rules_deadlines and ddr_rules_refresh have the delay beyond 8 intervals and both sides of the limits at the pins."
+test = "t_hand_over"
 script = "regress/runners/sim.py"
-args = "--test t_refresh_load"
+args = "--test t_hand_over"
 seeds = "1"
 tags = "functional"
 
 [[plan]]
-test = "t_refresh_load_2400"
+test = "t_hand_over_2400"
 script = "regress/runners/sim.py"
-args = "--test t_refresh_load_2400"
+args = "--test t_hand_over_2400"
 seeds = "1"
 tags = "functional"
 

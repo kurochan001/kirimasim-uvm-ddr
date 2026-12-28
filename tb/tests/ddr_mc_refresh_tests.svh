@@ -363,3 +363,125 @@ class t_disable extends ddr_mc_base_test;
     goals.hit("software sent a REFRESH, and the block sent one", env.scoreboard.software_refreshes > 0 && refreshes() > env.scoreboard.software_refreshes);
   endtask
 endclass
+
+// REF-07 over many hand-overs, with the tREFI of the device and the longest POSTPONE. The data has to stay all the time, and the checker
+// at the pins counts the REFRESH commands of the block and of software together. First 8 and then 9 hand-overs follow each other at once:
+// who takes each of them for a whole interval sends more than 16 REFRESH commands in two of them. Then each round ends before its
+// interval does, so the block never sends a REFRESH: who forgets these parts of intervals leaves the DRAM without one. After that the
+// block is off for longer. At the end it is disabled under load, when it has put off three refreshes, and has to send them itself.
+class t_hand_over extends ddr_mc_base_test;
+  localparam int LINES = 20, CONFLICTS = 600;
+
+  protected ddr_mc_mirror mirror;
+  protected addr_t        lines[LINES];                // the last 8 are in rows of one bank
+
+  `uvm_component_utils(t_hand_over)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.postpone = 7;                             // the longest gap that the block may leave
+  endfunction
+
+  virtual task body();
+    ddr_mc_list_seq writes = ddr_mc_list_seq::type_id::create("writes");
+    int             whole = account.interval, from, by_block, by_software, parts = 0;
+    goals.need("8 and 9 hand-overs came in less than two intervals"); goals.need("software alone paid for more than 9 intervals"); goals.need("software paid for a time without the block");
+    goals.need("the block sent the refreshes that it had put off after a disable"); goals.need("the data was read after the last enable of each part");
+    mirror = new;
+    start_dram();
+    foreach (lines[n]) begin
+      lines[n] = addr_t'(32'h0123_4000 + 32'h4000 * n);
+      if (n < LINES - 8) lines[n] = addr_t'($urandom_range(32'h3fff_ffff)) & ~addr_t'(32'h1ff) | addr_t'(16 * (n + 1));      // no two are the same
+      void'(writes.add(1'b1, n % 16, lines[n], 2));
+    end
+    run_axi(writes);
+    mirror.write_all(writes);
+
+    for (int rounds = 8; rounds <= 9; rounds++) begin
+      from = clk_rst.cycle;
+      repeat (rounds) begin disable_block(); resume_block(); end
+      goals.hit("8 and 9 hand-overs came in less than two intervals", rounds == 9 && clk_rst.cycle - from < 2 * whole);
+      if (clk_rst.cycle - from >= 2 * whole) `uvm_error("ROUNDS", $sformatf("%0d hand-overs took %0d cycles", rounds, clk_rst.cycle - from))
+      read_back();
+    end
+
+    disable_block();
+    resume_block();
+    clk_rst.wait_cycles(ddr_mc_scoreboard::AHEAD + 1);
+    by_software = env.scoreboard.software_refreshes; by_block = refreshes() - by_software; from = clk_rst.cycle;
+    while (clk_rst.cycle - from < 10 * whole) begin
+      clk_rst.wait_cycles($urandom_range(9 * whole / 10, 3 * whole / 4));
+      disable_block();
+      resume_block();
+      parts++;
+    end
+    clk_rst.wait_cycles(ddr_mc_scoreboard::AHEAD + 1);
+    `uvm_info("PARTS", $sformatf("%0d parts of intervals in %0d cycles: %0d REFRESH commands of software and %0d of the block", parts, clk_rst.cycle - from,
+      env.scoreboard.software_refreshes - by_software, refreshes() - env.scoreboard.software_refreshes - by_block), UVM_LOW)
+    goals.hit("software alone paid for more than 9 intervals", refreshes() - env.scoreboard.software_refreshes == by_block);
+    read_back();
+
+    disable_block();
+    clk_rst.wait_cycles($urandom_range(4 * whole, 3 * whole));
+    by_software = env.scoreboard.software_refreshes;
+    resume_block();
+    clk_rst.wait_cycles(ddr_mc_scoreboard::AHEAD + 1);
+    goals.hit("software paid for a time without the block", env.scoreboard.software_refreshes - by_software >= 3);
+    read_back();
+
+    disable_under_load();
+    read_back();
+    goals.hit("the data was read after the last enable of each part", mirror.compared == (5 * LINES + CONFLICTS) * 16 && mirror.wrong == 0);
+  endtask
+
+  // Each read needs another row of one bank, so a request waits all the time, and the block puts its refreshes off
+  protected task disable_under_load();
+    ddr_mc_list_seq reads = ddr_mc_list_seq::type_id::create("conflicts");
+    bit             refused;
+    bit [31:0]      value;
+    int             by_block;
+    for (int n = 0; n < CONFLICTS; n++) void'(reads.add(1'b0, n % 16, lines[LINES-1-n%8], 2));
+    fork
+      run_axi(reads);
+    join_none
+    do begin
+      clk_rst.wait_cycles(50);
+      raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value);
+    end while (value[7:4] < 3 && !reads.items[CONFLICTS-20].completed());
+    by_block = refreshes() - env.scoreboard.software_refreshes;
+    `uvm_info("PUT_OFF", $sformatf("the block is disabled with %0d refreshes put off", value[7:4]), UVM_LOW)
+    disable_block();
+    clk_rst.wait_cycles(ddr_mc_scoreboard::AHEAD + 1);
+    `uvm_info("PUT_OFF", $sformatf("after that it has sent %0d", refreshes() - env.scoreboard.software_refreshes - by_block), UVM_LOW)
+    goals.hit("the block sent the refreshes that it had put off after a disable", refreshes() - env.scoreboard.software_refreshes - by_block >= 3);
+    resume_block();
+    foreach (reads.items[n]) reads.items[n].wait_end();
+    mirror.compare_all(reads);
+    wait_served();
+  endtask
+
+  protected task read_back();
+    ddr_mc_list_seq reads = ddr_mc_list_seq::type_id::create("reads");
+    foreach (lines[n]) void'(reads.add(1'b0, n % 16, lines[n], 2));
+    run_axi(reads);
+    mirror.compare_all(reads);
+    wait_served();
+  endtask
+endclass
+
+// ... and at the other speed
+class t_hand_over_2400 extends t_hand_over;
+  `uvm_component_utils(t_hand_over_2400)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    super.choose();
+    settings.speed = DDR4_2400;
+  endfunction
+endclass

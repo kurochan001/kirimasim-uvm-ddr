@@ -563,10 +563,14 @@ class t_shapes extends ddr_mc_directed_test;
     super.new(name, parent);
   endfunction
 
+  virtual function void choose();
+    super.choose();
+    settings.trefi = 4000;
+  endfunction
+
   virtual task body();
     int sizes[3] = '{0, 1, 2};
     goals.need("the last line of the memory was served"); goals.need("the first address outside was refused");
-    settings.trefi = 4000;
     start_dram();
     sizes.shuffle();
     foreach (sizes[n]) begin

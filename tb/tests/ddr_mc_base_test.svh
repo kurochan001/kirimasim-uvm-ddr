@@ -23,6 +23,54 @@ virtual class ddr_mc_rules;
   pure virtual function rule_log log(bit at_pins);
 endclass
 
+// What the software of a test knows of the refresh. The DRAM needs one REFRESH for each tREFI, from its start on and whoever sends it (sections 5.8
+// and 9.2), so this counts those of the block and those of software alike, where they stand at the PHY interface, up to the end of the
+// work after a disable. Time counts in cycles, so the part of an interval that a disable cuts off is not lost, and not rounded up.
+class ddr_mc_refresh_account extends uvm_component;
+  uvm_analysis_imp #(ddr_mc_ports_t, ddr_mc_refresh_account) analysis_export;
+
+  int           interval;                              // tREFI of the DRAM, in cycles
+  protected int cycle, from, paid_until;               // the REFRESH commands so far are those of the time from `from` to `paid_until`
+  protected int sent[$];                               // the cycles of the last 16
+
+  `uvm_component_utils(ddr_mc_refresh_account)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+    analysis_export = new("analysis_export", this);
+  endfunction
+
+  virtual function void write(ddr_mc_ports_t t);
+    cycle++;
+    if (t.phy_cs_n === 4'hf) return;
+    for (int phase = 0; phase < 4; phase++) if (command_in(t, phase).kind == ddr_pkg::REFRESH) begin
+      paid_until += interval;
+      if (paid_until > cycle + interval) paid_until = cycle + interval;        // no more than one interval ahead of time counts
+      sent.push_back(cycle);
+      if (sent.size() > 16) void'(sent.pop_front());
+    end
+  endfunction
+
+  // The DRAM is ready now
+  function void start();
+    from = cycle; paid_until = cycle;
+  endfunction
+
+  // The cycles for which no REFRESH has come yet, and those since the last one or since the start
+  function int unpaid();
+    return cycle - paid_until;
+  endfunction
+
+  function int since_last();
+    return cycle - (sent.size() > 0 && sent[$] > from ? sent[$] : from);
+  endfunction
+
+  // Software may send one more. At most 16 may come in two intervals, and this leaves two of them to the block
+  function bit has_room();
+    return sent.size() < 14 || cycle - sent[sent.size()-14] > 2 * interval;
+  endfunction
+endclass
+
 // The frame of every test: a reset, the steps of the test, and an end that waits for the last command and reads the counters.
 // A test has its steps in body(). The settings of choose() hold before the environment is built.
 class ddr_mc_base_test extends uvm_test;
@@ -36,8 +84,7 @@ class ddr_mc_base_test extends uvm_test;
   tb_goals            goals;
   int                 longest_wait = 20000;            // cycles that a wait of this class takes before the test is stuck
 
-  protected realtime  off_since;                       // when the software began to disable the block
-  protected int       unpaid;                          // cycles since the start for which nobody has sent a REFRESH, at the most
+  ddr_mc_refresh_account account;
 
   `uvm_component_utils(ddr_mc_base_test)
 
@@ -70,6 +117,13 @@ class ddr_mc_base_test extends uvm_test;
     set_rules();
     uvm_config_db#(ddr_mc_env_cfg)::set(this, "env", "cfg", cfg);
     env = ddr_mc_env::type_id::create("env", this);
+    account = ddr_mc_refresh_account::type_id::create("account", this);
+    account.interval = settings.trefi >= 0 ? settings.trefi : settings.speed == DDR4_2400 ? 2340 : 1560;       // 7.8 us
+  endfunction
+
+  virtual function void connect_phase(uvm_phase phase);
+    super.connect_phase(phase);
+    env.sampler.ap.connect(account.analysis_export);
   endfunction
 
   // The checkers know the speed, the waits of the start that the test has made shorter, and the interval of the refresh. For the
@@ -124,10 +178,10 @@ class ddr_mc_base_test extends uvm_test;
   // The start of the DRAM with the C driver
   task start_dram();
     int error;
-    unpaid = 0;
     memory.set_row_bits(settings.map_rows < 0 ? 16 : 14 + settings.map_rows);
     env.sw.start(settings, error);
     if (error != 0) `uvm_error("SW_START", $sformatf("the C driver ended with the error %h", error))
+    account.start();
   endtask
 
   // Runs a sequence of the manager
@@ -182,30 +236,30 @@ class ddr_mc_base_test extends uvm_test;
 
   task disable_block();
     int error;
-    off_since = $realtime;
     env.sw.disable_block(error);
     if (error != 0) `uvm_error("SW_DISABLE", $sformatf("the C driver ended with the error %h", error))
   endtask
 
-  // Enables the block again after disable_block(), and before that sends the REFRESH commands that the DRAM needs (section 9.2).
-  // The interval that the disable has cut short is lost, and so is the time until the enable. The DRAM allows 8 refreshes to be
-  // postponed (section 5.8), and the block may use POSTPONE + 1 of them. The software may leave the rest open, and it does so at
-  // random.
+  // Enables the block again after disable_block(), and before that sends the REFRESH commands that the DRAM needs (section 9.2). The
+  // gap between two of them stays below 9 intervals of the DRAM (section 5.8), and no more refreshes than that wait. The block may take its
+  // part of it once more: its first REFRESH can come as late as POSTPONE + 1 of its own intervals and 40 cycles after the enable. What
+  // is left may stay unpaid, and software leaves it so at random. A REFRESH that is not due yet goes out only for the sake of the gap.
   task resume_block();
-    int interval, postpone, trfc_now, trfc, least, most, count, error;
+    int postpone, trefi, trfc, left, error;
     clk_rst.wait_cycles(ddr_mc_scoreboard::AHEAD + 1);                                                          // it may have to see the last access first
-    interval = int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff); postpone = int'(env.scoreboard.register_value(R_REFRESH) >> 16 & 7);
-    trfc_now = int'(env.scoreboard.register_value(R_TIM1) >> 16); trfc = trfc_now / 4 + 12;                     // in cycles, with the accesses for one command
-    unpaid += interval + int'(($realtime - off_since) / (2 * clk_rst.half)) + 20;
-    least = unpaid - (7 - postpone) * interval;
-    least = least <= 0 ? 0 : (least + interval - trfc - 1) / (interval - trfc);
-    most = (unpaid + interval - trfc - 1) / (interval - trfc);
-    count = $urandom_range(most, least);
-    unpaid -= count * (interval - trfc);
-    if (unpaid < 0) unpaid = 0;
-    if (count > 0) begin
-      env.sw.refresh(settings.speed, count, error, trfc_now);
-      if (error != 0) `uvm_error("SW_REFRESH", $sformatf("the C driver ended with the error %h", error))
+    trefi = int'(env.scoreboard.register_value(R_REFRESH) & 32'h1fff); postpone = int'(env.scoreboard.register_value(R_REFRESH) >> 16 & 7);
+    trfc = int'(env.scoreboard.register_value(R_TIM1) >> 16);
+    left = 9 * account.interval - (postpone + 1) * trefi - 40 - 20;                                             // 20 for the accesses until the enable
+    // Below the time that one REFRESH takes nothing is won. A test with so short an interval has no load for that long after an enable
+    if (left < trfc / 4 + 30) left = trfc / 4 + 30;
+    forever begin
+      bit needed = account.unpaid() > left || account.since_last() > left;
+      if (!needed && (account.unpaid() < account.interval || $urandom_range(1))) break;
+      if (account.has_room()) begin
+        env.sw.refresh(settings.speed, 1, error, trfc);
+        if (error != 0) `uvm_error("SW_REFRESH", $sformatf("the C driver ended with the error %h", error))
+      end else if (needed) clk_rst.wait_cycles(1);
+      else break;
     end
     enable_block();
   endtask
