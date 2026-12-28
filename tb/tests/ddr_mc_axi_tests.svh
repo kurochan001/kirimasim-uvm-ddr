@@ -97,9 +97,29 @@ class t_write_read extends ddr_mc_base_test;
   endtask
 endclass
 
-// AXI-02: six lengths, each from the 16 bytes of a line, in both directions and within one block of 4 KiB
-class t_lengths extends ddr_mc_base_test;
+// Goals on completed bursts as the AXI monitor saw them, independent of the sequence that sent them.
+virtual class ddr_mc_observe_axi_test extends ddr_mc_base_test;
+  uvm_analysis_imp #(axi4_mem_item, ddr_mc_observe_axi_test) observed;
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+    observed = new("observed", this);
+  endfunction
+
+  virtual function void connect_phase(uvm_phase phase);
+    super.connect_phase(phase);
+    env.axi.monitor.ap.connect(observed);
+  endfunction
+
+  pure virtual function void write(axi4_mem_item t);
+endclass
+
+// AXI-02: the two tests divide the ten lengths between them. Exclude the initial fill from the counts.
+class t_lengths extends ddr_mc_observe_axi_test;
   protected int lengths[$] = '{1, 2, 3, 4, 16, 256};
+  protected bit between, measuring;
+  protected bit [31:0] seen[int];
+  protected bit [1:0] page_end;
 
   `uvm_component_utils(t_lengths)
 
@@ -115,11 +135,16 @@ class t_lengths extends ddr_mc_base_test;
     ddr_mc_mirror   mirror = new;
     addr_t          page = addr_t'($urandom) & addr_t'(32'h3fff_f000);
     ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
-    goals.need("the longest of the lengths was read from each byte of a line"); goals.need("a burst ended at the last byte of its 4 KiB");
+    int required[$] = '{1, 2, 3, 4, 16, 256};
+    bit complete = 1'b1;
+    if (between) required = '{15, 17, 128, 255};
+    goals.need("each listed length started at each byte in both directions"); goals.need("both directions reached the last byte of a page");
     start_dram();
     void'(fill.add(1'b1, 0, page, 256)); void'(fill.add(1'b1, 1, page + 2048, 256));
     run_axi(fill);
     mirror.write_all(fill);
+    wait_served();
+    measuring = 1'b1;
     lengths.shuffle();
     foreach (lengths[n]) begin
       ddr_mc_list_seq writes = ddr_mc_list_seq::type_id::create("writes"), reads = ddr_mc_list_seq::type_id::create("reads");
@@ -130,19 +155,32 @@ class t_lengths extends ddr_mc_base_test;
         // The first beat lies in the half of the line that has the start. `last` is the last such beat that keeps the burst in the page
         int beats = lengths[n], half = starts[s] / 8, last = 512 - beats, beat;
         if (last % 2 != half) last--;
-        beat = $urandom_range(3) == 0 ? last : 2 * $urandom_range((last - half) / 2) + half;
+        beat = starts[s] % 8 == 0 || $urandom_range(3) == 0 ? last : 2 * $urandom_range((last - half) / 2) + half;
         void'(writes.add(1'b1, $urandom_range(15), page + addr_t'(8 * beat + starts[s] % 8), beats));
         void'(reads.add(1'b0, $urandom_range(15), page + addr_t'(8 * beat + starts[s] % 8), beats));
-        goals.hit("a burst ended at the last byte of its 4 KiB", beat + beats == 512);
       end
       reads.items.shuffle();
       run_axi(writes);
       mirror.write_all(writes);
       run_axi(reads);
       mirror.compare_all(reads);
-      goals.hit("the longest of the lengths was read from each byte of a line", lengths[n] >= 255);
     end
+    wait_served();
+    foreach (required[n]) if (!seen.exists(required[n]) || seen[required[n]] != '1) begin
+      complete = 1'b0;
+      `uvm_error("LENGTH", $sformatf("missing address handshakes for %0d beats, starts seen in writes and reads %h", required[n], seen[required[n]]))
+    end
+    goals.hit("each listed length started at each byte in both directions", complete);
+    goals.hit("both directions reached the last byte of a page", page_end == '1);
   endtask
+
+  virtual function void write(axi4_mem_item t);
+    int length = t.beats();
+    if (!measuring || t.worst() != OKAY || t.at.size != 3 || t.at.burst != INCR) return;
+    if (!seen.exists(length)) seen[length] = '0;
+    seen[length][{t.write, t.at.addr[3:0]}] = 1'b1;
+    if (int'(t.at.addr[11:3]) + length == 512) page_end[t.write] = 1'b1;
+  endfunction
 endclass
 
 // ... and the lengths next to those of a whole number of lines, and two of any length
@@ -155,13 +193,26 @@ class t_lengths_between extends t_lengths;
 
   virtual function void choose();
     super.choose();
-    lengths = '{15, 17, 255, $urandom_range(14, 5), $urandom_range(60, 18)};
+    between = 1'b1;
+    lengths = '{15, 17, 128, 255, $urandom_range(14, 5), $urandom_range(60, 18)};
   endfunction
 endclass
 
 // AXI-03: every byte lane alone, every byte of a line kept alone, random strobes, and strobes that are all 0 in one beat, in a line
 // and in a burst
-class t_strobes extends ddr_mc_base_test;
+class t_strobes extends ddr_mc_observe_axi_test;
+  protected bit [15:0] alone, kept;
+  protected bit unaligned;
+
+  // The byte number also fixes the DQS edge (bit 1) and the data lane (bit 0). tb_ddr_phy checks the inverse at both edges.
+  virtual function void write(axi4_mem_item t);
+    if (!t.write || t.worst() != OKAY) return;
+    if (t.beats() == 1 && t.at.addr[2:0] == 0 && $onehot(t.strb[0]))
+      alone[8*t.at.addr[3] +: 8] |= t.strb[0];
+    if (t.beats() == 2 && t.at.addr[3:0] == 0 && $onehot(~{t.strb[1], t.strb[0]}))
+      kept |= ~{t.strb[1], t.strb[0]};
+    if (t.beats() == 2 && t.at.addr[3:0] == 3 && t.strb[0] == 8'hf8 && t.strb[1] == 8'hff) unaligned = 1'b1;
+  endfunction
   `uvm_component_utils(t_strobes)
 
   function new(string name, uvm_component parent);
@@ -173,6 +224,7 @@ class t_strobes extends ddr_mc_base_test;
     addr_t          page = addr_t'($urandom) & addr_t'(32'h3fff_f000);
     ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill"), masked = ddr_mc_list_seq::type_id::create("masked");
     int             earlier;
+    goals.need("each byte was written alone and kept alone on the two DQS edges");
     goals.need("the lines without a strobe had their WRITE commands"); goals.need("the bytes before an unaligned start were kept");
     start_dram();
     void'(fill.add(1'b1, 0, page, 128));
@@ -199,7 +251,6 @@ class t_strobes extends ddr_mc_base_test;
       mirror.write_all(writes);
       run_axi(reads);
       mirror.compare_all(reads);
-      goals.hit("the bytes before an unaligned start were kept", t.strb[0] == 8'hf8 && t.strb[1] == 8'hff);
     end
 
     // No strobe in one beat of a line, in one line, and in a whole burst of four lines. Then 16 lines that each keep one byte
@@ -220,6 +271,8 @@ class t_strobes extends ddr_mc_base_test;
       run_axi(reads);
       mirror.compare_all(reads);
     end
+    goals.hit("the bytes before an unaligned start were kept", unaligned && mirror.wrong == 0);
+    goals.hit("each byte was written alone and kept alone on the two DQS edges", alone == '1 && kept == '1);
   endtask
 endclass
 
@@ -305,7 +358,14 @@ endclass
 
 // ORD-02: a read of a line that has just been written, around the handshake of the response. The write is posted: its answer comes
 // before its command, and four writes to other rows of the bank keep it waiting.
-class t_read_after_write extends ddr_mc_base_test;
+class t_read_after_write extends ddr_mc_observe_axi_test;
+  protected axi4_mem_item target_write, target_read;
+
+  virtual function void write(axi4_mem_item t);
+    if (t.worst() != OKAY || t.beats() != 2) return;
+    if (t.write && t.at.id == 8) target_write = t;
+    if (!t.write && t.at.id == 9) target_read = t;
+  endfunction
   protected int wanted[5] = '{0, 1, 2, 5, 20};         // cycles from the response to the address of the read
 
   `uvm_component_utils(t_read_after_write)
@@ -323,8 +383,8 @@ class t_read_after_write extends ddr_mc_base_test;
     ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
     ddr_mc_mirror   mirror = new;
     int             wait_for[5] = '{12, 13, 14, 17, 32}, posted;
-    bit [4:0]       met;
-    goals.need("a read came 0, 1, 2, 5 and 20 cycles after the response"); goals.need("the write was still without its command");
+    bit [9:0]       met;
+    goals.need("each of the five delays followed a full and a partial write"); goals.need("the write was still without its command");
     start_dram();
     void'(fill.add(1'b1, 0, page, 256));
     run_axi(fill);
@@ -332,7 +392,8 @@ class t_read_after_write extends ddr_mc_base_test;
     for (int round = 0; round < 200 && (round < 60 || met != '1); round++) begin
       ddr_mc_list_seq others = ddr_mc_list_seq::type_id::create("others"), pair = ddr_mc_list_seq::type_id::create("pair"), look = ddr_mc_list_seq::type_id::create("look");
       axi4_mgr_item   w, r, l;
-      int             goal = round % 5, after;
+      int             goal = round % 5, after, before_pair;
+      bit [15:0]      mask;
       bit [127:0]     old, now;
       addr_t          line = page + addr_t'(16 * $urandom_range(63));
       // The content before it, which the mirror knows, too
@@ -342,17 +403,30 @@ class t_read_after_write extends ddr_mc_base_test;
       old = {l.data[1], l.data[0]};
       for (int k = 1; k <= 4; k++) void'(others.add(1'b1, k, line + addr_t'(k) * 32'h1_0000 * 4, 2));         // maps 0 to 2: the same bank and group
       w = pair.add(1'b1, 8, line, 2);
-      if (round % 2) foreach (w.strb[n]) w.strb[n] = strb_t'($urandom);
+      if (round % 2) begin
+        foreach (w.strb[n]) w.strb[n] = strb_t'($urandom);
+        w.strb[0][0] = 1'b1; w.strb[1][7] = 1'b0;
+      end
       r = pair.add(1'b0, 9, line, 2);
       r.address_wait = wait_for[goal];
       others.items.push_back(w);
       void'(pair.items.pop_front());
+      before_pair = env.scoreboard.posted_reads;
+      target_write = null; target_read = null;
       fork
         run_axi(others);
         run_axi(pair);
       join
-      after = int'(r.address_cycle) - int'(w.end_cycle);
-      foreach (wanted[k]) if (after == wanted[k]) met[k] = 1'b1;
+      clk_rst.wait_cycles(1);
+      if (target_write == null || target_read == null || target_write.at.addr != line || target_read.at.addr != line)
+        `uvm_fatal("PAIR", "the AXI monitor missed the write and read of the target line")
+      after = int'(target_read.address_cycle) - int'(target_write.end_cycle);
+      mask = {target_write.strb[1], target_write.strb[0]};
+      foreach (wanted[k]) if (after == wanted[k] && mask != 0) begin
+        met[k + (mask == '1 ? 0 : 5)] = 1'b1;
+        // This pair contains just one AR. The scoreboard increments posted_reads only for its own place at that AR.
+        if (after > 0 && env.scoreboard.posted_reads > before_pair) posted++;
+      end
       wait_for[goal] += wanted[goal] - after;
       if (wait_for[goal] < 0) wait_for[goal] = 0;
       now = old;
@@ -362,9 +436,9 @@ class t_read_after_write extends ddr_mc_base_test;
         `uvm_error("READ_AFTER_WRITE", $sformatf("the read %0d cycles after the response has %h, the write brought %h, and before it there was %h", after, {r.data[1], r.data[0]}, now, old))
       mirror.write(w);
     end
-    goals.hit("a read came 0, 1, 2, 5 and 20 cycles after the response", met == '1);
-    goals.hit("the write was still without its command", env.scoreboard.posted_reads > 0);
-    `uvm_info("POSTED", $sformatf("%0d reads came while the write before them had its answer and not its command", env.scoreboard.posted_reads), UVM_LOW)
+    goals.hit("each of the five delays followed a full and a partial write", met == '1);
+    goals.hit("the write was still without its command", posted > 0);
+    `uvm_info("POSTED", $sformatf("delays after full and partial writes %b %b, %0d reads before the WRITE", met[4:0], met[9:5], posted), UVM_LOW)
   endtask
 endclass
 
