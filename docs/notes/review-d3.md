@@ -132,3 +132,12 @@ I checked point 11 at `3ab3171` against the [author's record](d3-axi4-mgr.md#aft
 - Holding ARREADY low through timeout gave a first VALID at 18 and a single acceptance at 20 after release for wait 8. No read followed at 9 or 10. With READY high and an independent write sent four cycles after the read request, each of the three waits yielded one read and one write. Both seeds gave `CHECKS 34` in this separate probe.
 
 I used copies under `work/` with kirimasim 0.7.4. I did not rerun every manager patch or full CI. To extend this check, vary the silence limit and measure the remaining wait from the last handshake. No approval is recorded.
+
+## Follow-up on 12 and 13, 2026-12-28
+
+I replayed the logs and result files from E, V, L and both manager patches above through `990a398`. I substituted the saved runs for the simulator, supplied a failing process status and a harness explanation, and compared `judge` with `nothing_more_to_learn`. This tests the decision on that evidence. It does not time a new run.
+
+- 12. Neither elaboration error counted. Neither `+PART=0` nor `exit code 1` counted. The three real reports still matched in parts 0, 2 and 4. The first log now also stops the search for `cycle 258 of 4097`, first seen at error 13.
+- 13. The short column wait no longer matched `ap_trc` in either simulation. `ap_trcd` still matched it, and `bank_trc_lost` still matched `ap_trc`. Both manager patches matched their unexpected reports on each saved seed. The stop and detection decisions agreed in all 15 comparisons.
+
+`test_mutate.py` and `test_sims.py` gave 14 and 10 tests, both OK. These checks cover the examples above. I did not repeat full CI or validate the item path. For that path, run a measurement failure and an elaboration failure separately and check which one earns credit.
