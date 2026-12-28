@@ -37,6 +37,22 @@ class t_apb_rules extends ddr_mc_goal_test;
   virtual task body();
     goals.need("a read was refused"); goals.need("a write was refused"); goals.need("an access followed another one without a gap");
     super.body();
+    refused_access(1'b0); refused_access(1'b1);
+  endtask
+
+  // Refused accesses come between the others, and one of each kind at the end
+  protected virtual task something_of_software();
+    if ($urandom_range(2) == 0) refused_access(1'($urandom_range(1)));
+    else super.something_of_software();
+  endtask
+
+  // An offset without a register, or a write that has not all its strobes
+  protected task refused_access(bit write);
+    bit        refused;
+    bit [31:0] value;
+    if (write && $urandom_range(1)) raw_access(1'b1, R_SCHED, $urandom, 4'($urandom_range(14)), refused, value);
+    else raw_access(write, 12'(4 * $urandom_range('h3ff, 'h1c)), $urandom, 4'hf, refused, value);
+    if (!refused) `uvm_error("APB_REFUSED", $sformatf("the block takes a %0s that it has to refuse", write ? "write" : "read"))
   endtask
 
   virtual function void look(ddr_mc_ports_t p);

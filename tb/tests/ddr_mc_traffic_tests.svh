@@ -80,7 +80,7 @@ class t_random extends ddr_mc_base_test;
     control.put(1);
   endtask
 
-  protected task something_of_software();
+  protected virtual task something_of_software();
     bit        refused;
     bit [31:0] value;
     randcase

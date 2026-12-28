@@ -7,6 +7,7 @@
 // the limits of a real device some rows of the table never decide: there TRC is TRAS + TRP, for example.
 class t_limits extends ddr_mc_base_test;
   int unsigned bursts = 334;                           // for each set
+  protected int part;                                  // the number of the set, from 0
 
   `uvm_component_utils(t_limits)
 
@@ -28,7 +29,7 @@ class t_limits extends ddr_mc_base_test;
     goals.need("TRC was longer than TRAS and TRP together"); goals.need("a REFRESH came"); goals.need("the limits of this test were met exactly");
     start_dram();
     reads.shuffle();
-    foreach (reads[part]) begin
+    for (part = 0; part < 3; part++) begin
       ddr_mc_traffic_seq traffic = ddr_mc_traffic_seq::type_id::create("traffic");
       limits_t           l = random_limits();
       goals.hit("TRC was longer than TRAS and TRP together", l.trc > l.tras + l.trp);
@@ -40,12 +41,17 @@ class t_limits extends ddr_mc_base_test;
       traffic.spread(settings.map_rows, 2, 4);
       traffic.count = bursts; traffic.longest = 4; traffic.singles = 25; traffic.longs = 0; traffic.reads = reads[part];
       traffic.late_address = 0; traffic.late_data = 0;
+      shape(traffic);
       run_axi(traffic);
       wait_served();
     end
     goals.hit("a REFRESH came", env.scoreboard.commands.exists(ddr_pkg::REFRESH));
     goals.hit("the limits of this test were met exactly", enough_met(rules.log(1'b0)));
   endtask
+
+  // For a test that needs other bursts in one of its three sets
+  protected virtual function void shape(ddr_mc_traffic_seq traffic);
+  endfunction
 
   // One run does not meet all 20 of them, but it has to meet most
   protected virtual function bit enough_met(rule_log log);
@@ -71,7 +77,7 @@ class t_limits extends ddr_mc_base_test;
     limits_t l = device_limits(settings.speed == DDR4_2400 ? 2400 : 1600), d = l;
     l.trcd = choose_limit(d.trcd, 4, 31); l.trp = choose_limit(d.trp, 4, 31); l.tras = choose_limit(d.tras, 16, 63); l.trtp = choose_limit(d.trtp, 4, 15);
     l.twr = choose_limit(d.twr, 8, 31); l.trfc = choose_limit(d.trfc, 64, 1023);
-    l.trc = $urandom_range(2) == 0 ? l.tras + l.trp + $urandom_range(20, 1) : choose_limit(d.trc, 20, 127);
+    l.trc = part == 0 || $urandom_range(3) == 0 ? l.tras + l.trp + $urandom_range(20, 1) : choose_limit(d.trc, 20, 127);
     l.trrd_s = choose_limit(d.trrd_s, 4, 15); l.trrd_l = choose_limit(d.trrd_l, 4, 15); l.tfaw = choose_limit(d.tfaw, 16, 63); l.tccd_l = choose_limit(d.tccd_l, 4, 15);
     l.twtr_s = choose_limit(d.twtr_s, 1, 15); l.twtr_l = choose_limit(d.twtr_l, 1, 15);
     l.trtw = choose_limit(d.trtw, d.cl - d.cwl + 6, 31);                       // less would bring two drivers together on DQ (section 5.3)
@@ -107,16 +113,23 @@ class t_rank_limits extends t_limits;
   protected virtual function limits_t random_limits();
     limits_t l = super.random_limits();
     l.trrd_s = $urandom_range(5, 4); l.trrd_l = $urandom_range(7, 4); l.tfaw = $urandom_range(63, 36);
-    l.trcd = $urandom_range(12, 4); l.trc = $urandom_range(60, 20);
+    l.trcd = $urandom_range(12, 4);
+    if (part != 0) l.trc = $urandom_range(60, 20);
     return l;
+  endfunction
+
+  // TFAW decides when requests to five banks need another row. So the third set has short bursts to 64 rows
+  protected virtual function void shape(ddr_mc_traffic_seq traffic);
+    if (part != 2) return;
+    traffic.patches.delete();
+    traffic.patch_bytes = 64; traffic.longest = 2;
+    traffic.spread(settings.map_rows, 8, 4);
   endfunction
 endclass
 
 // LIM-03: the limits around a REFRESH are met exactly. The refresh is urgent early and often, and TRC is longer than TRAS and TRP
 // together, so that the path from the ACTIVATE decides in some rounds and that from the PRECHARGE in others
 class t_refresh_limits extends t_limits;
-  protected int part;
-
   `uvm_component_utils(t_refresh_limits)
 
   function new(string name, uvm_component parent);
@@ -138,7 +151,7 @@ class t_refresh_limits extends t_limits;
     l.trfc = $urandom_range(280, 64);
     l.trcd = 4; l.tras = 16; l.trtp = 4; l.twr = 8;
     l.trp = $urandom_range(20, 4);
-    l.trc = part++ == 1 ? 40 : $urandom_range(127, 90);
+    l.trc = part == 1 ? 40 : $urandom_range(127, 90);
     return l;
   endfunction
 endclass

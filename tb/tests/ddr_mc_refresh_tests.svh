@@ -31,10 +31,8 @@ class t_enable extends ddr_mc_base_test;
     raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value);
     if (value[7:4] != 0) `uvm_error("DEBT", $sformatf("STATUS.REF_DEBT is %0d right after the enable", value[7:4]))
     for (int n = 0; n < 20; n++) begin
-      addr_t  addr = addr_t'($urandom) & addr_t'(32'h3fff_f000) | addr_t'(32'h800 * (n % 8)) | addr_t'(16 * $urandom_range(7)) | addr_t'(n < 8 ? 0 : 16 * (n % 8));
-      place_t place;
-      if (settings.map_mode != 0) addr = addr & ~addr_t'(32'h3810) | addr_t'(n % 8 / 2) << 12 | addr_t'(n % 2) << 4;
-      place = place_of(2'(settings.map_mode), addr);
+      addr_t  addr = line_in_bank(3'(n));
+      place_t place = place_of(2'(settings.map_mode), addr);
       banks[{place.group, place.bank}] = 1'b1;
       void'(writes.add(1'b1, $urandom_range(15), addr, 2));
       void'(reads.add(1'b0, $urandom_range(15), addr, 2));
@@ -58,6 +56,16 @@ class t_enable extends ddr_mc_base_test;
     end
     goals.hit("each idle interval had its REFRESH", refreshes() == earlier + intervals);
   endtask
+
+  // A random line that the map in use puts into this bank
+  protected function addr_t line_in_bank(bit [2:0] bank);
+    place_t place;
+    repeat (1000) begin
+      line_in_bank = addr_t'($urandom) & addr_t'(32'h3fff_fff0);
+      place = place_of(2'(settings.map_mode), line_in_bank);
+      if ({place.group, place.bank} == bank) break;
+    end
+  endfunction
 endclass
 
 // ... and with an interval that needs all 13 bits of its counter. Two of them, since they are long
