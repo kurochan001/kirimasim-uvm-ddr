@@ -1,5 +1,5 @@
 Extracted from docs/dut/ddr_mc_spec.docx by dv.py vplan extract. Do not edit.
-SHA-256 c65c09ec77416de6250cb67762c44c4e8da9b8fcf9c36947c19070f7599a4f75
+SHA-256 450b64365bda8b9b91dccaa8be6a54f7a2358264b07c12f73dfbffd600960c06
 Left out: 2 figures
   [0#1] (title) ddr_mc specification
   [0#2] Version 1.0, 2026-12-28
@@ -391,6 +391,7 @@ Left out: 2 figures
   [5.6#6] After an ACTIVATE the block sends at least one READ or WRITE to the open row before it closes the bank. A bank that is closed for a REFRESH is the only exception.
   [5.6#7] A request is passed when a request that stands behind it in the order of section 5.5 gets its READ or WRITE first. Each request is passed at most SCHED.MAX_PASS times. When SCHED.MAX_PASS is 0, the block serves all requests in their order.
   [5.6#8] A cycle may have up to four commands, one in each phase. Each command may stand in any phase.
+  [5.6#9] After a PRECHARGE for a REFRESH, this REFRESH is the next command of the block. Only more PRECHARGE commands may come before it.
 
 5.7 Limits between commands
   [5.7#1] The distance of two commands is the difference of the numbers of their slots. The block never sends a command of its own at a smaller distance than this table allows. When several rows hold for a command, it keeps all of them.
@@ -428,6 +429,7 @@ Left out: 2 figures
   [5.8#8] When a refresh is urgent, a REFRESH comes at most 40 cycles after the edge at which it has become urgent. When the debt is not 0 and for 40 cycles no request waits, a REFRESH comes within these 40 cycles. When less than TRFC has passed since the REFRESH before, the 40 cycles begin at the end of this time.
   [5.8#9] The debt saturates at 9. When it reaches 9, the block sets INT_STATUS.REF_LATE. If an interval ends at 9 without a simultaneous retirement, the debt stays at 9 and that refresh is lost.
   [5.8#10] While automatic refresh runs with TRFC / 4 + 40 < TREFI, debt stays below 9. The gap from enable to the first REFRESH and between successive REFRESH commands is less than 9 programmed intervals. Otherwise urgency can persist and stall requests. For the device in section 5.3, 1× refresh allows up to 8 postponed refreshes, gaps up to 9 × tREFI and at most 16 REFRESH commands in any 2 × tREFI ([2], section 2.26). Close each row within 9 × tREFI of ACTIVATE ([1], Tables 31 and 34). These device limits use the physical tREFI of 7.8 µs.
+  [5.8#11] The debt changes in the first cycle in which STATUS.REF_DEBT has the new value.
 
 5.9 Interrupt
   [5.9#1] irq is 1 in each cycle in which a bit of INT_STATUS and the same bit of INT_ENABLE are both 1. It is 0 in every other cycle.
@@ -437,6 +439,7 @@ Left out: 2 figures
   [5.9#5] (row) INT_STATUS.REF_LATE | The refresh debt becomes 9
   [5.9#6] (row) INT_STATUS.IDLE | STATUS.BUSY changes from 1 to 0 while CTRL.ENABLE is 0
   [5.9#7] The bit is 1 at most 2 cycles after the edge of the event.
+  [5.9#8] For REF_LATE and IDLE this is the edge at which the debt or STATUS.BUSY changes.
 
 5.10 Statistics
   [5.10#1] (header) Register | Change
@@ -448,6 +451,7 @@ Left out: 2 figures
   [5.10#7] A counter of commands changes at most 3 cycles before or after the cycle in which the command stands at the PHY interface.
   [5.10#8] The counters have 32 bits and wrap around: they count modulo 2 to the power of 32.
   [5.10#9] A write of 1 to STAT_CLEAR.CLEAR sets the five counters to 0. What would be added in the same cycle is lost. A write of 0 changes nothing.
+  [5.10#10] A counter changes in the first cycle in which its register has the new value.
 
 6 Errors
 
@@ -528,4 +532,4 @@ Left out: 2 figures
 
 10.2 Revision history
   [10.2#1] (header) Version | Date | Change
-  [10.2#2] (row) 1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL
+  [10.2#2] (row) 1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL. Three more after the questions of the bench: the next command after a PRECHARGE for a REFRESH, the cycle in which the debt and the counters change, and the edge from which REF_LATE and IDLE count

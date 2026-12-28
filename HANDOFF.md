@@ -30,12 +30,12 @@ D0 is done:
 
 The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)), and the checks passed on both systems [with it too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
 
-D1 is written. On 2026-12-27 the maintainer compared the numbers of section 5.3 with the two documents that it names, read the specification, the item table and the plan workbook, and approved all three as they were at `b02cb0d`. Later that day `9a5051e` changed 24 texts of the specification, 18 requirements, 35 items, one note, and 5 rows and the scope of the plan workbook. They have the status `draft` and need a new approval. The answers to the points 19 and 20 of the review of D2 added one definition, two sentences and the requirement RQ-LIM-18. The answers to the questions Q-01 to Q-04 added text to the sections 2.4, 5.3, 9.1 and 9.3 and the requirements RQ-PHY-13 and RQ-INIT-05. Those to Q-11 and Q-13 changed the section 5.7 and RQ-LIM-18 and added RQ-LIM-19. All of this waits for it too. No number in the tables of section 5.3 and no reset value has changed. D1 consists of:
+D1 is written. On 2026-12-27 the maintainer compared the numbers of section 5.3 with the two documents that it names, read the specification, the item table and the plan workbook, and approved all three as they were at `b02cb0d`. Later that day `9a5051e` changed 24 texts of the specification, 18 requirements, 35 items, one note, and 5 rows and the scope of the plan workbook. They have the status `draft` and need a new approval. The answers to the points 19 and 20 of the review of D2 added one definition, two sentences and the requirement RQ-LIM-18. The answers to the questions Q-01 to Q-04 added text to the sections 2.4, 5.3, 9.1 and 9.3 and the requirements RQ-PHY-13 and RQ-INIT-05. Those to Q-11 and Q-13 changed the section 5.7 and RQ-LIM-18 and added RQ-LIM-19. Those to Q-27, Q-28, Q-30 and Q-31 added a sentence each to the sections 5.6, 5.8, 5.9 and 5.10, RQ-CMD-06 and three notes, and changed CMD-03. All of this waits for it too. No number in the tables of section 5.3 and no reset value has changed. D1 consists of:
 
 - version 1.0 of the specification in Word, in [English](docs/dut/ddr_mc_spec.docx) and [Japanese](docs/dut/ddr_mc_spec.ja.docx), and its text in `vplan/`;
 - the [sources](docs/notes/d1-sources.md) of its numbers;
 - the [register description](rtl/regs/ddr_mc_regs.toml) with 23 registers, and the four kinds of files that `scripts/gen_regs.py` makes from it. The simulation `regs_limits` writes each field at and beside its limits;
-- the item table [vplan/ddr_mc_items.xlsx](vplan/ddr_mc_items.xlsx): 171 requirements and 112 items, 33 of them with the priority 1. The specification leaves no text without a quote or a note, and there is no open question;
+- the item table [vplan/ddr_mc_items.xlsx](vplan/ddr_mc_items.xlsx): 172 requirements and 112 items, 33 of them with the priority 1. The specification leaves no text without a quote or a note, and there is no open question;
 - the plan workbook [vplan/ddr_mc_plan.xlsx](vplan/ddr_mc_plan.xlsx): 21 rows of strategy, 15 criteria, 12 risks and 37 tasks in 12 weeks.
 
 `dv.py vplan check` has no error and no warning. [The profile tests](tests/test_ddr_spec.py) recalculate the waits, settings and mode words of section 5.3 and compare the reset values. In the rows that wait for approval, look first at the active-low mask at the pins, both TRC paths, the refresh windows across disable and re-enable, and the separate synthetic tests in the workbooks.
@@ -82,7 +82,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-24 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-31 are answered. Its last section, A-01 to A-04, has what the maintainer still has to read and approve.
 
 ## Not confirmed
 

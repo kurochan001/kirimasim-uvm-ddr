@@ -48,7 +48,7 @@ For Q-13 and Q-17 I read the [public copy of Device Operations, Rev. 1.1](https:
 
 ### From the bench of D5
 
-These came up while the scoreboard was written ([record](d5-bench.md#questions-to-the-specification)). The RTL keeps every recommended answer already. Q-27, Q-28 and Q-31 would get a sentence in the specification.
+These came up while the scoreboard was written ([record](d5-bench.md#questions-to-the-specification)). The RTL keeps every recommended answer already. The sections 5.6, 5.8, 5.9 and 5.10 of the specification have the texts for Q-27, Q-28, Q-30 and Q-31 now, with the new RQ-CMD-06 and a change of the item CMD-03.
 
 | ID | Clause | Question | Recommended | The other way, and what it would change | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -81,7 +81,7 @@ No recommendation can stand in for these. Each row keeps the status `draft` unti
 
 | ID | What | Where |
 | --- | --- | --- |
-| A-01 | The texts of the specification that `9a5051e` has changed, and those for the points 19 and 20 of the review of D2: the row "A request waits". Also those for Q-01 to Q-04, Q-11 and Q-13 | Sections 1.4, 2.4, 5.3, 5.7, 9.1 and 9.3 of the [specification](../dut/ddr_mc_spec.docx), and `git show 9a5051e` |
-| A-02 | 22 requirements and 35 items | [Item table](../../vplan/ddr_mc_items.xlsx), status `draft` |
+| A-01 | The texts of the specification that `9a5051e` has changed, and those for the points 19 and 20 of the review of D2: the row "A request waits". Also those for Q-01 to Q-04, Q-11, Q-13, Q-27, Q-28, Q-30 and Q-31 | Sections 1.4, 2.4, 5.3, 5.6 to 5.10, 9.1 and 9.3 of the [specification](../dut/ddr_mc_spec.docx), and `git show 9a5051e` |
+| A-02 | 23 requirements, 36 items and 3 notes | [Item table](../../vplan/ddr_mc_items.xlsx), status `draft` |
 | A-03 | 19 rows of strategy, and the tasks T-02 to T-07, T-09 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx) |
 | A-04 | Whether D2, D3 and D4 are done. For D2, Codex first looks at the corrections ([request](d2-review-request.md#the-second-look)) | Tasks T-08, T-10 and T-13 of the plan workbook |

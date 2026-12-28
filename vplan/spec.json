@@ -1,7 +1,7 @@
 {
  "schema": "kirimasim-uvm-template.spec/1",
  "source": "docs/dut/ddr_mc_spec.docx",
- "source_sha256": "c65c09ec77416de6250cb67762c44c4e8da9b8fcf9c36947c19070f7599a4f75",
+ "source_sha256": "450b64365bda8b9b91dccaa8be6a54f7a2358264b07c12f73dfbffd600960c06",
  "sections": [
   {
    "number": "1",
@@ -5834,6 +5834,13 @@
    "sha256": "4b1977a33e9217c3979a56d6739dc7576ee9850b9bf8a84a0249f415e2381cd1"
   },
   {
+   "id": "5.6#9",
+   "kind": "paragraph",
+   "section": "5.6",
+   "text": "After a PRECHARGE for a REFRESH, this REFRESH is the next command of the block. Only more PRECHARGE commands may come before it.",
+   "sha256": "81967aff8dc560af2abfde656b8d3d0b88e2acc4538ee3d2ac688b9f46b5fee3"
+  },
+  {
    "id": "5.7#1",
    "kind": "paragraph",
    "section": "5.7",
@@ -6319,6 +6326,13 @@
    "sha256": "5d2fff79ec2b57eae34347ed27901888acff76db825050cdcfbf2e79232f3507"
   },
   {
+   "id": "5.8#11",
+   "kind": "paragraph",
+   "section": "5.8",
+   "text": "The debt changes in the first cycle in which STATUS.REF_DEBT has the new value.",
+   "sha256": "0599475762816b8d40eaf5bd518d3ed5cce92881dcdc2eb5d0f9400ab5b7a803"
+  },
+  {
    "id": "5.9#1",
    "kind": "paragraph",
    "section": "5.9",
@@ -6398,6 +6412,13 @@
    "section": "5.9",
    "text": "The bit is 1 at most 2 cycles after the edge of the event.",
    "sha256": "5ddb2c0f304fd568e8355582d2dbe376c0830b995f341b4ff38322d69254e6e1"
+  },
+  {
+   "id": "5.9#8",
+   "kind": "paragraph",
+   "section": "5.9",
+   "text": "For REF_LATE and IDLE this is the edge at which the debt or STATUS.BUSY changes.",
+   "sha256": "67034319e6d83ad0fc6ad41d1ca9a498ab9020515013f48b685df661f89389da"
   },
   {
    "id": "5.10#1",
@@ -6511,6 +6532,13 @@
    "section": "5.10",
    "text": "A write of 1 to STAT_CLEAR.CLEAR sets the five counters to 0. What would be added in the same cycle is lost. A write of 0 changes nothing.",
    "sha256": "0bc4ee309a0cee7bb97cee0e49bb0381f1f231059bb2e1310df3551c23540ce9"
+  },
+  {
+   "id": "5.10#10",
+   "kind": "paragraph",
+   "section": "5.10",
+   "text": "A counter changes in the first cycle in which its register has the new value.",
+   "sha256": "cb5202ca64884759dd97806a0a73707c1f7f42162ccd8ede3efefc1b8e6059a9"
   },
   {
    "id": "6.1#1",
@@ -7030,13 +7058,13 @@
    "id": "10.2#2",
    "kind": "row",
    "section": "10.2",
-   "text": "1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL",
-   "sha256": "f19c593c9af7a50166b783f413b3f4572689220230826b8039222e42127d2010",
+   "text": "1.0 | 2026-12-28 | Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL. Three more after the questions of the bench: the next command after a PRECHARGE for a REFRESH, the cycle in which the debt and the counters change, and the edge from which REF_LATE and IDLE count",
+   "sha256": "843fca7401544834e18d7d2332c67c77eb14537168551d6ab69543d4f4f7deac",
    "table": 20,
    "cells": [
     "1.0",
     "2026-12-28",
-    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL"
+    "Initial draft, including corrections to DDR4 timing, refresh and byte lanes, and two definitions after the review of the RTL: from when a request waits, and which TRFC holds. Four more after the questions of step D4: the delay of phy_reset_n and phy_cke, the slots at a reset, the timing of the outputs to the PHY, and repeated writes to a mode register. Two more after the questions of the checker: the value of a limit that changes, and TRP before MRS and ZQCL. Three more after the questions of the bench: the next command after a PRECHARGE for a REFRESH, the cycle in which the debt and the counters change, and the edge from which REF_LATE and IDLE count"
    ],
    "header": [
     "Version",

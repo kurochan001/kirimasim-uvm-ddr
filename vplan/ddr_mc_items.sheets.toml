@@ -1426,6 +1426,15 @@ reviewed_by = "maintainer"
 review_date = "2026-12-27"
 
 [[requirements]]
+req_id = "RQ-CMD-06"
+section = "5.6 Choice of commands"
+quote = "After a PRECHARGE for a REFRESH, this REFRESH is the next command of the block. Only more PRECHARGE commands may come before it."
+statement = "Between a PRECHARGE for a REFRESH and this REFRESH the block sends nothing but PRECHARGE commands, whether or not the closed row had a READ or WRITE."
+kind = "function"
+status = "draft"
+drafted_by = "Claude, claude-opus-5-6"
+
+[[requirements]]
 req_id = "RQ-LIM-01"
 section = "5.7 Limits between commands"
 quote = """
@@ -3001,15 +3010,13 @@ notes = "The scoreboard knows the requests that wait from the bursts and the com
 id = "CMD-03"
 title = "No row is opened in vain"
 priority = 2
-refs = "RQ-CMD-04"
+refs = "RQ-CMD-04; RQ-CMD-06"
 method = "assertion"
 scenario = "Runs in every test."
-check = "Between an ACTIVATE and the next PRECHARGE of the bank there is a READ or a WRITE to it, except when a REFRESH is the next command after the PRECHARGE commands."
+check = "Between an ACTIVATE and the next PRECHARGE of the bank there is a READ or a WRITE to it, except when a REFRESH is the next command after the PRECHARGE commands. When the block closes all banks while a refresh is due, the next command is the REFRESH."
 to_cover = "A bank was closed for a refresh before its first READ or WRITE."
-status = "reviewed"
+status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
-reviewed_by = "maintainer"
-review_date = "2026-12-27"
 notes = "Assertion: a rule of commands that must hold in every test."
 
 [[plan]]
@@ -3818,6 +3825,24 @@ reason = "Open points and the history of the document."
 drafted_by = "Claude, claude-opus-5-6"
 reviewed_by = "maintainer"
 
+[[spec_notes]]
+section = "5.8 Refresh"
+paragraph = "The debt changes in the first cycle in which STATUS.REF_DEBT has the new value."
+reason = "Says which cycle RQ-REF-02 means. REF-01 and REF-05 check it."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.9 Interrupt"
+paragraph = "For REF_LATE and IDLE this is the edge at which the debt or STATUS.BUSY changes."
+reason = "Says which edge RQ-INT-06 means. INT-02 checks it."
+drafted_by = "Claude, claude-opus-5-6"
+
+[[spec_notes]]
+section = "5.10 Statistics"
+paragraph = "A counter changes in the first cycle in which its register has the new value."
+reason = "Says which cycle RQ-STAT-03 means. STAT-02 checks it."
+drafted_by = "Claude, claude-opus-5-6"
+
 [[drafting]]
 date = "2026-12-27"
 assistant = "Claude"
@@ -3847,6 +3872,13 @@ model_and_version = "claude-opus-5-6"
 sections = "5.7 (Q-11 and Q-13 of docs/notes/questions.md)"
 run_by = "maintainer"
 
+[[drafting]]
+date = "2026-12-28"
+assistant = "Claude"
+model_and_version = "claude-opus-5-6"
+sections = "5.6, 5.8, 5.9 and 5.10 (Q-27, Q-28, Q-30 and Q-31 of docs/notes/questions.md)"
+run_by = "maintainer"
+
 [[defaults]]
 field = "timeout"
 value = "25m"
@@ -3873,7 +3905,7 @@ value = "docs/dut/ddr_mc_spec.docx"
 
 [[about]]
 field = "source.spec_sha256"
-value = "c65c09ec77416de6250cb67762c44c4e8da9b8fcf9c36947c19070f7599a4f75"
+value = "450b64365bda8b9b91dccaa8be6a54f7a2358264b07c12f73dfbffd600960c06"
 
 [[about]]
 field = "source.registers"
