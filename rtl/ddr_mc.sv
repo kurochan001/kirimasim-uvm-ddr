@@ -171,6 +171,9 @@ module ddr_mc #(
   assign wr_to_pre  = 6'(cwl) + 6'd4 + 6'(twr);
   assign wr_to_rd_s = 6'(cwl) + 6'd4 + 6'(twtr_s);
   assign wr_to_rd_l = 6'(cwl) + 6'd4 + 6'(twtr_l);
+  // The blocks of the limits take these sums as they are, so their properties cannot see a wrong one
+  ap_sums: assert property (@(posedge clk) rst_n |-> 9'(wr_to_pre) == 9'(cwl) + 9'd4 + 9'(twr) && 9'(wr_to_rd_s) == 9'(cwl) + 9'd4 + 9'(twtr_s)
+                            && 9'(wr_to_rd_l) == 9'(cwl) + 9'd4 + 9'(twtr_l));
 
   for (genvar b = 0; b < 8; b++) begin : g_bank
     logic b_act, b_rd, b_wr, b_pre;

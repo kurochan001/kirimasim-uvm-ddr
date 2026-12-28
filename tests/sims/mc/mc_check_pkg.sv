@@ -153,5 +153,25 @@ package mc_check_pkg;
       other = due && !refresh;
       due   = 1'b0;
     endfunction
+
+    // The commands of a cycle in the order of their phases. Whether a request waited in this cycle shows only after its last
+    // edge, when the bench knows every address and all data that came with it.
+    typedef struct packed {bit precharge; bit unused_row; bit enable; bit refresh;} seen_t;
+    seen_t seen [$];
+
+    function void saw(bit precharge, bit unused_row, bit enable, bit refresh);
+      seen.push_back('{precharge, unused_row, enable, refresh});
+    endfunction
+
+    // Called between two edges with waiting_count.any() of the cycle that has ended. The result is the number of commands
+    // before which the REFRESH had to come.
+    function int judge(bit waited);
+      judge = 0;
+      foreach (seen[n]) begin
+        if (seen[n].precharge) precharge(seen[n].unused_row, seen[n].enable && !waited);
+        else if (other(seen[n].refresh)) judge++;
+      end
+      seen.delete();
+    endfunction
   endclass
 endpackage

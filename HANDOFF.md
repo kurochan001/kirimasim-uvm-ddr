@@ -10,11 +10,11 @@ What the next person or assistant has to know. Keep it short, and change it when
 
 On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. On 2026-12-28 the maintainer gave the go for D5, before the acceptance of D2 to D4, which stays a decision of its own. The steps D6 to D10 each need a go of their own. On 2026-12-28 the maintainer took the recommended answers to the points 19 and 20 of the review of D2, and approved in advance the choices that the session of D2 recommends while it goes on by itself.
 
-D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session has corrected what the review found: one fault of the design, which could keep read bursts waiting for ever, and 17 weak checks. Three more looks on 2026-12-28 found no new fault of the design and 13 more points of the checks, which are corrected too. On the same day the bench of D5 found a [second fault of the design](docs/notes/d2-rtl.md#a-fault-that-the-bench-of-d5-found): `TFAW` did not hold over a quick disable and enable. It is corrected. Nobody has looked at these last corrections yet. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results, the corrections and what is not confirmed. In short:
+D2 is written. Codex has [reviewed](docs/notes/review-d2.md) it, and its session has corrected what the review found: one fault of the design, which could keep read bursts waiting for ever, and 17 weak checks. Four more looks on 2026-12-28 found no new fault of the design and 15 more points of the checks, which are corrected too. On the same day the bench of D5 found a [second fault of the design](docs/notes/d2-rtl.md#a-fault-that-the-bench-of-d5-found): `TFAW` did not hold over a quick disable and enable. It is corrected. Nobody has looked at these last corrections yet. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results, the corrections and what is not confirmed. In short:
 
 - 12 files of RTL in [rtl/](rtl/), beside the registers;
 - 11 formal targets, which pass;
-- 35 planted bugs, which the simulations find. 19 of them also break a property;
+- 36 planted bugs, which the simulations find. 19 of them also break a property;
 - a simulation of each small block and of the whole design with random inputs, `mc_*` and `ddr_mc_*`. They are no UVM bench;
 - the first measurement of section 7.2: every limit holds.
 

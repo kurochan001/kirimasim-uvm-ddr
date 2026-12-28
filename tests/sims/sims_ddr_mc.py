@@ -147,8 +147,8 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
     "mc_queue": _block("mc_queue", ("mc_queue",), "-GQDEPTH=8", "-GQDEPTH=4", "-GQDEPTH=16"),
     "mc_errlog": _block("mc_errlog", ("mc_errlog",)),
     "mc_checks": lambda work: counted(work, "mc_checks", [f"{MC}/mc_check_pkg.sv", f"{MC}/tb_mc_checks.sv", "--seed=1"]),
-    # Any legal limits, then those of DDR4-1600 and DDR4-2400
-    "ddr_mc_rand": _design("ddr_mc_rand", "--seed=1 +SPEED=0 +MAX_PASS=2", "--seed=2 +SPEED=0", "--seed=3", "--seed=4 +SPEED=2400",
+    # The longest sums of CWL, 4 and another limit, any legal limits, those of DDR4-1600 and DDR4-2400, and few requests
+    "ddr_mc_rand": _design("ddr_mc_rand", "--seed=16 +SPEED=0 +SUMS=1 +BURSTS=100", "--seed=1 +SPEED=0 +MAX_PASS=2", "--seed=2 +SPEED=0", "--seed=3", "--seed=4 +SPEED=2400",
                            "--seed=21 +SPEED=0 +RATE=2 +BURSTS=300 +MAX_PASS=4 +POSTPONE=7"),
     # One case after the other: commands of software, counters, interrupts, the turn of the read bursts, and resets
     "ddr_mc_edges": _design("ddr_mc_edges", *(f"--seed=1 +PART={part}" for part in range(5)), bench="tb_ddr_mc_edges"),

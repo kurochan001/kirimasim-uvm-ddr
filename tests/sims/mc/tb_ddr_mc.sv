@@ -44,6 +44,7 @@ module tb;
       trcd = between(4, 31); trp = between(4, 31); tras = between(16, 63); trtp = between(4, 15); trc = between(20, 127); twr = between(8, 31);
       trfc = between(64, 300); trrd_s = between(4, 15); trrd_l = between(4, 15); tfaw = between(16, 63); tccd_l = between(4, 15);
       twtr_s = between(1, 15); twtr_l = between(1, 15); cl = between(9, 24); cwl = between(9, 20);
+      if (option("SUMS", 0) != 0) begin cwl = 20; twr = 31; twtr_s = 15; twtr_l = 15; end   // the longest sums of section 5.7
       trtw = between(cl - cwl + 6 > 4 ? cl - cwl + 6 : 4, 31); trefi = between(200, 400);
     end
     if (option("AGAIN", 0) != 0) begin   // the last ACTIVATE commands still count after a disable and an enable
@@ -225,8 +226,8 @@ module tb;
     if (act_n && code == 3'd2) begin
       bit unused_row = 1'b0;
       for (int b = 0; b < 8; b++) if (is_open[b] && !used[b] && (a[10] || b == 32'(bank))) unused_row = 1'b1;
-      if (own) refresh_next.precharge(unused_row, enable_now && !waits.any());
-    end else if (refresh_next.other(act_n && code == 3'd1)) $error("SHUT: a PRECHARGE for a REFRESH, and then the command code %0d with phy_act_n %b", code, act_n);
+      if (own) refresh_next.saw(1'b1, unused_row, enable_now, 1'b0);
+    end else refresh_next.saw(1'b0, 1'b0, enable_now, act_n && code == 3'd1);
     if (!act_n) begin
       activates++;
       if (is_open[bank]) $error("STATE: ACTIVATE to the open bank %0d", bank);
@@ -392,6 +393,7 @@ module tb;
   int  bare_by = 0;
   always @(negedge clk) begin
     waits.settle();
+    if (refresh_next.judge(waits.any()) != 0) $error("SHUT: a PRECHARGE for a REFRESH, and then another command");
     unfinished = outstanding_reads + outstanding_writes + owed != 0;
     bare_by    = bare;
   end
@@ -572,6 +574,7 @@ module tb;
     if (is_open != 0) $error("END: the banks %b are open", is_open);
     if (own_refreshes < intervals_at_end || own_refreshes > intervals) $error("END: %0d REFRESH commands for %0d to %0d intervals", own_refreshes, intervals_at_end, intervals);
     if (owed != 0 || bare != 0) $error("END: %0d requests have no command, and %0d writes no data", owed, bare);
+    if (refresh_next.seen.size() != 0) $error("END: a command came at the end of the work");
     if (refresh_next.other(1'b0)) $error("END: a PRECHARGE was for a REFRESH that has not come");
   endtask
 
@@ -1087,6 +1090,8 @@ module tb;
       expect_value("ERR_ADDR", 12'h04C, log_addr);
       stop();
       overload();
+      checks++;
+      if (option("SUMS", 0) != 0 && !(exact.exists("TWR") && exact.exists("TWTR_S") && exact.exists("TWTR_L"))) $error("COVER: not each of the longest sums was met exactly");
       checks++;
       if (data_rate < 10 && bare_refreshes == 0) $error("COVER: no REFRESH while the only requests are writes without their data");
       checks++;

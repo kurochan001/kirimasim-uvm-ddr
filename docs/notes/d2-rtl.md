@@ -80,7 +80,7 @@ The ranges of the last two rows differ from those before the review because the 
 
 ## Planted bugs
 
-[mutants/](../../mutants/) has 35 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 26 that the review, its answers, the later looks and the bench of D5 led to. For each of them the simulation fails with the expected report. 19 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
+[mutants/](../../mutants/) has 36 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 27 that the review, its answers, the later looks and the bench of D5 led to. For each of them the simulation fails with the expected report. 19 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
 
 Before the review, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
 
@@ -177,6 +177,15 @@ Codex [looked at both corrections](review-d2.md#fourth-look-2026-12-28) on the s
 
 `mc_checks` tries the judgements of 33 and 34 by themselves. `ddr_mc_edges` has five runs in place of one, since the one took longer than the 300 seconds of a simulation on the Linux system of CI.
 
+### After the fifth look
+
+Codex [looked at these corrections](review-d2.md#fifth-look-2026-12-28) on the same day, found no short wait in the design, and named two more points of the checks.
+
+| # | What was changed |
+| --- | --- |
+| 35 | Whether a PRECHARGE is for a REFRESH now depends on the requests of its own cycle. The bench had used those of the cycle before. `mc_checks` tries a request that comes before, with and after the PRECHARGE, in both orders of the processes |
+| 36 | The property `ap_sums` at the top compares the three sums of `CWL`, 4 and another limit with the registers. The properties of the blocks cannot see a wrong sum. A new run of `ddr_mc_rand` uses the longest sums and has to meet each of them exactly. `top_twtr_short` is the planted bug |
+
 ## What the tools do not take
 
 | What | Tool | Way around |
@@ -189,7 +198,7 @@ Codex [looked at both corrections](review-d2.md#fourth-look-2026-12-28) on the s
 
 | What | How to check it |
 | --- | --- |
-| The corrections after the fourth look, by somebody who did not write them | Codex looks at them |
+| The corrections after the fifth look, by somebody who did not write them | Codex looks at them |
 | That the bench does not share a misreading of the specification with the RTL. One session wrote both | The scoreboard, the model of the DRAM and `ddr_rules` of D4 to D6 |
 | The scheduler with 16 entries, in every order of events | Simulation runs it. In a trial on 2026-12-28 with kirimasim-formal alone, all properties and covers of the queue with 8 and 16 entries and of the scheduler with 8 held, with up to 21 minutes for a target. With 16, the 17 properties of the scheduler held, but 4 of its 7 covers were not reached in 20 samples. That is no pass |
 | After how many cycles a request is served at the latest | No property gives a number. The performance run measures the longest latency under the conditions of section 7.1 |

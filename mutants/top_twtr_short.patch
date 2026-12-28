@@ -1,0 +1,15 @@
+What: The top gives the block of the limits a TWTR_L of 14 for the value 15
+Block: ddr_mc
+Check: ddr_mc_rand
+Expects: LIMIT TWTR_L: 
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -170,7 +170,7 @@
+   // The limits that count from the end of the write data
+   assign wr_to_pre  = 6'(cwl) + 6'd4 + 6'(twr);
+   assign wr_to_rd_s = 6'(cwl) + 6'd4 + 6'(twtr_s);
+-  assign wr_to_rd_l = 6'(cwl) + 6'd4 + 6'(twtr_l);
++  assign wr_to_rd_l = 6'(cwl) + 6'd4 + 6'(twtr_l == 4'd15 ? 4'd14 : twtr_l);
+   // The blocks of the limits take these sums as they are, so their properties cannot see a wrong one
+   ap_sums: assert property (@(posedge clk) rst_n |-> 9'(wr_to_pre) == 9'(cwl) + 9'd4 + 9'(twr) && 9'(wr_to_rd_s) == 9'(cwl) + 9'd4 + 9'(twtr_s)
+                             && 9'(wr_to_rd_l) == 9'(cwl) + 9'd4 + 9'(twtr_l));

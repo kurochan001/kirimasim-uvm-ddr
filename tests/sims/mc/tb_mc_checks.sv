@@ -232,6 +232,28 @@ module automatic tb;
     endcase
   endfunction
 
+  // The same with the requests at the edges. A READ ends the last request in the cycle 10. A PRECHARGE of the used row follows,
+  // and the ACTIVATE for a new request in the cycle 20. It is legal when the new request came no later than the PRECHARGE.
+  // first says which of two processes runs first at an edge.
+  function automatic bit promise_timeline(int pre_at, int new_at, bit first);
+    promise_check check = new();
+    waiting_count waits = new();
+    promise_timeline = 1'b0;
+    waits.came = 1;
+    for (int cycle = 5; cycle < 25; cycle++) begin
+      for (int process = 0; process < 2; process++) begin
+        if (1'(process) == first && cycle == new_at) waits.came++;
+        if (1'(process) != first) begin
+          if (cycle == 10 || cycle == 21) begin check.saw(1'b0, 1'b0, 1'b1, 1'b0); waits.went++; end
+          if (cycle == 20) check.saw(1'b0, 1'b0, 1'b1, 1'b0);
+          if (cycle == pre_at) check.saw(1'b1, 1'b0, 1'b1, 1'b0);
+        end
+      end
+      waits.settle();
+      if (check.judge(waits.any()) != 0) promise_timeline = 1'b1;
+    end
+  endfunction
+
   initial begin
     int legal = 0, illegal = 0, legal_limit = 0, passes = 0;
     bit wrong, by_passes;
@@ -280,6 +302,10 @@ module automatic tb;
       string legal_ones [$] = '{"CA", "CCAAA", "UR", "URA", "UCCR", "IR", "ICR", "CR", "CURA", "RA", "UUIRCA"}, wrong_ones [$] = '{"UA", "IA", "UCA", "CUA", "ICA", "URIA", "CAUA"};
       foreach (legal_ones[n]) begin checks++; if (promise_wrong(legal_ones[n])) $error("PROMISE: %s does not pass", legal_ones[n]); end
       foreach (wrong_ones[n]) begin checks++; if (!promise_wrong(wrong_ones[n])) $error("PROMISE: %s passes", wrong_ones[n]); end
+    end
+    for (int pre_at = 10; pre_at < 16; pre_at++) for (int new_at = 6; new_at < 19; new_at++) for (int first = 0; first < 2; first++) begin
+      checks++;
+      if (promise_timeline(pre_at, new_at, 1'(first)) !== (pre_at > 10 && new_at > pre_at)) $error("PROMISE: a PRECHARGE in the cycle %0d, a new request in %0d", pre_at, new_at);
     end
     $display("ORDERS %0d with an order, %0d without", legal, illegal);
     $display("PASSES %0d keep the limit, %0d break it alone", legal_limit, passes);
