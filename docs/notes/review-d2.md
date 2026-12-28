@@ -274,3 +274,31 @@ At `2ea0886` with kirimasim 0.7.4 and separate output directories, I ran the fol
 - `python3 scripts/dv.py formal --block mc_limits mc_bank mc_refresh mc_sched --jobs 2` reported `4 of 4 targets pass` with 9, 11, 11 and 17 assertions at two samples. Only kirimasim-formal answered for `mc_limits.ap_sound` and the scheduler. The native engine timed out on the former and refused operand widths on the latter. The scheduler still assumes seven outside contracts.
 
 The strategy workbook did not change in these two commits. I did not repeat full CI or prove all top-level histories. To check those boundaries, drive legal APB changes between busy stretches in both directions, compare against absolute pin deadlines and add the port inequalities of 32 to the induction check. No approval is recorded.
+
+## Fifth look, 2026-12-28
+
+I checked `d0c1372` and `eb14229` and the [record after the fourth look](d2-rtl.md#after-the-fourth-look). I found no short wait in the submitted design. At the boundary of `mc_limits` I found no way to shorten a wait while satisfying all the properties under their stated assumptions. Before that boundary, a wrong input can escape every scheduled D2 simulation of the top (36). Both findings concern the checks.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 35 | check | `tb_ddr_mc.sv:225–229,335–342,393–397,423`, `mc_check_pkg.sv:80–96` | 1.4#12, 5.6#4, #9, Q-34 | The PRE of cycle c uses the waiting count for c−1. This misses a required REF immediately after the last service and can reject a legal conflict when a request arrives with PRE. | P below, both process orders. | Queue that cycle's command events in phase order, including the unused-row and enable flags. Apply them after `waits.settle()`, with the arrivals through c and completions through c−1. Flush the queue before the end check. |
+| 36 | check | `ddr_mc.sv:171–173`, `sims_ddr_mc.py:151–169` | 4.3#29, 5.7#17 | A wrong same-group write-to-read distance can enter the block as an in-range input. The local properties then enforce the shorter value. | W below, five top groups pass with the fault, 25 errors with one extra seed. | Add the seed and require an exact distance at TWTR_L 15. Check all three derived waits at the integration boundary against the register fields with wide arithmetic. |
+
+### Evidence
+
+P. I drove the existing `owe`, `command` and `settle` in a copy, with ENABLE high, TRTP 4, TRP 11 and a previously requested READ. Use bank 0, ACT of row 0 at slot 0 and READ at 40. Settle at each cycle boundary around PRE. With no request waiting at PRE 44, accept a request for row 1 in the next cycle and issue ACT 64. Result `due=0` and exit 0. Moving PRE to 48 with one more settled empty cycle gives `SHUT`. Now accept the new AR in the cycle of PRE 48. The row was used and a conflict justifies PRE. Both orders of acceptance and PRE give `due=1` and `SHUT`. The delayed count at line 423 is correct because that call explicitly judges c−1. The class tests alone do not exercise this alignment.
+
+I also replayed each cycle’s queued events after the falling-edge count in the sparse seed 21 simulation. The submitted design gave zero reports either way. With `sched_opens_before_refresh` the existing check gave 18 and the aligned check gave 13. The fault remains observable. These are counts, not a classification of each difference.
+
+W. In a copy only, replace the last term of `wr_to_rd_l` with `6'(twtr_l == 4'd15 ? 4'd14 : twtr_l)`. The local proof has no register input against which to check the conversion. `python3 tests/sims/run.py --only ddr_mc_again ddr_mc_rand ddr_mc_shapes ddr_mc_perf ddr_mc_edges` reported five pass lines with 25 variant logs and zero errors. With the same top bench and `--seed=16 +SPEED=0 +BURSTS=60`, CWL 18 and TWTR_L 15 require 37. The submitted design gave `CHECKS 62806`, exit 0. The copy gave 25 occurrences of `LIMIT TWTR_L: 36 slots, at least 37`, exit 1. This is a programmed-limit test under 4.3.
+
+### Points 32–34
+
+- 32. The ages after a command first see its sampled settings. An intervening edit cannot prevent that comparison. Then `ap_runs_down` preserves the remaining RRD, column and turnaround distances and shifts the individual ACT waits on ACT. `act_exact` now requires the larger operand on both ports. TRFC has a separate age check. The contract requires zero refresh wait at rest and unchanged settings across consecutive running cycles. The upper bound `old_left_q` alone would not establish any minimum.
+- I drove 45,000 block cycles from an independent absolute-slot calculation (Python random seed 707). It compared all seven ports, with 11,759 settings draws, 7,735 stopped cycles, 9,086 ACTs, 1,142 reads, 13,241 writes and 80 refreshes. Result `SAMPLES 45000`, exit 0. One pending property at finish. In a separate copy, allowing rest with up to five bank slots left broke `mc_bank.am_rest` in both restart seeds.
+- 33. `distances` retains the latest absolute deadline by kind and source bank, and the four TFAW origins keep separate limits. Repeating T4 with TRC 20 to 127 and back gave `AGAIN 63` and `CHECKS 112513` without the old rejection.
+- 34. `promise_check` preserves the obligation through further PREs and accepts a used-row conflict. The outstanding issue is 35.
+
+At `eb14229` with kirimasim 0.7.4, `python3 tests/sims/run.py --only mc_waits mc_checks ddr_mc_again ddr_mc_rand` reported four pass lines. The first two printed `CHECKS 849324` and `CHECKS 484964`. Both restart seeds reached `AGAIN 63`. `python3 scripts/mutate.py --only limits_window_hidden limits_lost_at_rest sched_opens_before_refresh` detected all three by ACT0, TFAW and SHUT respectively. With `--formal --jobs 1` on the first two, both engines and replay found `ap_exact` and `ap_runs_down` at sample 1.
+
+`python3 scripts/dv.py formal --block mc_limits --jobs 1` reported 9/9 assertions at two samples and 5/5 covers. Only kirimasim-formal answered `ap_sound`. The native query timed out. I used disposable copies in `work/`, with some simulations overlapping formal runs. I did not repeat full CI or prove all top histories. To check the remaining interface assumptions, bind the register equations and the handover conditions at the top and exercise the boundary cases above. No approval is recorded.
