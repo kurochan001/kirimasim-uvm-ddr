@@ -366,3 +366,33 @@ I rechecked `7a81e51`. Point 39 is addressed. In `tb_ddr_mc.sv:229–235,400–4
 - I separately forced the count to zero, forced it to two and left the duty set with the correct count of one. Each change failed on all three ACT cycles. Both old faults of 38 still failed separately.
 
 I used kirimasim 0.7.4 in copies under `work/`. `python3 tests/sims/run.py --only mc_checks ddr_mc_again` gave two pass lines, `CHECKS 485140` for the class test, `AGAIN 63` twice and `CHECKS 52424` for the duty run. I also traced all six cases at 1600 with seed 2 and 2400 with seed 1. The default duty run ended with 19 property attempts pending. This checks the bench with a synthetic PRE. I did not repeat full CI or formal proofs. The RTL reachability check described under 38 remains open. No approval is recorded.
+
+## Reachability for 38 and 39, 2026-12-28
+
+I checked `ed5ffbe`. I found no new fault. The scheduler cannot issue the idle PRE of the Q-38 example with zero debt while enabled. An all-bank PRE at zero debt can still be part of ending work (5.1#6). The synthetic history in the bench remains useful for checking 5.6#9.
+
+- `mc_sched.sv:179–207,364`. `ap_why` requires a waiting request for a one-bank PRE and either `want` or `close` for PREA. The first test alone does not identify the waiting bank or row. I added a check in a copy for a valid request to a different row of that same bank. It held in the two-sample scheduler target. `mc_refresh.sv:33–43,109` gives `close` only while draining without work, and `ap_due` needs current debt for `want`. The tick ending the first interval cannot stand in for current debt.
+- `mc_sched.sv:210–217,227–242,334–347`. The new term of `sound` is inductive. Reset clears both `closing_q` and the open mask. Entry needs PREA for a wanted refresh. PREA clears the mask and excludes a simultaneous ACT. While the latch stays set, `stop` prevents reopening. Thus the latch alone cannot cause another PREA through `shut`. The standalone proof uses `am_open` for the actual mask. `am_first` constrains the initial non-reset state and `ap_sound` checks the successor. In separate copies, closing all banks just because no request waited broke `ap_why` at sample 0. Setting the latch on ACT broke `ap_sound` at sample 1.
+
+### Runs
+
+I ran `python3 scripts/dv.py formal` with `--jobs 1` in copies under `work/`. The counts include three queue contracts checked as assertions in each scheduler target. The scheduler targets keep the seven external assumptions listed in the block record.
+
+| Target | Assertion samples | Assertions | Covers | Checkers |
+| --- | --- | --- | --- | --- |
+| `mc_refresh` | 2 | 12/12 | 3/3 | Both |
+| `mc_sched` | 2 | 18/18 | 7/7 | kirimasim-formal |
+| `mc_sched_reset` | 7 | 18/18 | 7/7 | kirimasim-formal |
+
+`refresh_wanted_early` failed `ap_due` in simulation, with both formal checkers at sample 0 and in replay.
+
+### Connection check
+
+In a separate temporary harness I connected the implementations of `mc_queue`, `mc_sched`, `mc_refresh` and eight `mc_bank` instances as in `ddr_mc`, including `work` and the delayed column indication. Request, register and timing inputs were free. No block assumptions were imported. A separate bit records PREA with `want` until REF or reset. For a two-sample induction check the first sample was reset or satisfied all of these conditions, which were checked again on the successor.
+
+- Debt is at most 9 and is zero outside `run`.
+- The bit equals `closing_q`. While set, `run` holds, debt is positive and no bank is open.
+
+Without the bound of 9 my initial state admitted debt 15 wrapping to zero. I included the bound in the invariant checked on the next sample. With it, kirimasim-formal checked the invariant and six consequences for each queue depth from 4 to 16. They exclude the idle zero-debt PRE, an intervening command and handover with the bit set. At queue depth 4, forgetting the latch or leaving bank 1 out of PREA broke the invariant. From reset the covers reached PREA for a debt, REF while disabled with the bit set, and PREA at zero debt for shutdown. Those covers use unconstrained timings.
+
+This checks safety at command selection. It does not prove eventual service, all register and AXI contracts or delivery through the registered PHY interface. To check delivery, follow the selected slot through `mc_dfi` with reset and software handover. I did not run full CI. No approval is recorded.
