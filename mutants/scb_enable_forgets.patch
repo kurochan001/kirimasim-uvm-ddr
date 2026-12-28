@@ -1,0 +1,15 @@
+What: The scoreboard forgets at an enable that a row was closed for a REFRESH
+Block: tb/env
+Check: ddr_scoreboard
+Expects: request before the REFRESH, after an enable: missing SCB_REASON
+--- a/tb/env/ddr_mc_scoreboard.svh
++++ b/tb/env/ddr_mc_scoreboard.svh
+@@ -733,7 +733,7 @@
+     if (value) begin
+       next_tick = cycle + 1 + int'(stored[R_REFRESH][12:0]);
+       debt.clear(); refresh_time.clear();
+-      open_banks = '0;
++      open_banks = '0; closed_unused = 1'b0; closed_early = 1'b0;
+     end else begin
+       disabled_at = cycle;
+       draining = 1'b1; drain_from = cycle + 1; unsure_ticks = 0;

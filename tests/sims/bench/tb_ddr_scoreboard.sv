@@ -477,6 +477,30 @@ module tb;
     if (p.bad("a reset")) begin p.frames[44].rst_n = 1'b0; p.pins_to = 44; end
   endfunction
 
+  // Story 10: the idle block closes a row for a refresh that is not due yet. A disable, a REFRESH of software and an enable follow, and the
+  // next command of the block has to be the REFRESH all the same
+
+  function automatic void story_again(player p);
+    place_t   a = place_of(2'd1, 32'h40);
+    bit [2:0] bank = {a.group, a.bank};
+    int       on = 50, tick = on + 1 + 64;
+    p.apb(3, 1'b1, R_PINS, 32'h3); p.pins_from = 5;
+    p.apb(5, 1'b1, R_REFRESH, 32'h0007_0040); p.apb(7, 1'b1, R_CTRL, 32'h1);
+    p.address(10, 1'b0, 4'd1, 32'h40, 1); p.command(14, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
+    p.command(17, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(24, 4'd1, 64'h0, 1'b1);
+    p.command(30, 0, ddr_pkg::PRECHARGE, bank);
+    p.apb(34, 1'b1, R_CTRL, 32'h0);
+    p.apb(41, 1'b1, R_SW_CMD, 32'h0002_0000); p.command(42, 0, ddr_pkg::REFRESH);
+    p.apb(on, 1'b1, R_CTRL, 32'h1);
+    if (p.bad("request before the REFRESH, after an enable")) begin
+      p.address(on + 5, 1'b0, 4'd1, 32'h40, 1); p.command(on + 8, 0, ddr_pkg::ACTIVATE, bank, 17'(a.row));
+      p.command(on + 11, 0, ddr_pkg::READ, bank, {7'h0, a.column, 3'b000}); p.beat(on + 18, 4'd1, 64'h0, 1'b1);
+      p.command(tick + 2, 0, ddr_pkg::PRECHARGE, bank);
+    end
+    p.command(tick + 6, 0, ddr_pkg::REFRESH);
+    p.need(tick + 12);
+  endfunction
+
   // The parts -------------------------------------------------------------------------------------------------------------------------------------
 
   class test extends uvm_test;
@@ -508,6 +532,7 @@ module tb;
         "limits":  story_limits(p);
         "reset":   story_reset(p);
         "clear":   story_clear(p);
+        "again":   story_again(p);
         "speed":   begin story_speed(p); perf.start(3, 2); end
       endcase
       $display("PART %s, %s: %s", story, fault == "" ? "no fault" : fault, labels);
@@ -707,6 +732,8 @@ module tb;
       play("clear", "a REFRESH counts after a clear 2 cycles later", "SCB_REGISTER");
       play("clear", "legal, a clear takes a REFRESH that comes 4 cycles later", "");
       play("clear", "a clear takes a REFRESH that comes 5 cycles later", "SCB_REGISTER");
+      play("again", "", "");
+      play("again", "request before the REFRESH, after an enable", "SCB_REASON");
       play("speed", "", "");
       play("speed", "a setting is not the reset value", "PERF_CONDITIONS");
       play("speed", "a gap in the addresses", "PERF_CONDITIONS");

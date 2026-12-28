@@ -451,7 +451,7 @@ class ddr_mc_scoreboard extends uvm_component;
   endfunction
 
   // A PRECHARGE needs a reason (section 5.6): a request for another row, the end of the work, or a REFRESH. If it is the last one,
-  // the REFRESH has to be the next command.
+  // the REFRESH has to be the next command of the block, also after a disable (5.6#9). A REFRESH of software is none of the block.
   protected function void close_banks(bit [7:0] banks, int slot);
     bit the_end = draining && unserved == 0;
     for (int b = 0; b < 8; b++)
@@ -733,7 +733,7 @@ class ddr_mc_scoreboard extends uvm_component;
     if (value) begin
       next_tick = cycle + 1 + int'(stored[R_REFRESH][12:0]);
       debt.clear(); refresh_time.clear();
-      open_banks = '0; closed_unused = 1'b0; closed_early = 1'b0;
+      open_banks = '0;
     end else begin
       disabled_at = cycle;
       draining = 1'b1; drain_from = cycle + 1; unsure_ticks = 0;
