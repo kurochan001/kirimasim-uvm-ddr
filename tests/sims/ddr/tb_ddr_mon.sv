@@ -87,11 +87,13 @@ module tb;
   always begin
     automatic slot_t s;
     phy_cmds.next_slot(phy_seen, s);
+    same($sformatf("phy slot %0d time", s.slot), s.at_ps, 64'(watch.now()));
     if (phy_want.size() == 0) $error("WRONG phy: slot %0d is one too many", s.slot); else compare("phy", s, phy_want.pop_front());
   end
   always begin
     automatic slot_t s;
     pin_cmds.next_slot(pin_seen, s);
+    same($sformatf("pins slot %0d time", s.slot), s.at_ps, 64'(watch.now() - 1));  // the monitor gives it 1 ps after its edge
     if (times_only) begin end
     else if (pin_want.size() == 0) $error("WRONG pins: slot %0d is one too many", s.slot); else compare("pins", s, pin_want.pop_front());
   end
@@ -331,7 +333,7 @@ module tb;
       automatic int unsigned n;
       automatic longint      first;
       pins.cke = 1'b0; ck(1, 1000); n = pin_cmds.slot_count;
-      #2; pins.reset_n = 1'b0; first = longint'($realtime * 1000.0); #30; pins.reset_n = 1'b1; #30; pins.reset_n = 1'b0; #30; pins.reset_n = 1'b1;
+      #2; pins.reset_n = 1'b0; first = watch.now(); #30; pins.reset_n = 1'b1; #30; pins.reset_n = 1'b0; #30; pins.reset_n = 1'b1;
       ck(2, 1000);
       same("first fall", pin_cmds.slots[n % pin_cmds.DEPTH].reset_ps, 64'(first)); same("last fall", 64'(pin_cmds.reset_fell - first), 64'd60_000);
       same("no fall", pin_cmds.slots[(n + 1) % pin_cmds.DEPTH].reset_ps, 64'd0);
@@ -361,7 +363,16 @@ module tb;
   endtask
 
   // The clock, with other lengths of the cycle and of the time at 1 now and then. Neither edge but the rising one says where the middle is
+  // With +AFTER=<seconds> everything comes that much later. The time in ns has less than 1 ps of room in a real number after 4400 s
+  ps_watch watch ();
+
+  task automatic wait_long();
+    automatic int seconds = 0;
+    if ($value$plusargs("AFTER=%d", seconds)) begin repeat (seconds) #1s; #0.781; end
+  endtask
+
   initial begin
+    wait_long();
     #2.5;
     while (!clk_stands) begin
       if ($urandom_range(3) == 0) begin
@@ -375,6 +386,7 @@ module tb;
   initial begin
     pins.ck_t = 1'b0; pins.ck_c = 1'b1;
     phy_reader.cmds = phy_cmds; pin_reader.cmds = pin_cmds;
+    wait_long();
     fork phy_reader.run(); pin_reader.run(); join_none
     fork phy_side(2500); begin pin_side(5000, 1250); pin_side(3000, 833); end join
     #5;
@@ -397,4 +409,13 @@ module tb;
     $display("CHECKS %0d", checks);
     $finish;
   end
+endmodule
+
+// The time in whole ps
+module ps_watch;
+  timeunit 1ps; timeprecision 1ps;
+
+  function automatic longint now();
+    return longint'($time);
+  endfunction
 endmodule

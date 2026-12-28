@@ -385,6 +385,28 @@ module tb;
     end
   endtask
 
+  // CK stands still, and RESET_n falls exactly 9 intervals of the device after the ACTIVATE, or 1 ps later. RESET_n falls at the start of a
+  // slot and CK rises 416 ps later, so a whole number of slots less this time is 9 intervals, or 1 ps more. A time that is not kept in
+  // whole ps goes wrong only at some edges, and not for periods such as 1250 ps. So the period is 833 ps, and the edges move from part to part
+  task automatic by_the_ps();
+    d.rules_on(rules_from(DEV_POSTPONED, DEV_ROW));
+    for (int n = 0; n < 8; n++) for (int k = 0; k < 2; k++) begin
+      automatic longint first;
+      automatic int     slots = k ? 294 : 292;
+      automatic rule_e  late[3] = '{DEV_POSTPONED, DEV_GAP, DEV_ROW};
+      d.align(); d.period = 834; d.idle(4 * n + 4); d.period = 833; d.settle();
+      if (k) foreach (late[m]) d.want(late[m], 0, 1);
+      d.begin_part($sformatf("device_reset_by_ps_%0d_%0d", k, n));
+      d.pin_cfg.trefi_ps = (slots * 833 - 416 - k) / 9;
+      first = d.t; d.cmd(ACTIVATE, 1, 5); d.idle(19);
+      d.ck = 1'b0; d.until_slot(first + slots);
+      d.reset_n = 1'b0; d.cke = 1'b0; d.idle(24); d.align();
+      d.ck = 1'b1; d.idle(8); d.reset_n = 1'b1; d.cke = 1'b1; d.idle(24);
+      d.end_part();
+    end
+    d.pin_cfg.trefi_ps = 400_000; d.period = 1250;
+  endtask
+
   // With TRFC / 4 + 40 at TREFI or above there is no limit (5.8). The debt stops at 9, and what is lost is not paid
   task automatic without_limit();
     automatic limits_t l = d.phy_lim, kept = l;
@@ -545,6 +567,7 @@ module tb;
     d.set_speed(1600); interval(200);
     d.first_reset();
     if ($value$plusargs("FULL=%d", full)) begin full_length(1600); full_length(2400); d.finish(); end
+    if ($test$plusargs("BY_PS")) begin by_the_ps(); d.finish(); end
     if ($test$plusargs("DEADLINES")) begin for (int phase = 0; phase < 4; phase++) begin deadlines(phase); resets(phase); late_before_proof(phase); end d.finish(); end
     for (int phase = 0; phase < 4; phase++) begin
       interval(phase == 0 ? 64 : $urandom_range(150, 64));
@@ -561,7 +584,7 @@ module tb;
     d.period = 1250; d.settle();
     across_control();
     interval(200); d.pin_cfg.trefi_ps = 400_000; d.settle();
-    resets_after_9();
+    resets_after_9(); by_the_ps();
     d.finish();
   end
 endmodule

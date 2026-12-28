@@ -75,8 +75,9 @@ def wrong_reports(log: str) -> tuple[list[str], set[str]]:
     return reasons if parts else [*reasons, "the log has no part"], seen
 
 
-def bench(work: Path, name: str, top: str, arguments: tuple[str, ...] = ("--seed=1",), owner: str = "") -> list[str]:
-    code, log, result = simulate(work, name, [*CHECKER, f"{TESTS}/{top}.sv", *arguments])
+def bench(work: Path, name: str, top: str, arguments: tuple[str, ...] = ("--seed=1",), owner: str = "",
+          limit: str = "1ms") -> list[str]:
+    code, log, result = simulate(work, name, [*CHECKER, f"{TESTS}/{top}.sv", *arguments], limit)
     reasons, seen = wrong_reports(log)
     if not reasons:
         reasons = [f"scripts/verdict.py says: {fault}" for fault in verdict.part_faults(log) or []]
@@ -94,21 +95,25 @@ def numbers() -> dict[str, tuple[int, int]]:
     return {name: (int(slow, 0), int(fast, 0)) for name, slow, fast in rows}
 
 
-def ddr_mon(work: Path) -> list[str]:
-    reasons = counted(work, "ddr_mon", [*FILES, f"{TESTS}/tb_ddr_mon.sv", "--seed=1"])
-    log = (work / "ddr_mon.log").read_text(encoding="utf-8", errors="replace")
+def ddr_mon(work: Path, name: str = "ddr_mon", arguments: tuple[str, ...] = (), limit: str = "1ms") -> list[str]:
+    reasons = counted(work, name, [*FILES, f"{TESTS}/tb_ddr_mon.sv", "--seed=1", *arguments], limit=limit)
+    log = (work / f"{name}.log").read_text(encoding="utf-8", errors="replace")
     given = {name: (int(slow), int(fast)) for name, slow, fast in re.findall(r"^SPEC (\w+) (\d+) (\d+)$", log, re.MULTILINE)}
     wanted = numbers()
     return reasons + [f"{name} is {given.get(name)} in ddr_rules_pkg.sv, and {wanted.get(name)} in section 5.3"
                       for name in sorted(given.keys() | wanted.keys()) if given.get(name) != wanted.get(name)]
 
 
+LATE = ("+AFTER=4500",)
 SIMS = {
     "ddr_mon": ddr_mon,
     **{f"ddr_rules_{name}": partial(bench, name=f"ddr_rules_{name}", top=f"tb_ddr_{name}", owner=name) for name in OWNERS if name != "deadlines"},
     # The same bench as for the refresh. Both together would be too long for one simulation
     "ddr_rules_deadlines": partial(bench, name="ddr_rules_deadlines", top="tb_ddr_refresh", arguments=("--seed=1", "+DEADLINES"), owner="deadlines"),
     "ddr_rules_random": partial(bench, name="ddr_rules_random", top="tb_ddr_random"),
+    # The same after 4500 s with CK at rest, where a time that is kept as a real number of ns is wrong by 1 ps now and then
+    "ddr_mon_late": partial(ddr_mon, name="ddr_mon_late", arguments=LATE, limit="4501s"),
+    "ddr_rules_late": partial(bench, name="ddr_rules_late", top="tb_ddr_refresh", arguments=("--seed=1", "+BY_PS", *LATE), limit="4501s"),
     # The long waits of the start and the interval of the device at their full length
     "ddr_rules_full_1600": partial(bench, name="ddr_rules_full_1600", top="tb_ddr_start", arguments=("--seed=1", "+FULL=1600")),
     "ddr_rules_full_2400": partial(bench, name="ddr_rules_full_2400", top="tb_ddr_start", arguments=("--seed=1", "+FULL=2400")),

@@ -58,9 +58,9 @@ def sources(block: str) -> list[str]:
         return next(entry["sources"] for entry in tomllib.load(file)["block"] if entry["name"] == block)
 
 
-def counted(work: Path, name: str, arguments: list[str]) -> list[str]:
-    """Run a testbench that calls $error for each fault and ends with a line CHECKS <number>."""
-    code, log, result = simulate(work, name, arguments)
+def counted(work: Path, name: str, arguments: list[str], **more: str) -> list[str]:
+    """Run a testbench that calls $error for each fault and ends with a line CHECKS <number>. `more` goes on to simulate()."""
+    code, log, result = simulate(work, name, arguments, **more)
     reasons = [line.strip() for line in log.splitlines() if re.search(r"\b(?:error|fatal): ", line)][:5]
     if code != 0 or not isinstance(result, dict) or result.get("end", {}).get("reason") != "finish":
         reasons.append(f"exit code {code}, without a normal end")

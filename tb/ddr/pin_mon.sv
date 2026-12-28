@@ -9,7 +9,7 @@
 // RESET_n works without the clock. When it falls at the edge itself, the reset comes first, and the command of this slot does not
 // count (Q-25). The fall may come later in the same time step than the edge, so the monitor gives each slot 1 ps after its edge.
 module pin_mon (ddr4_if pins, ddr_cmd_if out);
-  timeunit 1ns; timeprecision 1ps;
+  timeunit 1ps; timeprecision 1ps;                 // so $time is a whole number of ps. A real number of ns has no room for one after 4400 s
   import ddr_rules_pkg::*;
 
   clocking cb @(posedge pins.ck_t);
@@ -18,13 +18,13 @@ module pin_mon (ddr4_if pins, ddr_cmd_if out);
     input bg = pins.bg, ba = pins.ba, a = pins.a, odt = pins.odt;
   endclocking
 
-  always @(pins.reset_n or pins.cke) out.pins_are(pins.reset_n, pins.cke, longint'($realtime * 1000.0));
+  always @(pins.reset_n or pins.cke) out.pins_are(pins.reset_n, pins.cke, longint'($time));
 
   longint slot = 0, edge_ps = -1, period = 0;
   bit     started = 1'b0;
 
   always @(cb) begin
-    automatic longint now = longint'($realtime * 1000.0), length = now - edge_ps;
+    automatic longint now = longint'($time), length = now - edge_ps;
     automatic slot_t  s;
     // CK is regular as long as each period is that before it, within 2 %, and CK_c is the other half of the pair
     if (edge_ps < 0 || cb.ck_c !== 1'b1) begin out.ck_ps = 0; out.ck_clocks = 0; period = 0; end

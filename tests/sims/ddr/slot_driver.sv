@@ -64,8 +64,10 @@ module slot_driver;
   endtask
 
   initial begin
+    automatic int seconds = 0;
     pins.ck_t = 1'b0; pins.ck_c = 1'b1;             // the values after a reset, so that the first slots are known
     dfi.phy_reset_n = 1'b0; dfi.phy_cke = 1'b0; dfi.phy_cs_n = '1; dfi.phy_wrdata_en = '0; dfi.phy_rddata_en = '0; dfi.phy_rddata_valid = 1'b0;
+    if ($value$plusargs("AFTER=%d", seconds)) begin repeat (seconds) #1s; #0.781; end  // the whole test comes that much later
     forever one_cycle();
   end
 

@@ -6,7 +6,7 @@
 // It reads the signals as a register does, at the rising edge of clk, so what drives them has to use <=. Before the first
 // edge in reset the outputs of the block are not specified (section 3), and the monitor gives nothing.
 module dfi_mon (dfi_if dfi, ddr_cmd_if out);
-  timeunit 1ns; timeprecision 1ps;
+  timeunit 1ps; timeprecision 1ps;                 // so $time is a whole number of ps. A real number of ns has no room for one after 4400 s
   import ddr_pkg::*;
   import ddr_rules_pkg::*;
 
@@ -35,7 +35,7 @@ module dfi_mon (dfi_if dfi, ddr_cmd_if out);
                     dfi.phy_ba, dfi.phy_a, dfi.phy_wrdata, dfi.phy_wrdata_mask};
   always @(outputs) begin
     automatic stood_t v;
-    v.from = longint'($realtime * 1000.0); v.value = outputs;
+    v.from = longint'($time); v.value = outputs;
     if (stood.size() > 0 && stood[$].from == v.from) void'(stood.pop_back());
     stood.push_back(v);
   end
@@ -75,7 +75,7 @@ module dfi_mon (dfi_if dfi, ddr_cmd_if out);
   endfunction
 
   always @(posedge dfi.clk) begin
-    automatic longint now = longint'($realtime * 1000.0);
+    automatic longint now = longint'($time);
     automatic slot_t  s;
     second_half(now);
     if (after_reset) begin
