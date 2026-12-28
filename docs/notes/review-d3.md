@@ -141,3 +141,18 @@ I replayed the logs and result files from E, V, L and both manager patches above
 - 13. The short column wait no longer matched `ap_trc` in either simulation. `ap_trcd` still matched it, and `bank_trc_lost` still matched `ap_trc`. Both manager patches matched their unexpected reports on each saved seed. The stop and detection decisions agreed in all 15 comparisons.
 
 `test_mutate.py` and `test_sims.py` gave 14 and 10 tests, both OK. These checks cover the examples above. I did not repeat full CI or validate the item path. For that path, run a measurement failure and an elaboration failure separately and check which one earns credit.
+
+## Live runs of the matcher, 2026-12-28
+
+I rechecked `990a398` with fresh simulations. Points 12 and 13 still have the results above. The shared rule uses word boundaries. It can receive a missing report from an incomplete part or a wrong assertion name from a source location. Both problems precede the comparison of names.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15 | check | `scripts/evidence.py:32–37`, `scripts/verdict.py:71–88` | D3 mutation contract | End of file closes the last part even when the run broke off before the expected check. A missing report can then earn credit while the assertion is intact. | A below, only 5 of 52 parts. | For missing evidence require the part to have ended, e.g. by a following part marker or a verified completion marker. Treat a truncated last part as incomplete. A normal finish reason alone is insufficient. |
+| 16 | check | `scripts/evidence.py:26–29`, `scripts/sim.py:183–194` | Mutation contract, labels | The backward scan for a multiline property can attribute an unlabelled failure to a previous complete assertion. The resulting name matches exactly. | B below, 6,000 failures on line 56, zero on 54. | Resolve the statement containing the failing location. Stop at an intervening statement boundary or another assertion. Leave ambiguous locations unnamed. |
+
+A. With `Check: axi4_rules` and `Expects: ready_known: missing ap_ready_known` add `always @(negedge clk) if (rst_n && $isunknown(wready)) $fatal(1, "STOP: cannot sample WREADY");` before `ap_ready_known` in `axi4_if.sv`. In a separate copy use `$finish;` there. Both gave `detected` after part 5 at 3690 ns, before the unchanged assertion would sample at 3695 ns. The two result files say `fatal` and `finish`. The control reached `PART end:` at the end of the 52 parts. Making only the assertion always true also reached the end and correctly counted as missing.
+
+B. With `Check: mc_map` and `Expects: ap_map2` insert `assert property (@(posedge clk) rst_n |-> mode != 2'd1);` at `rtl/mc_map.sv:56`. Only the new assertion failed. The result was `detected  unlabelled  ap_map2`. Adding `ap_control:` to that line gave `MISSED` with the same 6,000 failures. The existing `map_bank_or` gave 2,824 failures on line 54 and was correctly detected.
+
+I used `python3 scripts/mutate.py --only` in copies under `work/` with kirimasim 0.7.4. For `mgr_read_after_end`, after making the local UVM release available, the clean control ran both seeds. The patch ran only seed 1 and gave the expected address-cycle error at wait 9. I did not rerun the full mutation suite or CI. Add A and B to the regression and check both the result and the stop decision.
