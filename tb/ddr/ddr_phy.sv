@@ -18,7 +18,8 @@
 //
 // Reports go through $error and begin with one of these labels:
 //   PHY_CLOCK    the period of clk has changed
-//   PHY_LATE     the interface changed in the second half of a cycle, also if it changed back. The next edge of clk brings the report
+//   PHY_LATE     the interface changed in the second half of a cycle, also if it changed back. The next edge of clk brings the report.
+//                Bits that a command leaves open may change between 0 and 1, but not to X or Z
 //   PHY_PIN      phy_reset_n, phy_cke, phy_cs_n or an enable is X or Z
 //   PHY_SETTING  delay_min or delay_max is out of range
 //   PHY_SLOTS    phy_rddata_en was 1 for a number of slots that makes no whole line
@@ -83,17 +84,17 @@ module ddr_phy #(
   endfunction
 
   // What a slot does not specify means nothing, and may change at any time: the rest of a slot without a command or data, and
-  // with a command the bits that the table of section 2.4 leaves open
+  // with a command the bits that the table of section 2.4 leaves open. But these bits still have to be 0 or 1, and x ^ x is X
   function automatic slot_t meaning(input slot_t s);
     if (s.wr === 1'b0) {s.data, s.mask} = '0;
     if (s.cs_n === 1'b1) {s.act_n, s.bg, s.ba, s.a} = '0;
     else if (s.act_n === 1'b1) case (s.a[16:14])
-      3'd1: {s.bg, s.ba, s.a[13:0]} = '0;                                 // REFRESH
+      3'd1: {s.bg, s.ba, s.a[13:0]} ^= {s.bg, s.ba, s.a[13:0]};           // REFRESH
       3'd2: begin                                                         // PRECHARGE. Bit 10 chooses all banks
-        {s.a[13:11], s.a[9:0]} = '0;
-        if (s.a[10] === 1'b1) {s.bg, s.ba} = '0;
+        {s.a[13:11], s.a[9:0]} ^= {s.a[13:11], s.a[9:0]};
+        if (s.a[10] === 1'b1) {s.bg, s.ba} ^= {s.bg, s.ba};
       end
-      3'd6: {s.bg, s.ba, s.a[13:11], s.a[9:0]} = '0;                      // ZQCL
+      3'd6: {s.bg, s.ba, s.a[13:11], s.a[9:0]} ^= {s.bg, s.ba, s.a[13:11], s.a[9:0]};        // ZQCL
       default: ;
     endcase
     return s;

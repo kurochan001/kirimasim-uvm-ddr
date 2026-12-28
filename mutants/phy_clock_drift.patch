@@ -4,7 +4,7 @@ Check: ddr_phy_2400
 Expects: CK rises
 --- a/tb/ddr/ddr_phy.sv
 +++ b/tb/ddr/ddr_phy.sv
-@@ -312,7 +312,7 @@
+@@ -313,7 +313,7 @@
      dfi.phy_rddata <= 'x;
      if (quiet) flush();
      if (period > 0) for (int i = 0; i < 16; i++) begin

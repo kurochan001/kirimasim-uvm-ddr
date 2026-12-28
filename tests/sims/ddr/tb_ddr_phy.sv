@@ -767,8 +767,13 @@ module tb;
 
   // A pulse on one output between two parts of its cycle in percent. At 100 the next cycle takes it back
   task automatic pulse(input int which, input int slot, input int from, input int till);
-    #((period * from / 100 - 1) * 1ps) flip(which, slot % 4);
-    if (till < 100) #((period * till / 100 - period * from / 100) * 1ps) flip(which, slot % 4);
+    pulse_ps(which, slot, period * from / 100, period * till / 100);
+  endtask
+
+  // The same with times in ps
+  task automatic pulse_ps(input int which, input int slot, input int from, input int till);
+    #((from - 1) * 1ps) flip(which, slot % 4);
+    if (till < period) #((till - from) * 1ps) flip(which, slot % 4);
     @(posedge clk);
     #1ps;
   endtask
@@ -823,6 +828,60 @@ module tb;
         pulse(OPEN_BITS[b], slot, LATE[i][0], LATE[i][1]);
         check(phy.reports == earlier + used, $sformatf("%0d reports for a pulse on the signal %0d of %s",
                                                        phy.reports - earlier, OPEN_BITS[b], OPEN_COMMANDS[c].name()));
+      end
+    end
+  endtask
+
+  // A bit that the command leaves open may change between 0 and 1, but it has to be one of them from the middle on (section 2.4)
+  function automatic void set_open(input int which, input int p, input logic value);
+    case (which)
+      6: dfi.phy_bg[p] = value;
+      7: dfi.phy_ba[2 * p + 1] = value;
+      BIT_5: dfi.phy_a[17 * p + 5] = value;
+      default: dfi.phy_a[17 * p + 10] = value;
+    endcase
+  endfunction
+
+  task automatic unknown_bits();
+    automatic int earlier, slot, tried = 0;
+    part("a bit that the command leaves open becomes unknown late", "PHY_LATE");
+    foreach (OPEN_COMMANDS[c]) foreach (OPEN_BITS[b]) if (!SPECIFIED[c][b]) for (int i = 0; i < 4; i++) begin
+      place(OPEN_COMMANDS[c], cursor, 1'b1, 3'd0, OPEN_CODES[c], slot);
+      cursor = slot + 16;
+      while (cycle < slot / 4) begin @(posedge clk); #1ps; end
+      earlier = phy.reports;
+      #(period * 0.65 * 1ps) set_open(OPEN_BITS[b], slot % 4, i[0] ? 1'bz : 1'bx);
+      if (i[1]) #(period * 0.1 * 1ps) set_open(OPEN_BITS[b], slot % 4, 1'b0);
+      @(posedge clk);
+      #1ps;
+      tried++;
+      check(phy.reports == earlier + 1, $sformatf("%0d reports for an unknown bit in the signal %0d of %s",
+                                                  phy.reports - earlier, OPEN_BITS[b], OPEN_COMMANDS[c].name()));
+    end
+    check(tried == 44, "cover: the open bits of the commands");         // 11 bits, four times each
+    part("a bit that the command leaves open is unknown in the middle", "DRAM_PIN");
+    foreach (OPEN_COMMANDS[c]) begin
+      place(OPEN_COMMANDS[c], cursor, 1'b1, 3'd0, OPEN_CODES[c], slot);
+      tape[slot % SIZE].a[5] = 1'bx;
+      cursor = slot + 16;
+      earlier = dram.reports;
+      while (cycle < slot / 4 + 3) begin @(posedge clk); #1ps; end
+      check(dram.reports == earlier + 1, $sformatf("%0d reports of the DRAM for an unknown bit of %s", dram.reports - earlier, OPEN_COMMANDS[c].name()));
+    end
+  endtask
+
+  // The shortest change that the time of the simulation can show is no change without a width
+  task automatic one_ps();
+    automatic int earlier, slot;
+    automatic int from [4] = '{period / 2 - 2, period / 2 + 1, period * 54 / 100, period - 2};
+    foreach (from[i]) begin
+      part($sformatf("pulses of 1 ps, %0d ps after the edge", from[i]), i == 0 ? "" : "PHY_LATE");
+      foreach (OUTPUT_NAMES[which]) begin
+        write_until(which, 1'b1, slot);
+        earlier = phy.reports;
+        pulse_ps(which, slot, from[i], from[i] + 1);
+        check(phy.reports == earlier + int'(i != 0), $sformatf("%0d reports for 1 ps on %s, %0d ps after the edge",
+                                                               phy.reports - earlier, OUTPUT_NAMES[which], from[i]));
       end
     end
   endtask
@@ -903,6 +962,8 @@ module tb;
     repeat (4) @(posedge clk);
     late_pulses();
     open_bits();
+    unknown_bits();
+    one_ps();
     in_the_middle();
     without_width();
     part("an enable is unknown", "PHY_PIN");
