@@ -260,6 +260,66 @@ module tb;
     done(); d.settle(); d.postpone = 3'd7;
   endtask
 
+  // A reset of the block in the cycle of the next slot: RESET_n, CKE, CTRL.ENABLE and STATUS.BUSY are 0, and POSTPONE is 7 again
+  task automatic reset_block();
+    d.align();
+    d.reset_n = 1'b0; d.cke = 1'b0; d.next_enable = 1'b0; d.next_busy = 1'b0; d.postpone_reset = 1'b1;
+    d.idle(24);
+    d.reset_n = 1'b1; d.cke = 1'b1; d.next_busy = 1'b1; d.idle(24);
+  endtask
+
+  // What was late before a reset is reported although the reset ends the refresh. A limit that has not gone by yet when it comes is not
+  task automatic resets(int phase);
+    d.rules_on(rules_from(REF_IDLE, URGENT_CMD));
+    // An ACTIVATE in the third cycle of an urgent refresh. The REFRESH that would excuse it may come up to 3 cycles later. 2: a legal one
+    for (int k = 0; k < 4; k++) begin
+      done(); d.settle(); d.postpone = 3'd0;
+      if (k inside {1, 3}) d.want(URGENT_CMD, 1, 0);
+      d.begin_part($sformatf("reset_after_command_%0d_phase_%0d", k, phase));
+      enable(); d.next_busy = 1'b1; d.cmd_at(tick(1) + (k == 2 ? 4 : 8) + phase, ACTIVATE, 1, 8); d.align();
+      d.until_slot(tick(1) + 4 * (k == 0 ? 5 : k == 3 ? 7 : 6));
+      reset_block();
+      d.end_part();
+    end
+    // No REFRESH in the 40 cycles of an idle block (0 to 2) and of an urgent refresh (3 to 5)
+    for (int k = 0; k < 6; k++) begin
+      done(); d.settle(); d.postpone = k < 3 ? 3'd7 : 3'd0;
+      if (k % 3 > 0) d.want(k < 3 ? REF_IDLE : REF_URGENT, 1, 0);
+      d.begin_part($sformatf("reset_at_deadline_%0d_phase_%0d", k, phase));
+      enable(); d.next_busy = k > 2; d.until_slot(tick(1) + 4 * (39 + k % 3));
+      reset_block();
+      d.end_part();
+    end
+    done(); d.settle();
+  endtask
+
+  // The same for 9 intervals without a REFRESH, with a reset or a disable, and at the pins for the limits of the device
+  task automatic resets_after_9();
+    d.rules_on(rules_from(REF_GAP, REF_GAP));
+    for (int k = 0; k < 4; k++) begin              // in the last cycle that a REFRESH may use, and in the next one
+      automatic string what = "reset";
+      if (k > 1) what = "disable";
+      if (k % 2) d.want(REF_GAP, 1, 0);
+      d.begin_part($sformatf("gap_%s_%0d", what, k % 2));
+      enable(); d.next_busy = 1'b1; d.until_slot(tick(9) - 4 + 4 * (k % 2));
+      if (k < 2) reset_block(); else begin d.next_enable = 1'b0; d.idle(40); done(); end
+      d.end_part();
+    end
+    // CK stands still, and RESET_n falls just before the 9 intervals of the device end, or just after it
+    d.rules_on(rules_from(DEV_POSTPONED, DEV_ROW));
+    for (int k = 0; k < 2; k++) begin
+      automatic longint first;
+      automatic rule_e  late[3] = '{DEV_POSTPONED, DEV_GAP, DEV_ROW};
+      if (k) foreach (late[n]) d.want(late[n], 0, 1);
+      d.begin_part($sformatf("device_reset_%0d", k));
+      d.align(); first = d.t; d.cmd(ACTIVATE, 1, 5); d.idle(20); d.align();
+      d.ck = 1'b0; d.until_slot(first + 9 * d.pin_cfg.trefi_ps / d.period + 4 * k);
+      d.reset_n = 1'b0; d.cke = 1'b0; d.idle(24);
+      d.ck = 1'b1; d.idle(8); d.reset_n = 1'b1; d.cke = 1'b1; d.idle(24);
+      d.end_part();
+    end
+  endtask
+
   // With TRFC / 4 + 40 at TREFI or above there is no limit (5.8). The debt stops at 9, and what is lost is not paid
   task automatic without_limit();
     automatic limits_t l = d.phy_lim, kept = l;
@@ -420,7 +480,7 @@ module tb;
     d.set_speed(1600); interval(200);
     d.first_reset();
     if ($value$plusargs("FULL=%d", full)) begin full_length(1600); full_length(2400); d.finish(); end
-    if ($test$plusargs("DEADLINES")) begin for (int phase = 0; phase < 4; phase++) deadlines(phase); d.finish(); end
+    if ($test$plusargs("DEADLINES")) begin for (int phase = 0; phase < 4; phase++) begin deadlines(phase); resets(phase); end d.finish(); end
     for (int phase = 0; phase < 4; phase++) begin
       interval(phase == 0 ? 64 : $urandom_range(150, 64));
       programmed($sformatf("programmed_%0d_phase_%0d", trefi, phase), phase);
@@ -435,6 +495,8 @@ module tb;
     end
     d.period = 1250; d.settle();
     across_control();
+    interval(200); d.pin_cfg.trefi_ps = 400_000; d.settle();
+    resets_after_9();
     d.finish();
   end
 endmodule

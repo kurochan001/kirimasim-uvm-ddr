@@ -35,6 +35,7 @@ module slot_driver;
   int   period = 1250;  // of CK, in ps. clk has four of them
   logic clk = 1'b0, rst_n = 1'b0, enable = 1'b0, busy = 1'b1;
   logic [2:0] postpone = 3'd7;  // the register REFRESH.POSTPONE
+  logic       postpone_reset = 1'b0;  // POSTPONE takes its value after a reset together with the signals of the next cycle
   bit   any_phase = 1'b1;       // software sends in every phase, for the limits. A part for SW_PHASE sets it to 0
 
   dfi_if     dfi (.clk, .rst_n);
@@ -151,6 +152,7 @@ module slot_driver;
       if (lim_step == 1) begin phy_lim <= next_lim; lim_step = 2; end
       else if (lim_step == 2) begin pin_lim <= next_lim; lim_step = 0; end
       enable <= next_enable; busy <= next_busy; rst_n <= next_rst_n;
+      if (postpone_reset) begin postpone <= 3'd7; postpone_reset = 1'b0; end
       shown = t - 4;
       x_line = 1'b0;
     end

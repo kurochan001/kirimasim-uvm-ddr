@@ -37,6 +37,7 @@ module ddr_rules
 
   slot_t  s;                                      // the slot that is looked at
   longint now, at, step_ps = 0, before_ps = NEVER;  // its number, its time, and the time since the one before
+  longint before_last_ps = NEVER;                 // the time of the one before, also after before_ps has moved on
 
   // Reports --------------------------------------------------------------------------------------------
 
@@ -490,9 +491,12 @@ module ddr_rules
       if (owed == int'(postpone) + 1) urgent_since = cycle;
       if (fits) look(REF_DEBT, on && owed_sure == 8);
     end
-    judge_hasty();
-    deadlines(on);
+    if (!on || busy !== 1'b0) begin quiet_since = NEVER; idle_told = 1'b0; end else if (quiet_since == NEVER) quiet_since = cycle;
     if (s.line === 1'b1) line();
+    line_missing();
+  endfunction
+
+  function automatic void line_missing();
     if (lines.size() > 0 && cycle - lines[0] > 16) begin
       report(LINE_LATE, $sformatf("no line has come in the 16 cycles after cycle %0d, which had the last data slot of a READ", lines[0]));
       void'(lines.pop_front());
@@ -538,7 +542,7 @@ module ddr_rules
 
   function automatic void still_running();
     owed_sure = owed;
-    gap_due();
+    gap_due(now);
   endfunction
 
   // The first cycle of the 40 in which a REFRESH has to come. They begin after TRFC when this comes later than their reason
@@ -553,15 +557,15 @@ module ddr_rules
 
   // A busy block may have requests that wait, which nobody sees here. Without them the 40 cycles count from the first unit of the debt,
   // and with them from the edge at which the debt became greater than POSTPONE
-  function automatic void deadlines(bit on);
-    // The 40 cycles before this one are judged first: a request or a disable that comes now is too late to excuse them
-    if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle > idle_from() + DEADLINE) begin
-      report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from()));
+  // Judged at the end of the last cycle in time, with the registers of this cycle. What comes later is too late to excuse it: a request,
+  // a disable, or a reset, which also changes POSTPONE
+  function automatic void deadlines();
+    if (quiet_since != NEVER && owed_sure > 0 && !idle_told && cycle >= idle_from() + DEADLINE) begin
+      report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from() + 1));
       idle_told = 1'b1;
     end
-    if (!on || busy !== 1'b0) begin quiet_since = NEVER; idle_told = 1'b0; end else if (quiet_since == NEVER) quiet_since = cycle;
-    if (running && owed_sure > int'(postpone) && !urgent_told && cycle > wait_from(urgent_since) + DEADLINE) begin
-      report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since), urgent_since));
+    if (running && owed_sure > int'(postpone) && !urgent_told && cycle >= wait_from(urgent_since) + DEADLINE) begin
+      report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since) + 1, urgent_since));
       urgent_told = 1'b1;
     end
   endfunction
@@ -603,16 +607,17 @@ module ddr_rules
     end
   endfunction
 
-  function automatic void judge_hasty();
-    while (hasty.size() > 0 && cycle > hasty[0].in_cycle + EARLY) begin
+  function automatic void judge_hasty();          // at the end of a cycle
+    while (hasty.size() > 0 && cycle >= hasty[0].in_cycle + EARLY) begin
       report(URGENT_CMD, hasty[0].text, hasty[0].bank);
       void'(hasty.pop_front());
     end
   endfunction
 
-  function automatic void gap_due();
-    if (!fits || gap_told || now - gap_from < 36 * longint'(lim.trefi)) return;
-    report(REF_GAP, $sformatf("no REFRESH for %0d clocks since slot %0d, 9 intervals are %0d", now - gap_from, gap_from, 36 * lim.trefi));
+  // Before the slot that comes next, or, for a command that shows that the refresh went on after a disable, before this one
+  function automatic void gap_due(longint before_slot);
+    if (!fits || gap_told || before_slot - gap_from < 36 * longint'(lim.trefi)) return;
+    report(REF_GAP, $sformatf("no REFRESH for %0d clocks since slot %0d, 9 intervals are %0d", before_slot - gap_from, gap_from, 36 * lim.trefi));
     gap_told = 1'b1;
   endfunction
 
@@ -675,6 +680,10 @@ module ddr_rules
   function automatic void device_time();
     if (!kept) return;
     device_ticks(at);
+    device_late();
+  endfunction
+
+  function automatic void device_late();
     if (!dev_gap_told && at - dev_ref > 9 * cfg.trefi_ps) begin
       report(DEV_GAP, $sformatf("no REFRESH for %0d ps, the limit is %0d ps", at - dev_ref, 9 * cfg.trefi_ps));
       dev_gap_told = 1'b1;
@@ -685,6 +694,19 @@ module ddr_rules
         row_too_long(b);
         if (!row_told[b] && (row_due == NEVER || act_ps[b] + 9 * cfg.trefi_ps < row_due)) row_due = act_ps[b] + 9 * cfg.trefi_ps;
       end
+    end
+  endfunction
+
+  // A reset of the DRAM ends everything that waits for something. What was late before it is reported all the same. At the pins the
+  // reset may come between two slots, or long after the last one, when CK stands still
+  function automatic void before_reset();
+    automatic longint slot_at = at;
+    if (!AT_PINS) line_missing();
+    else if (kept) begin
+      if (in.reset_fell > before_last_ps && in.reset_fell < at) at = in.reset_fell;
+      device_ticks(at - 1);
+      device_late();
+      at = slot_at;
     end
   endfunction
 
@@ -713,14 +735,15 @@ module ddr_rules
   function automatic void slot();
     now = longint'(s.slot); at = longint'(s.at_ps); cycle = now / 4;
     // A reset between two slots, while CK stood still
-    if (s.reset_n !== 1'b0 && in.reset_fell >= before_ps && in.reset_fell < at && was_reset_n) begin forget(); was_reset_n = 1'b0; was_cke = 1'b0; end
+    if (s.reset_n !== 1'b0 && in.reset_fell >= before_ps && in.reset_fell < at && was_reset_n) begin
+      before_last_ps = before_ps; before_reset(); forget(); was_reset_n = 1'b0; was_cke = 1'b0;
+    end
     if (before_ps != NEVER && at > before_ps) step_ps = at - before_ps;
-    before_ps = at;
+    before_last_ps = before_ps; before_ps = at;
     known();
-    if (s.reset_n === 1'b0) begin if (!clean) forget(); clean = 1'b1; end else clean = 1'b0;
+    if (s.reset_n === 1'b0) begin if (!clean) begin before_reset(); forget(); end clean = 1'b1; end else clean = 1'b0;
     start_pins();
     if (!AT_PINS && s.slot[1:0] == 2'd0) cycle_begin();
-    if (!AT_PINS && was_enabled) gap_due();
     if (AT_PINS) device_ticks(at - 1);
     if (s.cs_n === 1'b0) begin
       look(PIN_X, 1'b0, pin_looks); look(STABLE, 1'b0, pin_looks); if (AT_PINS) look(ODT, 1'b0, pin_looks);  // counted here, because a slot without a command has to cost little
@@ -732,7 +755,8 @@ module ddr_rules
     if (AT_PINS) device_time();
     else begin
       data_slots();
-      if (s.slot[1:0] == 2'd3) debt();
+      if (was_enabled) gap_due(now + 1);
+      if (s.slot[1:0] == 2'd3) begin debt(); judge_hasty(); deadlines(); end
     end
     was_reset_n = s.reset_n === 1'b1;
     was_cke = s.cke === 1'b1;

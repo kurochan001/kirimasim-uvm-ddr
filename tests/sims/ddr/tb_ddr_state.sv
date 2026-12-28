@@ -226,6 +226,15 @@ module tb;
       d.idle(130); d.line_delay = 1; d.cmd(READ, 2, 16); d.idle(30);
       d.end_part();
     end
+    for (int k = 0; k < 2; k++) begin  // no line, and a reset in the last cycle in which it may come, or in the next one
+      if (k == 1) d.want(LINE_LATE, 1, 0);
+      d.begin_part($sformatf("line_reset_%0d_phase_%0d", k, phase));
+      open_all(); d.align(); d.idle(phase);
+      d.line_delay = 16 + k; d.cmd(READ, 2, 8); d.line_delay = 1;
+      d.until_slot(4 * d.line_cycles.pop_back());
+      d.reset_n = 1'b0; d.cke = 1'b0; d.idle(24); d.reset_n = 1'b1; d.cke = 1'b1; d.idle(24);
+      d.end_part();
+    end
     d.want(LINE_NONE, 1, 0);
     d.begin_part($sformatf("line_without_read_phase_%0d", phase));
     open_all(); d.align(); d.idle(phase); d.cmd(READ, 2, 8); d.idle(50); d.line_cycles.push_back(d.t / 4 + 3); d.idle(40);
