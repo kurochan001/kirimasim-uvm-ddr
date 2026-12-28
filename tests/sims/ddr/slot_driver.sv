@@ -87,6 +87,7 @@ module slot_driver;
   // The slots of the bench ------------------------------------------------------------------------------------------
 
   longint      t = 0;                  // the slot that comes next. Its remainder by 4 is its phase
+  longint      shown = -4;             // the first slot of the cycle that stands at the PHY interface
   logic [3:0]  cs_n = '1, act_n = '1, bg = '0, wr = '0, rd = '0, st_reset_n = '0, st_cke = '0, st_ck = '1, st_odt = '0;
   logic [7:0]  ba = '0;
   logic [67:0] a = '0;
@@ -150,6 +151,7 @@ module slot_driver;
       if (lim_step == 1) begin phy_lim <= next_lim; lim_step = 2; end
       else if (lim_step == 2) begin pin_lim <= next_lim; lim_step = 0; end
       enable <= next_enable; busy <= next_busy; rst_n <= next_rst_n;
+      shown = t - 4;
       x_line = 1'b0;
     end
   endtask
@@ -196,11 +198,33 @@ module slot_driver;
     wanted[0][r] += phy; wanted[1][r] += at_pins;
   endfunction
 
-  // The same in the middle of a part, for a bench that decides while it runs
-  function automatic void announce(rule_e r);
-    want(r);
-    $display("WANT %s/%s %s/%s", PLACE[0], r.name(), PLACE[1], r.name());
+  // The same in the middle of a part, for a bench that decides while it runs. The command that breaks the rule stands in the slot
+  // `at`. A line PART has to come after everything that was reported before, and before what the checker says about this slot: in the
+  // middle of the cycle that has the slot at the PHY interface. The pins are one cycle behind, so the reports of two cycles that
+  // follow each other would mix. may_announce() says whether a slot is far enough from the last one, or in the same cycle
+  typedef struct { longint at; rule_e rule; } announced_t;
+  announced_t announced[$];
+  longint     announced_at = -100;                 // the slot of the last announcement
+  int         pieces = 0;
+
+  function automatic bit may_announce(longint at);
+    return at / 4 == announced_at / 4 || at / 4 >= announced_at / 4 + 2;
   endfunction
+
+  function automatic void announce(rule_e r, longint at);
+    if (!may_announce(at)) $error("WRONG %s: the bench breaks %s in slot %0d, too near to slot %0d", part_name, r.name(), at, announced_at);
+    want(r);
+    announced.push_back('{at, r}); announced_at = at;
+  endfunction
+
+  always @(negedge clk) begin
+    automatic string list = "";
+    while (announced.size() > 0 && announced[0].at < shown + 4) begin
+      list = $sformatf("%s %s/%s %s/%s", list, PLACE[0], announced[0].rule.name(), PLACE[1], announced[0].rule.name());
+      void'(announced.pop_front());
+    end
+    if (list != "") begin pieces++; $display("PART %s_%0d:%s", part_name, pieces, list); end
+  end
 
   function automatic int exact_in_part(int w, int r);
     return (w == 0 ? u_phy.log.exact[r] : u_pins.log.exact[r]) - exact_before[w][r];
@@ -244,7 +268,7 @@ module slot_driver;
       repeat (wanted[w][r]) list = {list, " ", PLACE[w], "/", rule.name()};
     end
     $display("PART %s:%s", name, list);
-    parts++;
+    parts++; pieces = 0;
   endtask
 
   // A report between two parts belongs to nobody, so no part would complain about it

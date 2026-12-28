@@ -4,8 +4,8 @@
 //
 // One instance stands at the PHY interface, behind dfi_mon, with the limits of the registers. Another one, with AT_PINS at 1,
 // stands at the pins, behind pin_mon, with the limits of the device. Both read the same form of slots. cfg.on has a switch for
-// each rule. A report starts with the name of the rule, and `log` counts for each rule how often it was looked at, how often
-// its limit was met exactly, and how often it was broken.
+// each rule. A report starts with the place and the name of the rule, such as phy/TRCD. `log` counts for each rule how often it was
+// looked at, how often its limit was met exactly, and how often it was broken.
 //
 // The limits may change while the block is idle. A distance keeps the limit that `lim` had when its first command came (5.7), so
 // the checker stores each limit with the slot of this command.
@@ -24,7 +24,7 @@ module ddr_rules
   timeunit 1ns; timeprecision 1ps;
 
   localparam longint NEVER = -1;
-  localparam string  WHERE = AT_PINS ? "at the pins" : "at the PHY interface";
+  localparam string  PLACE = AT_PINS ? "pins" : "phy", WHERE = AT_PINS ? "at the pins" : "at the PHY interface";
   localparam int     DLL_RESET = 8;               // the bit of MR0: the only one that is 1 in both values of section 5.3
   // A REFRESH stands in one of the 40 cycles after an edge (5.8#8), and the traffic stops in the third one (5.8#7). The first cycle
   // after an edge begins with it (7.2#1), and both constants count from this cycle. The command counts, not the unit that is retired
@@ -71,7 +71,7 @@ module ddr_rules
     log.broken[r]++;
     log.last = {r.name(), ": ", text};
     if (h != "") h = {b == ALL ? "; the last commands:" : $sformatf("; the last commands of bank %0d:", b), h};
-    $error("%s: %s, slot %0d %s%s", r.name(), text, now, WHERE, h);
+    $error("%s/%s: %s, slot %0d %s%s", PLACE, r.name(), text, now, WHERE, h);
   endfunction
 
   function automatic void look(rule_e r, bit exact = 1'b0, int times = 1);

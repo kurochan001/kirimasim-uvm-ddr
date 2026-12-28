@@ -3,9 +3,9 @@
 """The tests of the monitors of the commands and of the checker ddr_rules (docs/notes/d4-rules.md).
 
 `ddr_mon` compares what both monitors give with what a bench drove. The others send slots to a checker at the PHY interface and to
-one at the pins. A line "PART <name>: <place>/<rule> ..." in the log says what the checkers must report until the next one, and a
-line "WANT <place>/<rule> ..." adds to it. Exactly these reports have to follow, each as often as it is named. Each rule belongs to
-one of the benches, and at least one part has to break it, at each place where it is looked at.
+one at the pins. A line "PART <name>: <place>/<rule> ..." in the log says what the checkers must report until the next one. Exactly
+these reports have to follow, each as often as it is named. scripts/verdict.py, which does not count, judges the same lines, and both
+have to agree. Each rule belongs to one of the benches, and at least one part has to break it, at each place where it is looked at.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from collections import Counter
 from functools import partial
 from pathlib import Path
 
-from harness import ROOT, counted, finished, simulate
+from harness import ROOT, counted, finished, simulate, verdict
 
 HOME, TESTS = "tb/ddr", "tests/sims/ddr"
 FILES = [f"{HOME}/{name}.sv" for name in ("ddr_pkg", "dfi_if", "ddr4_if", "ddr_rules_pkg", "ddr_cmd_if", "dfi_mon", "pin_mon")]
@@ -35,8 +35,8 @@ NOT_AT = {
     "pins": (("STABLE", "STABLE"), ("ENABLE_EARLY", "ENABLE_EARLY"), ("REF_NEXT", "REF_NEXT"), ("WRDATA_EN", "URGENT_CMD")),
 }
 
-ANNOUNCED = re.compile(r"^(?:PART ([^:]+):|WANT)(.*)$")
-REPORT = re.compile(r"\b(?:error|fatal): ([A-Z][A-Z0-9_]*): .* at the (PHY interface|pins)\b")
+ANNOUNCED = re.compile(r"^PART ([^:]+):(.*)$")
+REPORT = re.compile(r"\b(?:error|fatal): ((?:phy|pins)/[A-Z][A-Z0-9_]*): ")
 ANY = re.compile(r"\b(?:error|fatal): (.*)")
 
 
@@ -64,13 +64,11 @@ def wrong_reports(log: str) -> tuple[list[str], set[str]]:
     parts = 0
     for line in log.splitlines():
         if found := ANNOUNCED.match(line):
-            if found[1] is not None:
-                close()
-                name, want, got, parts = found[1], Counter(), Counter(), parts + 1
-            want.update(found[2].split())
+            close()
+            name, want, got, parts = found[1], Counter(found[2].split()), Counter(), parts + 1
         elif found := REPORT.search(line):
-            got[("pins/" if found[2] == "pins" else "phy/") + found[1]] += 1
-            seen.add(("pins/" if found[2] == "pins" else "phy/") + found[1])
+            got[found[1]] += 1
+            seen.add(found[1])
         elif found := ANY.search(line):
             reasons.append(found[1])
     close()
@@ -80,6 +78,8 @@ def wrong_reports(log: str) -> tuple[list[str], set[str]]:
 def bench(work: Path, name: str, top: str, arguments: tuple[str, ...] = ("--seed=1",), owner: str = "") -> list[str]:
     code, log, result = simulate(work, name, [*CHECKER, f"{TESTS}/{top}.sv", *arguments])
     reasons, seen = wrong_reports(log)
+    if not reasons:
+        reasons = [f"scripts/verdict.py says: {fault}" for fault in verdict.part_faults(log) or []]
     if not re.search(r"^CHECKS [1-9]\d*$", log, re.MULTILINE):
         reasons.append("the log has no count of checks")
     for place, absent in NOT_AT.items():

@@ -64,7 +64,7 @@ module tb;
   function automatic void sent_at(longint s, kind_e k, int b);
     sent++;
     if (k != PRE && k != REF && vain != '0) begin  // the rows closed before are not closed for a REFRESH
-      for (int o = 0; o < 8; o++) if (vain[o]) d.announce(ROW_UNUSED);
+      for (int o = 0; o < 8; o++) if (vain[o]) d.announce(ROW_UNUSED, s);
       planted[ROW_UNUSED]++;
     end
     if (k != PRE) vain = '0;
@@ -113,6 +113,7 @@ module tb;
   task automatic send(longint s, kind_e k, bit [7:0] banks, bit all = 1'b0);
     automatic int b = 0;
     while (b < 7 && !banks[b]) b++;
+    if (!(k inside {PRE, REF}) && vain != '0) while (!d.may_announce(s)) s++;  // ROW_UNUSED will be reported
     case (k)
       ACT: d.cmd_at(s, ACTIVATE, b, $urandom_range(16'hffff));
       RD:  d.cmd_at(s, READ, b, $urandom_range(127) << 3);
@@ -122,6 +123,10 @@ module tb;
     endcase
     if (k == PRE && all) begin sent++; for (int o = 0; o < 8; o++) if (banks[o]) closed(o, s); end
     else sent_at(s, k, b);
+  endtask
+
+  task automatic far();  // from the last violation, so that the reports do not mix
+    while (!d.may_announce(d.t)) d.idle(1);
   endtask
 
   // As early as the limits allow, and later now and then
@@ -159,12 +164,12 @@ module tb;
       endcase
       if (!fits || only_refresh && kind_e'(k) != REF) continue;
       allowed(kind_e'(k), some, first, second, rule);
-      if (first - 1 < d.t || first - 1 < second) continue;
+      if (first - 1 < d.t || first - 1 < second || !d.may_announce(first - 1)) continue;
       if (found && planted[rule] >= planted[best]) continue;
       found = 1'b1; best = rule; kind = kind_e'(k); banks = some; all = b == 8; at = first - 1;
     end
     if (!found) return;
-    d.announce(best); planted[best]++;
+    d.announce(best, at); planted[best]++;
     send(at, kind, banks, all);
   endtask
 
@@ -207,7 +212,7 @@ module tb;
     if ((open & bank) != '0 || vain != '0) return;
     foreach (kinds[k]) begin
       allowed(kinds[k], bank, first, second, rule);
-      if (wrong && k == 3 && first - 1 >= d.t && first - 1 >= second) begin d.announce(rule); planted[rule]++; first--; end
+      if (wrong && k == 3 && first - 1 >= d.t && first - 1 >= second && d.may_announce(first - 1)) begin d.announce(rule, first - 1); planted[rule]++; first--; end
       send(first > d.t ? first : d.t, kinds[k], bank);
     end
   endtask
@@ -239,17 +244,17 @@ module tb;
       0: if ((open & touched & bank) != '0) begin
            allowed(ACT, bank, first, second, rule);
            d.until_slot(first > d.t ? first : d.t);
-           d.announce(ACT_OPEN); planted[ACT_OPEN]++; send(d.t, ACT, bank);
+           far(); d.announce(ACT_OPEN, d.t); planted[ACT_OPEN]++; send(d.t, ACT, bank);
          end
       1: if ((open & bank) == '0) begin
            allowed(k, bank, first, second, rule);
            d.until_slot(first > d.t ? first : d.t);
-           d.announce(RW_CLOSED); planted[RW_CLOSED]++; send(d.t, k, bank);
+           far(); d.announce(RW_CLOSED, d.t); planted[RW_CLOSED]++; send(d.t, k, bank);
          end
       2: if (open != '0 && due() > 0) begin
            allowed(REF, 8'h01, first, second, rule);
            d.until_slot(first > d.t ? first : d.t);
-           d.announce(REF_OPEN); planted[REF_OPEN]++; send(d.t, REF, 8'h01);
+           far(); d.announce(REF_OPEN, d.t); planted[REF_OPEN]++; send(d.t, REF, 8'h01);
          end
       default: if ((open & ~touched & bank) != '0) send_soon(PRE, bank);  // reported when the next command is no REFRESH
     endcase
@@ -268,7 +273,7 @@ module tb;
         if (d.t - 1 + l.trp > earliest) earliest = d.t - 1 + l.trp;
       end
       allowed(SOFT, 8'h01, first, second, rule);
-      if (wrong && chance(85) && first - 1 >= d.t && first - 1 >= second) begin d.announce(rule); planted[rule]++; first--; end
+      if (wrong && chance(85) && first - 1 >= d.t && first - 1 >= second && d.may_announce(first - 1)) begin d.announce(rule, first - 1); planted[rule]++; first--; end
       if (first < d.t) first = d.t;
       if (k == 1) begin d.cmd_at(first, ZQCL); d.idle(l.tzqinit - 1); end
       else begin
