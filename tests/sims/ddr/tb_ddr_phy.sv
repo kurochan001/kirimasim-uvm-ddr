@@ -240,6 +240,10 @@ module tb;
     if (here > 0) tape[(here - 1) % SIZE] = DES;
   end
 
+  // The commands that a device takes from the pins, judged at the edge itself, because a reset clears what the DRAM has counted
+  int accepted = 0;
+  always @(posedge pins.ck_t) if (pins.reset_n === 1'b1 && pins.cke === 1'b1 && pins.cs_n === 1'b0) accepted++;
+
   // The plan ---------------------------------------------------------------------------------------------
 
   // Slots of the last commands. FAR is long ago
@@ -501,6 +505,40 @@ module tb;
     compare_content();
   endtask
 
+  // One ACTIVATE in each phase, and at last one in all four of them, with a reset at the next edge of clk. The slot of phase 0 is
+  // at the pins before this edge. The edge of CK for phase 1 falls on it, and there the reset goes first. The others come later
+  int at_the_edge = 0;
+  task automatic reset_at_edge();
+    automatic int slot, got, arrived, accepted_before;
+    @(posedge clk);
+    reset(1);
+    settings(FAST ? 17 : 11, FAST ? 3 : 0);
+    for (int p = 0; p <= 4; p++) begin
+      start();
+      drain();
+      slot = 4 * (cycle + 4);
+      for (int i = 0; i < 4; i++) if (p == 4 || p == i) begin
+        place(ACTIVATE, slot + i, 1'b0, 3'(i), 17'h08123, got);
+        check(got == slot + i, "the slot of an ACTIVATE before a reset");
+      end
+      accepted_before = accepted;
+      arrived = int'(p == 0 || p == 4);
+      while (cycle < slot / 4) begin @(posedge clk); #1ps; end
+      #(period / 2 * 1ps) rst_n = 1'b0;
+      #((period - period / 2 - 2) * 1ps);          // 1 ps before the edge
+      check(accepted - accepted_before == arrived && dram.seen[ACTIVATE] == arrived,
+            $sformatf("phase %0d: %0d commands arrive before the reset", p, accepted - accepted_before));
+      at_the_edge += int'(pins.cs_n === 1'b0 && pins.reset_n === 1'b1 && pins.cke === 1'b1);
+      @(posedge clk);
+      #1ps rst_n = 1'b1;
+      check(accepted - accepted_before == arrived, $sformatf("phase %0d: a command is accepted at the edge that takes the reset", p));
+      check(pins.reset_n === 1'b0 && pins.cke === 1'b0 && pins.cs_n === 1'b1, $sformatf("phase %0d: the pins at a reset", p));
+      repeat (3) @(posedge clk);
+      check(accepted - accepted_before == arrived, $sformatf("phase %0d: a command is accepted after the reset", p));
+      check(dram.seen[ACTIVATE] == 0 && dram.open == 0 && !dram.busy(), $sformatf("phase %0d: the DRAM after a reset", p));
+    end
+  endtask
+
   // The two profiles of section 5.3 with a longer run for each delay
   task automatic profile();
     foreach (DELAYS[i]) begin
@@ -535,6 +573,7 @@ module tb;
     check(unwritten > 0 && unwritten < returned / 2, "cover: no unwritten bytes, or hardly anything else");
     check(returned > 1000 && compared > 100, "cover: hardly any traffic");
     check(moved_early > 1000 && moved_unused > 1000, "cover: the outputs hardly move within a cycle");
+    check(at_the_edge == 2, "cover: no command at the pins up to the edge that takes a reset");
     $display("lines %0d, %0d with unwritten bytes, compared through the back door %0d, clocks at the pins %0d", returned, unwritten, compared, pin_checks);
   endtask
 
@@ -736,6 +775,7 @@ module tb;
       @(posedge clk);
       reset(1);
       random_resets();
+      reset_at_edge();
       @(posedge clk);
       profile();
       check(phy.reports == 0 && dram.reports == 0, "a report without a mistake");
