@@ -5,7 +5,7 @@ Expects: WRONG 1250_phase_0_device_full_0_beside_the_end_0: DEV_POSTPONED report
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -603,8 +603,7 @@
+@@ -601,8 +601,7 @@
        look(DEV_GAP, d <= 9 * cfg.trefi_ps && d + step_ps > 9 * cfg.trefi_ps);
        if (d > 9 * cfg.trefi_ps && !dev_gap_told) report(DEV_GAP, $sformatf("REFRESH %0d ps after the one before, the limit is %0d ps", d, 9 * cfg.trefi_ps));
        // An interval that ends with this REFRESH is paid by it, also when no more refreshes ahead of time count

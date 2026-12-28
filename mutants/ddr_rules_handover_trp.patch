@@ -5,7 +5,7 @@ Expects: _early_1_phase_1: HANDOVER reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -470,7 +470,7 @@
+@@ -468,7 +468,7 @@
        draining = 1'b0; for_refresh = 1'b0;
        look(REF_DRAIN);
        if (owed_sure > 0) report(REF_DRAIN, $sformatf("the block has ended its work, and %0d refreshes are still due", owed_sure));

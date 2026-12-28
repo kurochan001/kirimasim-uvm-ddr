@@ -1,0 +1,16 @@
+What: an urgent refresh has one cycle more
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG urgent_deadline_0_1_phase_0: REF_URGENT reported 0 times
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -553,7 +553,7 @@
+       report(REF_IDLE, $sformatf("no REFRESH for %0d cycles, and a refresh is due while the block is idle", cycle - idle_from()));
+       idle_told = 1'b1;
+     end
+-    if (running && owed_sure > int'(postpone) && !urgent_told && cycle > wait_from(urgent_since) + DEADLINE) begin
++    if (running && owed_sure > int'(postpone) && !urgent_told && cycle > wait_from(urgent_since) + DEADLINE + 1) begin
+       report(REF_URGENT, $sformatf("no REFRESH for %0d cycles, and the refresh is urgent since cycle %0d", cycle - wait_from(urgent_since), urgent_since));
+       urgent_told = 1'b1;
+     end

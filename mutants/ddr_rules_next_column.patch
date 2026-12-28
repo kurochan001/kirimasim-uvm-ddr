@@ -5,7 +5,7 @@ Expects: WRONG closed_when_idle_4_phase_0: REF_NEXT reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -272,7 +272,7 @@
+@@ -270,7 +270,7 @@
    function automatic void next_is_refresh();
      if (for_refresh && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
        look(REF_NEXT);

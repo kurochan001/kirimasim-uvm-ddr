@@ -1,0 +1,16 @@
+What: a PRECHARGE of all banks counts as one for a REFRESH whenever a refresh is due
+Block: ddr_rules
+Check: ddr_rules_deadlines
+Expects: WRONG all_closed_for_requests_0_phase_0: REF_NEXT reported
+
+--- a/tb/ddr/ddr_rules.sv
++++ b/tb/ddr/ddr_rules.sv
+@@ -273,7 +273,7 @@
+       if (s.cmd != REFRESH) report(REF_NEXT, $sformatf("%s follows a PRECHARGE of the idle block, not a REFRESH", named()));
+       for_refresh = 1'b0;
+     end
+-    if (enable === 1'b1 && busy === 1'b0 && s.cmd inside {PRECHARGE, PRECHARGE_ALL}) for_refresh = 1'b1;
++    if (enable === 1'b1 && ((busy === 1'b0 && s.cmd == PRECHARGE) || (s.cmd == PRECHARGE_ALL && owed > 0))) for_refresh = 1'b1;
+   endfunction
+ 
+   function automatic void close(int b);

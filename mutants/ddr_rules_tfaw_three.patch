@@ -5,7 +5,7 @@ Expects: WRONG 1600_TFAW_0_phase_0_at: TFAW reported
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
-@@ -305,7 +305,7 @@
+@@ -303,7 +303,7 @@
      minimum(TRP, one, "the PRECHARGE", b);
      minimum(TRRD_L, group & ~one, "an ACTIVATE in the same group");
      minimum(TRRD_S, ~group, "an ACTIVATE in the other group");
