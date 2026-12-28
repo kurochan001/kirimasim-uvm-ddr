@@ -193,12 +193,12 @@ class MutantsTest(unittest.TestCase):
             (root / "a.sv").write_text("  ap_one: assert property (@(posedge clk) a);\n  ap_two: assert property (@(posedge clk) a\n"
                                        "                           |-> b);\n  cp_x: cover property (@(posedge clk) a);\n")
             log = "a.sv:1: error: Assertion failed [tb @ 1ps]\ntb.sv:9: error: CQ_TAIL: 1, expected 2 [tb @ 2ps]\nMEASURED error\n"
-            self.assertEqual(mutate.evidence.reported(log, root), {"Assertion failed [tb @ 1ps]", "ap_one", "CQ_TAIL: 1, expected 2 [tb @ 2ps]"})
-            self.assertIn("ap_two", mutate.evidence.reported("a.sv:3: error: Assertion failed [tb @ 1ps]", root))
-            self.assertEqual(mutate.evidence.reported("a.sv:4: error: Assertion failed [tb @ 1ps]", root), {"Assertion failed [tb @ 1ps]"})
+            self.assertEqual(mutate.detection.reported(log, root), {"Assertion failed [tb @ 1ps]", "ap_one", "CQ_TAIL: 1, expected 2 [tb @ 2ps]"})
+            self.assertIn("ap_two", mutate.detection.reported("a.sv:3: error: Assertion failed [tb @ 1ps]", root))
+            self.assertEqual(mutate.detection.reported("a.sv:4: error: Assertion failed [tb @ 1ps]", root), {"Assertion failed [tb @ 1ps]"})
             log = ("UVM_ERROR tb/a.sv(7) @ 25000: uvm_test_top.agent [CHECK] part one: got 1, expected 2\nUVM_FATAL tb/a.sv(8) @ 26000: uvm_test_top [CFG] no cfg\n"
                    "UVM_INFO tb/a.sv(9) @ 27000: uvm_test_top [SEEN] an error\nUVM_ERROR :    1\n[CHECK]     1\n")
-            self.assertEqual(mutate.evidence.reported(log, root), {"[CHECK] part one: got 1, expected 2", "[CFG] no cfg"})
+            self.assertEqual(mutate.detection.reported(log, root), {"[CHECK] part one: got 1, expected 2", "[CFG] no cfg"})
 
     def test_only_what_a_simulation_reported_counts(self):
         """In whatever run it stands. No name of an identifier that is not declared, no argument of a run and no word about its end does."""

@@ -15,7 +15,7 @@ A mutant is a patch whose first lines say what it breaks:
     Expects: the label of the property, or a part of the message, that must report it. A self-test with parts counts only what
              a part did not announce, as "<part>: unexpected <label>: <message>", or "<part>: missing <label>". A report that
              is missing counts only when Expects says "missing". A name at an end of the text has to be whole: ap_trc is not
-             ap_trcd. How a run ended, its arguments and an error of the build never count (evidence.py)
+             ap_trcd. How a run ended, its arguments and an error of the build never count (detection.py)
     Formal: the property of a formal target that must break, as <label> or <target>/<label>. Only where there is one
 
 A mutant counts as detected only when the design without it passes the same check, and the check
@@ -52,7 +52,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple, Sequence
 
-import evidence
+import detection
 import formal
 import items
 import regression
@@ -112,7 +112,7 @@ class Outcome(NamedTuple):
     """What the simulations of a check gave."""
     code: int
     log: str                             # what the command said
-    found: frozenset[str] = frozenset()  # what the runs reported (evidence.py)
+    found: frozenset[str] = frozenset()  # what the runs reported (detection.py)
     notes: tuple[str, ...] = ()          # what else explains a failure, which detects nothing
 
 
@@ -128,7 +128,7 @@ def run_check(root: Path, check: str, stop_at: str = "") -> Outcome:
     for path in (out / f"{check}.log", *sorted(out.glob(f"{check}_[0-9]*.log"))):
         if path.is_file():
             seed = path.stem.removeprefix(check).lstrip("_")
-            found |= evidence.of_run(path.read_text(encoding="utf-8"), verdict.read_result(path.with_suffix(".result.json")), root, seed)
+            found |= detection.of_run(path.read_text(encoding="utf-8"), verdict.read_result(path.with_suffix(".result.json")), root, seed)
     notes = [line.strip() for line in done.stdout.splitlines() if line.startswith("  ")]
     return Outcome(done.returncode, done.stdout + done.stderr, frozenset(found), tuple(dict.fromkeys(notes)))
 
@@ -160,11 +160,11 @@ def run_item(root: Path, item: str, out: Path) -> Outcome:
         more = [line.strip() for line in log.read_text(encoding="utf-8", errors="replace").splitlines() if line.startswith("  ")] if log.is_file() else []
         reasons = list(dict.fromkeys([row["first_error"] or row["reason"], *more]))
         runs = [(run, verdict.read_result(run.with_name("result.json"))) for run in place.rglob("run.log")]
-        seen = set().union(*(evidence.of_run(run.read_text(encoding="utf-8", errors="replace"), result, root) for run, result in runs))
+        seen = set().union(*(detection.of_run(run.read_text(encoding="utf-8", errors="replace"), result, root) for run, result in runs))
         broken = sorted({PLACE.sub("", text) for text in seen if not text.startswith("Assertion failed")})
         said += [f"{row['test']}: error: {text}" for text in dict.fromkeys([*reasons, *broken])]
         # A limit of a measurement is a reason of the judge alone. A run that did not get to the simulation has nothing to say.
-        if any(evidence.simulated(result) for _, result in runs):
+        if any(detection.simulated(result) for _, result in runs):
             found |= {*broken, *(reason for reason in reasons if not EXIT_CODE.search(reason))}
     return Outcome(done.returncode, "\n".join(said), frozenset(found))
 
@@ -195,7 +195,7 @@ def judge(mutant: Mutant, root: Path) -> tuple[int, str]:
         return 3, log.strip()
     if code == 0:
         return 1, f"{mutant.check} passes"
-    hits = sorted(text for text in found if evidence.names(mutant.expects, text))
+    hits = sorted(text for text in found if detection.names(mutant.expects, text))
     if not hits:
         said = [*sorted(found)[:3], *(note for note in notes if note not in found)] or [_first_report(log)]
         return 1, f"{mutant.check} fails, but not with {mutant.expects}: {'; '.join(said[:4])}"
@@ -279,7 +279,7 @@ def run_tests(root: Path, tests: list[str], seeds: int, patch: Path | None) -> t
                 return 2, (done.stderr or done.stdout).strip()
             if done.returncode != 0:
                 log = (out / "run.log").read_text(encoding="utf-8", errors="replace")
-                messages = sorted(evidence.reported(log, root)) or [line.strip() for line in log.splitlines() if line.startswith(("UVM_ERROR", "UVM_FATAL")) and "[" in line]
+                messages = sorted(detection.reported(log, root)) or [line.strip() for line in log.splitlines() if line.startswith(("UVM_ERROR", "UVM_FATAL")) and "[" in line]
                 return 1, f"{test} seed {seed}: {messages[0] if messages else done.stdout.strip().splitlines()[1].strip()}"
     return 0, "every test passes"
 

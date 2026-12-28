@@ -19,7 +19,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import evidence  # noqa: E402
+import detection  # noqa: E402
 import toolchain  # noqa: E402
 import verdict  # noqa: E402
 
@@ -47,8 +47,8 @@ def nothing_more_to_learn(work: Path, name: str, seed: str = "") -> bool:
     wanted = os.environ.get("SIMS_STOP_AT")
     if not wanted:
         return False
-    found = evidence.of_run((work / f"{name}.log").read_text(encoding="utf-8"), verdict.read_result(work / f"{name}.result.json"), ROOT, seed)
-    return any(evidence.names(wanted, report) for report in found)
+    found = detection.of_run((work / f"{name}.log").read_text(encoding="utf-8"), verdict.read_result(work / f"{name}.result.json"), ROOT, seed)
+    return any(detection.names(wanted, report) for report in found)
 
 
 def sources(block: str) -> list[str]:
