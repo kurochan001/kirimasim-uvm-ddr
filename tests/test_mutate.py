@@ -32,7 +32,7 @@ class MutantsTest(unittest.TestCase):
             mutant = mutate.read_mutant(path)
             with self.subTest(mutant=mutant.name):
                 changed = re.findall(r"^\+\+\+ b/(\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
-                if "/" in mutant.block:
+                if (ROOT / mutant.block).is_dir():
                     self.assertEqual([str(Path(name).parent) for name in changed], [mutant.block])
                 else:
                     # A model or a checker of tb/ddr/ is no block of the design. Its file has its name

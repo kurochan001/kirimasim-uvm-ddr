@@ -1,0 +1,15 @@
+What: The C driver writes a CWL into LAT that is one more than that of the mode register
+Block: sw
+Check: INIT-01
+Expects: LATENCY: the block is enabled with CL 11 and CWL 10 in LAT
+--- a/sw/ddr_mc_driver.c
++++ b/sw/ddr_mc_driver.c
+@@ -158,7 +158,7 @@
+     offsets[3] = DDR_MC_TIM3_OFFSET;
+     values[3] = PLACE(s->twtr_s, DDR_MC_TIM3_TWTR_S) | PLACE(s->twtr_l, DDR_MC_TIM3_TWTR_L) | PLACE(s->trtw, DDR_MC_TIM3_TRTW);
+     offsets[4] = DDR_MC_LAT_OFFSET;
+-    values[4] = PLACE(s->cl, DDR_MC_LAT_CL) | PLACE(s->cwl, DDR_MC_LAT_CWL);
++    values[4] = PLACE(s->cl, DDR_MC_LAT_CL) | PLACE(s->cwl + 1u, DDR_MC_LAT_CWL);
+     offsets[5] = DDR_MC_SCHED_OFFSET;
+     values[5] = PLACE(s->max_pass, DDR_MC_SCHED_MAX_PASS);
+     offsets[6] = DDR_MC_MAP_OFFSET;
