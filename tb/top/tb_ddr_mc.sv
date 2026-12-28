@@ -73,6 +73,9 @@ module tb_ddr_mc;
     virtual function void set_device(limits_t device, settings_t phy, settings_t pins);
       u_checks.device = device; u_checks.phy_cfg = phy; u_checks.pin_cfg = pins;
     endfunction
+    virtual function void set_limits(limits_t device);
+      u_checks.device = device;
+    endfunction
     virtual function void switch_off(bit at_pins, rules_t rules);
       if (at_pins) u_checks.pin_cfg.on &= ~rules; else u_checks.phy_cfg.on &= ~rules;
     endfunction

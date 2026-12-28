@@ -69,3 +69,8 @@ kind = "scoreboard"
 name = "t_refused"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_faw_over_enable"
+build = "ddr_mc"
+kind = "scoreboard"

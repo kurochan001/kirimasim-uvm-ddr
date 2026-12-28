@@ -14,6 +14,7 @@ endclass
 // ... and of the two checkers of the DRAM commands
 virtual class ddr_mc_rules;
   pure virtual function void set_device(limits_t device, settings_t phy, settings_t pins);
+  pure virtual function void set_limits(limits_t device);             // of the DRAM alone, while the block is idle
   pure virtual function void switch_off(bit at_pins, rules_t rules);
   pure virtual function rule_log log(bit at_pins);
 endclass
@@ -131,12 +132,28 @@ class ddr_mc_base_test extends uvm_test;
   endtask
 
   // One transfer as it is given, with any offset and any strobes. The scoreboard says whether the block may refuse it, so the
-  // agent is told to say nothing: a test that refuses on purpose sets cfg.apb.err_mode to APB_ERR_TO_SEQ.
-  task raw_access(bit write, bit [11:0] offset, bit [31:0] data, bit [3:0] strb, output bit refused, output bit [31:0] value);
+  // agent is told to say nothing: a test that refuses on purpose sets cfg.apb.err_mode to APB_ERR_TO_SEQ. `idle` is the number of
+  // cycles before the transfer, a random one if nobody gives it.
+  task raw_access(bit write, bit [11:0] offset, bit [31:0] data, bit [3:0] strb, output bit refused, output bit [31:0] value, input int idle = -1);
     ddr_mc_sw_access access = ddr_mc_sw_access::type_id::create("access");
-    access.set(write, offset, data, strb, $urandom_range(3) == 0 ? $urandom_range(6) : 0);
+    access.set(write, offset, data, strb, idle >= 0 ? idle : $urandom_range(3) == 0 ? $urandom_range(6) : 0);
     access.start(env.apb.sequencer);
     refused = access.tr.slverr; value = access.tr.rdata;
+  endtask
+
+  // Writes TIM0 to TIM3 and LAT, while the block is disabled and idle
+  task write_limits(limits_t l);
+    bit        refused;
+    bit [31:0] value, words[5];
+    words[0] = 32'(l.trtp) << 24 | 32'(l.tras) << 16 | 32'(l.trp) << 8 | 32'(l.trcd);
+    words[1] = 32'(l.trfc) << 16 | 32'(l.twr) << 8 | 32'(l.trc);
+    words[2] = 32'(l.tccd_l) << 16 | 32'(l.tfaw) << 8 | 32'(l.trrd_l) << 4 | 32'(l.trrd_s);
+    words[3] = 32'(l.trtw) << 8 | 32'(l.twtr_l) << 4 | 32'(l.twtr_s);
+    words[4] = 32'(l.cwl) << 8 | 32'(l.cl);
+    foreach (words[n]) begin
+      raw_access(1'b1, R_TIM0 + 12'(4 * n), words[n], 4'hf, refused, value);
+      if (refused) `uvm_error("LIMITS", $sformatf("the block refused %h at the offset %h", words[n], R_TIM0 + 12'(4 * n)))
+    end
   endtask
 
   // The software enables or disables the block, and a disable waits until STATUS.BUSY is 0

@@ -22,5 +22,6 @@ package ddr_mc_test_pkg;
   `include "ddr_mc_register_tests.svh"
   `include "ddr_mc_traffic_tests.svh"
   `include "ddr_mc_refused_tests.svh"
+  `include "ddr_mc_limit_tests.svh"
   `include "ddr_mc_perf_tests.svh"
 endpackage
