@@ -66,6 +66,7 @@ SCHEMA = "kirimasim-uvm-template.mutants/1"
 KEYS = ("What", "Block", "Check", "Expects")
 FORMAL = "Formal"                                     # the assertion that a formal checker breaks. Only a formal target has one
 ITEM = re.compile(r"[A-Z][A-Z0-9-]*-[0-9]+")          # the ID of an item, where a simulation has a name in small letters
+ITEM_LIMIT = 3600                                     # seconds for all runs of an item. The item table limits each run by itself
 EXIT_CODE = re.compile(r"\bexit code\b")               # how a run ended, which is no report
 PLACE = re.compile(r" \[\S+ @ \w+\]$")               # where and when, at the end of a message of kirimasim
 
@@ -117,7 +118,16 @@ class Outcome(NamedTuple):
 
 
 def run_check(root: Path, check: str, stop_at: str = "") -> Outcome:
-    """The simulation in the copy `root`. Its later runs may be left out once one has reported `stop_at`."""
+    """The simulation in the copy `root`. Its later runs may be left out once one has reported `stop_at`.
+
+    A check without an answer in its time is an error: it neither passes nor detects anything, and the other checks go on."""
+    try:
+        return _run_check(root, check, stop_at)
+    except subprocess.TimeoutExpired as late:
+        return Outcome(2, f"{check}: error: no result within {late.timeout:.0f} s")
+
+
+def _run_check(root: Path, check: str, stop_at: str) -> Outcome:
     out = root / "out"
     if ITEM.fullmatch(check):
         return run_item(root, check, out)
@@ -138,7 +148,7 @@ def run_item(root: Path, item: str, out: Path) -> Outcome:
     assertion that failed said: a property that fails too can stand before the report that the patch names."""
     try:
         table = items.find_workbook(root / "vplan").with_suffix(".toml")
-        done = toolchain.run_regress(["run", str(table), "--root", str(root), *_selection(table, item), "--jobs", "1", "--out", str(out / item)])
+        done = toolchain.run_regress(["run", str(table), "--root", str(root), *_selection(table, item), "--jobs", "1", "--out", str(out / item)], limit=ITEM_LIMIT)
     except toolchain.NotRun as error:
         return Outcome(3, str(error))
     except toolchain.ToolError as error:

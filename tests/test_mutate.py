@@ -96,7 +96,7 @@ class MutantsTest(unittest.TestCase):
             (root / "vplan").mkdir()
             (root / "vplan/x_items.xlsx").write_bytes(b"")
 
-            def regress(arguments):
+            def regress(arguments, limit):
                 out = Path(arguments[arguments.index("--out") + 1])
                 out.mkdir(parents=True)
                 (out / "run.log").write_text("")
@@ -114,6 +114,22 @@ class MutantsTest(unittest.TestCase):
                 self.assertEqual(mutate.run_check(root, "PERF-02")[:2], (3, "no tool"))
             with mock.patch.object(mutate.toolchain, "run_regress", return_value=subprocess.CompletedProcess([], 2, "", "a wrong table")):
                 self.assertEqual(mutate.run_check(root, "PERF-03")[:2], (2, "PERF-03: error: a wrong table"))
+
+    def test_a_check_without_an_answer_in_its_time(self):
+        """It is an error of this check: no pass, no detection, and no end of the whole script."""
+        late = subprocess.TimeoutExpired(["a command"], 7)
+        patch = "What: a bug\nBlock: b\nCheck: PERF-02\nExpects: LATE\n"
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "vplan").mkdir()
+            (root / "vplan/x_items.xlsx").write_bytes(b"")
+            (root / "late.patch").write_text(patch)
+            mutant = mutate.read_mutant(root / "late.patch")
+            with mock.patch.object(mutate.toolchain, "run_regress", side_effect=late), mock.patch.object(mutate, "copy_design"), mock.patch.object(mutate, "apply", return_value=""):
+                self.assertEqual(mutate.run_check(root, "PERF-02"), mutate.Outcome(2, "PERF-02: error: no result within 7 s"))
+                self.assertEqual(mutate.judge(mutant, root), (1, "PERF-02 fails, but not with LATE: PERF-02: error: no result within 7 s"))
+            with mock.patch.object(mutate.subprocess, "run", side_effect=late):
+                self.assertEqual(mutate.run_check(root, "blocks"), mutate.Outcome(2, "blocks: error: no result within 7 s"))
 
     def test_an_item_with_a_formal_target_too(self):
         """Only its other tests run: the checkers are for --formal."""
@@ -135,7 +151,7 @@ class MutantsTest(unittest.TestCase):
             (root / "vplan").mkdir()
             (root / "vplan/x_items.xlsx").write_bytes(b"")
 
-            def regress(arguments):
+            def regress(arguments, limit):
                 run = Path(arguments[arguments.index("--out") + 1])
                 for row, text in zip(rows, ("FAIL  t_a\n  the exit code is 1\n  STAT_CPL reads 1\n", "pass  t_b\n  not a reason\n")):
                     (run / row["directory"]).mkdir(parents=True)
@@ -177,7 +193,7 @@ class MutantsTest(unittest.TestCase):
             (root / "vplan").mkdir()
             (root / "vplan/x_items.xlsx").write_bytes(b"")
 
-            def regress(arguments):
+            def regress(arguments, limit):
                 run = Path(arguments[arguments.index("--out") + 1])
                 (run / "runs/t_a").mkdir(parents=True)
                 (run / "runs/t_a/output.log").write_text("sim.py: not run: the UVM release is not here\n")
