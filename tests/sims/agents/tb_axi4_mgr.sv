@@ -506,15 +506,17 @@ module tb;
         compare();
       end
 
-      // The time for a new address, for new data or for both comes around the edge at which the driver gives up
-      for (int which = 0; which < 3; which++) for (int late = 7; late < 14; late++) begin
+      // The time for a new address, for new data, for both or for the address of a read comes around the edge at which the driver
+      // gives up
+      for (int which = 0; which < 4; which++) for (int late = 7; late < 14; late++) begin
         start_part($sformatf("giving up with an offer due, case %0d, wait %0d", which, late), "AXI4_MGR_STUCK");
         bus(0, 0, 0, 1'b0); mute = 1'b1; cfg.max_silence = 10;
-        t = burst(1'b1, 1, 32'h7000, 1); t.address_wait = which == 1 ? 0 : late; t.data_wait = which == 0 ? 0 : late;
+        t = burst(which < 3, 1, 32'h7000, 1); t.address_wait = which == 1 ? 0 : late; t.data_wait = which inside {0, 3} ? 0 : late;
         send(t); t.wait_end();
         same("given up", t.timed_out, 1);
         repeat (20) @(posedge clk);
         if (all_writes.size() > 0) in_range("the cycle of the address", all_writes[0].valid, 0, t.end_cycle);
+        if (all_reads.size() > 0) in_range("the cycle of the address", all_reads[0].valid, 0, t.end_cycle);
         if (all_writes.size() > 0 && all_writes[0].data.size() > 0) in_range("the cycle of the data", all_writes[0].last, 0, t.end_cycle);
         foreach (early[n]) in_range("the cycle of the data", early[n].cycle, 0, t.end_cycle);
         same("nothing is offered any more", {vif.arvalid, vif.awvalid, vif.wvalid}, 0);

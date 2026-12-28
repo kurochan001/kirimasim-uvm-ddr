@@ -40,7 +40,7 @@ On a Mac with Apple silicon, on 2026-12-28. The simulations also run in the chec
 | Forbidden bursts, sent on purpose | Six kinds, each reported by its assertion: over a page as a write and as a read, a wrong length of WRAP and FIXED, AxCACHE, strobes outside the beat |
 | Faults of the subordinate while the agent drives | Seven kinds, each reported |
 | `axi4_rules`, which breaks each of the assertions of the interface without an agent | Pass. It is as in the template |
-| 21 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
+| 22 planted faults, `mutants/mgr_*.patch` | All found, each by the part of the self-test that is aimed at it |
 
 The first form of the self-test had two weak places. A burst that a reset ended could look as if it had its answer, and nobody would have seen it. And two of the planted faults counted as found by a report that the self-test provokes itself. `scripts/mutate.py` now also takes the reports of UVM and the name of the part.
 
@@ -71,6 +71,10 @@ Codex [looked at the corrections](review-d3.md#second-look-2026-12-28) on the sa
 | 10 | The self-test sends 64 aligned writes with `with_holes` at 0 and 64 with 100, and counts the strobes on the bus |
 
 Three planted faults came with this: `mgr_offer_after_end`, `mgr_stuck_once` and `mgr_holes_ignored`.
+
+### After the third look
+
+Codex [looked once more](review-d3.md#third-look-2026-12-28) and had one more finding about the self-test, and none about the agent. All the offers around the edge of giving up were writes (11). The self-test now has seven more cases with the address of a read, and `mgr_read_after_end` is the planted fault.
 
 ## Not confirmed
 

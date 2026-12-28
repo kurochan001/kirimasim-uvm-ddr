@@ -1,0 +1,17 @@
+What: With only reads to send, the driver makes its next offer before it looks whether to give up
+Block: tb/agents/axi4_mgr
+Check: axi4_mgr
+Expects: giving up with an offer due, case 3, wait 9: unexpected CHECK
+--- a/tb/agents/axi4_mgr/axi4_mgr_driver.svh
++++ b/tb/agents/axi4_mgr/axi4_mgr_driver.svh
+@@ -32,8 +32,8 @@
+         else begin
+           answers(cfg.vif.cb.cycle);
+           requests(cfg.vif.cb.cycle);
+-          watch();                        // before the next offers: once it has given up, nothing new goes out
+-          if (halted) let_go(); else drive();
++          if (ar_todo.size() != 0 && aw_todo.size() == 0 && w_todo.size() == 0) begin drive(); watch(); end
++          else begin watch(); if (halted) let_go(); else drive(); end
+         end
+       end
+     join
