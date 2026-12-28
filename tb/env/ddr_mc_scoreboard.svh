@@ -514,6 +514,15 @@ class ddr_mc_scoreboard extends uvm_component;
     while (write_queue.size() > 0 && write_queue[0].served) void'(write_queue.pop_front());
   endfunction
 
+  // A directed test may single out the next request to one place in one direction, including a read with no writes waiting.
+  protected bit watch_request, watch_write;
+  protected place_t watched;
+  int watched_passes;
+
+  function void watch_passes(bit write, place_t place);
+    watch_request = 1'b1; watch_write = write; watched = place; watched_passes = -1;
+  endfunction
+
   // Section 5.6, after what this command says about the order. `no_order`: this alone leaves no order that keeps MAX_PASS
   protected function void count_passes(ddr_mc_request r, string what, bit no_order);
     int limit = int'(stored[R_SCHED][7:0]);
@@ -525,6 +534,10 @@ class ddr_mc_scoreboard extends uvm_component;
     end
     if (no_order || order.no_order)
       problem("SCB_PASS", $sformatf("%s. In each order that section 5.5 allows, a request has now been passed more often than %0d times", what, limit));
+    if (watch_request && r.write == watch_write && r.place == watched) begin
+      watched_passes = order.certain;
+      watch_request = 1'b0;
+    end
     if (passes_seen.exists(order.certain)) passes_seen[order.certain]++; else passes_seen[order.certain] = 1;
   endfunction
 

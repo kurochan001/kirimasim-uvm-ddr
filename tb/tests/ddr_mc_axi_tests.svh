@@ -442,12 +442,25 @@ class t_read_after_write extends ddr_mc_observe_axi_test;
   endtask
 endclass
 
-// CMD-04: one request that has to wait for long, and a stream to open rows of two other banks that passes it meanwhile. The bank of
+// CMD-04: one request that has to wait for long, and a stream to the old row or two other banks that can pass it. The bank of
 // the request has just been opened and written, and TRC, TWR, TRP and TRCD are as long as they can be. The scoreboard counts the passes.
 // What passes counts only where section 5.5 fixes the order: a stream in the direction of the request, or reads whose addresses
 // come after the response of a write that waits.
-class t_passes extends ddr_mc_base_test;
+class t_passes extends ddr_mc_observe_axi_test;
   protected addr_t row;                                // of the stream. That of the request differs in its highest bit
+  protected place_t target;
+  protected bit tracking, target_write, stream_write, same_bank;
+  protected int targets, stream_bursts;
+  protected bit [29:0] tried;                           // five settings, three direction pairs, two bank relations
+  protected bit [2:0] reached;
+
+  virtual function void write(axi4_mem_item t);
+    place_t where_ = place_of(0, t.at.addr);
+    if (!tracking || t.worst() != OKAY || t.beats() != 2) return;
+    if (t.at.id == 1 && t.write == target_write && where_ == target) targets++;
+    if (t.at.id >= 2 && t.write == stream_write && where_.row == row[29:14] &&
+        ({where_.group, where_.bank} == {target.group, target.bank}) == same_bank) stream_bursts++;
+  endfunction
 
   `uvm_component_utils(t_passes)
 
@@ -464,7 +477,8 @@ class t_passes extends ddr_mc_base_test;
     int             most[5] = '{0, 1, 4, 16, 255};
     limits_t        l = device_limits(1600);
     ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
-    goals.need("a request was passed as often as MAX_PASS allows, for 1, 4 and 16"); goals.need("with MAX_PASS at 255 it was passed more than 16 times");
+    goals.need("a target was passed as often as MAX_PASS allows, for 1, 4 and 16"); goals.need("with MAX_PASS at 255 a target was passed more than 16 times");
+    goals.need("reads and writes faced a stream in the same and other banks at each setting");
     row = addr_t'($urandom_range(16'h7fff)) << 14;
     start_dram();
     disable_block();
@@ -477,16 +491,24 @@ class t_passes extends ddr_mc_base_test;
     end
     run_axi(fill);
     foreach (most[n]) begin
-      int longest = 0;
+      int longest = -1;
       set_limit(most[n]);
-      env.scoreboard.passes_seen.delete();
-      for (int k = 0; k < 9; k++) one_stream(k % 3 > 0, k % 3 == 1);
-      foreach (env.scoreboard.passes_seen[passes]) if (passes > longest) longest = passes;
-      `uvm_info("PASSES", $sformatf("MAX_PASS %0d: a request was passed up to %0d times", most[n], longest), UVM_LOW)
-      if (most[n] < 255 && longest != most[n]) `uvm_error("PASSES", $sformatf("no request was passed %0d times", most[n]))
-      goals.hit("a request was passed as often as MAX_PASS allows, for 1, 4 and 16", most[n] == 16 && longest == 16);
-      goals.hit("with MAX_PASS at 255 it was passed more than 16 times", most[n] == 255 && longest > 16);
+      for (int kind = 0; kind < 3; kind++) for (int same = 0; same < 2; same++) begin
+        int largest = -1;
+        repeat (3) begin
+          one_stream(kind != 0, kind == 1, 1'(same));
+          if (env.scoreboard.watched_passes > largest) largest = env.scoreboard.watched_passes;
+        end
+        if (largest > longest) longest = largest;
+        `uvm_info("PASSES", $sformatf("MAX_PASS %0d, target %s, stream %s in %s bank, target passed up to %0d times", most[n],
+          kind == 0 ? "read" : "write", kind == 1 ? "writes" : "reads", same ? "the same" : "another", largest), UVM_LOW)
+      end
+      if (most[n] < 255 && longest != most[n]) `uvm_error("PASSES", $sformatf("no target was passed %0d times", most[n]))
+
+      goals.hit("with MAX_PASS at 255 a target was passed more than 16 times", most[n] == 255 && longest > 16);
     end
+    goals.hit("a target was passed as often as MAX_PASS allows, for 1, 4 and 16", reached == '1);
+    goals.hit("reads and writes faced a stream in the same and other banks at each setting", tried == '1);
   endtask
 
   protected task set_limit(int most);
@@ -499,17 +521,38 @@ class t_passes extends ddr_mc_base_test;
   endtask
 
   // The rows of the stream are opened first. Then the bank of the request is written, and the request and the stream follow
-  protected task one_stream(bit write, bit stream_writes);
+  protected task one_stream(bit write, bit stream_writes, bit same);
     ddr_mc_list_seq warm = ddr_mc_list_seq::type_id::create("warm"), list = ddr_mc_list_seq::type_id::create("list"), one = ddr_mc_list_seq::type_id::create("one");
     int unsigned    bank = $urandom_range(3), other = (bank + $urandom_range(3, 1)) % 4;
-    addr_t          here = row + addr_t'(bank) * 32'h1000, there = row + addr_t'(other) * 32'h1000;
+    addr_t          here = row + addr_t'(bank) * 32'h1000, there = same ? here : row + addr_t'(other) * 32'h1000;
     void'(warm.add(1'b1, 0, there, 2)); void'(warm.add(1'b1, 0, there + 32'h800, 2)); void'(warm.add(1'b1, 0, here, 8));
     run_axi(warm);
     void'(one.add(write, 1, here + 32'h2000_0000, 2));
+    target = place_of(0, one.items[0].at.addr);
+    env.scoreboard.watch_passes(write, target);
+    target_write = write; stream_write = stream_writes; same_bank = same;
+    targets = 0; stream_bursts = 0; tracking = 1'b1;
     // One beat in each of two lines, so that AXI can bring a request in each cycle
-    for (int k = 0; k < 40; k++) void'(list.add(stream_writes, 2 + k % 8, there + addr_t'(k % 2) * 32'h800 + addr_t'(32 * $urandom_range(6)) + 8, 2));
+    for (int k = 0; k < 40; k++) void'(list.add(stream_writes, 2 + k % 8, there + addr_t'(same ? 0 : k % 2) * 32'h800 + addr_t'(32 * $urandom_range(6)) + 8, 2));
     if (write == stream_writes) while (one.items.size() > 0) list.items.push_front(one.items.pop_back()); else run_axi(one);
     run_axi(list);
     wait_served();
+    tracking = 1'b0;
+    if (targets != 1 || stream_bursts != 40 || env.scoreboard.watched_passes < 0 || target.row == row[29:14])
+      `uvm_error("STREAM", $sformatf("saw %0d targets and %0d bursts in the requested banks, passes %0d", targets, stream_bursts, env.scoreboard.watched_passes))
+    else begin
+      int limit = int'(env.scoreboard.register_value(R_SCHED));
+      int setting, kind = !target_write ? 0 : stream_write ? 1 : 2;
+      case (limit)
+        0: setting = 0;
+        1: setting = 1;
+        4: setting = 2;
+        16: setting = 3;
+        255: setting = 4;
+        default: `uvm_fatal("SCHED", "unexpected MAX_PASS in the stream")
+      endcase
+      if (target_write || !stream_write) tried[6*setting + 2*kind + int'(same_bank)] = 1'b1;
+      if (setting inside {[1:3]} && env.scoreboard.watched_passes == limit) reached[setting-1] = 1'b1;
+    end
   endtask
 endclass
