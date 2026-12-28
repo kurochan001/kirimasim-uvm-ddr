@@ -24,7 +24,7 @@ jobs:
         os: [ubuntu-24.04, macos-26]
         part: [checks, mutants]   # the planted bugs take as long as all other checks together
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: ${{ matrix.part == 'mutants' && 90 || 40 }}
     env:
       KIRIMA_TOOLS: ${{ github.workspace }}/work/tools
     steps:
