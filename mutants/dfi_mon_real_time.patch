@@ -1,0 +1,16 @@
+What: the monitor of the PHY interface keeps the time as a real number of ns
+Block: dfi_mon
+Check: ddr_mon_late
+Expects: phy slot 420 time: 0x000ffcb9e58444ac, wanted 0x000ffcb9e58444ab
+
+--- a/tb/ddr/dfi_mon.sv
++++ b/tb/ddr/dfi_mon.sv
+@@ -75,7 +75,7 @@
+   endfunction
+ 
+   always @(posedge dfi.clk) begin
+-    automatic longint now = longint'($time);
++    automatic longint now = longint'($realtime / 1000.0 * 1000.0);
+     automatic slot_t  s;
+     second_half(now);
+     if (after_reset) begin

@@ -6,7 +6,7 @@ Expects: WRONG pins slot 7 number
 --- a/tb/ddr/pin_mon.sv
 +++ b/tb/ddr/pin_mon.sv
 @@ -12,7 +12,7 @@
-   timeunit 1ns; timeprecision 1ps;
+   timeunit 1ps; timeprecision 1ps;                 // so $time is a whole number of ps. A real number of ns has no room for one after 4400 s
    import ddr_rules_pkg::*;
  
 -  clocking cb @(posedge pins.ck_t);

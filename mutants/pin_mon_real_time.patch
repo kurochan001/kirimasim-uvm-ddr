@@ -1,0 +1,16 @@
+What: the monitor of the pins keeps the time as a real number of ns
+Block: pin_mon
+Check: ddr_rules_late
+Expects: WRONG device_reset_by_ps_1_2: DEV_GAP reported 0 times
+
+--- a/tb/ddr/pin_mon.sv
++++ b/tb/ddr/pin_mon.sv
+@@ -24,7 +24,7 @@
+   bit     started = 1'b0;
+ 
+   always @(cb) begin
+-    automatic longint now = longint'($time), length = now - edge_ps;
++    automatic longint now = longint'($realtime / 1000.0 * 1000.0), length = now - edge_ps;
+     automatic slot_t  s;
+     // CK is regular as long as each period is that before it, within 2 %, and CK_c is the other half of the pair
+     if (edge_ps < 0 || cb.ck_c !== 1'b1) begin out.ck_ps = 0; out.ck_clocks = 0; period = 0; end
