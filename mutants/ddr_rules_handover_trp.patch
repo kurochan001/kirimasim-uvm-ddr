@@ -1,7 +1,7 @@
 What: the control may go to software before TRP is over
 Block: ddr_rules
 Check: ddr_rules_state
-Expects: _early_1_phase_1: HANDOVER reported 0 times
+Expects: WRONG handover_both_phase_0: HANDOVER reported 1 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv

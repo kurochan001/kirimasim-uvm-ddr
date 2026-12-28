@@ -1,7 +1,7 @@
 What: 17 refreshes in two intervals are accepted
 Block: ddr_rules
 Check: ddr_rules_refresh
-Expects: device_window_2: DEV_WINDOW reported 0 times
+Expects: WRONG 1250_phase_0_device_window_2: DEV_WINDOW reported 0 times
 
 --- a/tb/ddr/ddr_rules.sv
 +++ b/tb/ddr/ddr_rules.sv
