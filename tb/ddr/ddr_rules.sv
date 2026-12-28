@@ -266,8 +266,10 @@ module ddr_rules
 
   // After a PRECHARGE for a REFRESH this REFRESH is the next command (5.6#9). The commands do not say what a PRECHARGE is for. It is
   // certain for an unused row, which ROW_UNUSED looks at, and for an enabled block that is not busy: no request waits then (5.1#12), so
-  // none needs another row of the bank (5.6#4)
+  // none needs another row of the bank (5.6#4). The next command of the block counts, also after a disable. Software sends its own
+  // commands between the two, and they are none of the block
   function automatic void next_is_refresh();
+    if (!running) return;
     if (for_refresh && !(s.cmd inside {PRECHARGE, PRECHARGE_ALL})) begin
       look(REF_NEXT);
       if (s.cmd != REFRESH) report(REF_NEXT, $sformatf("%s follows a PRECHARGE of the idle block, not a REFRESH", named()));
@@ -465,7 +467,7 @@ module ddr_rules
     if (on && !was_enabled) enabled();
     else if (!on && was_enabled) draining = s.reset_n === 1'b1;
     else if (draining && idle) begin
-      draining = 1'b0; for_refresh = 1'b0;
+      draining = 1'b0;
       look(REF_DRAIN);
       if (owed_sure > 0) report(REF_DRAIN, $sformatf("the block has ended its work, and %0d refreshes are still due", owed_sure));
       handover(TRC_REF, "an ACTIVATE"); handover(TRP_REF, "a PRECHARGE"); handover(TRFC, "a REFRESH");

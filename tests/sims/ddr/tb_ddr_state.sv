@@ -333,6 +333,23 @@ module tb;
       d.next_enable = 1'b0; d.idle(4);
       d.end_part();
     end
+    // The block is disabled after such a PRECHARGE and enabled again. The next command of the block counts, and those of software between
+    // the two are none of it. 0, 1: an ACTIVATE is the next one, 2: the REFRESH
+    for (int k = 0; k < 3; k++) begin
+      if (k < 2) d.want(REF_NEXT, 1, 0);
+      d.begin_part($sformatf("closed_then_disabled_%0d_phase_%0d", k, phase));
+      d.align(); d.next_enable = 1'b1; d.next_busy = 1'b1; d.idle(8); d.cmd(ACTIVATE, 1, 7); d.idle(15); d.cmd(READ, 1, 8); d.idle(43);
+      d.align(); d.next_busy = 1'b0; d.idle(4 + phase); d.cmd(PRECHARGE, 1); d.align();
+      d.next_enable = 1'b0; d.next_busy = 1'b1; d.idle(60); d.next_busy = 1'b0; d.idle(4);
+      if (k > 0) begin
+        d.next_busy = 1'b1; d.idle(4); d.cmd(PRECHARGE_ALL); d.align(); d.idle(20); d.cmd(REFRESH); d.idle(300); d.align(); d.next_busy = 1'b0; d.idle(4);
+      end
+      d.next_enable = 1'b1; d.next_busy = 1'b1; d.idle(8 + phase);
+      if (k == 2) begin d.cmd(REFRESH); d.idle(299); end
+      d.cmd(ACTIVATE, 1, 9); d.idle(15); d.cmd(READ, 1, 24); d.idle(60); d.align();
+      d.next_enable = 1'b0; d.idle(4);
+      d.end_part();
+    end
     // Nothing follows a PRECHARGE of an unused row, and the block says that it has ended its work
     d.want(ROW_UNUSED, 1, 0);
     d.begin_part($sformatf("vain_at_the_end_phase_%0d", phase));
