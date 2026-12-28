@@ -193,7 +193,7 @@ class MutantsTest(unittest.TestCase):
             self.assertEqual(mutate.reported(log, root), {"[CHECK] part one: got 1, expected 2", "[CFG] no cfg"})
 
     def test_the_log_of_a_self_test(self):
-        """The self-test of an agent has a log for each seed. The first one counts, as a mutant fails with every seed."""
+        """The self-test of an agent has a log for each seed, and a bench one for each variant. A report counts wherever it stands."""
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
             (root / "out").mkdir()
@@ -203,7 +203,7 @@ class MutantsTest(unittest.TestCase):
                 (root / "out/irq_1.log").write_text("first")
                 (root / "out/irq_2.log").write_text("second")
                 code, log = mutate.run_check(root, "irq")
-                self.assertEqual((code, log.splitlines()[0]), (1, "first"))
+                self.assertEqual((code, log.splitlines()[:2]), (1, ["first", "second"]))
                 self.assertEqual(mutate.reported(log, root), {"seed 1: legal: unexpected ap_x"})
                 (root / "out/irq.log").write_text("only")
                 self.assertEqual(mutate.run_check(root, "irq")[1].splitlines()[0], "only")

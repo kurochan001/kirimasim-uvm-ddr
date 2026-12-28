@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Unit tests of tests/sims: how harness.py reads the log of a test that breaks rules on purpose, and how run.py finds the simulations."""
 
+import os
 import sys
 import tempfile
 import unittest
@@ -12,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "sims"))
 
 import harness  # noqa: E402
 import run  # noqa: E402
+import sims_ddr_mc  # noqa: E402
 
 LOG = """\
 UVM_INFO @ 0: reporter [RNTST] Running test t_bus...
@@ -52,6 +54,15 @@ class WrongParts(unittest.TestCase):
 
     def test_a_log_without_parts(self):
         self.assertEqual(harness.wrong_parts("CHECKS 5\n"), ["the log has no part"])
+
+    def test_a_planted_bug_needs_no_run_after_the_one_that_finds_it(self):
+        """Only the text that the patch names ends the runs early, and without a text all of them take place."""
+        faults = {"--seed=1": [], "--seed=2": ["a.sv:1: error: OTHER: no"], "--seed=3": ["a.sv:2: error: LIMIT: 3 slots"], "--seed=4": []}
+        for stop_at, runs in (("LIMIT:", 3), ("", 4), ("NOTHING:", 4)):
+            with self.subTest(stop_at=stop_at), mock.patch.dict(os.environ, {"SIMS_STOP_AT": stop_at}), \
+                    mock.patch.object(sims_ddr_mc, "counted", side_effect=lambda work, name, arguments: faults[arguments[-1]]) as counted:
+                self.assertEqual(len(sims_ddr_mc._design("one", *faults)(Path("work"))), 2)
+                self.assertEqual(counted.call_count, runs)
 
     def test_only_a_normal_end_counts(self):
         finish, limit = {"end": {"reason": "finish"}}, {"end": {"reason": "time_limit"}}

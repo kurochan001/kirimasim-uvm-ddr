@@ -12,6 +12,7 @@ trials of step D0 (docs/notes/d0-trials.md), in a short form.
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Callable
@@ -55,11 +56,17 @@ def _block(name: str, blocks: tuple[str, ...], *variants: str) -> Callable[[Path
 
 
 def _design(name: str, *variants: str, bench: str = "tb_ddr_mc") -> Callable[[Path], list[str]]:
-    """A bench of the whole design, once for each variant."""
+    """A bench of the whole design, once for each variant. SIMS_STOP_AT is a text that scripts/mutate.py waits for: once a variant
+    has reported it, the others cannot change the answer, so they do not run."""
     def run(work: Path) -> list[str]:
         files = [*sources("ddr_mc"), f"{MC}/mc_check_pkg.sv", f"{MC}/{bench}.sv"]
-        return [f"{variant}: {reason}" for number, variant in enumerate(variants)
-                for reason in counted(work, name if number == 0 else f"{name}_{number}", [*files, *variant.split()])]
+        stop_at, reasons = os.environ.get("SIMS_STOP_AT"), []
+        for number, variant in enumerate(variants):
+            found = counted(work, name if number == 0 else f"{name}_{number}", [*files, *variant.split()])
+            reasons += [f"{variant}: {reason}" for reason in found]
+            if stop_at and any(stop_at in reason for reason in found):
+                break
+        return reasons
     return run
 
 
@@ -141,9 +148,10 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
     "mc_errlog": _block("mc_errlog", ("mc_errlog",)),
     "mc_checks": lambda work: counted(work, "mc_checks", [f"{MC}/mc_check_pkg.sv", f"{MC}/tb_mc_checks.sv", "--seed=1"]),
     # Any legal limits, then those of DDR4-1600 and DDR4-2400
-    "ddr_mc_rand": _design("ddr_mc_rand", "--seed=1 +SPEED=0 +MAX_PASS=2", "--seed=2 +SPEED=0", "--seed=3", "--seed=4 +SPEED=2400"),
+    "ddr_mc_rand": _design("ddr_mc_rand", "--seed=1 +SPEED=0 +MAX_PASS=2", "--seed=2 +SPEED=0", "--seed=3", "--seed=4 +SPEED=2400",
+                           "--seed=21 +SPEED=0 +RATE=2 +BURSTS=300 +MAX_PASS=4 +POSTPONE=7"),
     # One case after the other: commands of software, counters, interrupts, the turn of the read bursts, and resets
-    "ddr_mc_edges": _design("ddr_mc_edges", "--seed=1", bench="tb_ddr_mc_edges"),
+    "ddr_mc_edges": _design("ddr_mc_edges", *(f"--seed=1 +PART={part}" for part in range(5)), bench="tb_ddr_mc_edges"),
     # Bursts of up to 256 beats, other depths of the queue, a slow PHY with a slow manager, and many requests to few lines.
     # The sixth run sends almost everything to one line. Only then does the scoreboard see requests that change places.
     # In the seventh run write data comes slowly, so that a write without all of its data must not hold a refresh back. In the

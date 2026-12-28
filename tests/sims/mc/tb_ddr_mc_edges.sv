@@ -517,23 +517,27 @@ module automatic tb;
       $error("COVER: resets in data %0d, with both responses held %0d, in a wait %0d, with a refresh due %0d", in_data, in_response, in_wait, in_refresh);
   endtask
 
-  // The run ---------------------------------------------------------------------------------------
+  // The run, in parts that do not need each other: +PART=0 is the commands of software, 1 the counters and late data, 2 the
+  // interrupts, 3 the turns and 4 the resets ------------------------------------------------------
 
+  int part;
   int waits [6] = '{0, 1, 7, 255, 256, 4095};
   initial begin
     @(posedge clk) #1 reset_values();
     @(posedge clk) #1 rst_n = 1'b1;
     start();
-    foreach (waits[n]) for (int op = 0; op < 4; op++) software(2'(op), waits[n]);
+    if ($value$plusargs("PART=%d", part) != 1 || !(part inside {[0:4]})) $fatal(1, "PART: a number from 0 to 4 is needed");
+    if (part == 0) foreach (waits[n]) for (int op = 0; op < 4; op++) software(2'(op), waits[n]);
     rready = 1'b1; bready = 1'b1;
     put(12'h064, 32'h1);
     totals = '{default: 0};
-    put(12'h004, 32'h1);
-    counters();
-    late_data();
-    interrupts();
-    for (int every = 1; every <= 4; every++) begin turns(every, 1'b0); turns(every, 1'b1); end
-    resets();
+    case (part)
+      0: ;
+      1: begin put(12'h004, 32'h1); counters(); late_data(); end
+      2: interrupts();
+      3: for (int every = 1; every <= 4; every++) begin turns(every, 1'b0); turns(every, 1'b1); end
+      default: resets();
+    endcase
     $display("DONE %0d cycles, resets in data %0d, in responses %0d, in waits %0d, with a refresh due %0d", cycle, in_data, in_response, in_wait, in_refresh);
     $display("CHECKS %0d", checks);
     $finish;

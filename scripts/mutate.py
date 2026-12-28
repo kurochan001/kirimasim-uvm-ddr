@@ -112,14 +112,14 @@ def reported(log: str, root: Path) -> set[str]:
     return messages | {found[1] for line in log.splitlines() if (found := UVM_MESSAGE.match(line))} | sim.labels_at_places(log, root)
 
 
-def run_check(root: Path, check: str) -> tuple[int, str]:
-    """The exit code of the simulation in the copy `root`, and its log."""
+def run_check(root: Path, check: str, stop_at: str = "") -> tuple[int, str]:
+    """The exit code of the simulation in the copy `root`, and its log. Its later runs may be left out once one has reported `stop_at`."""
     out = root / "out"
     if ITEM.fullmatch(check):
         return run_item(root, check, out)
     done = subprocess.run([sys.executable, str(root / "tests/sims/run.py"), "--out", str(out), "--only", check],
-                          capture_output=True, text=True, errors="replace", timeout=600)
-    # The self-test of an agent has a log for each seed
+                          capture_output=True, text=True, errors="replace", timeout=600, env={**os.environ, "SIMS_STOP_AT": stop_at})
+    # The self-test of an agent has a log for each seed, and a bench of the design one for each variant
     logs = {path.stem.removeprefix(check).lstrip("_"): path.read_text(encoding="utf-8")
             for path in (out / f"{check}.log", *sorted(out.glob(f"{check}_[0-9]*.log"))) if path.is_file()}
     if not logs:
@@ -131,7 +131,7 @@ def run_check(root: Path, check: str) -> tuple[int, str]:
         # self-test says, for example that no part breaks a property, explains the failure and detects nothing.
         told = [f"{seed and f'seed {seed}: '}{fault}" for seed, found in faults.items() for fault in found or []]
         return done.returncode, "\n".join([*(f"{check}: error: {text}" for text in told), *(f"{check}: note: {reason}" for reason in reasons if reason not in told)])
-    return done.returncode, "\n".join([*list(logs.values())[:1], *(f"{check}: error: {reason}" for reason in dict.fromkeys(reasons))])
+    return done.returncode, "\n".join([*logs.values(), *(f"{check}: error: {reason}" for reason in dict.fromkeys(reasons))])
 
 
 def run_item(root: Path, item: str, out: Path) -> tuple[int, str]:
@@ -184,7 +184,7 @@ def judge(mutant: Mutant, root: Path) -> tuple[int, str]:
     reason = apply(mutant.path, root)
     if reason:
         return 1, reason
-    code, log = run_check(root, mutant.check)
+    code, log = run_check(root, mutant.check, mutant.expects)
     if code == 3:
         return 3, log.strip()
     found = reported(log, root)
