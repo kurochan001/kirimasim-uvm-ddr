@@ -2,7 +2,7 @@
 
 [日本語](d4-model.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections five times. Nobody has looked at the changes [after the sixth look](#after-the-sixth-look) yet.
+2026-12-28 · Written from the specification by a session that has seen neither the RTL nor `ddr_rules`. Codex has reviewed it at `9a7bab7` and looked at the corrections six times. The last look, at `90af20b`, covered the changes [after the sixth look](#after-the-sixth-look) and found nothing new in the models. No point about them is open.
 
 Checked with: kirimasim 0.7.4.
 
