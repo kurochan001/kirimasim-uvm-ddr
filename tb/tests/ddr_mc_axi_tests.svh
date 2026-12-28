@@ -159,7 +159,8 @@ class t_lengths_between extends t_lengths;
   endfunction
 endclass
 
-// AXI-03: every byte lane alone, random strobes, and strobes that are all 0 in one beat, in a line and in a burst
+// AXI-03: every byte lane alone, every byte of a line kept alone, random strobes, and strobes that are all 0 in one beat, in a line
+// and in a burst
 class t_strobes extends ddr_mc_base_test;
   `uvm_component_utils(t_strobes)
 
@@ -201,7 +202,7 @@ class t_strobes extends ddr_mc_base_test;
       goals.hit("the bytes before an unaligned start were kept", t.strb[0] == 8'hf8 && t.strb[1] == 8'hff);
     end
 
-    // No strobe in one beat of a line, in one line, and in a whole burst of four lines
+    // No strobe in one beat of a line, in one line, and in a whole burst of four lines. Then 16 lines that each keep one byte
     wait_served();
     earlier = env.scoreboard.commands[ddr_pkg::WRITE];
     begin
@@ -210,9 +211,10 @@ class t_strobes extends ddr_mc_base_test;
       t = masked.add(1'b1, 1, page, 2);              t.strb[0] = '0;
       t = masked.add(1'b1, 2, page + 32, 4);         t.strb[2] = '0; t.strb[3] = '0;
       t = masked.add(1'b1, 3, page + 128, 8);        foreach (t.strb[n]) t.strb[n] = '0;
+      for (int k = 0; k < 16; k++) begin t = masked.add(1'b1, k, page + addr_t'(256 + 16 * k), 2); t.strb[k / 8] = ~(strb_t'(1) << (k % 8)); end
       run_axi(masked);
       wait_served();
-      goals.hit("the lines without a strobe had their WRITE commands", env.scoreboard.commands[ddr_pkg::WRITE] - earlier == 1 + 2 + 4);
+      goals.hit("the lines without a strobe had their WRITE commands", env.scoreboard.commands[ddr_pkg::WRITE] - earlier == 1 + 2 + 4 + 16);
       mirror.write_all(masked);
       void'(reads.add(1'b0, 0, page, 128));
       run_axi(reads);
