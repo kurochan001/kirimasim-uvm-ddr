@@ -35,6 +35,7 @@ REGISTERS = re.compile(r"REGISTERS: operations (\d+) failed (\d+)\s*$", re.MULTI
 
 # A self-test that provokes reports says with a line "PART <name>: <labels>" which ones belong to what follows
 PART = re.compile(r"^PART ([^:]+):(.*)$")
+CHECKS = re.compile(r"CHECKS \d+$")      # the last line of a self-test that went to its end
 # An error of kirimasim, with the label when its message starts with one: that of an assertion, or a name in capitals before a
 # colon, as the models of a bench give to their reports. A place may stand before the name, as in "phy/TRCD: "
 ERROR = re.compile(r"(?:^|: )(?:error|fatal): ((ap_\w+|(?:[a-z]\w*/)?[A-Z][A-Z0-9_]*(?=: ))?.*)")
@@ -58,6 +59,7 @@ class Fault:
     kind: str       # "unexpected" or "missing"
     label: str      # of an assertion or of a report, or the ID of a UVM message, or the message when it has none of them
     message: str = ""
+    ended: bool = True   # the log goes on after the part, so a report that is missing would have come
 
     def __str__(self) -> str:
         return f"{self.part}: {self.kind} {self.label}{self.message and ': '}{self.message}"
@@ -68,11 +70,14 @@ def part_faults(log: str) -> list[Fault] | None:
     faults: dict[Fault, None] = {}
     part, wanted, seen, parts = "the start", set(), set(), 0
 
-    def close() -> None:
-        faults.update({Fault(part, "missing", label): None for label in sorted(wanted - seen)})
+    def close(ended: bool = True) -> None:
+        faults.update({Fault(part, "missing", label, ended=ended): None for label in sorted(wanted - seen)})
+    ended = False
     for line in log.splitlines():
+        ended = ended or CHECKS.match(line) is not None
         if found := PART.match(line):
             close()
+            ended = False
             part, wanted, seen, parts = found[1], set(found[2].split()), set(), parts + 1
             continue
         if found := UVM_MESSAGE.match(line):
@@ -84,7 +89,7 @@ def part_faults(log: str) -> list[Fault] | None:
         seen.add(label)
         if label not in wanted:
             faults[Fault(part, "unexpected", label, message)] = None
-    close()
+    close(ended)
     return list(faults) if parts else None
 
 

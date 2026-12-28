@@ -226,9 +226,12 @@ class MutantsTest(unittest.TestCase):
         """What a part announces is no report of the bug, wherever it stands. A report that is missing is one only for a patch that says so."""
         legal = "PART fast: \nPART stray: BUS_STRAY\nUVM_ERROR a.sv(1) @ 5: t.m [BUS_STRAY] no burst\n"
         wrong = legal.replace("PART fast: \n", "PART fast: \nx.sv:7: error: ap_prot: it changed [tb.v @ 1ps]\nx.sv:7: error: ap_prot: twice [tb.v @ 1ps]\n")
-        silent = "PART fast: \nPART stray: BUS_STRAY\n"
+        silent = "PART fast: \nPART stray: BUS_STRAY\nCHECKS 5\n"
+        broken_off = "PART fast: \nPART stray: BUS_STRAY\nx.sv:3: fatal: STOP: no way on [tb @ 1ps]\n"
         for expects, seeds, wanted in (("BUS_STRAY", (legal, wrong), 1), ("ap_prot", (legal, wrong), 0), ("fast: unexpected ap_prot: twice", (legal, wrong), 0),
                                        ("stray: unexpected", (legal, wrong), 1), ("BUS_STRAY", (silent, legal), 1), ("stray: missing BUS_STRAY", (silent, legal), 0),
+                                       ("stray: missing BUS_STRAY", (broken_off, legal), 1), ("STOP: no way on", (broken_off, legal), 0),
+                                       ("stray: missing BUS_STRAY", (broken_off + "PART end:\n", legal), 0),
                                        ("fast: missing", (silent, legal), 1), ("seed 2: fast: unexpected ap_prot", (legal, wrong), 0),
                                        ("seed 1: fast: unexpected ap_prot", (legal, wrong), 1), ("ap_quiet", (legal, legal), 1), ("ap_quiet", (legal, wrong), 1), ("ap_pro", (legal, wrong), 1)):
             with self.subTest(expects=expects), tempfile.TemporaryDirectory() as name:

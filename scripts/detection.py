@@ -30,11 +30,12 @@ def reported(log: str, root: Path) -> set[str]:
 
 
 def of_run(log: str, result: Any, root: Path, seed: str = "") -> set[str]:
-    """The reports of one run. A self-test also provokes some, so with parts only what a part did not announce counts."""
+    """The reports of one run. A self-test also provokes some, so with parts only what a part did not announce counts, and what is
+    missing from a part that went to its end."""
     if not simulated(result):
         return set()
     faults = verdict.part_faults(log)
-    return reported(log, root) if faults is None else {f"{seed and f'seed {seed}: '}{fault}" for fault in faults}
+    return reported(log, root) if faults is None else {f"{seed and f'seed {seed}: '}{fault}" for fault in faults if fault.ended}
 
 
 def names(expects: str, report: str) -> bool:

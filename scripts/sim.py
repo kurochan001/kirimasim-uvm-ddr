@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
+import joined
 import perf
 import toolchain
 import verdict
@@ -35,7 +36,7 @@ MAX_TIME = "50ms"               # of simulated time, for a test that names no ot
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 TIMEOUT = 600                   # seconds for a run by itself
 RECIPE = 2                      # raise it when the way of building changes, so that older builds are made again
-STATEMENT = re.compile(r"^\s*(\w+)\s*:\s*(assert|assume|cover)\b")
+STATEMENT = re.compile(r"(?:(?<![\w$.'])(\w+)\s*:\s*)?\b(assert|assume|cover)\b[^;]*;")     # in a source without comments
 LABELS = re.compile(r"^\s*(\w+)\s*:\s*(assert|cover)\b", re.MULTILINE)
 # kirimasim names the place of a failed assertion. Its message stands there too when the assertion has one
 FAILED_PLACE = re.compile(r"^(\S+?):(\d+)(?::\d+)?: error: Assertion failed", re.MULTILINE)
@@ -181,16 +182,14 @@ def failed_assertions(log: str) -> set[str]:
 
 
 def labels_at_places(log: str, root: Path) -> set[str]:
-    """The labels of the failed assertions without a message. The log gives their lines in the sources below `root`."""
+    """The labels of the failed assertions without a message. The log gives their lines in the sources below `root`. A line that is in
+    no labelled statement, or in more than one statement, gives no label."""
     found = set()
     for name, number in set(FAILED_PLACE.findall(log)):
-        lines = (root / name).read_text(encoding="utf-8").splitlines()
-        # A property may go over several lines, and its label stands on the first one
-        for line in reversed(lines[max(0, int(number) - 4):int(number)]):
-            if label := STATEMENT.match(line):
-                if label[2] != "cover":
-                    found.add(label[1])
-                break
+        text = joined.bare((root / name).read_text(encoding="utf-8"))
+        here = [one for one in STATEMENT.finditer(text) if text.count("\n", 0, one.start()) < int(number) <= text.count("\n", 0, one.end()) + 1]
+        if len(here) == 1 and here[0][1] and here[0][2] != "cover":
+            found.add(here[0][1])
     return found
 
 

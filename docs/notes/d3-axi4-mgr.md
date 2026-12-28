@@ -80,6 +80,17 @@ Codex [looked once more](review-d3.md#third-look-2026-12-28) and had one more fi
 
 Codex [looked at that correction](review-d3.md#fourth-look-2026-12-28) and had one finding about the self-test, and none about the agent. The cases only looked at offers that did come, so an agent that left out the last one before it gives up went through (14). Each of the 28 cases now requires the exact number of addresses and beats: all that is due in time, and nothing later. `mgr_read_lost_at_end` is the planted fault.
 
+Codex also looked at how `scripts/mutate.py` judges a planted fault, and found four ways to a wrong detection. They concern every planted bug of the project, not only those of this agent.
+
+| # | What was changed |
+| --- | --- |
+| 12 | Only a run that got to the simulation has reports. An error of the build, an argument of a run and a word about its end do not count |
+| 13 | A name at an end of `Expects` has to be whole: `ap_trc` is not `ap_trcd` |
+| 15 | A report that is missing counts only when its part went to its end. The next line `PART`, or the last line `CHECKS`, shows that |
+| 16 | The name of a failed assertion comes from the statement at the place that the simulator names. An assertion without a label has no name. Before, it could get the name of the one above it |
+
+The judge and the early end of the runs share these rules, in `scripts/detection.py`.
+
 ## Not confirmed
 
 | What | How to check it |

@@ -132,6 +132,16 @@ class NamesTest(Base):
             found = sim.labels([sim.Build("x", "tb", (), ("a.sv",), ("inc",), (), (), "tb")])
         self.assertEqual(found, sim.Labels(frozenset({"ap_one", "ap_two"}), frozenset({"cp_x"}), frozenset({"cg_z", "cg_included"})))
 
+    def test_an_assertion_without_a_label_has_no_name(self):
+        """The label of a statement before or after it, or beside it on the line, is not its own."""
+        (self.work / "a.sv").write_text("  ap_one: assert property (@(posedge clk) a);\n  assert property (@(posedge clk) b);   // ap_no: assert\n"
+                                        "  ap_two: assert property (@(posedge clk) c); ap_three: assert property (@(posedge clk) d);\n"
+                                        "  ap_long: assert property (@(posedge clk) e\n    |-> f    // a comment; with a semicolon\n    && g\n    && h\n    && i);\n"
+                                        "  always_comb if (a) ap_now: assert (b) else $display(\"x; y\");\n", encoding="utf-8")
+        for line, wanted in ((1, {"ap_one"}), (2, set()), (3, set()), (4, {"ap_long"}), (8, {"ap_long"}), (9, {"ap_now"}), (10, set())):
+            with self.subTest(line=line):
+                self.assertEqual(sim.labels_at_places(f"a.sv:{line}: error: Assertion failed [tb.u @ 5ps]", self.work), wanted)
+
     def test_a_failed_assertion_is_found_with_and_without_a_message(self):
         (self.work / "a.sv").write_text(self.SOURCE, encoding="utf-8")
         for log, wanted in (("a.sv:1: error: Assertion failed [tb.u @ 5ps]", {"ap_one"}), ("a.sv:3: error: Assertion failed [tb.u @ 5ps]", {"ap_two"}),
