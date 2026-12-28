@@ -195,6 +195,43 @@ module automatic tb;
       late |= check.step(cycle, cycle >= 100 && cycle <= 100 + place - early, cycle == 100 + cancel, cycle == 100 + place, longint'(99 + rest));
   endfunction
 
+  // The distances ------------------------------------------------------------------------------------
+  //
+  // Random commands of two kinds and all banks, each with a limit of its own. What is left has to be what the longest of all
+  // the obligations leaves. overlaps counts the cases in which it is not the one of the last command.
+  int overlaps = 0;
+  function automatic void distance_round();
+    distances #(2) owed = new();
+    longint ends [2][8], newest [2][8];
+    foreach (ends[k, b]) begin ends[k][b] = -1000000; newest[k][b] = -1000000; end
+    for (int slot = 0; slot < 200; slot += $urandom_range(9, 1)) begin
+      int k = $urandom_range(1), b = $urandom_range(7), limit = $urandom_range(1) == 1 ? $urandom_range(10, 4) : $urandom_range(63, 4);
+      foreach (ends[q, c]) begin
+        checks++;
+        if (owed.left(q, c, longint'(slot)) != ends[q][c] - longint'(slot)) $error("DISTANCE: %0d left in the slot %0d, expected %0d", owed.left(q, c, longint'(slot)), slot, ends[q][c] - longint'(slot));
+        if (ends[q][c] > longint'(slot) && ends[q][c] != newest[q][c]) overlaps++;
+      end
+      owed.owe(k, b, longint'(slot), limit);
+      newest[k][b] = longint'(slot + limit);
+      if (newest[k][b] > ends[k][b]) ends[k][b] = newest[k][b];
+    end
+  endfunction
+
+  // The REFRESH that has to follow -------------------------------------------------------------------
+  //
+  // The letters are commands: U closes a row without a READ or WRITE, I comes while no request waits, C is for a request in
+  // the way of another row, R is a REFRESH, and A anything else. The result is 1 when the REFRESH had to come first.
+  function automatic bit promise_wrong(string commands);
+    promise_check check = new();
+    promise_wrong = 1'b0;
+    foreach (commands[n]) case (commands[n])
+      "U": check.precharge(1'b1, 1'b0);
+      "I": check.precharge(1'b0, 1'b1);
+      "C": check.precharge(1'b0, 1'b0);
+      default: promise_wrong |= check.other(commands[n] == "R");
+    endcase
+  endfunction
+
   initial begin
     int legal = 0, illegal = 0, legal_limit = 0, passes = 0;
     bit wrong, by_passes;
@@ -235,6 +272,14 @@ module automatic tb;
     for (int cancel = 1; cancel < 60; cancel++) begin
       checks++;
       if (late(95, 95 - cancel, 0, cancel) !== (cancel >= 40)) $error("DEADLINE: the reason goes in the cycle %0d", cancel + 1);
+    end
+    repeat (300) distance_round();
+    checks++;
+    if (overlaps < 300) $error("COVER: only %0d cases of a longer obligation before the last one", overlaps);
+    begin
+      string legal_ones [$] = '{"CA", "CCAAA", "UR", "URA", "UCCR", "IR", "ICR", "CR", "CURA", "RA", "UUIRCA"}, wrong_ones [$] = '{"UA", "IA", "UCA", "CUA", "ICA", "URIA", "CAUA"};
+      foreach (legal_ones[n]) begin checks++; if (promise_wrong(legal_ones[n])) $error("PROMISE: %s does not pass", legal_ones[n]); end
+      foreach (wrong_ones[n]) begin checks++; if (!promise_wrong(wrong_ones[n])) $error("PROMISE: %s passes", wrong_ones[n]); end
     end
     $display("ORDERS %0d with an order, %0d without", legal, illegal);
     $display("PASSES %0d keep the limit, %0d break it alone", legal_limit, passes);

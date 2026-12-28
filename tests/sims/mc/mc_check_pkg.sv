@@ -113,4 +113,45 @@ package mc_check_pkg;
       end
     endfunction
   endclass
+
+  // The distances of section 5.7 that commands still ask for, by the kind of limit and the bank of the earlier command. A
+  // command keeps the limit of its time, since software may change the registers once the block is idle. When it asks for
+  // less than one before it still does, the longer obligation stays.
+  class distances #(int KINDS = 1);
+    longint from [KINDS][8];
+    int     least [KINDS][8];
+
+    function new();
+      foreach (from[k, b]) begin from[k][b] = -1000000; least[k][b] = 0; end
+    endfunction
+
+    function void owe(int kind, int bank, longint slot, int limit);
+      if (slot + longint'(limit) >= from[kind][bank] + longint'(least[kind][bank])) begin
+        from[kind][bank]  = slot;
+        least[kind][bank] = limit;
+      end
+    endfunction
+
+    // How many slots of the distance are left, 0 when it is met exactly, and less when it is long over
+    function longint left(int kind, int bank, longint slot);
+      return from[kind][bank] + longint'(least[kind][bank]) - slot;
+    endfunction
+  endclass
+
+  // After a PRECHARGE for a REFRESH, the REFRESH is the next command apart from more PRECHARGE commands (section 5.6). From
+  // outside it is one for a REFRESH when it closes a row without a READ or WRITE, or when no request waits and the block is
+  // enabled. All others may be for a request that waits, also when they close all banks while a refresh is due.
+  class promise_check;
+    bit due = 1'b0;
+
+    function void precharge(bit unused_row, bit idle);
+      if (unused_row || idle) due = 1'b1;
+    endfunction
+
+    // Any other command. The result is 1 when the REFRESH had to come first.
+    function bit other(bit refresh);
+      other = due && !refresh;
+      due   = 1'b0;
+    endfunction
+  endclass
 endpackage

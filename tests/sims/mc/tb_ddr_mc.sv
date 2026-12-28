@@ -19,7 +19,7 @@ module tb;
   // The settings ----------------------------------------------------------------------------------
 
   int trcd, trp, tras, trtp, trc, twr, trfc, trrd_s, trrd_l, tfaw, tccd_l, twtr_s, twtr_l, trtw, cl, cwl, trefi, postpone;
-  int map_mode, rows, max_pass, bursts, writes, ready, delay, spread, refused, longest, data_rate, trfc_next;
+  int map_mode, rows, max_pass, bursts, writes, ready, delay, spread, refused, longest, data_rate, trfc_next, address_rate;
 
   function automatic int between(int low, int high);
     return $urandom_range(high, low);
@@ -64,6 +64,7 @@ module tb;
     spread   = option("SPREAD", 32);     // blocks of 256 bytes that the bursts go to
     refused  = option("REFUSED", 3);     // percent
     longest  = option("LONGEST", 16);    // beats
+    address_rate = option("RATE", 60); // percent of the cycles with a new address, unless the run is fast
     data_rate = option("DATA", 80);      // percent of the cycles with new write data, unless the run is fast
   endfunction
 
@@ -101,7 +102,11 @@ module tb;
   // The PHY side: commands, limits and data -------------------------------------------------------
 
   localparam longint NEVER = -1000000;
-  longint t_act [8], t_pre [8], t_rd [8], t_wr [8], t_refresh = NEVER, last_acts [4], t_hold;
+  // The distances that the last commands ask for, with the limits of their time: software may change them once the block is idle
+  typedef enum int {D_TRC, D_TRP, D_TRRD_S, D_TRRD_L, D_TRCD, D_TRAS, D_TRTP, D_TWR, D_WR_WR_S, D_WR_WR_L, D_RD_RD_S, D_RD_RD_L, D_TRTW, D_TWTR_S, D_TWTR_L, D_KINDS} distance_t;
+  distances #(D_KINDS) owed_from = new();
+  longint t_refresh = NEVER, last_acts [4];
+  int     last_faws [4] = '{default: 0};   // TFAW at the time of each
   int     trfc_then = 0;  // TRFC when the last REFRESH was sent: software may change it once the block is idle
   bit [7:0]  is_open = '0, used = '0;
   bit [15:0] open_row [8];
@@ -109,15 +114,18 @@ module tb;
   int        reads = 0, writes_sent = 0, activates = 0, refreshes = 0, own_refreshes = 0, exact [string], turns = 0;
   bit        last_was_write = 1'b0;
 
-  initial begin
-    foreach (t_act[b]) begin t_act[b] = NEVER; t_pre[b] = NEVER; t_rd[b] = NEVER; t_wr[b] = NEVER; end
-    foreach (last_acts[n]) last_acts[n] = NEVER;
-  end
+  initial foreach (last_acts[n]) last_acts[n] = NEVER;
 
   function automatic void apart(string name, longint from, longint now, int limit);
     checks++;
     if (now - from < limit) $error("LIMIT %s: %0d slots, at least %0d", name, now - from, limit);
     if (now - from == limit) exact[name]++;
+  endfunction
+  function automatic void kept(string name, distance_t kind, int b, longint now);
+    longint left = owed_from.left(kind, b, now);
+    checks++;
+    if (left > 0) $error("LIMIT %s: %0d slots, at least %0d", name, now - owed_from.from[kind][b], owed_from.least[kind][b]);
+    if (left == 0) exact[name]++;
   endfunction
 
   // The address of a line from its place, the other way round than the table of section 5.4
@@ -198,7 +206,8 @@ module tb;
 
   int          commands_seen = 0, command_at = 0;   // any command, the cycle of the last one and its bits
   logic [19:0] command_bits;
-  bit          shut = 1'b0;                          // all banks were closed while a refresh was due
+  bit          enable_now = 1'b0;                    // CTRL.ENABLE
+  promise_check refresh_next = new();                // a PRECHARGE was for a REFRESH
   int          sw_owed = 0;                          // writes to SW_CMD without a command
   task automatic command(longint now, logic [2:0] bank, logic act_n, logic [16:0] a);
     logic [2:0] code = a[16:14];
@@ -213,21 +222,29 @@ module tb;
       if (now % 4 != 0) $error("SW_CMD: a command of software in the phase %0d", now % 4);
     end
     apart("TRFC", t_refresh, now, trfc_then);
-    if (shut && !(act_n && code == 3'd1)) $error("SHUT: the block closes all banks for a REFRESH and sends another command");
-    shut = own && act_n && code == 3'd2 && a[10] && dut.debt != 0;
+    if (act_n && code == 3'd2) begin
+      bit unused_row = 1'b0;
+      for (int b = 0; b < 8; b++) if (is_open[b] && !used[b] && (a[10] || b == 32'(bank))) unused_row = 1'b1;
+      if (own) refresh_next.precharge(unused_row, enable_now && !waits.any());
+    end else if (refresh_next.other(act_n && code == 3'd1)) $error("SHUT: a PRECHARGE for a REFRESH, and then the command code %0d with phy_act_n %b", code, act_n);
     if (!act_n) begin
       activates++;
       if (is_open[bank]) $error("STATE: ACTIVATE to the open bank %0d", bank);
       if (a[16] !== 1'b0) $error("PHY_A: phy_a is %h for an ACTIVATE", a);
-      apart("TRC", t_act[bank], now, trc);
-      apart("TRP", t_pre[bank], now, trp);
-      apart("TFAW", last_acts[3], now, tfaw);
+      kept("TRC", D_TRC, bank, now);
+      kept("TRP", D_TRP, bank, now);
+      apart("TFAW", last_acts[3], now, last_faws[3]);
       for (int b = 0; b < 8; b++) if (b != 32'(bank)) begin
-        if (b[2] == bank[2]) apart("TRRD_L", t_act[b], now, trrd_l);
-        else apart("TRRD_S", t_act[b], now, trrd_s);
+        if (b[2] == bank[2]) kept("TRRD_L", D_TRRD_L, b, now);
+        else kept("TRRD_S", D_TRRD_S, b, now);
       end
       last_acts = '{now, last_acts[0], last_acts[1], last_acts[2]};
-      t_act[bank] = now;
+      last_faws = '{tfaw, last_faws[0], last_faws[1], last_faws[2]};
+      owed_from.owe(D_TRC, bank, now, trc);
+      owed_from.owe(D_TRRD_S, bank, now, trrd_s);
+      owed_from.owe(D_TRRD_L, bank, now, trrd_l);
+      owed_from.owe(D_TRCD, bank, now, trcd);
+      owed_from.owe(D_TRAS, bank, now, tras);
       is_open[bank] = 1'b1;
       used[bank] = 1'b0;
       open_row[bank] = a[15:0];
@@ -236,15 +253,15 @@ module tb;
       bit [25:0] line = line_of(bank, open_row[bank], a[9:3]);
       if (!is_open[bank]) $error("STATE: READ or WRITE to the closed bank %0d", bank);
       if ({a[13:10], a[2:0]} != 7'b0100_000) $error("PHY_A: phy_a is %h for a READ or WRITE", a);
-      apart("TRCD", t_act[bank], now, trcd);
+      kept("TRCD", D_TRCD, bank, now);
       for (int b = 0; b < 8; b++) begin
         bit same = b[2] == bank[2];
         if (write) begin
-          apart(same ? "WR_WR_L" : "WR_WR_S", t_wr[b], now, same ? tccd_l : 4);
-          apart("TRTW", t_rd[b], now, trtw);
+          kept(same ? "WR_WR_L" : "WR_WR_S", same ? D_WR_WR_L : D_WR_WR_S, b, now);
+          kept("TRTW", D_TRTW, b, now);
         end else begin
-          apart(same ? "RD_RD_L" : "RD_RD_S", t_rd[b], now, same ? tccd_l : 4);
-          apart(same ? "TWTR_L" : "TWTR_S", t_wr[b], now, cwl + 4 + (same ? twtr_l : twtr_s));
+          kept(same ? "RD_RD_L" : "RD_RD_S", same ? D_RD_RD_L : D_RD_RD_S, b, now);
+          kept(same ? "TWTR_L" : "TWTR_S", same ? D_TWTR_L : D_TWTR_S, b, now);
         end
       end
       used[bank] = 1'b1;
@@ -252,7 +269,11 @@ module tb;
       last_was_write = write;
       if (write) begin
         writes_sent++;
-        t_wr[bank] = now;
+        owed_from.owe(D_WR_WR_S, bank, now, 4);
+        owed_from.owe(D_WR_WR_L, bank, now, tccd_l);
+        owed_from.owe(D_TWTR_S, bank, now, cwl + 4 + twtr_s);
+        owed_from.owe(D_TWTR_L, bank, now, cwl + 4 + twtr_l);
+        owed_from.owe(D_TWR, bank, now, cwl + 4 + twr);
         begin
           int number = count_of(sent_w, line);
           writing.push_back('{line, now + cwl, number});
@@ -270,7 +291,10 @@ module tb;
         end
       end else begin
         reads++;
-        t_rd[bank] = now;
+        owed_from.owe(D_RD_RD_S, bank, now, 4);
+        owed_from.owe(D_RD_RD_L, bank, now, tccd_l);
+        owed_from.owe(D_TRTW, bank, now, trtw);
+        owed_from.owe(D_TRTP, bank, now, trtp);
         reading.push_back('{line, now + cl, 0});
         begin
           int number = count_of(sent_r, line);
@@ -289,11 +313,10 @@ module tb;
       end
     end else if (code == 3'd2) begin
       for (int b = 0; b < 8; b++) if (is_open[b] && (a[10] || b == 32'(bank))) begin
-        apart("TRAS", t_act[b], now, tras);
-        apart("TRTP", t_rd[b], now, trtp);
-        apart("TWR", t_wr[b], now, cwl + 4 + twr);
-        if (own && !a[10] && !used[b]) $error("VAIN: PRECHARGE of the bank %0d without a READ or WRITE", b);
-        t_pre[b] = now;
+        kept("TRAS", D_TRAS, b, now);
+        kept("TRTP", D_TRTP, b, now);
+        kept("TWR", D_TWR, b, now);
+        owed_from.owe(D_TRP, b, now, trp);
         is_open[b] = 1'b0;
       end else if (own && !a[10] && b == 32'(bank)) $error("STATE: PRECHARGE of the closed bank %0d", b);
     end else if (code == 3'd1) begin
@@ -301,8 +324,8 @@ module tb;
       if (own) own_refreshes++;
       if (is_open != 0) $error("STATE: REFRESH with open banks %b", is_open);
       for (int b = 0; b < 8; b++) begin
-        if (own) apart("TRC_REF", t_act[b], now, trc);
-        if (own) apart("TRP_REF", t_pre[b], now, trp);
+        if (own) kept("TRC_REF", D_TRC, b, now);
+        if (own) kept("TRP_REF", D_TRP, b, now);
       end
       t_refresh = now;
       trfc_then = trfc;
@@ -364,7 +387,6 @@ module tb;
   debt_check debt_now = new();
   bit  enabled = 1'b0;
   deadline_check urgent_end = new(), idle_end = new();
-  bit  enable_now = 1'b0;    // CTRL.ENABLE
   bit  lossy = 1'b0;         // the intervals are shorter than a REFRESH takes
   bit  unfinished = 1'b0;    // a burst or a request was open at the end of the cycle before
   int  bare_by = 0;
@@ -483,8 +505,17 @@ module tb;
     if (status[0]) $fatal(1, "BUSY: STATUS.BUSY stays 1");
   endtask
 
+  task automatic put_tim0();
+    put(12'h020, {4'd0, 4'(trtp), 2'd0, 6'(tras), 3'd0, 5'(trp), 3'd0, 5'(trcd)});
+  endtask
   task automatic put_tim1();
     put(12'h024, {6'd0, 10'(trfc), 3'd0, 5'(twr), 1'd0, 7'(trc)});
+  endtask
+  task automatic put_tim2();
+    put(12'h028, {12'd0, 4'(tccd_l), 2'd0, 6'(tfaw), 4'(trrd_l), 4'(trrd_s)});
+  endtask
+  task automatic put_tim3();
+    put(12'h02C, {19'd0, 5'(trtw), 4'(twtr_l), 4'(twtr_s)});
   endtask
 
   bit irq_on = 1'b1;   // INT_ENABLE.IDLE. The conditions of section 7.1 want the reset value, 0
@@ -500,10 +531,10 @@ module tb;
     put(12'h014, 32'(max_pass));
     put(12'h018, {26'd0, 2'(rows), 2'd0, 2'(map_mode)});
     put(12'h01C, {13'd0, 3'(postpone), 3'd0, 13'(trefi)});
-    put(12'h020, {4'd0, 4'(trtp), 2'd0, 6'(tras), 3'd0, 5'(trp), 3'd0, 5'(trcd)});
+    put_tim0();
     put_tim1();
-    put(12'h028, {12'd0, 4'(tccd_l), 2'd0, 6'(tfaw), 4'(trrd_l), 4'(trrd_s)});
-    put(12'h02C, {19'd0, 5'(trtw), 4'(twtr_l), 4'(twtr_s)});
+    put_tim2();
+    put_tim3();
     put(12'h030, {19'd0, 5'(cwl), 3'd0, 5'(cl)});
     put(12'h044, 32'(irq_on) << 2);
     enable();
@@ -541,6 +572,7 @@ module tb;
     if (is_open != 0) $error("END: the banks %b are open", is_open);
     if (own_refreshes < intervals_at_end || own_refreshes > intervals) $error("END: %0d REFRESH commands for %0d to %0d intervals", own_refreshes, intervals_at_end, intervals);
     if (owed != 0 || bare != 0) $error("END: %0d requests have no command, and %0d writes no data", owed, bare);
+    if (refresh_next.other(1'b0)) $error("END: a PRECHARGE was for a REFRESH that has not come");
   endtask
 
   task automatic stop();
@@ -686,11 +718,11 @@ module tb;
     checks++;
     if (outstanding_reads > 8 || outstanding_writes > 8) $error("OUTSTANDING: %0d reads and %0d writes", outstanding_reads, outstanding_writes);
     if (!arvalid || arready) begin
-      arvalid <= #1 ar_todo.size() != 0 && (fast || chance(60));
+      arvalid <= #1 ar_todo.size() != 0 && (fast || chance(address_rate));
       if (ar_todo.size() != 0) {araddr, arlen, arid, arsize, arburst} <= #1 {ar_todo[0].addr, ar_todo[0].len, ar_todo[0].id, ar_todo[0].size, ar_todo[0].burst};
     end
     if (!awvalid || awready) begin
-      awvalid <= #1 aw_todo.size() != 0 && (fast || chance(60));
+      awvalid <= #1 aw_todo.size() != 0 && (fast || chance(address_rate));
       if (aw_todo.size() != 0) {awaddr, awlen, awid, awsize, awburst} <= #1 {aw_todo[0].addr, aw_todo[0].len, aw_todo[0].id, aw_todo[0].size, aw_todo[0].burst};
     end
   end
@@ -912,12 +944,26 @@ module tb;
 
   // A disable right after a few writes, an enable as soon as BUSY is 0, and reads that wait for it. The distances of section
   // 5.7 hold over both. The last ACTIVATE before and the fourth one after can stand as close as TFAW allows.
+  // In one round of three, software changes a timing register in between, up or down. The commands before keep the old limits.
   int over_enable = 1000;        // the least distance of such two ACTIVATE commands
+  function automatic int either(int low, int high);
+    return chance(30) ? low : chance(40) ? high : between(low, high);
+  endfunction
+  task automatic other_timing(int which);
+    case (which)
+      0: begin trcd = either(4, 31); trp = either(4, 31); tras = either(16, 63); trtp = either(4, 15); put_tim0(); end
+      1: begin trc = either(20, 127); twr = either(8, 31); trfc = either(64, 300); put_tim1(); end
+      2: begin trrd_s = either(4, 15); trrd_l = either(4, 15); tfaw = either(16, 63); tccd_l = either(4, 15); put_tim2(); end
+      default: begin trtw = either(8, 31); twtr_s = either(1, 15); twtr_l = either(1, 15); put_tim3(); end
+    endcase
+  endtask
   task automatic again(int rounds);
-    int     number = 0, reads_then = 0, writes_then = 0, activates_then;
+    int     number = 0, reads_then = 0, writes_then = 0, activates_then, usual [14];
     longint last_act;
     fast = 1'b1; delay = 1;
+    usual = '{trcd, trp, tras, trtp, trc, twr, trfc, trrd_s, trrd_l, tfaw, tccd_l, trtw, twtr_s, twtr_l};
     for (int round = 0; round < rounds; round++) begin
+      bit changed = round % 3 == 2;
       // One request for each bank, so that each one needs an ACTIVATE. The writes come one in each cycle, and TRRD_L moves the
       // ACTIVATE commands to other phases.
       int count = between(1, 6);
@@ -927,6 +973,7 @@ module tb;
       put(12'h004, 32'h0);
       for (int n = 0; n < 4; n++) add(1'b0, {2'd0, line_of({n[0], 2'(n / 2 + round)}, 16'($urandom) & 16'h3fff, 7'($urandom)), 4'd0}, 2, n, number++);
       repeat (between(0, 1)) @(posedge clk);
+      if (changed) begin until_idle(); other_timing(round / 3 % 4); end
       enable_soon();
       last_act       = last_acts[0];
       activates_then = activates;
@@ -934,9 +981,19 @@ module tb;
       until_done(reads_then, writes_then);
       checks++;
       if (activates != activates_then + 4) $error("AGAIN: %0d ACTIVATE commands for 4 reads of closed banks", activates - activates_then);
-      if (last_acts[0] - last_act < over_enable) over_enable = 32'(last_acts[0] - last_act);
+      if (!changed && last_acts[0] - last_act < over_enable) over_enable = 32'(last_acts[0] - last_act);
       put(12'h004, 32'h0);
       end_of_work();
+      if (changed) begin
+        trcd = usual[0]; trp = usual[1]; tras = usual[2]; trtp = usual[3]; trc = usual[4]; twr = usual[5]; trfc = usual[6];
+        trrd_s = usual[7]; trrd_l = usual[8]; tfaw = usual[9]; tccd_l = usual[10]; trtw = usual[11]; twtr_s = usual[12]; twtr_l = usual[13];
+        case (round / 3 % 4)
+          0: put_tim0();
+          1: put_tim1();
+          2: put_tim2();
+          default: put_tim3();
+        endcase
+      end
       enable();
     end
     stop();

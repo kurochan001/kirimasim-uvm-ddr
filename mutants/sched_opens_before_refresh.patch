@@ -1,0 +1,15 @@
+What: The scheduler forgets that it has closed the banks for a REFRESH, and serves a new request first
+Block: mc_sched
+Check: ddr_mc_rand
+Expects: SHUT:
+--- a/rtl/mc_sched.sv
++++ b/rtl/mc_sched.sv
+@@ -213,7 +213,7 @@
+       closing_q <= 1'b0;
+     end else begin
+       if (col) write_q <= col_write;
+-      closing_q <= run && (closing_q ? !refresh : pre_all && want);
++      closing_q <= 1'b0;
+     end
+   end
+ 

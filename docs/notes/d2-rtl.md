@@ -80,7 +80,7 @@ The ranges of the last two rows differ from those before the review because the 
 
 ## Planted bugs
 
-[mutants/](../../mutants/) has 33 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 24 that the review, its answers, the later looks and the bench of D5 led to. For each of them the simulation fails with the expected report. 18 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
+[mutants/](../../mutants/) has 35 bugs of the RTL: the one of the FIFO, which comes with the template, eight of D2, and 26 that the review, its answers, the later looks and the bench of D5 led to. For each of them the simulation fails with the expected report. 19 also break a property, with a counterexample that the simulation confirms. For the two bugs of `mc_sched` that counterexample comes from the target `mc_sched_reset`.
 
 Before the review, 30 more bugs in the blocks were tried once by hand against the bench of the whole design. 29 of them were found, two only after the bench had got checks of `STATUS.BUSY`, and one after it had got a check of the command that follows a PRECHARGE of all banks. The last one changes nothing that can be seen: with or without it, the oldest request of a closed bank is chosen.
 
@@ -165,6 +165,18 @@ After a disable and a quick enable, the fourth ACTIVATE after the last one of be
 
 `TFAW` at 63 is far above the 28 and 36 of section 5.3. By a count of the least limits, the other limits between the banks cannot break this way in the whole design. `mc_waits` tries them all in the block.
 
+## After the fourth look
+
+Codex [looked at both corrections](review-d2.md#fourth-look-2026-12-28) on the same day. It found no further fault of the design, and three points of the checks.
+
+| # | What was changed |
+| --- | --- |
+| 32 | The properties of `mc_limits` compare the waits with the limits of the cycle before. So they hold in the cycle of a change too, and need no exception. `ap_exact` now says that the port for an ACTIVATE is at least as long as both of its waits. `mc_waits` also goes through the 2304 cases of a changed `TFAW` that the review lists. The planted bug `limits_window_hidden` is its counterexample |
+| 33 | The bench of the design keeps for each command the limits of its time, and of two obligations the longer one. In one round of three, `ddr_mc_again` changes a timing register before the quick enable, up or down |
+| 34 | The bench follows section 5.6: a REFRESH has to be next after a PRECHARGE of a row without a READ or WRITE, and after one while no request waits and the block is enabled. A PRECHARGE of all banks for a request is legal. A new run of `ddr_mc_rand` has few requests, since only then does one come between such a PRECHARGE and its REFRESH. `sched_opens_before_refresh` is the planted bug |
+
+`mc_checks` tries the judgements of 33 and 34 by themselves. `ddr_mc_edges` has five runs in place of one, since the one took longer than the 300 seconds of a simulation on the Linux system of CI.
+
 ## What the tools do not take
 
 | What | Tool | Way around |
@@ -177,7 +189,7 @@ After a disable and a quick enable, the fourth ACTIVATE after the last one of be
 
 | What | How to check it |
 | --- | --- |
-| The corrections after the third look and of the fault that D5 found, by somebody who did not write them | Codex looks at them ([request](d2-review-request.md#the-fourth-look)) |
+| The corrections after the fourth look, by somebody who did not write them | Codex looks at them |
 | That the bench does not share a misreading of the specification with the RTL. One session wrote both | The scoreboard, the model of the DRAM and `ddr_rules` of D4 to D6 |
 | The scheduler with 16 entries, in every order of events | Simulation runs it. In a trial on 2026-12-28 with kirimasim-formal alone, all properties and covers of the queue with 8 and 16 entries and of the scheduler with 8 held, with up to 21 minutes for a target. With 16, the 17 properties of the scheduler held, but 4 of its 7 covers were not reached in 20 samples. That is no pass |
 | After how many cycles a request is served at the latest | No property gives a number. The performance run measures the longest latency under the conditions of section 7.1 |
