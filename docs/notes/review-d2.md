@@ -339,3 +339,20 @@ At `a0dee74` the bench keeps the duty of [Q-38](questions.md) across the end of 
 - `python3 tests/sims/run.py --only mc_checks ddr_mc_again` and a separate `ddr_mc_rand` gave three pass lines. The first gave `CHECKS 485140`. Both restart runs reached `AGAIN 63`. With only `tb_ddr_mc.sv` restored from the parent, the same suites still passed, including all six random variants with identical check counts. The six directed command runs with that older file all gave the premature `END`, cleared the flag and gave no `SHUT`.
 
 I used kirimasim 0.7.4 in copies under `work/`. The initial row and PRE were synthetic bench history. I did not observe the submitted RTL issuing such an early PRE. The short probes ended with 20 pending property attempts each. I did not run full CI or formal proofs. To check reachability, cover a refresh PRE with no debt through disable and handover. No approval is recorded.
+
+## Follow-up on 38, 2026-12-28
+
+At `ea303da` the third run of `ddr_mc_again` exercises the handover in the bench. It detects both regressions from 38. The submitted bench judged ACTIVATE in its own cycle in all three cases. The new test can also accept a later judgment.
+
+| # | Kind | Place | Clause | What happens | Shown by | Proposal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 39 | check | `tb_ddr_mc.sv:231,397–400,989–1001` | 5.6#9, Q-38 | `shut_wanted` stays armed until the read finishes or a violation consumes it. If ACTIVATE is missed, the following READ can satisfy the expectation instead. | The change below passes `+DUTY=1` with `CHECKS 52424`. | Mark the first command of the block other than PRE in the command decoder. In the ACT cases require ACT there and exactly one violation at that cycle's falling edge. Check that the duty has cleared then. Continue to reject later violations. |
+
+### Evidence
+
+- `python3 tests/sims/run.py --only mc_checks ddr_mc_again` gave two pass lines. The class test gave `CHECKS 485140` and both restart seeds reached `AGAIN 63`. The third run gave `CHECKS 52424`. With no software command, a software REFRESH or an MRS, the flag survived both handovers. An automatic REFRESH cleared it silently. ACTIVATE caused the expected violation each time. Instrumented runs with seed 2 at 1600 and seed 1 at 2400 gave `CHECKS 52471` and `CHECKS 73405`.
+- I restored the two old faults separately. Calling `refresh_next.other(1'b0)` at the end of work gave six premature `END` reports. Removing the ownership guard at line 231 lost the flag in all four cases with a software command. Both runs failed.
+- For 39, change only `else if (own)` at line 231 to `else if (own && act_n)`. With seed 1 at 1600 the three ACTs came at cycles 2377, 4683 and 6863, phase 0. In the copy the flag remained set until READ two cycles later in phase 3. All three late reports counted. In a separate synthetic call sequence to `command` with bank 0 open and used, PRE bank 0, ACT bank 1, PREA and REF at slots 64, 128, 192 and 256 gave one `SHUT` on ACT in the submitted bench and none in the copy.
+- I tried the proposed check in a copy. The submitted logic gave `CHECKS 52427` and `CHECKS 73408` at 1600 and 2400. Skipping ACT at 1600 failed exactly the three ACT cycles above, each with zero violations and the flag still set.
+
+I used kirimasim 0.7.4 under `work/`. The default duty run ended with 19 property attempts pending. The first PRE is synthetic. These tests cover the bench. I did not establish RTL reachability, run formal proofs or repeat full CI. The reachability check proposed for 38 still applies. No approval is recorded.
