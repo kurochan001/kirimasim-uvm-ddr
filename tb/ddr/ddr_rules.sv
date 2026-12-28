@@ -30,6 +30,7 @@ module ddr_rules
   // after an edge begins with it (7.2#1), and both constants count from this cycle. The command counts, not the unit that is retired
   // up to 3 cycles before it
   localparam int     DEADLINE = 39, STOP = 2;
+  localparam int     EARLY = 3;                   // cycles from the retirement of a unit to its REFRESH, at most (5.8#2)
   localparam int     ALL = 8, KEPT = 6;           // the ninth history is that of all commands. Each has the last six
 
   rule_log log = new;
@@ -188,7 +189,7 @@ module ddr_rules
     foreach (last_acts[k]) last_acts[k].at = NEVER;
     foreach (past_n[b]) past_n[b] = 0;
     step = 0; missed = '0; to_judge = '0; dll_reset = 1'b0;
-    draining = 1'b0; owed = 0; owed_sure = 0;
+    draining = 1'b0; owed = 0; owed_sure = 0; hasty.delete();
     want_wr = '0; want_rd = '0; lines.delete(); lines_lost = 0;
     kept = 1'b0; row_due = NEVER; row_told = '0; ref_n = 0;
   endfunction
@@ -487,6 +488,7 @@ module ddr_rules
       if (owed == int'(postpone) + 1) urgent_since = cycle;
       if (fits) look(REF_DEBT, on && owed_sure == 8);
     end
+    judge_hasty();
     deadlines(on);
     if (s.line === 1'b1) line();
     if (lines.size() > 0 && cycle - lines[0] > 16) begin
@@ -562,11 +564,48 @@ module ddr_rules
     end
   endfunction
 
-  // Nothing for a request from the third cycle after the edge at which a refresh becomes urgent on (5.8#7)
+  // Nothing for a request from the third cycle after the edge at which a refresh becomes urgent on (5.8#7). So a command is wrong when
+  // the refresh is urgent in its cycle and in the two before it. A unit may be retired up to EARLY cycles before its REFRESH (5.8#2),
+  // and nobody sees this here. A REFRESH that comes soon after the command may therefore show that the debt was small enough in one of
+  // the three cycles, and the verdict waits for it
+  typedef struct {
+    longint in_cycle;
+    int     over[STOP + 1];                       // the units above POSTPONE in the cycle of the command, in the one before it, ...
+    string  text;
+    int     bank;
+  } hasty_t;
+  hasty_t hasty[$];
+
   function automatic void urgent_command();
+    automatic hasty_t h;
+    automatic bit     wrong = 1'b1;
     look(URGENT_CMD, owed_sure > int'(postpone) && cycle == urgent_since + STOP - 1);
-    if (owed_sure > int'(postpone) && cycle >= urgent_since + STOP)
-      report(URGENT_CMD, $sformatf("%s, and the refresh is urgent since cycle %0d", named(), urgent_since));
+    for (int k = 0; k <= STOP; k++) begin         // the last interval may have ended after this cycle, and TREFI is longer than this time
+      h.over[k] = owed_sure - int'(tick_at > cycle - k) - int'(postpone);
+      if (h.over[k] <= 0) wrong = 1'b0;
+    end
+    if (!wrong) return;
+    h.in_cycle = cycle; h.bank = int'(s.bank);
+    h.text = $sformatf("%s in slot %0d, and the refresh is urgent since cycle %0d", named(), now, urgent_since);
+    hasty.push_back(h);
+  endfunction
+
+  function automatic void excuse();               // a REFRESH has come
+    for (int n = hasty.size() - 1; n >= 0; n--) begin
+      automatic bit excused = 1'b0;
+      for (int k = 0; k <= STOP; k++) if (cycle <= hasty[n].in_cycle - k + EARLY) begin
+        hasty[n].over[k]--;
+        if (hasty[n].over[k] <= 0) excused = 1'b1;
+      end
+      if (excused) hasty.delete(n);
+    end
+  endfunction
+
+  function automatic void judge_hasty();
+    while (hasty.size() > 0 && cycle > hasty[0].in_cycle + EARLY) begin
+      report(URGENT_CMD, hasty[0].text, hasty[0].bank);
+      void'(hasty.pop_front());
+    end
   endfunction
 
   function automatic void gap_due();
@@ -576,6 +615,7 @@ module ddr_rules
   endfunction
 
   function automatic void programmed_refresh();
+    excuse();
     look(REF_EARLY, owed == 1 && tick_at == cycle);
     if (quiet_since != NEVER && owed_sure > 0) look(REF_IDLE, cycle == idle_from() + DEADLINE);
     if (owed_sure > int'(postpone)) look(REF_URGENT, cycle == wait_from(urgent_since) + DEADLINE);
@@ -588,7 +628,7 @@ module ddr_rules
 
   // A unit may be retired up to 3 cycles before its REFRESH, so only 3 cycles after the end of an interval show the debt
   function automatic void debt();
-    if (!running || cycle < tick_at + 3) return;
+    if (!running || cycle < tick_at + EARLY) return;
     if (owed > 9) owed = 9;                  // the debt stays at 9, and the refresh is lost
     if (owed_sure > 9) owed_sure = 9;
     if (owed_sure < 9) debt_told = 1'b0;

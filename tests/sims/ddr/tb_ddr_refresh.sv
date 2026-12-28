@@ -217,6 +217,26 @@ module tb;
       d.cmd(c, 1, 8); d.idle(40);                  // the debt is POSTPONE again
       stop();
     end
+    // A unit may be retired up to 3 cycles before its REFRESH (5.8#2), and a READ or WRITE is legal when this has ended the urgency.
+    // last: the cycles from the command to its REFRESH. From 3 on the debt was too large in the cycle of the command
+    d.phy_cfg.on[REF_URGENT] = 1'b0;
+    for (int k = 0; k < 6; k++) begin
+      // 0, 1: one unit is due. 2: two are, and the REFRESH pays one alone. 3, 4: two are due, the second one since the cycle of the command.
+      // One unit retired before this edge made the refresh urgent anew, so the first three cycles begin again. 5: no REFRESH at all
+      automatic int     last = k == 0 ? 3 : k == 1 ? 4 : k == 3 ? 2 : 3;
+      automatic longint first;
+      done(); d.settle(); d.postpone = 3'(phase % 2);
+      if (k inside {1, 2, 4, 5}) d.want(URGENT_CMD, 1, 0);
+      d.begin_part($sformatf("retired_early_%0d_phase_%0d", k, phase));
+      enable(); d.next_busy = 1'b1;
+      first = tick(int'(d.postpone) + (k inside {2, 3, 4} ? 2 : 1)) + (k inside {3, 4} ? 0 : 16);
+      d.until_slot(tick(int'(d.postpone) + 1) - 64); d.cmd(ACTIVATE, 1, 5);  // before the refresh is urgent
+      d.cmd_at(first + phase, phase % 2 ? WRITE : READ, 1, 8);
+      if (k < 5) begin d.cmd(PRECHARGE, 1); d.cmd_at(first + 4 * last + 3 - phase, REFRESH); end
+      d.idle(40);
+      stop();
+    end
+    d.phy_cfg.on[REF_URGENT] = 1'b1;
     // A refresh is due, and requests need other rows in every open bank. The block may close all banks for them and go on (5.6#4, #9)
     d.phy_cfg.on[ROW_UNUSED] = 1'b1; d.phy_cfg.on[REF_NEXT] = 1'b1;
     done(); d.settle(); d.postpone = 3'd7;
