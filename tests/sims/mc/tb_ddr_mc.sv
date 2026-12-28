@@ -208,7 +208,9 @@ module tb;
   int          commands_seen = 0, command_at = 0;   // any command, the cycle of the last one and its bits
   logic [19:0] command_bits;
   bit          enable_now = 1'b0;                    // CTRL.ENABLE
-  bit           shut_wanted = 1'b0;                  // the report SHUT has to come, once
+  // For duty_over_disable: the first command of the block after a PRECHARGE for a REFRESH is judged in its own cycle
+  bit           first_wanted = 1'b0, first_came = 1'b0, first_act, act_wanted;
+  int           shuts;
   promise_check refresh_next = new();                // a PRECHARGE was for a REFRESH, which stays so over a disable (Q-38)
   int          sw_owed = 0;                          // writes to SW_CMD without a command
   task automatic command(longint now, logic [2:0] bank, logic act_n, logic [16:0] a);
@@ -228,7 +230,10 @@ module tb;
       bit unused_row = 1'b0;
       for (int b = 0; b < 8; b++) if (is_open[b] && !used[b] && (a[10] || b == 32'(bank))) unused_row = 1'b1;
       if (own) refresh_next.saw(1'b1, unused_row, enable_now, 1'b0);
-    end else if (own) refresh_next.saw(1'b0, 1'b0, enable_now, act_n && code == 3'd1);
+    end else if (own) begin
+      refresh_next.saw(1'b0, 1'b0, enable_now, act_n && code == 3'd1);
+      if (first_wanted) begin first_wanted = 1'b0; first_came = 1'b1; first_act = !act_n; end
+    end
     if (!act_n) begin
       activates++;
       if (is_open[bank]) $error("STATE: ACTIVATE to the open bank %0d", bank);
@@ -394,10 +399,13 @@ module tb;
   int  bare_by = 0;
   always @(negedge clk) begin
     waits.settle();
-    if (refresh_next.judge(waits.any()) != 0) begin
-      if (shut_wanted) shut_wanted = 1'b0;
-      else $error("SHUT: a PRECHARGE for a REFRESH, and then another command");
-    end
+    shuts = refresh_next.judge(waits.any());
+    if (first_came) begin
+      first_came = 1'b0;
+      checks++;
+      if (first_act !== act_wanted || shuts != 32'(act_wanted) || refresh_next.due)
+        $error("DUTY: the first command is an ACTIVATE: %b, expected %b, with %0d reports, and the duty is %b after it", first_act, act_wanted, shuts, refresh_next.due);
+    end else if (shuts != 0) $error("SHUT: a PRECHARGE for a REFRESH, and then another command");
     unfinished = outstanding_reads + outstanding_writes + owed != 0;
     bare_by    = bare;
   end
@@ -985,20 +993,16 @@ module tb;
       until_idle();
       repeat (200) @(posedge clk);
       duty(1'b1, "after software");
+      first_wanted = 1'b1; act_wanted = 1'(activate);
       enable();
       if (activate != 0) begin
-        shut_wanted = 1'b1;
         add(1'b0, {2'd0, line_of(3'd0, 16'h0012, 7'd3), 4'd0}, 2, 0, number++);
         until_done(number, 0);
-        checks++;
-        if (shut_wanted) $error("DUTY: no report for the ACTIVATE, case %0d", between_them);
-        shut_wanted = 1'b0;
-      end else begin
-        for (int n = 0; n < 32'(trefi) + 100 && own_refreshes == 0; n++) @(posedge clk);
-        checks++;
-        if (own_refreshes == 0) $error("DUTY: no REFRESH, case %0d", between_them);
-      end
-      @(negedge clk) #1 duty(1'b0, "after the first command of the block");
+      end else for (int n = 0; n < 32'(trefi) + 100 && own_refreshes == 0; n++) @(posedge clk);
+      @(negedge clk) #1;
+      checks++;
+      if (first_wanted || first_came) $error("DUTY: the block sent no command, case %0d", between_them);
+      first_wanted = 1'b0;
     end
     stop();
   endtask
