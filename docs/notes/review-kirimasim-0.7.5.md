@@ -35,4 +35,46 @@ I ran both revisions of `tests/sims/run.py --only d0_gaps` and `docs/notes/m0-pr
 
 ## Limits
 
-The comparison covers observable outputs. To compare unlogged random choices, trace those choices for the same seeds. I verified the Linux archive only by checksum. Repeat the simulations on Linux x86-64 to check execution there. This review did not rerun the full mutation or formal suites or assess later replay changes. Those results are separate from the functional regression.
+The comparison covers observable outputs. To compare unlogged random choices, trace those choices for the same seeds. I verified the Linux archive only by checksum. Repeat the simulations on Linux x86-64 to check execution there. The initial review of `d1a0805` did not rerun the full mutation or formal suites. The additional review below covers the later replay changes. Those results are separate from the functional regression.
+
+## Additional review of counterexample replay on 2026-12-29
+
+Codex · `72c48d7e137763982e0f6e1505c87eba75b6e248` · [replay_sim.py](../../scripts/replay_sim.py), [replay.py](../../scripts/replay.py), [test_formal.py](../../tests/test_formal.py) and the [label section](kirimasim-0.7.5.md#the-label-in-the-messages).
+
+### 4. A failure in a pass action can confirm the wrong assertion on 0.7.5
+
+I reproduced a false confirmation with a real counterexample from kirimasim-formal `5cca453`. In a two-file target, a child drives `q` with `always_ff @(posedge clk) q <= rst_n;`. The top has this single line.
+
+```systemverilog
+ap_order: assert property (@(posedge clk) rst_n || (q !== 1'b0)) assume (rst_n);
+```
+
+I used `formal.targets` and `formal.run` with the fork checker, depth 2, reset `rst_n` and one job. At sample 0 the checker gave `rst_n=0, q=0`. For a joined target beginning in reset, replay.py lines 105–115 retain just the inputs. In the waveform just before 5 ns, `q` was X. The case inequality was true, so the property passed and its immediate `assume` failed. The simulator reported the line of the property and scope `kf_tb.dut.ap_order`.
+
+| With the same input | Outcome |
+| --- | --- |
+| Pinned native replay tool `1cecfc1`, directly on 0.7.5 | Unconfirmed |
+| Through replay_sim.py lines 33–41 | Reported `ap_order` confirmed at sample 0. The two waveforms differed only in the date |
+| Move only `assume (rst_n);` to the next line, or remove the action | Unconfirmed in both cases |
+
+The line contains one literal `assert`, which is insufficient to identify the failing statement. Removing the label lets the native tool accept the action's failure. Its waveform check compares only the retained signals. The native checker itself refused this pass action. The fork checker accepted it. The direct 0.7.4 replay already has this ambiguity. A separate unlabelled `assume property` on the same line can also fool the direct tool.
+
+Require a plain concurrent assertion with an empty action before converting a message. Match the closing parenthesis of the property, allow whitespace and comments, and require the terminating semicolon. Refuse ambiguous lines, including additional checks or macro actions, before the tool can count them. Add this example and the two controls to the integration tests. A false confirmation can set `replayed` in [formal.py](../../scripts/formal.py) lines 534–537 and count a planted bug in [mutate.py](../../scripts/mutate.py) lines 231–240. The formal violation itself remains a violation.
+
+### 5. An instance name can be removed on 0.7.4
+
+The wrapper does not check the simulator version. In a second design an instance `ap_order` contains a property also called `ap_order`. The native checker produced the genuine target `ap_order.ap_order`. On 0.7.4 the diagnostic already ended in the instance name `kf_tb.dut.ap_order`. The direct tool confirmed the genuine report. The wrapper stripped the instance and rejected it. Changing only the report ID and requested target to `ap_order` reversed the results. The wrapper confirmed a nonexistent top-level assertion. This shortened report was a negative control. On 0.7.5 the wrapper handled both reports correctly.
+
+Keep the 0.7.4 scope intact. Use the version in the simulation result to select the message format. Test both reports on both versions through the native replay tool. Preserve the original diagnostic for inspection.
+
+### Evidence and scope
+
+- I found neither pattern in the current 11 targets. I checked the label, line and end of the property in 109 concurrent assertion occurrences, counting reused blocks in each target. I applied each of the 20 formal patches in a disposable copy. The extracted assertion statements of each target matched the originals.
+- `python3 tests/test_formal.py -v` passed all 40 tests. The four tests at lines 433–479 cover the text conversion and process handling. The nine cases of [the small harness](../../tests/formal/run.py) gave the expected results on each version, run serially with at most two checker jobs. Unmodified concurrent and immediate assertions replayed correctly. Other labels, another generate index, wrong or repeated failure times and a mismatching retained register were rejected.
+- The saved `d1a0805` log reports 11/11 targets, 0/20 confirmed mutants and 5/9 harness cases. The saved `72c48d7` summary reports the formal check passed. I did not repeat full CI or the 20 formal searches. The reproduction files are under `work/review-replay-72c48d7/`, in particular `together`, `separate`, `alone` and `same`.
+
+### The label section in both languages
+
+The two message forms in line 40 match a direct run at 15 ns. Changelog entry #402 discusses labels in action blocks. Cite the direct run for the default failure message. Narrow line 44 to the affected labelled concurrent assertions. The instance comparison is present in the pinned tool at lines 145–166 and in [ea9a90e](https://github.com/kurochan001/kirimasim-formal-native/blob/ea9a90e/tools/replay.py#L630-L668), which I checked by reading the source. A labelled immediate assertion replayed successfully on 0.7.5 even without the wrapper.
+
+I reproduced the prediction in line 45 with the pinned kirimasim-unr `c29566a`. I called `replay_witness` directly on a small module with `ap_order` asserting `a` and `cp_seen` covering `!a` on the rising clock edge. I supplied samples 1 then 0 for `a`. Both versions counted one cover hit in two attempts. On 0.7.4 replay completed. On 0.7.5, `_classify_failures` at lines 347–373 appended the label to the reported scope, looked up `ap_order.ap_order` and returned the finding `ERROR / REPLAY_FAILED` (exit code 3). The record can now distinguish this isolated reproduction from a full `dv.py unr` run on a project coverage point, which remains untested.
