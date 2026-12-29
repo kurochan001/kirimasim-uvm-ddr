@@ -38,4 +38,5 @@ package ddr_mc_test_pkg;
   `include "ddr_mc_d6_order_tests.svh"
   `include "ddr_mc_d6_phy_tests.svh"
   `include "ddr_mc_d6_limit_tests.svh"
+  `include "ddr_mc_d6_refresh_tests.svh"
 endpackage

@@ -534,3 +534,26 @@ kind = "scoreboard"
 name = "t_any_limits"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_postpone_all"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_lost_refreshes"
+build = "ddr_mc"
+kind = "scoreboard"
+
+# mc_refresh alone, where a test can choose the cycle in which a refresh is retired
+[[build]]
+name = "refresh_alone"
+top = "tb_refresh_alone"
+design = "mc_refresh"
+files = ["tb/common/clk_rst_if.sv", "tb/common/tb_util_pkg.sv", "tb/blocks/mc_refresh_test_pkg.sv", "tb/blocks/tb_refresh_alone.sv"]
+scope = "tb_refresh_alone.u_dut"
+
+[[test]]
+name = "t_refresh_alone"
+build = "refresh_alone"
+kind = "uvm"
