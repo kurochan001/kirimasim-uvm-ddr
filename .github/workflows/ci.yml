@@ -4,9 +4,11 @@
 # The checks of tools/local_ci.py on the pinned tools (section 13.2 of docs/PLAN.md).
 name: CI
 
+# A push that changes nothing but Markdown files does not start it: tools/local_ci.py checks them before the push.
 on:
   push:
     branches: [main]
+    paths-ignore: ["**/*.md"]
   pull_request:
 
 permissions:
