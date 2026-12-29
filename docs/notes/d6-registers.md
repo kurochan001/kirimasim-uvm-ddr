@@ -6,7 +6,7 @@ Checked with: kirimasim 0.7.5, UVM 2020.3.2.
 
 This record covers the task T-19 of the [plan workbook](../../vplan/ddr_mc_plan.xlsx): 24 items of the priorities 2 and 3 for the registers, the interrupt, the error log, the counters, the enable, the reset, the commands of software, the start and the depth of the queue. One session wrote the tests on the [bench of D5](d5-bench.md). It has read the RTL, the models and the checkers, and it has changed none of them.
 
-All 24 items have a test or a simulation, and each passes. The tests found no fault of the function of the block. One point about an error message is open, see [What the tests found](#what-the-tests-found).
+All 24 items have a test or a simulation, and each passes. The tests found no fault of the function of the block. One point about an error message is corrected, see [What the tests found](#what-the-tests-found).
 
 ## The tests
 
@@ -155,7 +155,7 @@ The table has 33 patches, 27 of them new. The column "Seeds" says which seeds we
 ## What the tests found
 
 - No fault of the function of the block, of the models or of the checkers.
-- With QDEPTH 0 the elaboration stops, as section 8 asks. But the message that names QDEPTH comes last, after 39 errors about widths, and kirimasim shows 20 errors by default. With 3 and 17 it is the only error. The session of D2 has this as a finding of low weight.
+- With QDEPTH 0 the elaboration stops, as section 8 asks. But the message that names QDEPTH comes last, after 39 errors about widths, and kirimasim shows 20 errors by default. With 3 and 17 it is the only error. The session of D2 has corrected this: the message now stands alone for 0 too.
 - The block takes no address in the first cycle after the edge of a disable. Section 5.1 allows it to, so the part of EN-04 "if the block allows one" cannot happen here. `t_late_address` reports the number, which is 0.
 - There is no question to the specification.
 
@@ -165,7 +165,7 @@ The table has 33 patches, 27 of them new. The column "Seeds" says which seeds we
 | --- | --- |
 | The new tests on Linux | CI, once the item table names them |
 | The tests of ORD-05 with QDEPTH 4 and 16. Another session of D6 writes them. `t_full_queue` stands in for them here | Add them to the two test rows of PAR-01, and run these |
-| The new planted bugs by way of the item table. The table does not name the tests yet, so `test_every_mutant_changes_its_block_and_has_a_check` fails for each patch with such an item | `scripts/mutate.py --only <patch>` after the table has the tests |
+| The new planted bugs by way of the item table. Before the table had the names, they were tried with the tests named directly | The check `mutants`. The table has the names now, so it runs the item of each patch |
 | Goals that fail only rarely. Five seeds do not show them | The nightly regression with new seeds |
 | The measurements of `t_full_start_2400` with a start that is too short. `driver_mistakes` runs at DDR4-1600 only | A run of `t_driver_mistake` with the other speed |
 | The other tests of D5 after the changes of the scoreboard, the base test and the top | The functional regression |
