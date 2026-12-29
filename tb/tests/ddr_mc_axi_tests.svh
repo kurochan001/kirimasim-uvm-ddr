@@ -358,6 +358,10 @@ endclass
 
 // ORD-02: a read of a line that has just been written, around the handshake of the response. The write is posted: its answer comes
 // before its command, and four writes to other rows of the bank keep it waiting.
+//
+// In those rounds the last READ or WRITE before the pair is a WRITE, and a block that stays with one direction for a while serves the
+// write of the pair first anyway. So there are rounds of a second kind: the block is busy with reads of open rows in another bank, and the
+// write waits for its turn when the read of its line comes. Only the order of section 5.5 then keeps the read behind the write.
 class t_read_after_write extends ddr_mc_observe_axi_test;
   protected axi4_mem_item target_write, target_read;
 
@@ -368,15 +372,38 @@ class t_read_after_write extends ddr_mc_observe_axi_test;
   endfunction
   protected int wanted[5] = '{0, 1, 2, 5, 20};         // cycles from the response to the address of the read
 
+  // The second kind of rounds, as the ports show it
+  protected ddr_mc_follow ports;
+  protected place_t pair_place;
+  protected bit     among_reads, last_was_read;        // last_was_read: the last READ or WRITE at the PHY interface was a READ
+  protected int     reads_between;                     // READs of other lines since the address of the read, while the write waits. -1 if it is no such case
+
   `uvm_component_utils(t_read_after_write)
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
+    ports = new;
   endfunction
 
   virtual function void choose();
     settings.map_mode = $urandom_range(2);
   endfunction
+
+  protected task watch();
+    forever begin
+      ddr_mc_ports_t p;
+      @(cfg.probe.cb);
+      p = cfg.probe.cb.now;
+      ports.step(p);
+      foreach (ports.served[n]) begin
+        last_was_read = !ports.served[n].write;
+        if (reads_between >= 0 && last_was_read && ports.served[n].request.place != pair_place && ports.find(1'b1, pair_place, 1'b1) >= 0) reads_between++;
+      end
+      // The write has its response from an earlier edge when target_write is there: the monitor gives it in the cycle of its handshake
+      if (among_reads && p.arvalid && p.arready && p.arid == 9)
+        reads_between = last_was_read && ports.find(1'b1, pair_place, 1'b1) >= 0 && ports.is_open(pair_place) ? 0 : -1;
+    end
+  endtask
 
   virtual task body();
     addr_t          page = addr_t'($urandom) & addr_t'(32'h2fff_f000);
@@ -385,6 +412,8 @@ class t_read_after_write extends ddr_mc_observe_axi_test;
     int             wait_for[5] = '{12, 13, 14, 17, 32}, posted;
     bit [9:0]       met;
     goals.need("each of the five delays followed a full and a partial write"); goals.need("the write was still without its command");
+    goals.need("the write waited behind a READ when the read of its line came, and the block served other reads first");
+    fork watch(); join_none
     start_dram();
     void'(fill.add(1'b1, 0, page, 256));
     run_axi(fill);
@@ -429,16 +458,83 @@ class t_read_after_write extends ddr_mc_observe_axi_test;
       end
       wait_for[goal] += wanted[goal] - after;
       if (wait_for[goal] < 0) wait_for[goal] = 0;
-      now = old;
-      foreach (w.data[n]) for (int k = 0; k < 8; k++) if (w.strb[n][k]) now[64*n + 8*k +: 8] = w.data[n][8*k +: 8];
-      // Section 5.5: new data when the response came at an earlier edge, else the old line or the new one, but no mix
-      if ({r.data[1], r.data[0]} !== now && (after > 0 || {r.data[1], r.data[0]} !== old))
-        `uvm_error("READ_AFTER_WRITE", $sformatf("the read %0d cycles after the response has %h, the write brought %h, and before it there was %h", after, {r.data[1], r.data[0]}, now, old))
+      judge(w, r, after, old);
       mirror.write(w);
     end
+    pairs_among_reads(page, mirror);
     goals.hit("each of the five delays followed a full and a partial write", met == '1);
     goals.hit("the write was still without its command", posted > 0);
     `uvm_info("POSTED", $sformatf("delays after full and partial writes %b %b, %0d reads before the WRITE", met[4:0], met[9:5], posted), UVM_LOW)
+  endtask
+
+  // Section 5.5: new data when the response came at an earlier edge, else the old line or the new one, but no mix
+  protected function void judge(axi4_mgr_item w, axi4_mgr_item r, int after, bit [127:0] old);
+    bit [127:0] now = old;
+    foreach (w.data[n]) for (int k = 0; k < 8; k++) if (w.strb[n][k]) now[64*n + 8*k +: 8] = w.data[n][8*k +: 8];
+    if ({r.data[1], r.data[0]} !== now && (after > 0 || {r.data[1], r.data[0]} !== old))
+      `uvm_error("READ_AFTER_WRITE", $sformatf("the read %0d cycles after the response has %h, the write brought %h, and before it there was %h", after, {r.data[1], r.data[0]}, now, old))
+  endfunction
+
+  // Reads of one line each go to one bank group, whose row is open, and TCCD_L is as long as it can be. So the requests come faster than
+  // the READs, and a READ of the stream is due all the time. The read of the pair stands in the middle of the stream, and the
+  // write comes shortly before it. Few enough reads stand between the two that MAX_PASS does not end the wait.
+  protected task pairs_among_reads(addr_t page, ddr_mc_mirror mirror);
+    limits_t        l = device_limits(1600);
+    addr_t          other = page ^ addr_t'(32'h1000), lines[$];                // another bank with each map
+    ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
+    int             write_wait = 30, met = 0;
+    disable_block();
+    l.tccd_l = 15;
+    write_limits(l);
+    rules.set_limits(l);
+    resume_block();
+    void'(fill.add(1'b1, 0, other, 128));
+    run_axi(fill);
+    mirror.write_all(fill);
+    for (int k = 0; k < 64; k++) if (place_of(2'(settings.map_mode), other + addr_t'(16 * k)).group == place_of(2'(settings.map_mode), other).group) lines.push_back(other + addr_t'(16 * k));
+    for (int round = 0; round < 60 && met < 12; round++) begin
+      ddr_mc_list_seq look = ddr_mc_list_seq::type_id::create("look"), stream = ddr_mc_list_seq::type_id::create("stream"), one = ddr_mc_list_seq::type_id::create("one");
+      axi4_mgr_item   w, r, l_item;
+      bit [127:0]     old;
+      int             after;
+      addr_t          line = page + addr_t'(16 * $urandom_range(63));
+      wait_served();
+      // This opens both rows
+      l_item = look.add(1'b0, 0, line, 2);
+      void'(look.add(1'b0, 1, lines[0], 1));
+      run_axi(look);
+      mirror.compare(l_item);
+      old = {l_item.data[1], l_item.data[0]};
+      for (int k = 0; k < 24; k++)
+        if (k == 14) r = stream.add(1'b0, 9, line, 2);
+        else void'(stream.add(1'b0, k % 8, lines[$urandom_range(lines.size() - 1)], 1));
+      w = one.add(1'b1, 8, line, 2);
+      if (round % 2) begin
+        foreach (w.strb[n]) w.strb[n] = strb_t'($urandom);
+        w.strb[0][0] = 1'b1; w.strb[1][7] = 1'b0;
+      end
+      w.address_wait = write_wait; w.data_wait = write_wait;
+      target_write = null; target_read = null;
+      pair_place = place_of(2'(settings.map_mode), line);
+      reads_between = -1; among_reads = 1'b1;
+      fork
+        run_axi(stream);
+        run_axi(one);
+      join
+      clk_rst.wait_cycles(1);
+      among_reads = 1'b0;
+      if (target_write == null || target_read == null || target_write.at.addr != line || target_read.at.addr != line)
+        `uvm_fatal("PAIR", "the AXI monitor missed the write and read of the target line")
+      after = int'(target_read.address_cycle) - int'(target_write.end_cycle);
+      if (after > 0 && reads_between > 0) met++;
+      judge(w, r, after, old);
+      mirror.write(w);
+      foreach (stream.items[n]) if (stream.items[n] != r) mirror.compare(stream.items[n]);
+      write_wait += after - $urandom_range(3, 1);
+      if (write_wait < 0) write_wait = 0;
+    end
+    `uvm_info("AMONG_READS", $sformatf("in %0d rounds the read of the line came after the response, while the write waited behind READs", met), UVM_LOW)
+    goals.hit("the write waited behind a READ when the read of its line came, and the block served other reads first", met >= 4);
   endtask
 endclass
 
