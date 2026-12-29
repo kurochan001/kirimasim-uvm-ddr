@@ -8,7 +8,7 @@ What the next person or assistant has to know. Keep it short, and change it when
 
 ## Where the work stands
 
-On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. On 2026-12-28 the maintainer gave the go for D5, before the acceptance of D2 to D4. On 2026-12-29 the maintainer decided that D2, D3 and D4 are done. The steps D6 to D10 each need a go of their own. On 2026-12-28 the maintainer took the recommended answers to the points 19 and 20 of the review of D2, and approved in advance the choices that the session of D2 recommends while it goes on by itself.
+On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. On 2026-12-28 the maintainer gave the go for D5, before the acceptance of D2 to D4. On 2026-12-29 the maintainer decided that D2, D3 and D4 are done, and later that day D5, and gave the go for the move to kirimasim 0.7.5. The steps D6 to D10 each need a go of their own. On 2026-12-28 the maintainer took the recommended answers to the points 19 and 20 of the review of D2, and approved in advance the choices that the session of D2 recommends while it goes on by itself.
 
 D2 is done. Codex has [reviewed](docs/notes/review-d2.md) it, and its session has corrected what the review found: one fault of the design, which could keep read bursts waiting for ever, and 17 weak checks. Later looks on 2026-12-28 found no new fault of the design and 18 more points of the checks, which are corrected too. On the same day the bench of D5 found a [second fault of the design](docs/notes/d2-rtl.md#a-fault-that-the-bench-of-d5-found): `TFAW` did not hold over a quick disable and enable. It is corrected. Codex has looked at these corrections, and no point is open. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results, the corrections and what is not confirmed. In short:
 
@@ -22,7 +22,7 @@ D3 is done: the agent [axi4_mgr](tb/agents/axi4_mgr/axi4_mgr_agent_pkg.sv), whic
 
 D4 is done. Two sessions that did not see the RTL wrote it: the models of the DRAM and of the PHY ([record](docs/notes/d4-model.md)), and the monitors with the checker `ddr_rules` ([record](docs/notes/d4-rules.md)), all in [tb/ddr/](tb/ddr/). Codex has [reviewed](docs/notes/review-d4.md) it. The two sessions have corrected what it found, each with its own part of the findings. On 2026-12-28 Codex has looked at the models seven times and at the monitors and the checker six times. All its points are corrected, and no point is open. The answers to Q-32 to Q-38 and Q-40 are in their files. The session of D2 has read neither the files nor this review.
 
-D5 is written: the environment in `tb/env/`, the C driver in `tb/sw/`, the tests in `tb/tests/` and the top in `tb/top/`. Its sessions may see the RTL, the models and the checker. [tb/sim.toml](tb/sim.toml) has 48 tests, and `python3 scripts/dv.py sim --test t_random --seed 1` runs one. They cover the items of priority 1, and the item table names them. The planted bugs `scb_*`, `top_cke_*` and `driver_cwl_high` try the bench. Codex has [reviewed](docs/notes/review-d5.md) it, with 15 points and no fault of the RTL. All are corrected, the last ones by a session of Codex that did not write the review, and no point is open. The functional regression passed on `de4df7e` with 107 simulations, and all checks passed on macOS ([record](docs/notes/d5-bench.md#functional-regression-on-de4df7e)). All jobs of [CI on `bc769e4`](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52359724992) passed, on Ubuntu too. There the planted bugs take 62 minutes. The check has a limit of 80 and the job one of 90, so divide it before D6 adds many more.
+D5 is done: the environment in `tb/env/`, the C driver in `tb/sw/`, the tests in `tb/tests/` and the top in `tb/top/`. Its sessions may see the RTL, the models and the checker. [tb/sim.toml](tb/sim.toml) has 48 tests, and `python3 scripts/dv.py sim --test t_random --seed 1` runs one. They cover the items of priority 1, and the item table names them. The planted bugs `scb_*`, `top_cke_*` and `driver_cwl_high` try the bench. Codex has [reviewed](docs/notes/review-d5.md) it, with 15 points and no fault of the RTL. All are corrected, the last ones by a session of Codex that did not write the review, and no point is open. The functional regression passed on `de4df7e` with 107 simulations, and all checks passed on macOS ([record](docs/notes/d5-bench.md#functional-regression-on-de4df7e)). All jobs of [CI on `bc769e4`](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52359724992) passed, on Ubuntu too. There the planted bugs take 62 minutes. The check has a limit of 80 and the job one of 90, so divide it before D6 adds many more.
 
 D0 is done:
 
@@ -59,10 +59,9 @@ The plan had left these points open:
 
 ## Next work
 
-1. The maintainer decides whether D5 is done (A-04 of the [questions](docs/notes/questions.md#what-waits-for-somebody-to-read-it)). Its review has no open point. Codex has also done the review that the plan puts before it, T-14 ([record](docs/notes/review-t14.md)): the 54 ports are those of section 2.1, and every flip-flop has the rising edge of `clk`. With the decision, T-14 to T-17 of the plan workbook become `done`.
-2. When D5 or its review finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
-3. After D5 is done, and before D6 measures coverage, move to kirimasim 0.7.5 ([Q-39](docs/notes/questions.md#decisions)). The [gaps 1 and 3](docs/notes/d0-trials.md#gaps) are gone there, so the check `d0_gaps` needs new expected results.
-4. D6 needs a go of its own.
+1. Move to kirimasim 0.7.5 before D6 measures coverage ([Q-39](docs/notes/questions.md#decisions)). The maintainer gave the go on 2026-12-29. The [gaps 1 and 3](docs/notes/d0-trials.md#gaps) are gone there, so the check `d0_gaps` needs new expected results.
+2. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
+3. D6 needs a go of its own.
 
 ## After a change of a Word or Excel file
 
@@ -84,7 +83,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Questions for the maintainer
 
-They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-41 are answered. Of its last section, A-01 to A-04, only the decision about D5 is left.
+They stand in [one document](docs/notes/questions.md), each with a recommended answer. Q-01 to Q-41 are answered. Nothing of its last section, A-01 to A-04, is left.
 
 ## Not confirmed
 

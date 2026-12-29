@@ -2,7 +2,7 @@
 
 [日本語](questions.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-29 · Q-01 to Q-41 were answered as recommended. On that day the maintainer approved A-01 to A-03 and decided that D2, D3 and D4 are done. The decision about D5 is left.
+2026-12-29 · Q-01 to Q-41 were answered as recommended. On that day the maintainer approved A-01 to A-03 and decided that D2, D3, D4 and D5 are done.
 
 The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
@@ -94,13 +94,13 @@ The checker and the models asked these when they had corrected what the [review 
 
 ## What waits for somebody to read it
 
-On 2026-12-29 the maintainer approved A-01, A-02 and A-03, and decided in A-04 that D2, D3 and D4 are done. The workbooks have it in `Status`, `Reviewed by` and `Review date`. A-04 is open for D5. The lists below show what was approved, and reflect the files at `ae85d7f`, which had not changed since. The answers to the questions above grant none of these approvals.
+On 2026-12-29 the maintainer approved A-01, A-02 and A-03, and decided in A-04 that D2, D3 and D4 are done, and later that day D5. The workbooks have it in `Status`, `Reviewed by` and `Review date`. The lists below show what was approved, and reflect the files at `ae85d7f`, which had not changed since. The answers to the questions above grant none of these approvals.
 
 | ID | What | Where |
 | --- | --- | --- |
 | A-01 | The 37 texts and table rows changed or added since the approval of `b02cb0d`, including the date and revision history. These include the changes in `9a5051e`, the definition of a waiting request from D2 points 19 and 20, and the answers to Q-01 to Q-04, Q-11, Q-13, Q-27, Q-28, Q-30 and Q-31 | [Specification](../dut/ddr_mc_spec.docx), version date and sections 1.4, 2.3–2.4, 4.2, 5.1–5.4, 5.6–5.10, 9.1–9.3 and 10.2. To locate the changes, use `git diff b02cb0d 313c902 -- vplan/spec.txt` |
 | A-02 | 23 requirements, 59 items and 4 notes. In 37 of the items the names of the D5 tests are new (`34c7b77`), and `ae85d7f` changed REF-01 and REF-07 once more. The notes cover sections 5.4, 5.8, 5.9 and 5.10 | [Item table](../../vplan/ddr_mc_items.xlsx). Filter `requirements` and `plan` for `Status` set to `draft`. In `spec_notes`, `Reviewed by` is blank in rows 16 and 27–29 |
 | A-03 | 19 strategy rows, criterion C-07 for LIM-08 and LIM-09, and the nine tasks T-02 to T-07, T-09, T-11 and T-12 | [Plan workbook](../../vplan/ddr_mc_plan.xlsx). Filter `strategy` and `criteria` for `Status` set to `draft`. In `schedule` the nine tasks are `done` with `Reviewed by` blank |
-| A-04 | Decide separately whether D2, D3, D4 and D5 meet the [acceptance criteria](../ddr/PLAN.md#what-each-step-has-to-show) | In `schedule` of the plan workbook, D2 is T-08, D3 is T-10 and D4 is T-13, which are `done`. D5 is T-17, which is `planned` |
+| A-04 | Decide separately whether D2, D3, D4 and D5 meet the [acceptance criteria](../ddr/PLAN.md#what-each-step-has-to-show) | In `schedule` of the plan workbook, D2 is T-08, D3 is T-10, D4 is T-13 and D5 is T-17. All four milestones are `done` |
 
-As of 2026-12-28 the reviews of [D2](review-d2.md), [D3](review-d3.md), [D4](review-d4.md) and [D5](review-d5.md) have no open findings. The plan puts T-14 before the end of D5, the review of the ports and the clocking. Codex has [done it](review-t14.md) and found no difference from the specification. The maintainer can decide on D5 now.
+As of 2026-12-28 the reviews of [D2](review-d2.md), [D3](review-d3.md), [D4](review-d4.md) and [D5](review-d5.md) have no open findings. The plan puts T-14 before the end of D5, the review of the ports and the clocking. Codex has [done it](review-t14.md) and found no difference from the specification.

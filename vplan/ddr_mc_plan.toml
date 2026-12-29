@@ -885,10 +885,10 @@ basis = "Estimate"
 owner = "maintainer"
 start_week = 4
 end_week = 4
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
 reviewed_by = "maintainer"
-review_date = "2026-12-27"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-15"
@@ -899,10 +899,10 @@ basis = "Estimate. The template took 4 days for its milestones M2 to M9 with a s
 owner = "bench session"
 start_week = 4
 end_week = 4
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
 reviewed_by = "maintainer"
-review_date = "2026-12-27"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-16"
@@ -914,10 +914,10 @@ basis = "Estimate. 25 items, most of them in a few shared tests"
 owner = "bench session"
 start_week = 5
 end_week = 5
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
 reviewed_by = "maintainer"
-review_date = "2026-12-27"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-17"
@@ -927,10 +927,10 @@ effort = 0
 owner = "maintainer"
 start_week = 5
 end_week = 5
-status = "planned"
+status = "done"
 drafted_by = "Claude, claude-opus-5-6"
 reviewed_by = "maintainer"
-review_date = "2026-12-27"
+review_date = "2026-12-29"
 
 [[schedule]]
 id = "T-18"
