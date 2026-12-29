@@ -36,3 +36,23 @@ I compared the drivers, inputs, feedback, widths and selects with the RTL and re
 - Changing the read counter from addition to subtraction or changing the clock edge of mc_init to falling gave 0. Widening `line` from [29:4] to [30:4] changed the instance port size from 26 to 27. The selected bits and graph stayed the same and the check returned 0. Changing only the renderer's wire colour also gave 0.
 - The [lock](../../tools.lock.json) and [plan export](../../vplan/ddr_mc_plan.toml) agree on the extension commit. The [v0.1.0 release](https://github.com/kurochan001/kirimasim-vscode/releases/tag/v0.1.0) resolves to `4330615b9feba48fc662d059e9035d82dbac4cfb`. Its [manifest](https://github.com/kurochan001/kirimasim-vscode/blob/v0.1.0/package.json) lists `Apache-2.0 WITH LLVM-exception` and elkjs 0.12.2. The [npm metadata](https://registry.npmjs.org/elkjs/0.12.2), installed manifest and extension lock agree on the version and `EPL-2.0 OR GPL-3.0-or-later`. The lowercase “or” conveys the same choice in the free text of built_with. Use uppercase “OR” to quote the package identifier exactly.
 - The local copies and logs are in `work/review-371760e/`. I used the installed dependencies. A fresh installation, Linux and full CI were not run here. Repeat the setup in finding 5 and compare the four outputs on Linux to check reproducibility there.
+
+## Second look on 2026-12-29
+
+Codex · `172bc60dd01eff00f26b24256061a3af01a5d0cd`
+
+The two missed checks are fixed. The changes for points 3–5 cover the earlier examples. One paragraph in both languages still needs a qualification.
+
+### 6. Scope of the check
+
+[D2](d2-rtl.md#schematics) line 59. I suggest “The schematic part of `generated` runs `python3 scripts/schematic.py --check` with kirimasim. It needs neither Node.js nor kirimasim-vscode. It checks the filtered graph, including the order of its nodes and edges, and the SVG body against their separate stored sums. An RTL change can pass if it leaves that graph unchanged.”
+
+- With Node.js off PATH and KIRIMA_TOOLS unset, the command reported four current schematics and exited 0. The whole `python3 tools/local_ci.py --strict --only generated` gave PART and exit 1. The [item workbook templates](../../scripts/dv.py) at lines 302–303 also need kirimasim-regress. Providing only that tool under KIRIMA_TOOLS gave a pass.
+- Swapping the two independent assignments to row and ba on [mc_map lines 19–20](../../rtl/mc_map.sv) kept the same nodes and connections, including attributes and multiplicities. It changed the order in the [graph](../../scripts/schematic.py) at lines 93–95 and 109–110. The check returned 1 and redrawing changed the SVG body. This is useful behaviour. Keep the order in the check. Changing the counter operator or the clock edge separately still gave 0. Changing the read counter input or the row slice gave 1.
+
+### Reproduction of points 1–5
+
+- All 10 [unit tests](../../tests/test_schematic.py) passed. Running the same tests with the earlier script gave seven failures. In copies of the real mc_map SVG, an extra first line, a missing licence, the wrong block name, a blank between header lines, a trailing blank and a changed label each gave exit 1 in both checks. The [whole-file comparison](../../scripts/schematic.py) uses text. Converting LF to CRLF alone gave 0.
+- The [generated check](../../tools/local_ci.py) at lines 158–159 failed when I removed the SVG, the script or both. Restoring them gave a pass.
+- The notes on coincident lines and FIFO sizes agree with the RTL. The manual's pin matches doctor. The handoff points to the commands and excludes both reviews from the D4 sessions. In a fresh local clone of the pinned extension I ran the documented npm command with the offline cache. The elkjs version and licence matched the lock. All four SVGs regenerated there matched the committed files byte for byte.
+- I used macOS arm64, kirimasim 0.7.5 and Node.js 26.13.1. The trials and logs are in `work/review-172bc60/`. I did not repeat full CI or test Linux. The same commands and file comparison can be run there.
