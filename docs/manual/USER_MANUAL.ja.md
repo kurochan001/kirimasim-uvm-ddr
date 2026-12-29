@@ -221,7 +221,7 @@ ok         kirimasim-unr            pinned c29566a78510; found c29566a78510
 ok         kirimasim-formal         pinned 5cca4536bf33; found 5cca4536bf33
 ok         kirimasim-formal-native  pinned 1cecfc1441c5; found 1cecfc1441c5
 ok         kirimasim-regress        pinned ee3f6afd4d00; found ee3f6afd4d00
-not found  kirimasim-vscode         pinned 19292db81765; not in KIRIMA_TOOLS
+not found  kirimasim-vscode         pinned 4330615b9feb; not in KIRIMA_TOOLS
 0 problem(s)
 ```
 
@@ -772,7 +772,7 @@ python3 tools/local_ci.py
 | --- | --- |
 | `licence` | ソースファイルのライセンスの2行 |
 | `content` | 特定のマシンのパスがないこと。Word と Excel のファイルのプロパティ、コメント、変更履歴に、人や会社の名前がないこと |
-| `generated` | それぞれのレジスタ記述から作ったファイルが記述と合い、CRC のモジュールが生成器の書くものと合い、[回路図](../notes/d2-rtl.ja.md#回路図)が RTL と合い、`vplan/` が Word のファイルと合い、ブックのテンプレートがコマンドの書くものと合うこと |
+| `generated` | それぞれのレジスタ記述から作ったファイルが記述と合い、CRC のモジュールが生成器の書くものと合い、[回路図](../notes/d2-rtl.ja.md#回路図)が持つハッシュが RTL の信号のつながりと合い、`vplan/` が Word のファイルと合い、ブックのテンプレートがコマンドの書くものと合うこと |
 | `items` | 検証項目表と計画に対する `dv.py vplan check` と `export --check` |
 | `commits` | まだプッシュしていないコミットのアドレス、1行目、トレーラー |
 | `docs` | `tools/check_docs.py --run`: リンク、英日の対、用語集の項目、印を付けたコマンド |

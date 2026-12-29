@@ -4,7 +4,7 @@
 
 2026-12-28 · Written by the session that wrote the RTL. Codex has [reviewed](review-d2.md) the state of `fb188c9`. This page describes the state after the [corrections](#after-the-review), which nobody but their author has read.
 
-The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read this page, its figures `mc_*` in `docs/diagrams/`, `rtl/` or `tests/sims/mc/` ([rules](../../AGENTS.md#who-may-see-what)).
+The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read this page, its figures `mc_*` in `docs/diagrams/`, the reviews of [the figures](review-diagrams.md) and [the schematics](review-schematics.md), `rtl/` or `tests/sims/mc/` ([rules](../../AGENTS.md#who-may-see-what)).
 
 ## The blocks
 
@@ -38,7 +38,7 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 
 ### Schematics
 
-`scripts/schematic.py` draws these from the RTL. A frame with round ends is a port, a blue one a register with its clock below, and a black one a signal without memory. A thick line has more than one bit. The registers that only the assertions use are left out, and so are `clk` and `rst_n` of `mc_map`, which nothing else there needs.
+`scripts/schematic.py` draws these from the RTL. A frame with round ends is a port, a blue one a register with its clock below, and a black one a signal without memory. A thick line has more than one bit. Lines can lie on each other: when a signal goes to one box with several of its bits, such as `line` to `bg`, only one line is seen. The bit positions and the logic are in the RTL. The registers that only the assertions use are left out, and so are `clk` and `rst_n` of `mc_map`, which nothing else there needs.
 
 `mc_map`, the place of a line:
 
@@ -52,11 +52,25 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 
 ![Schematic of mc_stats: five counters with the same clear, each with its own event](../diagrams/mc_schematic_mc_stats.svg)
 
-`sync_fifo`, the buffer that `mc_axi` uses twice:
+`sync_fifo`, drawn by itself with its default size of 4 words of 8 bits. `mc_axi` has two of them, `u_cut` with 8 words of 37 bits and `u_sent` with 16 words of 4 bits:
 
 ![Schematic of sync_fifo: the memory with its two pointers and the count, from which full and empty come](../diagrams/mc_schematic_sync_fifo.svg)
 
-kirimasim reads the RTL and writes what drives what, and the layout is that of kirimasim-vscode 0.1.0. The check `generated` compares what kirimasim reads now with what each drawing was made from, so a drawing cannot fall behind the RTL. It does not judge whether kirimasim read the RTL right.
+kirimasim reads the RTL and writes what drives what, and the layout is that of kirimasim-vscode 0.1.0. The check `generated` needs kirimasim alone. It compares the connections in the RTL, without those of the assertions, with the sum in each drawing, and the drawing with a sum of its own. It does not draw. A change that leaves the connections as they are passes, such as a minus for a plus or the other clock edge. Draw again after a change of the script or of the layout tools too.
+
+Once, in the directory of kirimasim-vscode under `KIRIMA_TOOLS`, at the commit of [tools.lock.json](../../tools.lock.json):
+
+```sh
+npm ci --omit=dev --ignore-scripts
+```
+
+Then, in this repository:
+
+```sh
+python3 scripts/schematic.py
+```
+
+Codex has [compared](review-schematics.md) the four drawings with the RTL and found no connection missing. Its five points about the check and this text are corrected.
 
 ## What the specification leaves to the design
 

@@ -105,7 +105,7 @@
       "commit": "4330615b9feba48fc662d059e9035d82dbac4cfb",
       "license": "Apache-2.0 WITH LLVM-exception",
       "built_with": {
-        "elkjs": "0.12.2, https://github.com/kieler/elkjs, EPL-2.0 or GPL-3.0-or-later"
+        "elkjs": "0.12.2, https://github.com/kieler/elkjs, EPL-2.0 OR GPL-3.0-or-later"
       }
     }
   }

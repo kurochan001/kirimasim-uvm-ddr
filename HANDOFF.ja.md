@@ -72,7 +72,7 @@ D1 は終わりました。2026-12-27 に、保守者が、5.3 節の数値を�
 ## 次の作業
 
 1. Linux で、kirimasim 0.7.5 の検査を動かします。2026-12-29 に 0.7.5 へ移り、macOS では 0.7.4 と同じ結果でした（[確認結果](docs/notes/kirimasim-0.7.5.ja.md)）。CI のジョブは、`918f4ce` から、コードとは関係のない理由で始まっていません。始まるようになったら、CI と Formal を動かし直します。
-2. 検証環境で、モデルかチェッカーに誤りが見つかったら、その部分の担当のセッションが直します。D4 の 2 つのセッションは分けたままにします（[決まり](AGENTS.ja.md#だれが何を見てよいか)）。どちらも、`rtl/`、`tests/sims/mc/`、D2 の記録、レビューの依頼、レビューの記録、`docs/diagrams/` の図 `mc_*`、互いのファイルを読みません。D0 と D1 のセッションは、D4 のどちらの部分も行いません。
+2. 検証環境で、モデルかチェッカーに誤りが見つかったら、その部分の担当のセッションが直します。D4 の 2 つのセッションは分けたままにします（[決まり](AGENTS.ja.md#だれが何を見てよいか)）。どちらも、`rtl/`、`tests/sims/mc/`、D2 の記録、レビューの依頼、レビューの記録、`docs/diagrams/` の図 `mc_*` とそのレビュー `review-diagrams`、`review-schematics`、互いのファイルを読みません。D0 と D1 のセッションは、D4 のどちらの部分も行いません。
 3. D6 には、別の了承が要ります。kirimasim-unr を使う前に、再生でアサーションが失敗するブロックを 0.7.5 で試します。[メッセージの新しい形](docs/notes/kirimasim-0.7.5.ja.md#メッセージに入るラベル)を、このツールは知りません。
 
 ## Word と Excel のファイルを変えた後
@@ -92,7 +92,7 @@ D1 は終わりました。2026-12-27 に、保守者が、5.3 節の数値を�
 - kirimasim-regress は、[tools.lock.json](tools.lock.json) のコミットで、`KIRIMA_TOOLS` が示すディレクトリに置きます。`vplan check` と `vplan export` に必要です。
 - UVM 2020.3.2 は `python3 scripts/dv.py fetch-uvm` で取得します。UVM を使う試行は、CI の Linux と macOS、手元の Mac で合格しています。
 - フォーマルのチェッカー 2 つと kirimasim-unr は、[tools.lock.json](tools.lock.json) のコミットで、`KIRIMA_TOOLS` が示すディレクトリに置きます。ビルドの方法は[ガイド](docs/guide/formal-tools.ja.md)にあります。検査 `formal` と `unr` に必要です。
-- kirimasim-vscode は、[tools.lock.json](tools.lock.json) のコミットで、同じディレクトリに置きます。Node.js も要ります。どちらも、RTL を変えた後に `scripts/schematic.py` で[回路図](docs/notes/d2-rtl.ja.md#回路図)を描き直すときだけ使います。検査 `generated` には要りません。
+- kirimasim-vscode は、[tools.lock.json](tools.lock.json) のコミットで、同じディレクトリに置きます。Node.js も要ります。どちらも、RTL を変えた後に `scripts/schematic.py` で[回路図](docs/notes/d2-rtl.ja.md#回路図)を描き直すときだけ使います。コマンドはその節にあります。検査 `generated` には要りません。
 
 ## 保守者への質問
 

@@ -16,7 +16,7 @@ Most documents below came with the template and explain its methods and commands
 | What has to be verified, how, and until when? | [Item table](../vplan/ddr_mc_items.xlsx), [plan workbook](../vplan/ddr_mc_plan.xlsx) |
 | Where do the numbers of the DRAM come from? | [Sources of the numbers](notes/d1-sources.md) |
 | What was tried before the design? | [Trials of step D0](notes/d0-trials.md) |
-| How is the RTL built, and what did its review find? | [Record of step D2](notes/d2-rtl.md), [review request](notes/d2-review-request.md), [review](notes/review-d2.md), [review of the figures](notes/review-diagrams.md) |
+| How is the RTL built, and what did its review find? | [Record of step D2](notes/d2-rtl.md), [review request](notes/d2-review-request.md), [review](notes/review-d2.md), [review of the figures](notes/review-diagrams.md), [review of the schematics](notes/review-schematics.md) |
 | What does the maintainer have to answer or approve? | [Questions](notes/questions.md) |
 | How does the agent `axi4_mgr` work, and how was it tested? | [Record of step D3](notes/d3-axi4-mgr.md), [review request](notes/d3-d4-review-request.md) |
 | How do the models of the PHY and of the DRAM and the checker of their commands work? | [Record of the models](notes/d4-model.md), [record of `ddr_rules`](notes/d4-rules.md) |

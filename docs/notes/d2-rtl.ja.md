@@ -4,7 +4,7 @@
 
 2026-12-28 · RTL を書いたセッションの記録です。`fb188c9` の時点を Codex が[レビュー](review-d2.ja.md)しました。このページは、その後の[修正](#レビューの後)を入れた状態を書いています。修正は、書いた本人のほかはだれも読んでいません。
 
-D4 で DRAM のモデルと `ddr_rules` を書くセッションは、このページ、`docs/diagrams/` にあるこのページの図 `mc_*`、`rtl/`、`tests/sims/mc/` を読みません（[決まり](../../AGENTS.ja.md#だれが何を見てよいか)）。
+D4 で DRAM のモデルと `ddr_rules` を書くセッションは、このページ、`docs/diagrams/` にあるこのページの図 `mc_*`、[図](review-diagrams.ja.md)と[回路図](review-schematics.ja.md)のレビュー、`rtl/`、`tests/sims/mc/` を読みません（[決まり](../../AGENTS.ja.md#だれが何を見てよいか)）。
 
 ## ブロック
 
@@ -38,7 +38,7 @@ D4 で DRAM のモデルと `ddr_rules` を書くセッションは、このペ�
 
 ### 回路図
 
-`scripts/schematic.py` が RTL から描いた図です。両端の丸い枠はポート、青い枠はレジスタで、下にクロックが入ります。黒い枠は、記憶を持たない信号です。太い線は 2 ビット以上です。アサーションだけが使うレジスタは省きました。`mc_map` の `clk` と `rst_n` も、ほかに使うものがないので省いています。
+`scripts/schematic.py` が RTL から描いた図です。両端の丸い枠はポート、青い枠はレジスタで、下にクロックが入ります。黒い枠は、記憶を持たない信号です。太い線は 2 ビット以上です。線は重なることがあります。`line` から `bg` のように、1 つの信号の複数のビットが同じ枠へ入ると、線は 1 本に見えます。ビットの位置と論理は RTL を見てください。アサーションだけが使うレジスタは省きました。`mc_map` の `clk` と `rst_n` も、ほかに使うものがないので省いています。
 
 `mc_map`（ラインの場所）：
 
@@ -52,11 +52,25 @@ D4 で DRAM のモデルと `ddr_rules` を書くセッションは、このペ�
 
 ![mc_stats の回路図。5 つのカウンタが同じ clear を受け、それぞれの出来事を数える](../diagrams/mc_schematic_mc_stats.svg)
 
-`sync_fifo`（`mc_axi` が 2 つ使うバッファ）：
+`sync_fifo`。単体で、既定の大きさ（8 ビット × 4 語）で描いています。`mc_axi` は 2 つ使い、`u_cut` は 37 ビット × 8 語、`u_sent` は 4 ビット × 16 語です。
 
 ![sync_fifo の回路図。メモリ、2 つのポインタ、個数があり、個数から full と empty ができる](../diagrams/mc_schematic_sync_fifo.svg)
 
-kirimasim が RTL を読んで信号のつながりを書き出し、kirimasim-vscode 0.1.0 の機能で配置しました。検査 `generated` は、いま kirimasim が読み取る内容と、図の元になった内容を比べます。このため、図が RTL より古いまま残ることはありません。kirimasim が RTL を正しく読んだかどうかは、この検査では分かりません。
+kirimasim が RTL を読んで信号のつながりを書き出し、kirimasim-vscode 0.1.0 の機能で配置しました。検査 `generated` は kirimasim だけで動きます。アサーション用を除いた RTL の信号のつながりを、図が持つハッシュと比べます。図の本体も、別のハッシュと比べます。図は描き直しません。つながりが変わらない変更、たとえば足し算を引き算にした場合や、クロックのエッジを変えた場合は、合格になります。スクリプトや配置のツールを変えたときも、描き直してください。
+
+最初に一度、`KIRIMA_TOOLS` の下の kirimasim-vscode のディレクトリで、[tools.lock.json](../../tools.lock.json) のコミットにして実行します。
+
+```sh
+npm ci --omit=dev --ignore-scripts
+```
+
+次に、このリポジトリで実行します。
+
+```sh
+python3 scripts/schematic.py
+```
+
+Codex が 4 つの図を RTL と[比べ](review-schematics.ja.md)、抜けているつながりはないと確認しました。検査とこの文書への 5 つの指摘は、修正しました。
 
 ## 仕様書が設計に任せている点
 

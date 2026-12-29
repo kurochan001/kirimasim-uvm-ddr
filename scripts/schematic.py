@@ -7,8 +7,10 @@
 
 kirimasim reads the block from the block list and writes what drives what (`kirimasim inspect --schematic`). kirimasim-vscode
 and its library elkjs find a place for each node and wire, and this script draws them. The check needs kirimasim alone: each
-drawing holds a sum of what kirimasim wrote and one of the drawing itself. Lines of the source do not count, so a new comment
-in the RTL makes no drawing old. Larger blocks have too many wires to be read this way.
+file holds a sum of the graph it was made from and one of the drawing itself. The check does not draw. So it sees no change that
+leaves the graph as it is, such as another operator or the other clock edge, and none of this script or of the layout: draw again
+after those. Lines of the source do not count, so a new comment in the RTL makes no drawing old. Larger blocks have too many
+wires to be read this way.
 
 What a source has behind its line `// Properties ---` serves the assertions and covers alone. The drawings leave it out, with
 the ports that nothing else uses. It is an error when the design uses something from there.
@@ -35,7 +37,7 @@ from toolchain import ROOT, NotRun, ToolError
 BLOCKS = ("mc_map", "mc_init", "mc_stats", "sync_fifo")
 EXTENSION = "kirimasim-vscode"
 LICENCE = "Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception"
-MADE = re.compile(r"<!-- Made by scripts/schematic\.py from \S+, not by hand\. Graph ([0-9a-f]{64}), drawing ([0-9a-f]{64}) -->\n")
+MADE = re.compile(r"<!-- Made by scripts/schematic\.py from \S+, not by hand\. Graph ([0-9a-f]{64}), drawing ([0-9a-f]{64}) -->")
 PROPERTIES = re.compile(r"\s*// Properties -{10,}")
 # Runs in node with the directory of the extension as its argument. It reads the graph and writes the places and the texts
 PLACE = """
@@ -178,12 +180,15 @@ def file_of(block: str, graph: dict[str, Any], body: str) -> str:
 
 def problem(block: str, graph: dict[str, Any], content: str | None) -> str:
     """What is wrong with the file of a block, or nothing."""
-    made = MADE.search(content or "")
-    if content is None or made is None:
+    _, line, body = ((content or "").split("\n", 2) + ["", ""])[:3]
+    if content == file_of(block, graph, body):  # the whole file, so that nothing can stand before or between its first lines
+        return ""
+    made = MADE.fullmatch(line)
+    if made is None:
         return f"{block}: there is no drawing made by this script"
-    if hashlib.sha256(content[made.end():].encode()).hexdigest() != made[2]:
+    if hashlib.sha256(body.encode()).hexdigest() != made[2]:
         return f"{block}: the drawing was changed by hand"
-    return "" if made[1] == sum_of(graph) else f"{block}: the drawing is not that of the RTL"
+    return f"{block}: the first two lines were changed by hand" if made[1] == sum_of(graph) else f"{block}: the drawing is not that of the RTL"
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -221,7 +221,7 @@ ok         kirimasim-unr            pinned c29566a78510; found c29566a78510
 ok         kirimasim-formal         pinned 5cca4536bf33; found 5cca4536bf33
 ok         kirimasim-formal-native  pinned 1cecfc1441c5; found 1cecfc1441c5
 ok         kirimasim-regress        pinned ee3f6afd4d00; found ee3f6afd4d00
-not found  kirimasim-vscode         pinned 19292db81765; not in KIRIMA_TOOLS
+not found  kirimasim-vscode         pinned 4330615b9feb; not in KIRIMA_TOOLS
 0 problem(s)
 ```
 
@@ -772,7 +772,7 @@ In a project made from the template the last two start by themselves only when a
 | --- | --- |
 | `licence` | The licence lines of the source files |
 | `content` | No path of one machine. No name of a person or a company in the properties, the comments and the changes of a Word or Excel file |
-| `generated` | The files of each register description match it, the CRC modules match their generator, the [schematics](../notes/d2-rtl.md#schematics) match the RTL, `vplan/` matches the Word file, and the templates of the workbooks are those that the command writes |
+| `generated` | The files of each register description match it, the CRC modules match their generator, the [schematics](../notes/d2-rtl.md#schematics) hold the sum of the connections in the RTL, `vplan/` matches the Word file, and the templates of the workbooks are those that the command writes |
 | `items` | `dv.py vplan check` and `export --check` on the verification item table and the plan |
 | `commits` | Addresses, first lines and trailers of the commits that are not pushed yet |
 | `docs` | `tools/check_docs.py --run`: links, pairs of languages, glossary entries, and the marked commands |

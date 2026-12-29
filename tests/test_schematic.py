@@ -79,8 +79,17 @@ class Drawing(unittest.TestCase):
 
     def test_a_change_of_the_file(self) -> None:
         self.assertIn("by hand", schematic.problem("small", self.graph, self.file.replace(">q<", ">p<")))
-        for content in (None, "", "<svg/>"):
-            self.assertIn("no drawing", schematic.problem("small", self.graph, content))
+        for content in (None, "", "<svg/>", "extra line\n" + self.file, "\n" + self.file, self.file.replace("-->\n<!--", "-->\n\n<!--")):
+            with self.subTest(content and content[:20]):
+                self.assertIn("no drawing", schematic.problem("small", self.graph, content))
+
+    def test_a_change_of_the_first_lines(self) -> None:
+        licence, rest = self.file.split("\n", 1)
+        for content in (f"\n{rest}", f"{licence} \n{rest}", self.file.replace("from small,", "from other,")):
+            with self.subTest(content[:20]):
+                self.assertIn("first two lines", schematic.problem("small", self.graph, content))
+        self.assertNotEqual(schematic.problem("small", self.graph, rest), "")     # without the licence
+        self.assertNotEqual(schematic.problem("small", self.graph, self.file + "\n"), "")
 
     def test_no_graph(self) -> None:
         for data in ({}, {"graphs": []}, {"graphs": [{"definition": "small", "nodes": [], "edges": []}]}, {"graphs": DATA["graphs"] * 2}):

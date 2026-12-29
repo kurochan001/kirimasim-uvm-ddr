@@ -155,7 +155,7 @@ def generated(_: Path) -> Outcome:
     parts = [_command(["scripts/gen_regs.py", path.relative_to(ROOT).as_posix(), "--check"]) for path in descriptions] or [nothing("rtl/regs/*_regs.toml")]
     if (ROOT / "scripts/gen_crc.py").is_file():  # the example has it
         parts.append(_command(["scripts/gen_crc.py", "--check"]))
-    if (ROOT / "scripts/schematic.py").is_file():
+    if not project.load().is_template:  # required here, so that a missing script fails
         parts.append(_command(["scripts/schematic.py", "--check"]))
     if extracted.is_file():
         source = json.loads(extracted.read_text(encoding="utf-8"))["source"]
