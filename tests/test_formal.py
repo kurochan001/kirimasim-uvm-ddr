@@ -433,50 +433,77 @@ class BlocksTest(unittest.TestCase):
 class SimulatorForTheReplay(unittest.TestCase):
     """scripts/replay_sim.py writes a message as kirimasim up to 0.7.4 did. It must not make a message fit that did not."""
 
-    SOURCE = ["  ap_a: assert property (@(posedge clk) a);", "  ap_b: assert (b);", "  ap_c: assert property (p); ap_d: assert property (q);",
-              "  assert property (@(posedge clk) a);", "  ap_a : assert property (@(posedge clk) a);"]
+    OLD, NEW = (0, 7, 4), (0, 7, 5)
+    PLAIN = "  ap_a: assert property (@(posedge clk) a);\n"
 
-    def said(self, line: int, place: str, start: str = "design.sv") -> str:
-        return replay_sim.without_label(f"{start}:{line}: error: Assertion failed [{place} @ 15000ps]", self.SOURCE)
+    def said(self, source: str, place: str, version: tuple[int, ...] = NEW, line: int = 1, start: str = "design.sv") -> str:
+        return replay_sim.as_before(f"{start}:{line}: error: Assertion failed [{place} @ 15000ps]", source, version)
 
     def test_the_label_goes(self) -> None:
-        self.assertEqual(self.said(1, "kf_tb.dut.ap_a"), "design.sv:1: error: Assertion failed [kf_tb.dut @ 15000ps]")
-        self.assertEqual(self.said(5, "kf_tb.dut.g_bank[0].ap_a", "x/design.sv"), "x/design.sv:5: error: Assertion failed [kf_tb.dut.g_bank[0] @ 15000ps]")
+        for source in (self.PLAIN, "  ap_a : assert property (@(posedge clk) a) /* no action */ ; // assume (x);\n", "ap_a: assert property (\n  @(posedge clk) f(a, (b)))\n  ;",
+                       self.PLAIN + "  am_b: assume property (@(posedge clk) b);\n", "ap_a: assert property (@(posedge clk) a |->\n  b); case_ap_a: cover property (@(posedge clk) a);\n"):
+            with self.subTest(source):
+                self.assertEqual(self.said(source, "kf_tb.dut.ap_a"), "design.sv:1: error: Assertion failed [kf_tb.dut @ 15000ps]")
+        self.assertEqual(self.said("\n" + self.PLAIN, "kf_tb.dut.g_bank[0].ap_a", line=2, start="x/design.sv"),
+                         "x/design.sv:2: error: Assertion failed [kf_tb.dut.g_bank[0] @ 15000ps]")
+
+    def test_an_instance_with_the_name_of_the_label(self) -> None:
+        self.assertIn("[kf_tb.dut.ap_a @", self.said(self.PLAIN, "kf_tb.dut.ap_a.ap_a", self.NEW))
+        self.assertIn("[kf_tb.dut.ap_a @", self.said(self.PLAIN, "kf_tb.dut.ap_a", self.OLD))
+
+    def test_what_may_be_another_check_is_refused(self) -> None:
+        for source in ("ap_a: assert property (@(posedge clk) a) assume (x);", "ap_a: assert property (@(posedge clk) a)\n  assume (x);",
+                       "ap_a: assert property (@(posedge clk) a) else assume (x);", "ap_a: assert property (@(posedge clk) a) `ACT;",
+                       "ap_a: assert property (@(posedge clk) `A);", "ap_a: assert property (@(posedge clk) a); assume property (@(posedge clk) b);",
+                       "ap_a: assert property (@(posedge clk) a); `CHECK",
+                       "ap_a: assert property (@(posedge clk) a); cp_a: cover property (@(posedge clk) a) assume (x);",
+                       "ap_a: assert property (@(posedge clk) a); cp_a: cover property (@(posedge clk) a); initial assume (x);", "am_b: assume property (@(posedge clk) b); ap_a: assert property (@(posedge clk) a);",
+                       "/* */ initial assume (x); ap_a: assert property (@(posedge clk) a);", "assert property (@(posedge clk) a);", "ap_a: assert property (@(posedge clk) a;"):
+            for version, place in ((self.OLD, "kf_tb.dut"), (self.NEW, "kf_tb.dut.ap_a"), (self.NEW, "kf_tb.dut")):
+                with self.subTest(source=source, version=version, place=place), self.assertRaises(replay_sim.Ambiguous):
+                    self.said(source, place, version)
+        for place in ("kf_tb.dut", "kf_tb.dut.ap_b", "kf_tb.dut.ap_a.x", "kf_tb.dut.xap_a"):      # 0.7.5 names the label of the line
+            with self.subTest(place), self.assertRaises(replay_sim.Ambiguous):
+                self.said(self.PLAIN, place)
 
     def test_everything_else_stays(self) -> None:
-        for line, place in ((1, "kf_tb.dut"),                # the form up to 0.7.4
-                            (1, "kf_tb.dut.ap_b"),           # not the label of this line
-                            (1, "kf_tb.dut.ap_a.x"),
-                            (2, "kf_tb.dut.ap_b"),           # an immediate assertion has its label in both forms
-                            (3, "kf_tb.dut.ap_c"),           # two on one line
-                            (4, "kf_tb.dut.ap_a"),           # no label
-                            (6, "kf_tb.dut.ap_a"), (0, "kf_tb.dut.ap_a")):
+        source = self.PLAIN + "  ap_b: assert (b);\n  // assert property\n"
+        for line, place in ((2, "kf_tb.dut.ap_b"), (3, "kf_tb.dut.ap_a"), (4, "kf_tb.dut.ap_a"), (0, "kf_tb.dut.ap_a")):
             with self.subTest(line=line, place=place):
-                self.assertIn(f"[{place} @ 15000ps]", self.said(line, place))
+                self.assertIn(f"[{place} @ 15000ps]", self.said(source, place, line=line))
         for text in ("other.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 15000ps]", "design.sv:1: error: my text [kf_tb.dut.ap_a @ 15000ps]",
                      "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 15ns]"):
-            self.assertEqual(replay_sim.without_label(text, self.SOURCE), text)
+            self.assertEqual(replay_sim.as_before(text, source, self.NEW), text)
 
-    def run_it(self, body: str) -> subprocess.CompletedProcess[str]:
-        """The script in a directory with a design, around a simulator that is a line of the shell."""
+    def run_it(self, body: str, version: str = "0.7.5") -> tuple[subprocess.CompletedProcess[str], str]:
+        """The script in a directory with a design, around a simulator that is a line of the shell, and the messages that it kept."""
         with tempfile.TemporaryDirectory() as made:
             place = Path(made)
-            (place / "design.sv").write_text("\n".join(self.SOURCE), encoding="utf-8")
+            (place / "design.sv").write_text(self.PLAIN + "ap_c: assert property (p) assume (q);\n", encoding="utf-8")
             (place / "simulator").write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
             (place / "simulator").chmod(0o755)
+            if version:
+                (place / "result.json").write_text(json.dumps({"tool": {"version": version}}), encoding="utf-8")
             started = replay_sim.launcher(place / "it's the launcher.sh")
-            return subprocess.run([str(started), "--top=kf_tb", "two words"], cwd=place, capture_output=True, text=True, timeout=60,
+            done = subprocess.run([str(started), "--result=result.json", "two words"], cwd=place, capture_output=True, text=True, timeout=60,
                                   env={**os.environ, "REPLAY_KIRIMASIM": str(place / "simulator")})
+            return done, (place / replay_sim.ORIGINAL).read_text(encoding="utf-8")
 
     def test_the_run_goes_through(self) -> None:
-        done = self.run_it('echo "$#:$2"; echo "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 5000ps]" >&2; echo other >&2; exit 1')
-        self.assertEqual((done.returncode, done.stdout, done.stderr),
-                         (1, "2:two words\n", "design.sv:1: error: Assertion failed [kf_tb.dut @ 5000ps]\nother\n"))
-        self.assertEqual(self.run_it("exit 0").returncode, 0)
-        self.assertEqual(self.run_it("exit 3").returncode, 3)
+        body = 'echo "$#:$2"; echo "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 5000ps]" >&2; echo other >&2; exit 1'
+        done, kept = self.run_it(body)
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (1, "2:two words\n", "design.sv:1: error: Assertion failed [kf_tb.dut @ 5000ps]\nother\n"))
+        self.assertEqual(kept, "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 5000ps]\nother\n")
+        self.assertIn("[kf_tb.dut.ap_a @", self.run_it(body, "0.7.4")[0].stderr)
+        self.assertEqual(self.run_it("exit 0", "")[0].returncode, 0)
+        self.assertEqual(self.run_it("exit 3")[0].returncode, 3)
 
-    def test_a_crash_is_no_answer(self) -> None:
-        self.assertNotIn(self.run_it("kill -9 $$").returncode, (0, 1))
+    def test_no_answer(self) -> None:
+        self.assertNotIn(self.run_it("kill -9 $$")[0].returncode, (0, 1))
+        self.assertEqual(self.run_it('echo "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 5000ps]" >&2; exit 1', "")[0].returncode, replay_sim.REFUSED)
+        done, kept = self.run_it('echo "design.sv:2: error: Assertion failed [kf_tb.dut.ap_c @ 5000ps]" >&2; exit 1')
+        self.assertEqual(done.returncode, replay_sim.REFUSED)
+        self.assertIn("[kf_tb.dut.ap_c @ 5000ps]", kept)
 
 
 if __name__ == "__main__":

@@ -7,13 +7,15 @@
 The design without a bug passes: the block slot, the block pair around two of them, and pair inside a wrapper. Then each
 change of CHANGES is planted in a copy, and `dv.py formal` has to say what it says there. A wrong connection has to break
 the contract of the inner block, and the replay in kirimasim has to confirm it. An assumption that scripts/joined.py
-cannot read has to stop the target.
+cannot read has to stop the target. The designs of LABELS try what scripts/replay_sim.py makes of the messages: only a
+failure of the assertion itself may confirm a counterexample.
 Exit codes: 0 as expected, 1 not, 2 the command line is wrong, 3 a tool is missing.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +27,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import formal  # noqa: E402
+import replay  # noqa: E402
+import toolchain  # noqa: E402
 from toolchain import NotRun, ToolError  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.relative_to(ROOT)
@@ -58,6 +62,58 @@ CHANGES = (
     # An assumption that a macro writes stays an assumption
     Change("macro", "slot.sv", (("module slot #(", "`define RULE assume property\nmodule slot #("), ("am_pop: assume property", "am_pop: `RULE")), "pair", ("u_first.am_pop: an assumption of an inner block that hides",)),
 )
+
+
+# In the replay the register is X at the first edge, where the checker chose 0. So the assertion holds there, and only an
+# action of it can fail, on the same line and at the time of the counterexample
+CHILD = "module child (input logic clk, input logic rst_n, output logic q);\n  always_ff @(posedge clk) q <= rst_n;\nendmodule\n"
+START = "module top (input logic clk, input logic rst_n);\n  wire q;\n  child u_child (.clk(clk), .rst_n(rst_n), .q(q));\n  ap_order: assert property (@(posedge clk) rst_n || q !== 1'b0)"
+LABELS = {
+    "action_on_the_line": (CHILD, START + " assume (rst_n);\nendmodule\n"),
+    "action_below": (CHILD, START + "\n    assume (rst_n);\nendmodule\n"),
+    "no_action": (CHILD, START + ";\nendmodule\n"),
+}
+# An instance with the name of the assertion in it
+SAME_NAME = ("module inner (input logic clk, input logic a);\n  ap_order: assert property (@(posedge clk) a);\nendmodule\n",
+             "module top (input logic clk, input logic rst_n, input logic a);\n  inner ap_order (.clk(clk), .a(a));\nendmodule\n")
+
+
+def design(root: Path, files: tuple[str, str]) -> Path:
+    """A new directory with two files of a design and its block list."""
+    root.mkdir(parents=True)
+    for name, text in zip(("inner.sv", "top.sv"), files):
+        (root / name).write_text(text, encoding="utf-8")
+    (root / "blocks.toml").write_text('schema = "kirimasim-uvm-template.blocks/1"\n[[block]]\nname = "top"\ntop = "top"\nsources = ["inner.sv", "top.sv"]\n'
+                                      'clock = "clk"\nreset = "rst_n"\nformal = 2\n', encoding="utf-8")
+    return root
+
+
+def another_check(name: str, out: Path) -> list[str]:
+    """What is wrong when the replay meets a failure that is not that of the assertion."""
+    root = design(out / f"{name}_design", LABELS[name])
+    result = formal.run(formal.targets(root / "blocks.toml", ["top"], root, out / name), ("fork",), out / name, root, formal.Limits(), 1)[0]
+    said = [problem for problem in result.problems if problem.startswith("ap_order: violated at sample 0")]
+    return [] if len(said) == 1 and CONFIRMED not in said[0] and "does not confirm" in said[0] else [f"said: {problem}" for problem in result.problems] or ["no violation"]
+
+
+def same_name(out: Path) -> list[str]:
+    """The counterexample of ap_order.ap_order is confirmed, and one that claims to be of an ap_order in the top is not."""
+    root = design(out / "same_name_design", SAME_NAME)
+    target = formal.targets(root / "blocks.toml", ["top"], root, out / "same_name")[0]
+    found = formal.run_native(formal.find("native"), target, out / "same_name" / "native", formal.Limits())
+    if found.report is None:
+        return [f"no report: {found.state} {found.detail}"]
+    data = json.loads(found.report.read_text(encoding="utf-8"))
+    problems = []
+    for claimed, confirmed in (("ap_order.ap_order", True), ("ap_order", False)):
+        for entry in data["properties"]:
+            entry["id"] = claimed
+        copy = out / "same_name" / f"{claimed}.json"
+        copy.write_text(json.dumps(data), encoding="utf-8")
+        good, said = replay.replay(toolchain.find_repository("kirimasim-formal-native"), toolchain.find_kirimasim(), copy, claimed, target.source, out / "same_name" / f"replay_{claimed}")
+        if good != confirmed:
+            problems.append(f"{claimed}: {said}")
+    return problems
 
 
 def look(name: str, target: str, root: Path, out: Path, checkers: Sequence[str] = formal.CHECKERS) -> formal.Result:
@@ -95,6 +151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         good = formal.names(ROOT / HERE / "blocks.toml")
         with ThreadPoolExecutor(max_workers=4) as pool:
             plain = [pool.submit(look, "good", name, ROOT, out) for name in good]
+            tried = {name: pool.submit(another_check, name, out) for name in LABELS} | {"same_name": pool.submit(same_name, out)}
             planted = [pool.submit(look, change.name, change.target, plant(change, out), out, change.checkers) for change in CHANGES]
             for name, future in zip(good, plain):
                 problems = future.result().problems
@@ -106,13 +163,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 failed += bool(lacks)
                 print("\n".join([f"{'FAIL' if lacks else 'pass'}  {change.name}: {change.problems[0]}", *(f"      not said: {text}" for text in lacks),
                                  *(f"      said: {problem}" for problem in result.problems if lacks)]))
+            for name, wrong in tried.items():
+                problems = wrong.result()
+                failed += bool(problems)
+                print(f"{'FAIL' if problems else 'pass'}  {name}" + "".join(f"\n      {problem}" for problem in problems))
     except NotRun as error:
         print(f"not run: {error}")
         return 3
     except ToolError as error:
         print(f"run.py: {error}", file=sys.stderr)
         return 1
-    print(f"{len(good) + len(CHANGES) - failed} of {len(good) + len(CHANGES)} as expected")
+    number = len(good) + len(CHANGES) + len(tried)
+    print(f"{number - failed} of {number} as expected")
     return 1 if failed else 0
 
 
