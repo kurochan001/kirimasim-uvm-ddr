@@ -1,0 +1,190 @@
+<!-- Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<!-- Made by scripts/schematic.py from mc_errlog, not by hand. Graph e24b10e78abeff74594113af252e8526dd14e389de35d8196b251a77f9bbf24a, drawing 9aa824d12e929aacbe5cf78547fa109feb822277d61512c04adbcc84b1eb4a43 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 778 686" width="778" height="686" role="img" aria-label="Schematic of mc_errlog" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+<rect width="778" height="686" fill="#ffffff"/>
+<g transform="translate(12,12)">
+<polyline points="204,417.9 224,417.9 224,290.2 441.2,290.2 441.2,244" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="224" cy="417.9" r="2.2" fill="#8a8f98"/>
+<circle cx="224" cy="290.2" r="2.2" fill="#8a8f98"/>
+<polyline points="204,417.9 436.3,417.9 436.3,394.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,417.9 224,417.9 224,648.9 431.3,648.9 431.3,587.9" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,417.9 224,417.9 224,116 436.3,116 436.3,106" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,191.2 407.2,191.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,191.2 214,191.2 214,313.6 406.3,313.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="214" cy="191.2" r="2.2" fill="#8a8f98"/>
+<circle cx="214" cy="313.6" r="2.2" fill="#8a8f98"/>
+<polyline points="204,191.2 214,191.2 214,520.8 408.3,520.8" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,191.2 214,191.2 214,80.4 350,80.4 350,52.3 406.3,52.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,235.2 274,235.2 274,136.7 407.3,136.7" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="274" cy="235.2" r="2.2" fill="#8a8f98"/>
+<circle cx="274" cy="136.7" r="2.2" fill="#8a8f98"/>
+<polyline points="204,235.2 274,235.2 274,450.9 400,450.9" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="274" cy="450.9" r="2.2" fill="#8a8f98"/>
+<polyline points="204,235.2 340,235.2 340,204.4 407.2,204.4" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,235.2 274,235.2 274,327.1 406.3,327.1" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="274" cy="327.1" r="2.2" fill="#8a8f98"/>
+<polyline points="204,235.2 274,235.2 274,534.2 408.3,534.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,235.2 274,235.2 274,91.4 360,91.4 360,65.7 406.3,65.7" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,549.9 254,549.9 254,406.9 390,406.9 390,380.8 406.3,380.8" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="204,637.9 350,637.9 350,574.5 408.3,574.5" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="204,69.4 340,69.4 340,38.9 406.3,38.9" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="204,279.2 264,279.2 264,147.7 390,147.7 390,147.3 407.3,147.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="264" cy="279.2" r="2.2" fill="#8a8f98"/>
+<circle cx="264" cy="147.7" r="2.2" fill="#8a8f98"/>
+<polyline points="204,279.2 264,279.2 264,462.4 400,462.4" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="264" cy="462.4" r="2.2" fill="#8a8f98"/>
+<polyline points="204,279.2 350,279.2 350,217.6 407.2,217.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,279.2 264,279.2 264,353.9 406.3,353.9" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="264" cy="353.9" r="2.2" fill="#8a8f98"/>
+<polyline points="204,279.2 264,279.2 264,547.6 408.3,547.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,279.2 264,279.2 264,102.4 370,102.4 370,79.1 406.3,79.1" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,340.5 406.3,340.5" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="204,593.9 340,593.9 340,561.1 408.3,561.1" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="204,25.4 406.3,25.4" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="204,461.9 234,461.9 234,375.6 284,375.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="204,505.9 244,505.9 244,386.2 284,386.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="330,380.9 380,380.9 380,439.4 400,439.4" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="380" cy="380.9" r="2.2" fill="#8a8f98"/>
+<circle cx="380" cy="439.4" r="2.2" fill="#8a8f98"/>
+<polyline points="330,380.9 380,380.9 380,230.8 407.2,230.8" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="380" cy="230.8" r="2.2" fill="#8a8f98"/>
+<polyline points="330,380.9 380,380.9 380,367.3 406.3,367.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="380" cy="367.3" r="2.2" fill="#8a8f98"/>
+<polyline points="330,380.9 380,380.9 380,507.3 408.3,507.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="330,380.9 380,380.9 380,92.6 406.3,92.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="489.3,142 637,142" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="504,450.9 637,450.9" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="597,211 637,211" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="593.5,347.2 637,347.2" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="587.5,540.9 637,540.9" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="593.5,59 637,59" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="475.2,211 544,211" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="466.3,347.2 547.5,347.2" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="454.3,540.9 553.5,540.9" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="466.3,59 547.5,59" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<g transform="translate(166,405.9)">
+<rect width="38" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">clk</text>
+</g>
+<g transform="translate(151,179.2)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rst_n</text>
+</g>
+<g transform="translate(129,223.2)">
+<rect width="75" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="37.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rd_error</text>
+</g>
+<g transform="translate(136,537.9)">
+<rect width="68" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="34" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rd_resp</text>
+</g>
+<g transform="translate(151,625.9)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rd_id</text>
+</g>
+<g transform="translate(136,57.4)">
+<rect width="68" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="34" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rd_addr</text>
+</g>
+<g transform="translate(129,267.2)">
+<rect width="75" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="37.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">wr_error</text>
+</g>
+<g transform="translate(136,328.5)">
+<rect width="68" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="34" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">wr_resp</text>
+</g>
+<g transform="translate(151,581.9)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">wr_id</text>
+</g>
+<g transform="translate(136,13.4)">
+<rect width="68" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="34" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">wr_addr</text>
+</g>
+<g transform="translate(151,449.9)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">valid</text>
+</g>
+<g transform="translate(107,493.9)">
+<rect width="97" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="48.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">valid_clear</text>
+</g>
+<g transform="translate(12,12)">
+<rect width="75" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="37.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">overflow</text>
+</g>
+<g transform="translate(637,130)">
+<rect width="82" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="41" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">valid_set</text>
+</g>
+<g transform="translate(637,438.9)">
+<rect width="104" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="52" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">overflow_set</text>
+</g>
+<g transform="translate(637,199)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">write</text>
+</g>
+<g transform="translate(637,335.2)">
+<rect width="46" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">resp</text>
+</g>
+<g transform="translate(637,528.9)">
+<rect width="34" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">id</text>
+</g>
+<g transform="translate(637,47)">
+<rect width="46" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">addr</text>
+</g>
+<g transform="translate(284,364.9)">
+<rect width="46" height="32" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">room</text>
+</g>
+<g transform="translate(407.3,126)">
+<rect width="82" height="32" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="41" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">valid_set</text>
+</g>
+<g transform="translate(400,427.9)">
+<rect width="104" height="46" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="52" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">overflow_set</text>
+</g>
+<g transform="translate(544,199)">
+<rect width="53" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">write</text>
+</g>
+<g transform="translate(547.5,335.2)">
+<rect width="46" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">resp</text>
+</g>
+<g transform="translate(553.5,528.9)">
+<rect width="34" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">id</text>
+</g>
+<g transform="translate(547.5,47)">
+<rect width="46" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">addr</text>
+</g>
+<g transform="translate(407.2,178)">
+<rect width="68" height="66" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="34" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">write_q</text>
+<path d="M30,66l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(406.3,300.2)">
+<rect width="60" height="94" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="30" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">resp_q</text>
+<path d="M26,94l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(408.3,493.9)">
+<rect width="46" height="94" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">id_q</text>
+<path d="M19,94l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(406.3,12)">
+<rect width="60" height="94" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="30" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">addr_q</text>
+<path d="M26,94l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+</g>
+</svg>

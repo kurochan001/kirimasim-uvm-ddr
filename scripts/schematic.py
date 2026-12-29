@@ -34,7 +34,7 @@ from typing import Any, Sequence
 import toolchain
 from toolchain import ROOT, NotRun, ToolError
 
-BLOCKS = ("mc_map", "mc_init", "mc_stats", "sync_fifo")
+BLOCKS = ("mc_map", "mc_bank", "mc_refresh", "mc_init", "mc_errlog", "mc_stats", "sync_fifo")
 EXTENSION = "kirimasim-vscode"
 LICENCE = "Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception"
 MADE = re.compile(r"<!-- Made by scripts/schematic\.py from \S+, not by hand\. Graph ([0-9a-f]{64}), drawing ([0-9a-f]{64}) -->")

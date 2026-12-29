@@ -38,15 +38,27 @@ D4 で DRAM のモデルと `ddr_rules` を書くセッションは、このペ�
 
 ### 回路図
 
-`scripts/schematic.py` が RTL から描いた図です。両端の丸い枠はポート、青い枠はレジスタで、下にクロックが入ります。黒い枠は、記憶を持たない信号です。太い線は 2 ビット以上です。線は重なることがあります。`line` から `bg` のように、1 つの信号の複数のビットが同じ枠へ入ると、線は 1 本に見えます。ビットの位置と論理は RTL を見てください。アサーションだけが使うレジスタは省きました。`mc_map` の `clk` と `rst_n` も、ほかに使うものがないので省いています。
+`scripts/schematic.py` が RTL から描いた図です。両端の丸い枠はポート、青い枠はレジスタで、下にクロックが入ります。黒い枠は、記憶を持たない信号です。太い線は 2 ビット以上です。線は重なることがあります。`line` から `bg` のように、1 つの信号の複数のビットが同じ枠へ入ると、線は 1 本に見えます。ビットの位置と論理は RTL を見てください。アサーションだけが使うレジスタは省きました。`mc_map` の `clk` と `rst_n` も、ほかに使うものがないので省いています。`mc_errlog` の入力 `overflow` には線がありません。使うのがアサーションだけだからです。大きいブロックは線が多すぎるので、描いていません。
 
 `mc_map`（ラインの場所）：
 
 ![mc_map の回路図。line と mode から、レジスタを通らずに、バンクグループ、バンク、行、列ができる](../diagrams/mc_schematic_mc_map.svg)
 
+`mc_bank`（1 つのバンクの状態と限度）。待ちは `_left` の枠を通って減ります。コマンドが出ると `_new` の枠で新しい待ちができ、レジスタには大きいほうが入ります。
+
+![mc_bank の回路図。開いている行と、ACTIVATE、READ と WRITE、PRECHARGE までの 3 つの待ちがある](../diagrams/mc_schematic_mc_bank.svg)
+
+`mc_refresh`（未送信のリフレッシュの数と、仕事の終わり）：
+
+![mc_refresh の回路図。count_q が周期を作り、debt_q が期限の来たリフレッシュを数え、after_q が無効にした後も仕事の終わりまで動作を続けさせる](../diagrams/mc_schematic_mc_refresh.svg)
+
 `mc_init`（ソフトウェアのコマンド）：
 
 ![mc_init の回路図。5 つのレジスタがコマンド、バンク、アドレス、残りの待ちを持ち、残りの待ちから busy ができる](../diagrams/mc_schematic_mc_init.svg)
+
+`mc_errlog`（エラーの記録）：
+
+![mc_errlog の回路図。空きがあるとき、最初に拒否したバーストのアドレス、ID、応答、向きを 4 つのレジスタに残す](../diagrams/mc_schematic_mc_errlog.svg)
 
 `mc_stats`（5 つのカウンタ）：
 
@@ -70,7 +82,7 @@ npm ci --omit=dev --ignore-scripts
 python3 scripts/schematic.py
 ```
 
-Codex が 4 つの図を RTL と[比べ](review-schematics.ja.md)、抜けているつながりはないと確認しました。検査とこの文書への 6 つの指摘は、修正しました。
+Codex が `mc_map`、`mc_init`、`mc_stats`、`sync_fifo` の図を RTL と[比べ](review-schematics.ja.md)、抜けているつながりはないと確認しました。ほかの 3 つは、まだ見ていません。検査とこの文書への 6 つの指摘は、修正しました。
 
 ## 仕様書が設計に任せている点
 

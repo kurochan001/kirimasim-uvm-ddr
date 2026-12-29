@@ -38,15 +38,27 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 
 ### Schematics
 
-`scripts/schematic.py` draws these from the RTL. A frame with round ends is a port, a blue one a register with its clock below, and a black one a signal without memory. A thick line has more than one bit. Lines can lie on each other: when a signal goes to one box with several of its bits, such as `line` to `bg`, only one line is seen. The bit positions and the logic are in the RTL. The registers that only the assertions use are left out, and so are `clk` and `rst_n` of `mc_map`, which nothing else there needs.
+`scripts/schematic.py` draws these from the RTL. A frame with round ends is a port, a blue one a register with its clock below, and a black one a signal without memory. A thick line has more than one bit. Lines can lie on each other: when a signal goes to one box with several of its bits, such as `line` to `bg`, only one line is seen. The bit positions and the logic are in the RTL. The registers that only the assertions use are left out, and so are `clk` and `rst_n` of `mc_map`, which nothing else there needs. The input `overflow` of `mc_errlog` stands without a wire: only assertions use it. The larger blocks are not drawn, since they have too many wires.
 
 `mc_map`, the place of a line:
 
 ![Schematic of mc_map: line and mode go to bank group, bank, row and column without a register](../diagrams/mc_schematic_mc_map.svg)
 
+`mc_bank`, the state and the limits of one bank. A wait falls through its box `_left`, a command asks for a new one through `_new`, and the register takes the larger of the two:
+
+![Schematic of mc_bank: the open row, and the three waits until an ACTIVATE, a READ or WRITE, and a PRECHARGE](../diagrams/mc_schematic_mc_bank.svg)
+
+`mc_refresh`, the refresh debt and the end of the work:
+
+![Schematic of mc_refresh: count_q gives the ticks, debt_q counts the refreshes that are due, and after_q keeps the block at work after the disable](../diagrams/mc_schematic_mc_refresh.svg)
+
 `mc_init`, the commands of software:
 
 ![Schematic of mc_init: five registers hold the command, its bank, its address and the wait that is left, and the wait makes busy](../diagrams/mc_schematic_mc_init.svg)
+
+`mc_errlog`, the error log:
+
+![Schematic of mc_errlog: four registers keep the address, the ID, the response and the direction of the first refused burst while there is room](../diagrams/mc_schematic_mc_errlog.svg)
 
 `mc_stats`, the five counters:
 
@@ -70,7 +82,7 @@ Then, in this repository:
 python3 scripts/schematic.py
 ```
 
-Codex has [compared](review-schematics.md) the four drawings with the RTL and found no connection missing. Its six points about the check and this text are corrected.
+Codex has [compared](review-schematics.md) the drawings of `mc_map`, `mc_init`, `mc_stats` and `sync_fifo` with the RTL and found no connection missing. It has not looked at the other three yet. Its six points about the check and this text are corrected.
 
 ## What the specification leaves to the design
 

@@ -109,7 +109,7 @@ Some questions are answered faster by a figure:
 | What this project builds, and how it is verified | [README](../README.md) |
 | Three sessions, one specification | [Project plan](ddr/PLAN.md#the-bench) |
 | The blocks of `ddr_mc`, and how a limit is counted. Not for the sessions of D4 | [Record of step D2](notes/d2-rtl.md#the-blocks) |
-| Schematics of four small blocks, drawn from the RTL. Not for the sessions of D4 | [Record of step D2](notes/d2-rtl.md#schematics) |
+| Schematics of seven small blocks, drawn from the RTL. Not for the sessions of D4 | [Record of step D2](notes/d2-rtl.md#schematics) |
 | The bench of D5 as it is built | [Record of step D5](notes/d5-bench.md#how-it-works) |
 | The bench of a DDR memory controller, and one C driver for the block and the chip top | [Project plan](ddr/PLAN.md#the-bench) |
 | The way of a draft of an assistant | [Guide to AI assistants](guide/ai.md#steps-for-each-draft) |
