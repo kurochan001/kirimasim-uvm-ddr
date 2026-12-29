@@ -1,0 +1,18 @@
+What: Two READ commands of one bank group keep only the distance of two groups
+Block: mc_limits
+Check: LIM-02
+Expects: TCCD_L_RD
+--- a/rtl/mc_limits.sv
++++ b/rtl/mc_limits.sv
+@@ -69,9 +69,9 @@
+   // leaves the phase of the first one.
+   assign rrd0_new = act ? 4'(act_phase) + (act_bg ? trrd_s : trrd_l) - 4'd4 : 4'd0;
+   assign rrd1_new = act ? 4'(act_phase) + (act_bg ? trrd_l : trrd_s) - 4'd4 : 4'd0;
+-  assign rd0_new  = rd ? 6'(col_phase) + (col_bg ? 6'd0 : 6'(tccd_l) - 6'd4)
++  assign rd0_new  = rd ? 6'(col_phase)
+                   : wr ? 6'(col_phase) + (col_bg ? wr_to_rd_s : wr_to_rd_l) - 6'd4 : 6'd0;
+-  assign rd1_new  = rd ? 6'(col_phase) + (col_bg ? 6'(tccd_l) - 6'd4 : 6'd0)
++  assign rd1_new  = rd ? 6'(col_phase)
+                   : wr ? 6'(col_phase) + (col_bg ? wr_to_rd_l : wr_to_rd_s) - 6'd4 : 6'd0;
+   assign wr0_new  = rd ? 5'(col_phase) + trtw - 5'd4
+                   : wr ? 5'(col_phase) + (col_bg ? 5'd0 : 5'(tccd_l) - 5'd4) : 5'd0;

@@ -1,0 +1,15 @@
+What: A request to a closed row waits as long as others hit open rows
+Block: mc_sched
+Check: CMD-04
+Expects: SCB_PASS
+--- a/rtl/mc_sched.sv
++++ b/rtl/mc_sched.sv
+@@ -82,7 +82,7 @@
+ 
+   assign req_ready   = !full;
+   assign waiting     = |valid;
+-  assign only_oldest = passed[7:0] >= max_pass;
++  assign only_oldest = 1'b0;
+   assign stop        = urgent || closing_q;
+ 
+   // What each request needs ------------------------------------------------------------------------

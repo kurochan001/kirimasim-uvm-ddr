@@ -1,0 +1,15 @@
+What: The block reads the data one DRAM clock later than the CL of the mode register
+Block: mc_dfi
+Check: AXI-01
+Expects: SCB_DATA
+--- a/rtl/mc_dfi.sv
++++ b/rtl/mc_dfi.sv
+@@ -124,7 +124,7 @@
+   logic [SLOT_W-1:0] wr_slot_q  [AHEAD];
+ 
+   assign wr_start   = 5'(col_phase) + cwl;
+-  assign rd_start   = 5'(col_phase) + cl;
++  assign rd_start   = 5'(col_phase) + cl + 5'd1;
+   assign wr_new     = col && col_write ? AHEAD'(1) << (wr_start[4:2] - 3'd1) : '0;
+   assign rd_new     = col && !col_write ? AHEAD'(1) << (rd_start[4:2] - 3'd1) : '0;
+   assign fetch      = wr_valid_q[0];

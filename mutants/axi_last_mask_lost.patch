@@ -1,0 +1,15 @@
+What: The strobes of the last beat of a write burst are taken as all 1
+Block: mc_axi
+Check: AXI-03
+Expects: SCB_DATA
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -307,7 +307,7 @@
+   always_ff @(posedge clk) begin
+     if (w_line) begin
+       wr_data_q[wr_place_q]  <= w_high ? {wdata, low_data_q} : {64'd0, wdata};
+-      wr_strb_q[wr_place_q]  <= w_high ? {wstrb, low_strb_q} : {8'd0, wstrb};
++      wr_strb_q[wr_place_q]  <= w_high ? {wstrb | {8{w_last}}, low_strb_q} : {8'd0, wstrb | {8{w_last}}};
+       wr_line_q[wr_place_q]  <= wb_line_q[wb_data_q];
+       wr_burst_q[wr_place_q] <= wb_data_q;
+     end

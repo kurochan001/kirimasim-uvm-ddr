@@ -1,0 +1,15 @@
+What: A READ or WRITE may come one DRAM clock too early after the ACTIVATE
+Block: mc_bank
+Check: LIM-01
+Expects: TRCD
+--- a/rtl/mc_bank.sv
++++ b/rtl/mc_bank.sv
+@@ -52,7 +52,7 @@
+ 
+   // What a command of this cycle asks for. The sums may wrap on the way, and the results fit.
+   assign act_new = act ? 7'(phase) + trc - 7'd4 : pre ? 7'(phase) + 7'(trp) - 7'd4 : 7'd0;
+-  assign col_new = act ? 5'(phase) + trcd - 5'd4 : 5'd0;
++  assign col_new = act ? 5'(phase) + trcd - 5'd5 : 5'd0;
+   assign pre_new = act ? 6'(phase) + tras - 6'd4
+                  : rd  ? 6'(phase) + 6'(trtp) - 6'd4
+                  : wr  ? 6'(phase) + wr_to_pre - 6'd4 : 6'd0;

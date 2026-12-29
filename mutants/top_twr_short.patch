@@ -1,0 +1,15 @@
+What: A PRECHARGE waits for TWR from the WRITE command on, and not from the end of its data
+Block: ddr_mc
+Check: LIM-01
+Expects: TWR
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -168,7 +168,7 @@
+   assign read_sent = col && !col_write;
+ 
+   // The limits that count from the end of the write data
+-  assign wr_to_pre  = 6'(cwl) + 6'd4 + 6'(twr);
++  assign wr_to_pre  = 6'(twr) < 6'd21 ? 6'd21 : 6'(twr);
+   assign wr_to_rd_s = 6'(cwl) + 6'd4 + 6'(twtr_s);
+   assign wr_to_rd_l = 6'(cwl) + 6'd4 + 6'(twtr_l);
+   // The blocks of the limits take these sums as they are, so their properties cannot see a wrong one

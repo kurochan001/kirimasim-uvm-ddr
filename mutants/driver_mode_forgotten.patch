@@ -1,0 +1,15 @@
+What: The C driver forgets MR1, the last mode register of step 4
+Block: sw
+Check: INIT-01
+Expects: MRS
+--- a/sw/ddr_mc_driver.c
++++ b/sw/ddr_mc_driver.c
+@@ -218,7 +218,7 @@
+     ddr_mc_wait(cycles_of_clocks(s->txpr) + PIN_DELAY);
+ 
+     /* Steps 4 and 5. The command after MR1 is an MRS too, so TMRD is enough there. */
+-    for (n = 0u; n < 6u; n++) {
++    for (n = 0u; n < 5u; n++) {
+         error = mode_register(s, order[n], s->tmrd);
+         if (error)
+             return error;
