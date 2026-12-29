@@ -1,27 +1,14 @@
 # Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-"""kirimasim for tools/replay.py of kirimasim-formal-native, which knows its messages up to 0.7.4 alone.
+"""Reject ambiguous simulator messages after a successful native replay.
 
-When a concurrent assertion without an action fails, kirimasim up to 0.7.4 names the instance, `[kf_tb.dut @ 15000ps]`. From
-0.7.5 on it names the assertion too, `[kf_tb.dut.ap_order @ 15000ps]`, and the tool takes this for another place. So this
-script runs the simulator with the arguments that it gets, and takes the label out of such a message of 0.7.5 or later.
-
-The message names a line and no statement. An action such as `assume (x)`, or a second check on the line, fails with the same
-line as the assertion. So a message about a line with `assert property` counts only where the assertion has a label, has no
-action, and shares its lines with nothing but covers without an action. Every other one ends the run with the code REFUSED,
-and the tool confirms nothing. The messages of the simulator stay in the file ORIGINAL. All else goes on as it is, and the
-tool judges the line, the instance, the time and the waveform as before.
-
-The tool takes one executable file as the simulator, so `launcher` writes one that starts this script. The variable
-REPLAY_KIRIMASIM names the real simulator.
+The native tool checks the instance, label, time and waveform for each simulator version.
+A line shared with an action, a macro or another check can still hide the source of a failure.
+Keep this extra check for the joined designs without changing the simulator's output.
 """
 
 import json
-import os
 import re
-import shlex
-import subprocess
-import sys
 from pathlib import Path
 
 from joined import HIDDEN
@@ -34,20 +21,10 @@ ALONE = re.compile(r"[ \t]*(\w+)\s*:\s*assert\s+property\s*(?=\()")
 COVER = re.compile(r"[ \t]*(?:\w+\s*:\s*)?cover\s+property\s*(?=\()")
 HIDES = re.compile(r"`|\b(?:assert|assume|cover|expect|restrict)\b")
 NAMES_LABEL = (0, 7, 5)     # the first version with the label in the message
-LIMIT = 55       # seconds. The tool stops this script after 60, and the simulator would go on alone
-REFUSED = 125    # the tool goes on after 0 and 1 alone
-ORIGINAL = "simulator_messages.txt"
 
 
 class Ambiguous(Exception):
     """A failure that may be that of another check than the assertion of its line."""
-
-
-def launcher(path: Path) -> Path:
-    """An executable file at `path` that starts this script with its arguments."""
-    path.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(Path(__file__).resolve()))} "$@"\n', encoding="utf-8")
-    path.chmod(0o755)
-    return path
 
 
 def plain(source: str) -> str:
@@ -79,56 +56,36 @@ def label_alone(source: str, line: int) -> str | None:
     return first[1] if first and place is not None and re.compile(r"[ \t\r]*(?:\n|\Z)").match(text, place) else None
 
 
-def as_before(line: str, source: str, version: tuple[int, ...]) -> str:
-    """The message as kirimasim 0.7.4 writes it."""
+def check_line(line: str, source: str, version: tuple[int, ...]) -> None:
+    """An assertion without an action must be the only possible failure on its lines."""
     match = FAILED.fullmatch(line)
     lines = plain(source).split("\n")
     if not match or not 1 <= int(match[2]) <= len(lines) or not PROPERTY.search(lines[int(match[2]) - 1]):
-        return line
+        return
     label = label_alone(source, int(match[2]))
     if label is None:
         raise Ambiguous(f"line {match[2]} of design.sv has more than a labelled assertion without an action: {line}")
     if version < NAMES_LABEL:
-        return line
+        return
     if not match[3].endswith("." + label):
         raise Ambiguous(f"the message does not name the assertion {label} of its line: {line}")
-    return match[1] + match[3].removesuffix("." + label) + match[4]
 
 
-def version_of(arguments: list[str]) -> tuple[int, ...]:
-    """The version that the simulator wrote into its result file."""
-    path = next((word.partition("=")[2] for word in arguments if word.startswith("--result=")), "")
+def check(folder: Path) -> None:
+    """Check the log of the attempt that the native tool verified."""
+    if (folder / "without_time_0").is_dir():
+        folder = folder / "without_time_0"
+    log = (folder / "sim.log").read_text(encoding="utf-8")
+    messages = [line for line in log.splitlines() if FAILED.fullmatch(line)]
+    if not messages:
+        return
+    source = (folder / "design.sv").read_text(encoding="utf-8")
     try:
-        found = re.match(r"(\d+)\.(\d+)\.(\d+)", json.loads(Path(path).read_text(encoding="utf-8"))["tool"]["version"])
-    except (OSError, ValueError, KeyError, TypeError):
+        found = re.match(r"(\d+)\.(\d+)\.(\d+)", json.loads((folder / "result.json").read_text(encoding="utf-8"))["tool"]["version"])
+    except (ValueError, KeyError, TypeError):
         found = None
     if not found:
         raise Ambiguous("no result file names the version of the simulator")
-    return tuple(int(part) for part in found.groups())
-
-
-def main() -> int:
-    arguments = sys.argv[1:]
-    try:
-        run = subprocess.run([os.environ["REPLAY_KIRIMASIM"], *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                             errors="replace", timeout=LIMIT)
-    except subprocess.TimeoutExpired:
-        print(f"no end within {LIMIT} s", file=sys.stderr)
-        return 124
-    sys.stdout.write(run.stdout)
-    Path(ORIGINAL).write_text(run.stderr, encoding="utf-8")
-    said = run.stderr.splitlines()
-    try:
-        if any(FAILED.fullmatch(line) for line in said):
-            version, source = version_of(arguments), Path("design.sv").read_text(encoding="utf-8", errors="replace")
-            said = [as_before(line, source, version) for line in said]
-    except (Ambiguous, OSError) as error:
-        print(run.stderr, end="", file=sys.stderr)
-        print(f"replay_sim.py: {error}", file=sys.stderr)
-        return REFUSED
-    print("".join(line + "\n" for line in said), end="", file=sys.stderr)
-    return run.returncode if run.returncode >= 0 else 128 - run.returncode     # a crash is no 0 and no 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    version = tuple(int(part) for part in found.groups())
+    for line in messages:
+        check_line(line, source, version)

@@ -1,6 +1,6 @@
 {
   "schema": "kirimasim-uvm-template.tools/1",
-  "checked": "2026-12-29",
+  "checked": "2026-12-30",
   "tools": {
     "python": {
       "role": "runs the scripts",
@@ -84,7 +84,7 @@
       "role": "formal checker",
       "needed_from": "M2",
       "repository": "https://github.com/kurochan001/kirimasim-formal-native",
-      "commit": "1cecfc1441c5ddbf17314d57e6d51d0dad388bf1",
+      "commit": "597689ae274bad1de8a22639be9708ec142f6403",
       "license": "Apache-2.0 WITH LLVM-exception",
       "built_with": {
         "slang": "12.2.0, https://github.com/kurochan001/slang at 1340a98f4ff8bf99fbde96724772d7c2caace103, MIT",

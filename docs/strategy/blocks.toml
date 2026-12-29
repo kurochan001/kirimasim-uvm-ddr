@@ -44,7 +44,6 @@ sources = ["rtl/regs/ddr_mc_regs.sv"]
 clock = "clk"
 reset = "rst_n"
 formal = 8
-refused_by = ["native"]  # it takes no assignment to a part of a vector in combinational logic (G24 of docs/notes/tool-gaps.md)
 
 [[block]]
 name = "mc_map"
@@ -98,7 +97,6 @@ clock = "clk"
 reset = "rst_n"
 formal = 2
 formal_covers = 8
-refused_by = ["native"]  # it says "unsupported binary operand widths", and it takes no loops and no variable part selects either
 
 [[block]]
 name = "mc_sched"
@@ -108,7 +106,6 @@ clock = "clk"
 reset = "rst_n"
 formal = 2
 formal_covers = 8
-refused_by = ["native"]  # as mc_queue
 
 # The same block from a reset on, so that a counterexample can be replayed
 [[block]]
@@ -120,7 +117,6 @@ reset = "rst_n"
 formal = 7
 formal_wrapper = "tb/formal/mc_sched_reset.sv"
 formal_assumed = ["am_run", "am_open", "am_row", "am_urgent", "am_want", "am_close", "am_kept"]   # the blocks around keep them: mc_bank, mc_refresh and mc_axi
-refused_by = ["native"]
 
 [[block]]
 name = "mc_axi"

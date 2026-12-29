@@ -30,7 +30,7 @@ Rust は [rustup](https://rustup.rs/) で入れます。kirimasim-formal のク�
 
 ```sh
 git clone https://github.com/kurochan001/kirimasim-formal-native.git
-git -C kirimasim-formal-native checkout 1cecfc1441c5ddbf17314d57e6d51d0dad388bf1
+git -C kirimasim-formal-native checkout 597689ae274bad1de8a22639be9708ec142f6403
 git clone https://github.com/kurochan001/kirimasim-formal.git
 git -C kirimasim-formal checkout 5cca4536bf33f9ae9902353e4c453a467b581f0f
 git clone https://github.com/arminbiere/cadical.git

@@ -249,6 +249,12 @@ class ReplayTest(unittest.TestCase):
 
                 def run(command: list[str], **_: object) -> mock.Mock:
                     seen.append((set(json.loads(Path(command[2]).read_text())["signals"]), command.count("--deposit")))
+                    self.assertEqual(command[command.index("--sim") + 1], str(place))
+                    folder = Path(command[4])
+                    folder.mkdir()
+                    (folder / "sim.log").write_text("design.sv:1: error: Assertion failed [kf_tb.dut.u_a.am_go @ 5000ps]\n")
+                    (folder / "result.json").write_text('{"tool":{"version":"0.7.5"}}')
+                    (folder / "design.sv").write_text("am_go: assert property (@(posedge clk) go);\n")
                     return mock.Mock(returncode=0, stdout="Verified\n")
                 with mock.patch.object(replay.subprocess, "run", run):
                     self.assertEqual(replay.replay(place, place, place / "report.json", "u_a.am_go", place, place / "replay", reset), (True, "Verified"))

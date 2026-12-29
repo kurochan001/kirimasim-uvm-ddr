@@ -7,7 +7,7 @@
 The design without a bug passes: the block slot, the block pair around two of them, and pair inside a wrapper. Then each
 change of CHANGES is planted in a copy, and `dv.py formal` has to say what it says there. A wrong connection has to break
 the contract of the inner block, and the replay in kirimasim has to confirm it. An assumption that scripts/joined.py
-cannot read has to stop the target. The designs of LABELS try what scripts/replay_sim.py makes of the messages: only a
+cannot read has to stop the target. The designs of LABELS try the native replay and the extra check of ambiguous lines: only a
 failure of the assertion itself may confirm a counterexample.
 Exit codes: 0 as expected, 1 not, 2 the command line is wrong, 3 a tool is missing.
 """

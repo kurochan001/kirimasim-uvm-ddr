@@ -96,6 +96,7 @@ class Answer:
     state_bits: int | None = None
     memory_bits: int | None = None
     report: Path | None = None
+    skipped: tuple[str, ...] = ()  # assertions omitted from a native run for covers alone
 
 
 @dataclass
@@ -137,9 +138,10 @@ def _limited(command: Sequence[str], out: Path, seconds: int) -> tuple[subproces
     return done, time.monotonic() - start
 
 
-def run_native(executable: Path, target: Target, out: Path, limits: Limits) -> Answer:
+def run_native(executable: Path, target: Target, out: Path, limits: Limits, *, covers_only: bool = False) -> Answer:
     out.mkdir(parents=True)
-    command = [str(executable), "--details", "--antecedents", "--query-timeout-ms", str(1000 * limits.seconds), "--total-timeout-s", str(limits.total),
+    goals = ["--goals", "cover"] if covers_only else ["--antecedents"]
+    command = [str(executable), "--details", *goals, "--query-timeout-ms", str(1000 * limits.seconds), "--total-timeout-s", str(limits.total),
                target.top, str(target.depth), str(target.source), "run"]
     done, seconds = _limited(command, out, limits.total + 60)
     if done is None:
@@ -150,7 +152,10 @@ def run_native(executable: Path, target: Target, out: Path, limits: Limits) -> A
         said = next((line for line in reversed((done.stdout + done.stderr).splitlines()) if line.strip()), f"exit code {done.returncode}").strip()
         return Answer("refused" if done.returncode == 2 and said.startswith("invalid or unsupported:") else "error", said, seconds)
     try:
-        return read_native(json.loads(path.read_text(encoding="utf-8")), target, seconds, path)
+        answer = read_native(json.loads(path.read_text(encoding="utf-8")), target, seconds, path)
+        if answer.skipped and not covers_only:
+            raise ValueError("the first run skipped properties")
+        return answer
     except (ValueError, KeyError, TypeError) as error:
         return Answer("error", f"the report cannot be read: {error!r}", seconds)
 
@@ -170,7 +175,7 @@ def read_native(data: dict[str, Any], target: Target, seconds: float, path: Path
     memory = sum(width for name, width in states.items() if name.endswith("]"))
     inconsistent = data["status"] == "INCONSISTENT"
     return Answer("inconsistent" if inconsistent else "done", f"no path beyond sample {data.get('first_illegal')}" if inconsistent else "", seconds,
-                  found, frozenset(data["assumptions"]), sum(states.values()) - memory, memory, path)
+                  found, frozenset(data["assumptions"]), sum(states.values()) - memory, memory, path, tuple(data.get("skipped", [])))
 
 
 def run_fork(executable: Path, target: Target, out: Path, limits: Limits) -> Answer:
@@ -554,6 +559,14 @@ def deeper(first: Answer, second: Answer) -> Answer:
         return first
     if second.state != "done":
         return changed(second, detail=f"in the run for the covers: {second.detail}", seconds=seconds)
+    expected = {name: item.kind for name, item in first.properties.items()}
+    found = {name: item.kind for name, item in second.properties.items()}
+    if second.skipped:
+        if sorted(second.skipped) != sorted(name for name, kind in expected.items() if kind == "assert"):
+            return Answer("error", "the run for covers did not skip exactly the assertions", seconds)
+        expected = {name: kind for name, kind in expected.items() if kind == "cover"}
+    if expected != found or first.assumptions != second.assumptions:
+        return Answer("error", "the properties or assumptions changed in the run for covers", seconds)
     if any(item.status == "violated" and first.properties[name].status != "violated" for name, item in second.properties.items()):
         return changed(second, seconds=seconds)
     found = {name: second.properties[name] if item.kind == "cover" and item.status != "reached" else item for name, item in first.properties.items()}
@@ -568,7 +581,7 @@ def run(chosen: Sequence[Target], checkers: Sequence[str], out: Path, root: Path
         running = {(target.name, checker): pool.submit(RUN[checker], executables[checker], target, out / target.name / checker, limits)
                    for target in chosen for checker in checkers}
         further = {(target.name, checker): pool.submit(RUN[checker], executables[checker], changed(target, depth=target.cover_depth),
-                                                       out / target.name / f"{checker}_covers", limits)
+                                                       out / target.name / f"{checker}_covers", limits, **({"covers_only": True} if checker == "native" else {}))
                    for target in chosen if target.cover_depth > target.depth for checker in checkers}
         results = []
         for target in chosen:

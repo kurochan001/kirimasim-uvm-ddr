@@ -651,7 +651,7 @@ role = "formal checker"
 
 [[environment]]
 name = "kirimasim-formal-native"
-version = "1cecfc1441c5ddbf17314d57e6d51d0dad388bf1"
+version = "597689ae274bad1de8a22639be9708ec142f6403"
 role = "formal checker"
 
 [[environment]]

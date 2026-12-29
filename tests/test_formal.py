@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -95,6 +93,22 @@ class JudgeTest(unittest.TestCase):
         self.assertIn("ap_a: violated at sample 12", judged(broken, broken, target).problems)
         self.assertEqual(formal.deeper(near, answer("error")).state, "error")
         self.assertEqual(formal.deeper(answer("refused"), far).state, "refused")
+
+    def test_the_native_run_for_covers_accounts_for_every_goal(self) -> None:
+        first = answer(ap=("assert", "bounded"), cp=("cover", "unreached"))
+        far = answer(cp=("cover", "reached", 10))
+        far.skipped = ("ap",)
+        both = formal.deeper(first, far)
+        self.assertEqual((both.properties["ap"].status, both.properties["cp"].sample), ("bounded", 10))
+        for labels in ((), ("cp",), ("ap", "ap"), ("other",)):
+            far.skipped = labels
+            self.assertEqual(formal.deeper(first, far).state, "error")
+        far.skipped = ("ap",)
+        far.assumptions = frozenset({"extra"})
+        self.assertEqual(formal.deeper(first, far).state, "error")
+        far.assumptions = first.assumptions
+        far.properties.clear()
+        self.assertEqual(formal.deeper(first, far).state, "error")
 
     def test_a_label_in_a_loop_has_a_name_that_kirimasim_regress_takes(self) -> None:
         loop = formal.Answer("done", "", 1.0, {"lane[1].unit[12].cp": formal.Property("cover", "reached", 3)})
@@ -431,26 +445,25 @@ class BlocksTest(unittest.TestCase):
 
 
 class SimulatorForTheReplay(unittest.TestCase):
-    """scripts/replay_sim.py writes a message as kirimasim up to 0.7.4 did. It must not make a message fit that did not."""
+    """Reject a failure of another check on the same line without rewriting the log."""
 
     OLD, NEW = (0, 7, 4), (0, 7, 5)
     PLAIN = "  ap_a: assert property (@(posedge clk) a);\n"
 
-    def said(self, source: str, place: str, version: tuple[int, ...] = NEW, line: int = 1, start: str = "design.sv") -> str:
-        return replay_sim.as_before(f"{start}:{line}: error: Assertion failed [{place} @ 15000ps]", source, version)
+    def said(self, source: str, place: str, version: tuple[int, ...] = NEW, line: int = 1, start: str = "design.sv") -> None:
+        replay_sim.check_line(f"{start}:{line}: error: Assertion failed [{place} @ 15000ps]", source, version)
 
-    def test_the_label_goes(self) -> None:
+    def test_the_label_stays(self) -> None:
         for source in (self.PLAIN, "  ap_a : assert property (@(posedge clk) a) /* no action */ ; // assume (x);\n", "ap_a: assert property (\n  @(posedge clk) f(a, (b)))\n  ;",
                        "ap_a: assert property (@(posedge clk) \\ok( );", "ap_a: assert property (@(posedge clk) \\ok) );", "ap_a: assert property (@(posedge clk) \\ok// );",
                        self.PLAIN + "  am_b: assume property (@(posedge clk) b);\n", "ap_a: assert property (@(posedge clk) a |->\n  b); case_ap_a: cover property (@(posedge clk) a);\n"):
             with self.subTest(source):
-                self.assertEqual(self.said(source, "kf_tb.dut.ap_a"), "design.sv:1: error: Assertion failed [kf_tb.dut @ 15000ps]")
-        self.assertEqual(self.said("\n" + self.PLAIN, "kf_tb.dut.g_bank[0].ap_a", line=2, start="x/design.sv"),
-                         "x/design.sv:2: error: Assertion failed [kf_tb.dut.g_bank[0] @ 15000ps]")
+                self.said(source, "kf_tb.dut.ap_a")
+        self.said("\n" + self.PLAIN, "kf_tb.dut.g_bank[0].ap_a", line=2, start="x/design.sv")
 
     def test_an_instance_with_the_name_of_the_label(self) -> None:
-        self.assertIn("[kf_tb.dut.ap_a @", self.said(self.PLAIN, "kf_tb.dut.ap_a.ap_a", self.NEW))
-        self.assertIn("[kf_tb.dut.ap_a @", self.said(self.PLAIN, "kf_tb.dut.ap_a", self.OLD))
+        self.said(self.PLAIN, "kf_tb.dut.ap_a.ap_a", self.NEW)
+        self.said(self.PLAIN, "kf_tb.dut.ap_a", self.OLD)
 
     def test_what_may_be_another_check_is_refused(self) -> None:
         for source in ("ap_a: assert property (@(posedge clk) a) assume (x);", "ap_a: assert property (@(posedge clk) \\ok);// ) assume (x);",
@@ -472,40 +485,28 @@ class SimulatorForTheReplay(unittest.TestCase):
         source = self.PLAIN + "  ap_b: assert (b);\n  // assert property\n"
         for line, place in ((2, "kf_tb.dut.ap_b"), (3, "kf_tb.dut.ap_a"), (4, "kf_tb.dut.ap_a"), (0, "kf_tb.dut.ap_a")):
             with self.subTest(line=line, place=place):
-                self.assertIn(f"[{place} @ 15000ps]", self.said(source, place, line=line))
+                self.said(source, place, line=line)
         for text in ("other.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 15000ps]", "design.sv:1: error: my text [kf_tb.dut.ap_a @ 15000ps]",
                      "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 15ns]"):
-            self.assertEqual(replay_sim.as_before(text, source, self.NEW), text)
+            replay_sim.check_line(text, source, self.NEW)
 
-    def run_it(self, body: str, version: str = "0.7.5") -> tuple[subprocess.CompletedProcess[str], str]:
-        """The script in a directory with a design, around a simulator that is a line of the shell, and the messages that it kept."""
-        with tempfile.TemporaryDirectory() as made:
-            place = Path(made)
-            (place / "design.sv").write_text(self.PLAIN + "ap_c: assert property (p) assume (q);\n", encoding="utf-8")
-            (place / "simulator").write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
-            (place / "simulator").chmod(0o755)
-            if version:
-                (place / "result.json").write_text(json.dumps({"tool": {"version": version}}), encoding="utf-8")
-            started = replay_sim.launcher(place / "it's the launcher.sh")
-            done = subprocess.run([str(started), "--result=result.json", "two words"], cwd=place, capture_output=True, text=True, timeout=60,
-                                  env={**os.environ, "REPLAY_KIRIMASIM": str(place / "simulator")})
-            return done, (place / replay_sim.ORIGINAL).read_text(encoding="utf-8")
-
-    def test_the_run_goes_through(self) -> None:
-        body = 'echo "$#:$2"; echo "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 5000ps]" >&2; echo other >&2; exit 1'
-        done, kept = self.run_it(body)
-        self.assertEqual((done.returncode, done.stdout, done.stderr), (1, "2:two words\n", "design.sv:1: error: Assertion failed [kf_tb.dut @ 5000ps]\nother\n"))
-        self.assertEqual(kept, "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 5000ps]\nother\n")
-        self.assertIn("[kf_tb.dut.ap_a @", self.run_it(body, "0.7.4")[0].stderr)
-        self.assertEqual(self.run_it("exit 0", "")[0].returncode, 0)
-        self.assertEqual(self.run_it("exit 3")[0].returncode, 3)
-
-    def test_no_answer(self) -> None:
-        self.assertNotIn(self.run_it("kill -9 $$")[0].returncode, (0, 1))
-        self.assertEqual(self.run_it('echo "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 5000ps]" >&2; exit 1', "")[0].returncode, replay_sim.REFUSED)
-        done, kept = self.run_it('echo "design.sv:2: error: Assertion failed [kf_tb.dut.ap_c @ 5000ps]" >&2; exit 1')
-        self.assertEqual(done.returncode, replay_sim.REFUSED)
-        self.assertIn("[kf_tb.dut.ap_c @ 5000ps]", kept)
+    def test_only_the_successful_attempt_is_checked_and_the_message_is_kept(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            place = root / "without_time_0"
+            place.mkdir()
+            text = "design.sv:1: error: Assertion failed [kf_tb.dut.ap_a @ 5000ps]\n"
+            (place / "sim.log").write_text(text)
+            (place / "design.sv").write_text(self.PLAIN)
+            (place / "result.json").write_text("{}")
+            with self.assertRaises(replay_sim.Ambiguous):
+                replay_sim.check(root)
+            (place / "result.json").write_text('{"tool":{"version":"0.7.5"}}')
+            replay_sim.check(root)
+            self.assertEqual((place / "sim.log").read_text(), text)
+            (place / "design.sv").write_text(self.PLAIN.replace(";", " assume (a);"))
+            with self.assertRaises(replay_sim.Ambiguous):
+                replay_sim.check(root)
 
 
 if __name__ == "__main__":
