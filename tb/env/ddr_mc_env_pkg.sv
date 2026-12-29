@@ -1,6 +1,7 @@
 // Copyright (c) 2026 The kirimasim-uvm-ddr Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // The environment of ddr_mc: the agents, the register model, the C driver, the scoreboard, the performance monitor and the coverage
+// The environment of ddr_mc: the agents, the register model, the C driver, the scoreboard, the performance monitor and the counter of waits
 package ddr_mc_env_pkg;
   import uvm_pkg::*;
   import apb_agent_pkg::*;
@@ -20,5 +21,7 @@ package ddr_mc_env_pkg;
   `include "ddr_mc_perf_monitor.svh"
   `include "ddr_mc_distances.svh"
   `include "ddr_mc_coverage.svh"
+  `include "ddr_mc_waits.svh"
+  `include "ddr_mc_follow.svh"
   `include "ddr_mc_env.svh"
 endpackage
