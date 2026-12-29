@@ -79,6 +79,17 @@ class ddr_mc_refresh_account extends uvm_component;
   endfunction
 endclass
 
+// TIM0 to TIM3 and LAT, as words to write
+function automatic bit [31:0] limit_word(limits_t l, int number);
+  case (number)
+    0:       return 32'(l.trtp) << 24 | 32'(l.tras) << 16 | 32'(l.trp) << 8 | 32'(l.trcd);
+    1:       return 32'(l.trfc) << 16 | 32'(l.twr) << 8 | 32'(l.trc);
+    2:       return 32'(l.tccd_l) << 16 | 32'(l.tfaw) << 8 | 32'(l.trrd_l) << 4 | 32'(l.trrd_s);
+    3:       return 32'(l.trtw) << 8 | 32'(l.twtr_l) << 4 | 32'(l.twtr_s);
+    default: return 32'(l.cwl) << 8 | 32'(l.cl);
+  endcase
+endfunction
+
 // The frame of every test: a reset, the steps of the test, and an end that waits for the last command and reads the counters.
 // A test has its steps in body(). The settings of choose() hold before the environment is built.
 class ddr_mc_base_test extends uvm_test;
@@ -223,15 +234,10 @@ class ddr_mc_base_test extends uvm_test;
   // Writes TIM0 to TIM3 and LAT, while the block is disabled and idle
   task write_limits(limits_t l);
     bit        refused;
-    bit [31:0] value, words[5];
-    words[0] = 32'(l.trtp) << 24 | 32'(l.tras) << 16 | 32'(l.trp) << 8 | 32'(l.trcd);
-    words[1] = 32'(l.trfc) << 16 | 32'(l.twr) << 8 | 32'(l.trc);
-    words[2] = 32'(l.tccd_l) << 16 | 32'(l.tfaw) << 8 | 32'(l.trrd_l) << 4 | 32'(l.trrd_s);
-    words[3] = 32'(l.trtw) << 8 | 32'(l.twtr_l) << 4 | 32'(l.twtr_s);
-    words[4] = 32'(l.cwl) << 8 | 32'(l.cl);
-    foreach (words[n]) begin
-      raw_access(1'b1, R_TIM0 + 12'(4 * n), words[n], 4'hf, refused, value);
-      if (refused) `uvm_error("LIMITS", $sformatf("the block refused %h at the offset %h", words[n], R_TIM0 + 12'(4 * n)))
+    bit [31:0] value;
+    for (int n = 0; n < 5; n++) begin
+      raw_access(1'b1, R_TIM0 + 12'(4 * n), limit_word(l, n), 4'hf, refused, value);
+      if (refused) `uvm_error("LIMITS", $sformatf("the block refused %h at the offset %h", limit_word(l, n), R_TIM0 + 12'(4 * n)))
     end
   endtask
 

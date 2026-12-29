@@ -322,7 +322,8 @@ class t_faw_over_enable extends ddr_mc_over_enable_test;
 endclass
 
 // LIM-02: WRITE to READ and READ to WRITE across a disable and an enable. CWL, TWTR and TRTW are as long as they can be, and what
-// the end of the work waits for, TWR, TRTP and TRP, is as short as it can be. Software sets the CWL in MR2, too.
+// the end of the work waits for, TWR, TRTP and TRP, is as short as it can be. The DRAM starts with this CWL in MR2, because no mode register
+// changes after its start (Q-23).
 class t_turn_over_enable extends ddr_mc_over_enable_test;
   protected int    rounds = 160;
   protected addr_t rows[8];                            // one row in each bank. Its first eight lines are written at the start
@@ -335,25 +336,21 @@ class t_turn_over_enable extends ddr_mc_over_enable_test;
     super.new(name, parent);
   endfunction
 
+  virtual function void choose();
+    super.choose();
+    ddr_mc_sw::type_id::set_type_override(ddr_mc_mode_sw::get_type());
+  endfunction
+
   virtual task body();
     limits_t        l = shortest();
+    settings_t      of_device = phy_settings(1600);
     ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
-    bit             refused;
-    bit [31:0]      value;
+    ddr_mc_mode_sw  platform;
     goals.need("a READ after an enable followed a WRITE before it"); goals.need("a WRITE after an enable followed a READ before it");
-    start_dram();
-    disable_block();
-    // MRS of MR2, with TMOD after it (section 5.3)
-    raw_access(1'b1, R_SW_CMD, 32'd12 << 20 | 32'h8000 | 32'(MR2_CWL_20), 4'hf, refused, value);
-    if (refused) `uvm_error("SW_REFUSED", "the block refused the MRS of MR2")
-    rules.set_mode(2, MR2_CWL_20);
-    repeat (100) begin
-      raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value);
-      if (!value[0]) break;
-    end
     l.cwl = 20; l.twtr_s = 15; l.twtr_l = 15; l.trtw = 31;
-    use_limits(l);
-    enable_quickly();
+    if (!$cast(platform, env.sw)) `uvm_fatal("CFG", "the C driver has not the platform of this test")
+    platform.set_start(l, of_device.mode[0], MR2_CWL_20, rules);
+    start_dram();
     foreach (rows[b]) begin
       rows[b] = addr_t'($urandom_range(16'hffff)) << 14 | addr_t'(b) << 11;
       void'(fill.add(1'b1, b, rows[b], 16));

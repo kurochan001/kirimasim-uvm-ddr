@@ -17,6 +17,7 @@ package ddr_mc_test_pkg;
   import tb_util_pkg::*;
   `include "uvm_macros.svh"
   `include "ddr_mc_base_test.svh"
+  `include "ddr_mc_mode_sw.svh"
   `include "ddr_mc_seqs.svh"
   `include "ddr_mc_start_tests.svh"
   `include "ddr_mc_register_tests.svh"
