@@ -14,7 +14,7 @@ On 2026-12-29 this project moved from 0.7.4 to [0.7.5](https://github.com/kuroch
 | Tool gaps of the template | The slices of G1 go into an open array. G3 and G25 are still refused, with the same messages ([tool gaps](tool-gaps.md)) |
 | Workarounds | Those in the models and in the bench stay. They work with every version |
 | Random values | The release notes say that some seeds give other values, where a constraint has signed and unsigned operands of different widths. No run of the regression shows this ([below](#results-on-macos-arm64)) |
-| Coverage files | Each bin has its name in the file now. Nothing else in the files of the regression is different |
+| Coverage files | Each bin has its name in the file now. The identifier `design` at the top differs too, but it already does between two builds of one commit with 0.7.5, so it says nothing about the version. All else in the files of the regression is the same |
 | Messages of failed assertions | They name the label of a concurrent assertion now. Two tools of the series do not know this form ([below](#the-label-in-the-messages)) |
 
 ## Results on macOS arm64
@@ -26,25 +26,38 @@ A Mac with 18 processors and Python 3.12. A session of Codex ran the checks of a
 | Release files | Both downloaded archives, Linux x86-64 and macOS arm64, matched the published SHA-256 sums. Only the macOS executable ran here |
 | `dv.py vplan check` | Both workbooks have no error and no warning. Only the version of the simulator changed in the sheet `environment` of the plan |
 | `tests/sims/run.py` | All simulations but `d0_gaps` passed as they were. `d0_gaps` reported that two gaps have gone, as it should |
-| The repaired constructs | The examples check their results now, and fail with 0.7.4. Variants that have to fail did fail: for gap 1 an assertion that is always false failed at each rising edge of the strobe and at no other time, for gap 3 a page that is written twice was reported. For G1 the CRC of two slices is that of a calculation in Python |
+| The repaired constructs | The examples check their results now, and fail with 0.7.4. Variants that have to fail did fail. For gap 1 these are a first edge that counts twice, the other bit, a strobe 1 ns later, the falling edge and both edges. For gap 3 these are one page or one word that is written twice, and a third page. For G1 the CRC of two slices is that of a calculation in Python, and a run that a `$stop` ends is reported |
 | [M0 trials](m0-probes.md) and [D0 trials](d0-trials.md) | All pass. The trial with two clocks reports each planted bug as often as with 0.7.4 |
 | Functional regression | All 107 simulations passed on the first attempt. The RTL, the bench, the tests and the seeds were those of the [last regression with 0.7.4](d5-bench.md#functional-regression-on-de4df7e) |
 | Comparison with 0.7.4, run by run | All 107 logs are the same, but for their first line, which names the version, and for paths. Each bin, each cover and each point of the code has the same count in every run |
 | Coverage of all runs together | The same: lines 898 of 901, branches 565 of 568, toggles 15,866 of 16,772, covergroups 103 of 131, covers of the RTL 17 of 70 |
 | Exact limits | `check_ddr_limits.py` passes: LIM-05 at both speeds, and 20 pairs for TRP_MRS at each speed |
 | Planted bugs in the simulations | All 202 are found, with `tools/local_ci.py` on `d1a0805` |
-| Formal targets | The 11 targets hold. On `d1a0805` none of the 20 planted bugs for the formal checkers was confirmed by the replay, and four of the nine trials of the harness failed, all for the reason below. With `scripts/replay_sim.py` all 20 are confirmed, and the nine trials pass with 0.7.5 and with 0.7.4 |
+| Formal targets | The 11 targets hold. On `d1a0805` none of the 20 planted bugs for the formal checkers was confirmed by the replay, and four of the nine trials of the harness failed, all for the reason below. With `scripts/replay_sim.py` all 20 are confirmed, and all trials pass with 0.7.5 and with 0.7.4. There are 13 of them since the [review](#the-review) |
 
 ## The label in the messages
 
-When a concurrent assertion without an action fails, 0.7.4 writes `Assertion failed [kf_tb.dut @ 15000ps]`, and 0.7.5 `Assertion failed [kf_tb.dut.ap_order @ 15000ps]`. The [changelog](https://github.com/kurochan001/kirimasim/blob/v0.7.5/CHANGELOG.md) has this under #402. It is meant so, and it is the better message. Two tools look for the instance alone:
+When a concurrent assertion with a label and without an action fails, 0.7.4 writes `Assertion failed [kf_tb.dut @ 15000ps]`, and 0.7.5 `Assertion failed [kf_tb.dut.ap_order @ 15000ps]`. Runs of both versions show this. The [changelog](https://github.com/kurochan001/kirimasim/blob/v0.7.5/CHANGELOG.md) names the label in the messages of actions, under #402. It is the better message. Two tools look for the instance alone:
 
 | Tool | What happens | What this project does |
 | --- | --- | --- |
-| `tools/replay.py` of kirimasim-formal-native, at the pinned `1cecfc1` and on `main` at `ea9a90e` | It confirms no counterexample: `could not confirm the labeled assertion at the requested edge`. The answers of the checkers are not affected | [scripts/replay_sim.py](../../scripts/replay_sim.py) stands between the tool and kirimasim, and takes the label out of the message. It does so only where the line of the source that the message names has this label before its one `assert property`. The tool then judges the line, the instance, the time and the waveform as before |
-| `kirimasim_unr/replay.py` of kirimasim-unr, at the pinned `c29566a` | From its source: it joins the scope and the label of the line, so it would look for `ap_order.ap_order`, not know it, and end with an error. Nobody has run this | Nothing yet. No point of this project is analysed before D6 |
+| `tools/replay.py` of kirimasim-formal-native, at the pinned `1cecfc1` and on `main` at `ea9a90e` | It confirms no counterexample of such an assertion: `could not confirm the labeled assertion at the requested edge`. The answers of the checkers are not affected, and an immediate assertion is confirmed as before. Filed as [#93](https://github.com/kurochan001/kirimasim-formal-native/issues/93) | [scripts/replay_sim.py](../../scripts/replay_sim.py) stands between the tool and kirimasim, and takes the label out of the messages of 0.7.5 |
+| `kirimasim_unr/replay.py` of kirimasim-unr, at the pinned `c29566a` | It joins the scope and the label of the line, looks for `ap_order.ap_order`, and ends with `REPLAY_FAILED`. The [review](review-kirimasim-0.7.5.md) shows this on a small module, where 0.7.4 passes. Not filed | Nothing yet. No point of this project is analysed before D6 |
 
-Neither is filed.
+A message names a line, and not which check of the line failed. So the script goes by the whole statement. It takes the label out only for an assertion that has a label, has no action, and shares its lines with nothing but covers without an action. If another line with `assert property` fails, it ends the run, and nothing is confirmed. `simulator_messages.txt`, beside the files of the replay, keeps what the simulator wrote. The tool then judges the line, the instance, the time and the waveform as before.
+
+## The review
+
+Codex has [reviewed](review-kirimasim-0.7.5.md) the move, with five points about the checks and this record. All are corrected here, and Codex has not looked at the corrections yet.
+
+| Point | Correction |
+| --- | --- |
+| 1. The example of gap 1 saw the number of edges alone | It checks the time of each edge, and the other bit of the net never rises. The example of gap 3 has a second word on one page too |
+| 2. The trial of G1 did not see how a run ended | It asks for the normal end, for all three examples |
+| 3. The files of the coverage differ in one more value | The row above says so |
+| 4. The failure of an action could confirm the assertion of its line | The script goes by the whole statement, as said above. `tests/formal/run.py` has the example of the review and two controls. With the script of `72c48d7` the example fails there |
+| 5. With 0.7.4 the script could take away the name of an instance | It reads the version from the result file, and leaves the messages of 0.7.4 as they are. `tests/formal/run.py` has an instance with the name of its assertion |
+
 ## When changing the pin
 
 1. Verify both archives. Update the version, tag, commit and hashes together in the lock file.
