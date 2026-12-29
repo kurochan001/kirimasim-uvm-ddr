@@ -17,7 +17,7 @@ Expects: REFRESH: an urgent refresh
 +    late_phase_q <= {late_phase_q[1:0], refresh_phase};
 +  end
  
-   mc_sched #(.QDEPTH(QDEPTH), .SLOT_W(SLOT_W)) u_sched (
+   mc_sched #(.QDEPTH(DEPTH), .SLOT_W(SLOT_W)) u_sched (
      .clk, .rst_n, .run, .max_pass, .req, .req_write, .req_bank({req_bg, req_ba}), .req_row, .req_col, .req_slot, .req_ready,
 -    .bank_open, .bank_row, .bank_act_wait, .bank_col_wait, .bank_pre_wait, .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait,
 +    .bank_open, .bank_row, .bank_act_wait, .bank_col_wait, .bank_pre_wait, .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait(want && lag_q != 6'd37 ? 10'd40 : refresh_wait),

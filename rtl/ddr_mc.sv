@@ -66,7 +66,9 @@ module ddr_mc #(
   output logic         irq
 );
 
-  if (QDEPTH < 4 || QDEPTH > 16) $error("ddr_mc: QDEPTH is not from 4 to 16");
+  // The blocks below get a legal depth in any case, so that the message about a wrong one stands alone
+  localparam int unsigned DEPTH = QDEPTH < 4 || QDEPTH > 16 ? 4 : QDEPTH;
+  if (QDEPTH != DEPTH) $error("ddr_mc: QDEPTH is not from 4 to 16");
 
   localparam int unsigned SLOT_W = 4;
 
@@ -159,7 +161,7 @@ module ddr_mc #(
   logic [4:0]   wr_wait0, wr_wait1;
   logic [9:0]   refresh_wait;
 
-  mc_sched #(.QDEPTH(QDEPTH), .SLOT_W(SLOT_W)) u_sched (
+  mc_sched #(.QDEPTH(DEPTH), .SLOT_W(SLOT_W)) u_sched (
     .clk, .rst_n, .run, .max_pass, .req, .req_write, .req_bank({req_bg, req_ba}), .req_row, .req_col, .req_slot, .req_ready,
     .bank_open, .bank_row, .bank_act_wait, .bank_col_wait, .bank_pre_wait, .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait,
     .want, .urgent, .close, .waiting, .rested, .act, .act_bank, .act_row, .act_phase, .col, .col_write, .col_bank, .col_col, .col_slot, .col_phase,
