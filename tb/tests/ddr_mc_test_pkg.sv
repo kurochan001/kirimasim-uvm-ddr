@@ -29,4 +29,5 @@ package ddr_mc_test_pkg;
   `include "ddr_mc_goal_tests.svh"
   `include "ddr_mc_perf_tests.svh"
   `include "ddr_mc_d6_register_tests.svh"
+  `include "ddr_mc_d6_enable_tests.svh"
 endpackage

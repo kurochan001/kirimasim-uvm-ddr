@@ -1,0 +1,15 @@
+What: The refresh intervals stop at the disable, and not at the end of the last request
+Block: mc_refresh
+Check: EN-08
+Expects: END_DEBT
+--- a/rtl/mc_refresh.sv
++++ b/rtl/mc_refresh.sv
+@@ -33,7 +33,7 @@
+   assign run      = enable || after_q;
+   assign ending   = after_q && !enable;
+   assign close    = ending && !work;
+-  assign counting = run && !close;
++  assign counting = enable;
+   assign tick     = counting && count_q == trefi - 13'd1;
+   assign paid     = refresh && debt_q != 4'd0;
+   assign added    = tick && !paid && debt_q != 4'd9;

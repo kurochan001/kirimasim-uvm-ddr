@@ -794,6 +794,12 @@ class ddr_mc_scoreboard extends uvm_component;
 
   // For tests ----------------------------------------------------------------------------------------------------------------------
 
+  // The bench has set all five counters (t_count_wrap). The block has been idle for more than AHEAD cycles
+  function void counters_set(bit [31:0] value);
+    foreach (counters[n]) counters[n].set(value, total[n]);
+    busy_cycles.set(value);
+  endfunction
+
   // No burst is outstanding, and each request has had its command
   function bit all_served();
     return reads.size() == 0 && writes.size() == 0 && unserved == 0;

@@ -229,6 +229,11 @@ class ddr_mc_count;
   function void reset();
     zero_least = 0; zero_most = 0; last = 0;
   endfunction
+
+  // A test has set the register, and the block has counted `total` commands
+  function void set(bit [31:0] value, longint total);
+    last = longint'(value); zero_least = total - last; zero_most = zero_least;
+  endfunction
 endclass
 
 // STAT_CYCLES between two bounds, both modulo 2^32. A read shows the exact count of this cycle, so both start again from there
@@ -243,5 +248,9 @@ class ddr_mc_cycle_count;
 
   function void clear();
     least = 0; most = 0;
+  endfunction
+
+  function void set(bit [31:0] value);
+    least = value; most = value;
   endfunction
 endclass

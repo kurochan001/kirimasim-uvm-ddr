@@ -99,9 +99,36 @@ module tb_ddr_mc;
     endfunction
   endclass
 
+  // The counters of section 5.10 jump to a value between two clock edges. The properties of mc_stats compare each edge with the one before
+  // it, so no attempt of them begins at the edge before the jump. From the edge after it on they work again
+  logic [31:0] jump_to;
+  class inner_here extends ddr_mc_inner;
+    virtual task set_counters(bit [31:0] value);
+      @(negedge clk) $assertoff(0, u_dut.u_stats);
+      jump_to = value;
+      @(posedge clk);
+      @(negedge clk);
+      force u_dut.u_stats.rd_count = jump_to;
+      force u_dut.u_stats.wr_count = jump_to;
+      force u_dut.u_stats.act_count = jump_to;
+      force u_dut.u_stats.refresh_count = jump_to;
+      force u_dut.u_stats.busy_count = jump_to;
+      u_busy_count.wanted = jump_to;
+      #1step;
+      release u_dut.u_stats.rd_count;
+      release u_dut.u_stats.wr_count;
+      release u_dut.u_stats.act_count;
+      release u_dut.u_stats.refresh_count;
+      release u_dut.u_stats.busy_count;
+      $asserton(0, u_dut.u_stats);
+      @(posedge clk);
+    endtask
+  endclass
+
   initial begin
     static memory_here memory = new;
     static rules_here  rules = new;
+    static inner_here  inner = new;
     uvm_config_db#(virtual clk_rst_if)::set(null, "uvm_test_top", "clk_rst", clk_rst);
     uvm_config_db#(virtual apb_if)::set(null, "uvm_test_top", "apb", apb);
     uvm_config_db#(virtual axi4_if)::set(null, "uvm_test_top", "axi", axi);
@@ -109,6 +136,7 @@ module tb_ddr_mc;
     uvm_config_db#(virtual ddr_mc_probe_if)::set(null, "uvm_test_top", "probe", probe);
     uvm_config_db#(ddr_mc_memory)::set(null, "uvm_test_top", "memory", memory);
     uvm_config_db#(ddr_mc_rules)::set(null, "uvm_test_top", "rules", rules);
+    uvm_config_db#(ddr_mc_inner)::set(null, "uvm_test_top", "inner", inner);
     run_test();
   end
 endmodule

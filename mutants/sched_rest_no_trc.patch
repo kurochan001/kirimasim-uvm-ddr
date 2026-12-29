@@ -1,0 +1,15 @@
+What: The block comes to rest without waiting for the TRC and TRP of the banks
+Block: mc_sched
+Check: EN-05
+Expects: END_EARLY
+--- a/rtl/mc_sched.sv
++++ b/rtl/mc_sched.sv
+@@ -203,7 +203,7 @@
+   assign pre_bank  = one_bank;
+   assign pre       = pre_found && !pre_all && pre_free != 4'h0;
+ 
+-  assign rested        = bank_open == 8'd0 && act_most == 7'd0 && refresh_wait == 10'd0;
++  assign rested        = bank_open == 8'd0 && refresh_wait == 10'd0;
+   assign refresh       = (want || closing_q) && bank_open == 8'd0 && act_most <= 7'd3 && refresh_wait <= 10'd3;
+   assign refresh_phase = act_most[1:0] > refresh_wait[1:0] ? act_most[1:0] : refresh_wait[1:0];
+ 

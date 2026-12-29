@@ -21,6 +21,7 @@ virtual class ddr_mc_step_test extends ddr_mc_directed_test;
   protected int irq_rose = -1, irq_rises;
   protected int commanded = -1, enabled_at = -1;       // the last accepted writes to SW_CMD and of 1 to CTRL
   protected int command_at[ddr_pkg::command_e];        // the last command of each kind at the PHY interface
+  protected int read_cycle[$], read_debt[$], refreshed[$];                       // the reads of STATUS and the REFRESH commands since the last enable
   protected int gap = LATER;                           // cycles before an access that ends in the cycle of the handshake
 
   function new(string name, uvm_component parent);
@@ -39,17 +40,37 @@ virtual class ddr_mc_step_test extends ddr_mc_directed_test;
       if (p.psel && p.penable && p.pready) begin
         accessed = cycle;
         if (p.rst_n && p.pwrite && !p.pslverr && p.paddr == R_SW_CMD) commanded = cycle;
-        if (p.rst_n && p.pwrite && !p.pslverr && p.paddr == R_CTRL && p.pwdata[0]) enabled_at = cycle;
+        if (p.rst_n && p.pwrite && !p.pslverr && p.paddr == R_CTRL && p.pwdata[0]) begin
+          enabled_at = cycle;
+          read_cycle.delete(); read_debt.delete(); refreshed.delete();
+        end
+        if (p.rst_n && !p.pwrite && !p.pslverr && p.paddr == R_STATUS) begin read_cycle.push_back(cycle); read_debt.push_back(int'(p.prdata[7:4])); end
       end
       if (p.irq && !irq) begin irq_rose = cycle; irq_rises++; end
       irq = p.irq;
       if (p.phy_cs_n !== 4'hf) for (int phase = 0; phase < 4; phase++) begin
         ddr_pkg::command_e kind = command_in(p, phase).kind;
         if (kind != ddr_pkg::DES) command_at[kind] = cycle;
+        if (kind == ddr_pkg::REFRESH) refreshed.push_back(cycle);
       end
       look(p);
     end
   endtask
+
+  // Each read of STATUS from an enable up to the cycle `last`. The debt is the number of the intervals that have ended, less that of the
+  // REFRESH commands. A unit retires up to 3 cycles before its command (5.8#2), and in these cycles both numbers are right. `before_`
+  // and `after_`: a read came in the last cycle of an interval and in the first one after it, and the debt was certain.
+  protected function void judge_debts(int interval, int last, output bit before_, output bit after_);
+    foreach (read_cycle[k]) if (read_cycle[k] <= last) begin
+      int due = (read_cycle[k] - enabled_at - 1) / interval, paid = 0, soon = 0, from_edge = (read_cycle[k] - enabled_at - 1) % interval;
+      foreach (refreshed[r]) begin paid += int'(refreshed[r] <= read_cycle[k]); soon += int'(refreshed[r] > read_cycle[k] && refreshed[r] <= read_cycle[k] + 3); end
+      if (read_debt[k] != due - paid && (soon == 0 || read_debt[k] != due - paid - soon))
+        `uvm_error("DEBT_CYCLE", $sformatf("STATUS.REF_DEBT is %0d, %0d cycles after an interval has ended, with %0d intervals and %0d REFRESH commands", read_debt[k], from_edge, due, paid))
+      else if (soon == 0 && due > 0) begin
+        before_ |= from_edge == interval - 1; after_ |= from_edge == 0;
+      end
+    end
+  endfunction
 
   // For what a test wants to see beside this
   protected virtual function void look(ddr_mc_ports_t p);
@@ -133,7 +154,6 @@ endclass
 // alone at the edge, and the cycle of this edge is known: the intervals follow each other from the enable on (5.8#1).
 class t_access_cycle extends ddr_mc_step_test;
   protected int        tick;                           // the cycles of an interval
-  protected int        read_cycle[$], read_debt[$], refreshed[$];
   protected bit        reset_edge[bit [11:0]];         // the registers with an accepted write whose last edge was a reset
 
   `uvm_component_utils(t_access_cycle)
@@ -148,8 +168,6 @@ class t_access_cycle extends ddr_mc_step_test;
   endfunction
 
   protected virtual function void look(ddr_mc_ports_t p);
-    if (p.psel && p.penable && p.pready && !p.pwrite && !p.pslverr && p.paddr == R_STATUS) begin read_cycle.push_back(cycle); read_debt.push_back(int'(p.prdata[7:4])); end
-    if (command_at.exists(ddr_pkg::REFRESH) && command_at[ddr_pkg::REFRESH] == cycle) refreshed.push_back(cycle);
     if (!p.rst_n && p.psel && p.penable && p.pwrite && p.pstrb == 4'hf) reset_edge[p.paddr] = 1'b1;
   endfunction
 
@@ -200,7 +218,6 @@ class t_access_cycle extends ddr_mc_step_test;
     slow.trfc = 1023;                                  // 256 cycles, more than one interval
     write_limits(slow);
     tick = settings.trefi;
-    read_cycle.delete(); read_debt.delete(); refreshed.delete();
     expect_write(R_CTRL, 32'h1, 1'b0, "the enable");
     clk_rst.wait_cycles(1);
     for (int n = 1; n <= 14; n++) begin
@@ -211,17 +228,7 @@ class t_access_cycle extends ddr_mc_step_test;
       repeat (12) raw_access(1'b0, R_STATUS, 0, 4'hf, refused, value, 0);
     end
     clk_rst.wait_cycles(8);
-    // The debt is the number of the intervals that have ended, less that of the REFRESH commands. A unit retires up to 3 cycles before
-    // its command (5.8#2), and in these cycles both numbers are right.
-    foreach (read_cycle[k]) begin
-      int due = (read_cycle[k] - enabled_at - 1) / tick, paid = 0, soon = 0, from_edge = (read_cycle[k] - enabled_at - 1) % tick;
-      foreach (refreshed[r]) begin paid += int'(refreshed[r] <= read_cycle[k]); soon += int'(refreshed[r] > read_cycle[k] && refreshed[r] <= read_cycle[k] + 3); end
-      if (read_debt[k] != due - paid && (soon == 0 || read_debt[k] != due - paid - soon))
-        `uvm_error("DEBT_CYCLE", $sformatf("STATUS.REF_DEBT is %0d, %0d cycles after an interval has ended, with %0d intervals and %0d REFRESH commands", read_debt[k], from_edge, due, paid))
-      else if (soon == 0 && due > 0) begin
-        before_ |= from_edge == tick - 1; after_ |= from_edge == 0;
-      end
-    end
+    judge_debts(tick, cycle, before_, after_);
     goals.hit("the debt was read in the cycle before and in the cycle after a change", before_ && after_);
     disable_block();
     write_limits(l);

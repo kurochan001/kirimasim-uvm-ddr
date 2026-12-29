@@ -1,0 +1,15 @@
+What: STAT_ACT stays at its largest value
+Block: mc_stats
+Check: STAT-03
+Expects: COUNT_WRAP
+--- a/rtl/mc_stats.sv
++++ b/rtl/mc_stats.sv
+@@ -28,7 +28,7 @@
+     end else begin
+       rd_count      <= rd_count + 32'(rd);
+       wr_count      <= wr_count + 32'(wr);
+-      act_count     <= act_count + 32'(act);
++      act_count     <= act_count + 32'(act && act_count != '1);
+       refresh_count <= refresh_count + 32'(refresh);
+       busy_count    <= busy_count + 32'(busy);
+     end

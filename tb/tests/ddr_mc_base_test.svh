@@ -23,6 +23,11 @@ virtual class ddr_mc_rules;
   pure virtual function rule_log log(bit at_pins);
 endclass
 
+// ... and of the inside of the block. A counter of 32 bits comes to its end after hours of simulation, so a test sets it near there
+virtual class ddr_mc_inner;
+  pure virtual task set_counters(bit [31:0] value);                      // all five, while the block is idle. Takes three edges
+endclass
+
 // What the software of a test knows of the refresh. The DRAM needs one REFRESH for each tREFI, from its start on and whoever sends it (sections 5.8
 // and 9.2), so this counts those of the block and those of software alike, where they stand at the PHY interface, up to the end of the
 // work after a disable. Time counts in cycles, so the part of an interval that a disable cuts off is not lost, and not rounded up.

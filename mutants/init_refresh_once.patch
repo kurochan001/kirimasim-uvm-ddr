@@ -1,0 +1,25 @@
+What: A REFRESH of software right after one with WAIT 0 is not sent
+Block: mc_init
+Check: SW-04
+Expects: SW_SENT
+--- a/rtl/mc_init.sv
++++ b/rtl/mc_init.sv
+@@ -24,6 +24,9 @@
+   logic [13:0] a_q;
+   logic [12:0] left_q;
+ 
++  logic short_q;
++  always_ff @(posedge clk) if (start) short_q <= start_op == 2'd1 && wait_cycles == 12'd0;
++
+   assign send = send_q;
+   assign op   = op_q;
+   assign bank = bank_q;
+@@ -38,7 +41,7 @@
+       a_q    <= 14'd0;
+       left_q <= 13'd0;
+     end else begin
+-      send_q <= start;
++      send_q <= start && !(start_op == 2'd1 && short_q);
+       if (start) begin
+         op_q   <= start_op;
+         bank_q <= start_bank;

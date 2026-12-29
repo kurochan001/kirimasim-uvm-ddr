@@ -311,3 +311,33 @@ kind = "scoreboard"
 name = "t_count_and_clear"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_late_address"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_end_of_work"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_slow_manager"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_software_wait"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_reset_during"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_count_wrap"
+build = "ddr_mc"
+kind = "scoreboard"

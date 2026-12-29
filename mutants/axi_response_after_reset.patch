@@ -1,0 +1,15 @@
+What: A response that waits for BREADY stays over a reset
+Block: mc_axi
+Check: RST-02
+Expects: AFTER_RESET
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -327,7 +327,7 @@
+       wr_waiting_q    <= '0;
+       low_data_q      <= 64'd0;
+       low_strb_q      <= 8'd0;
+-      bvalid          <= 1'b0;
++      bvalid          <= bvalid === 1'b1;
+       bid             <= 4'd0;
+       bresp           <= OKAY;
+       for (int n = 0; n < 8; n++) begin

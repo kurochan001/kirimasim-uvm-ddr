@@ -1,0 +1,15 @@
+What: The work ends after a disable without the REFRESH commands that are still due
+Block: mc_refresh
+Check: EN-05
+Expects: END_DEBT
+--- a/rtl/mc_refresh.sv
++++ b/rtl/mc_refresh.sv
+@@ -48,7 +48,7 @@
+       count_q <= 13'd0;
+       debt_q  <= 4'd0;
+     end else begin
+-      after_q <= enable || after_q && !(close && rested && debt_q == 4'd0);
++      after_q <= enable || after_q && !(close && rested);
+       if (!run || tick) count_q <= 13'd0;
+       else if (counting) count_q <= count_q + 13'd1;
+       if (!run) debt_q <= 4'd0;
