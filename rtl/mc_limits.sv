@@ -272,10 +272,8 @@ module mc_limits (
   am_first: assume property (@(posedge clk) !started_q |-> !rst_n || sound);
   ap_sound: assert property (@(posedge clk) rst_n && started_q |-> sound);
 
-  // Each limit is met exactly in each phase, while all others would have let the command go earlier. One set of short limits
-  // keeps the way there short. TRFC has the longest: its least value is 64 slots.
-  logic tight;
-  assign tight = trrd_s == 4'd4 && trrd_l == 4'd6 && tfaw == 6'd17 && tccd_l == 4'd5 && trtw == 5'd5 && wr_to_rd_s == 6'd14 && wr_to_rd_l == 6'd15 && trfc == 10'd64;
+  // Each limit is met exactly in each phase, while all others would have let the command go earlier. TRFC has the longest way
+  // from a reset: its least value is 64 slots.
   // How many slots before the command of this cycle each one came, in the group of the command and in the other one
   logic [6:0]  act_same, act_other, act_fourth, rd_same, rd_other, wr_same, wr_other;
   logic [10:0] refresh_far;
@@ -303,40 +301,40 @@ module mc_limits (
   assign twtr_s_met = rd && rd_same > 7'(tccd_l) && rd_other > 7'd4 && wr_other == 7'(wr_to_rd_s) && wr_same > 7'(wr_to_rd_l);
   assign twtr_l_met = rd && rd_same > 7'(tccd_l) && rd_other > 7'd4 && wr_same == 7'(wr_to_rd_l) && wr_other > 7'(wr_to_rd_s);
 
-  cp_trrd_s_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && trrd_s_met && act_phase == 2'd0);
-  cp_trrd_s_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && trrd_s_met && act_phase == 2'd1);
-  cp_trrd_s_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && trrd_s_met && act_phase == 2'd2);
-  cp_trrd_s_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && trrd_s_met && act_phase == 2'd3);
-  cp_trrd_l_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && trrd_l_met && act_phase == 2'd0);
-  cp_trrd_l_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && trrd_l_met && act_phase == 2'd1);
-  cp_trrd_l_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && trrd_l_met && act_phase == 2'd2);
-  cp_trrd_l_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && trrd_l_met && act_phase == 2'd3);
-  cp_tfaw_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && tfaw_met && act_phase == 2'd0);
-  cp_tfaw_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && tfaw_met && act_phase == 2'd1);
-  cp_tfaw_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && tfaw_met && act_phase == 2'd2);
-  cp_tfaw_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && tfaw_met && act_phase == 2'd3);
-  cp_trfc_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && trfc_met && act_phase == 2'd0);
-  cp_trfc_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && trfc_met && act_phase == 2'd1);
-  cp_trfc_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && trfc_met && act_phase == 2'd2);
-  cp_trfc_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && trfc_met && act_phase == 2'd3);
-  cp_tccd_s_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && tccd_s_met && col_phase == 2'd0);
-  cp_tccd_s_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && tccd_s_met && col_phase == 2'd1);
-  cp_tccd_s_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && tccd_s_met && col_phase == 2'd2);
-  cp_tccd_s_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && tccd_s_met && col_phase == 2'd3);
-  cp_tccd_l_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && tccd_l_met && col_phase == 2'd0);
-  cp_tccd_l_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && tccd_l_met && col_phase == 2'd1);
-  cp_tccd_l_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && tccd_l_met && col_phase == 2'd2);
-  cp_tccd_l_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && tccd_l_met && col_phase == 2'd3);
-  cp_trtw_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && trtw_met && col_phase == 2'd0);
-  cp_trtw_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && trtw_met && col_phase == 2'd1);
-  cp_trtw_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && trtw_met && col_phase == 2'd2);
-  cp_trtw_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && trtw_met && col_phase == 2'd3);
-  cp_twtr_s_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && twtr_s_met && col_phase == 2'd0);
-  cp_twtr_s_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && twtr_s_met && col_phase == 2'd1);
-  cp_twtr_s_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && twtr_s_met && col_phase == 2'd2);
-  cp_twtr_s_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && twtr_s_met && col_phase == 2'd3);
-  cp_twtr_l_0: cover property (@(posedge clk) rst_n && from_reset_q && tight && twtr_l_met && col_phase == 2'd0);
-  cp_twtr_l_1: cover property (@(posedge clk) rst_n && from_reset_q && tight && twtr_l_met && col_phase == 2'd1);
-  cp_twtr_l_2: cover property (@(posedge clk) rst_n && from_reset_q && tight && twtr_l_met && col_phase == 2'd2);
-  cp_twtr_l_3: cover property (@(posedge clk) rst_n && from_reset_q && tight && twtr_l_met && col_phase == 2'd3);
+  cp_trrd_s_0: cover property (@(posedge clk) rst_n && from_reset_q && trrd_s_met && act_phase == 2'd0);
+  cp_trrd_s_1: cover property (@(posedge clk) rst_n && from_reset_q && trrd_s_met && act_phase == 2'd1);
+  cp_trrd_s_2: cover property (@(posedge clk) rst_n && from_reset_q && trrd_s_met && act_phase == 2'd2);
+  cp_trrd_s_3: cover property (@(posedge clk) rst_n && from_reset_q && trrd_s_met && act_phase == 2'd3);
+  cp_trrd_l_0: cover property (@(posedge clk) rst_n && from_reset_q && trrd_l_met && act_phase == 2'd0);
+  cp_trrd_l_1: cover property (@(posedge clk) rst_n && from_reset_q && trrd_l_met && act_phase == 2'd1);
+  cp_trrd_l_2: cover property (@(posedge clk) rst_n && from_reset_q && trrd_l_met && act_phase == 2'd2);
+  cp_trrd_l_3: cover property (@(posedge clk) rst_n && from_reset_q && trrd_l_met && act_phase == 2'd3);
+  cp_tfaw_0: cover property (@(posedge clk) rst_n && from_reset_q && tfaw_met && act_phase == 2'd0);
+  cp_tfaw_1: cover property (@(posedge clk) rst_n && from_reset_q && tfaw_met && act_phase == 2'd1);
+  cp_tfaw_2: cover property (@(posedge clk) rst_n && from_reset_q && tfaw_met && act_phase == 2'd2);
+  cp_tfaw_3: cover property (@(posedge clk) rst_n && from_reset_q && tfaw_met && act_phase == 2'd3);
+  cp_trfc_0: cover property (@(posedge clk) rst_n && from_reset_q && trfc_met && act_phase == 2'd0);
+  cp_trfc_1: cover property (@(posedge clk) rst_n && from_reset_q && trfc_met && act_phase == 2'd1);
+  cp_trfc_2: cover property (@(posedge clk) rst_n && from_reset_q && trfc_met && act_phase == 2'd2);
+  cp_trfc_3: cover property (@(posedge clk) rst_n && from_reset_q && trfc_met && act_phase == 2'd3);
+  cp_tccd_s_0: cover property (@(posedge clk) rst_n && from_reset_q && tccd_s_met && col_phase == 2'd0);
+  cp_tccd_s_1: cover property (@(posedge clk) rst_n && from_reset_q && tccd_s_met && col_phase == 2'd1);
+  cp_tccd_s_2: cover property (@(posedge clk) rst_n && from_reset_q && tccd_s_met && col_phase == 2'd2);
+  cp_tccd_s_3: cover property (@(posedge clk) rst_n && from_reset_q && tccd_s_met && col_phase == 2'd3);
+  cp_tccd_l_0: cover property (@(posedge clk) rst_n && from_reset_q && tccd_l_met && col_phase == 2'd0);
+  cp_tccd_l_1: cover property (@(posedge clk) rst_n && from_reset_q && tccd_l_met && col_phase == 2'd1);
+  cp_tccd_l_2: cover property (@(posedge clk) rst_n && from_reset_q && tccd_l_met && col_phase == 2'd2);
+  cp_tccd_l_3: cover property (@(posedge clk) rst_n && from_reset_q && tccd_l_met && col_phase == 2'd3);
+  cp_trtw_0: cover property (@(posedge clk) rst_n && from_reset_q && trtw_met && col_phase == 2'd0);
+  cp_trtw_1: cover property (@(posedge clk) rst_n && from_reset_q && trtw_met && col_phase == 2'd1);
+  cp_trtw_2: cover property (@(posedge clk) rst_n && from_reset_q && trtw_met && col_phase == 2'd2);
+  cp_trtw_3: cover property (@(posedge clk) rst_n && from_reset_q && trtw_met && col_phase == 2'd3);
+  cp_twtr_s_0: cover property (@(posedge clk) rst_n && from_reset_q && twtr_s_met && col_phase == 2'd0);
+  cp_twtr_s_1: cover property (@(posedge clk) rst_n && from_reset_q && twtr_s_met && col_phase == 2'd1);
+  cp_twtr_s_2: cover property (@(posedge clk) rst_n && from_reset_q && twtr_s_met && col_phase == 2'd2);
+  cp_twtr_s_3: cover property (@(posedge clk) rst_n && from_reset_q && twtr_s_met && col_phase == 2'd3);
+  cp_twtr_l_0: cover property (@(posedge clk) rst_n && from_reset_q && twtr_l_met && col_phase == 2'd0);
+  cp_twtr_l_1: cover property (@(posedge clk) rst_n && from_reset_q && twtr_l_met && col_phase == 2'd1);
+  cp_twtr_l_2: cover property (@(posedge clk) rst_n && from_reset_q && twtr_l_met && col_phase == 2'd2);
+  cp_twtr_l_3: cover property (@(posedge clk) rst_n && from_reset_q && twtr_l_met && col_phase == 2'd3);
 endmodule

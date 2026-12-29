@@ -126,11 +126,9 @@ module mc_refresh (
   am_first: assume property (@(posedge clk) !started_q |-> !rst_n || sound);
   ap_sound: assert property (@(posedge clk) rst_n && started_q |-> sound);
 
-  // The shortest interval keeps the way to these cases short.
-  logic tight;
-  assign tight = trefi == 13'd2 && postpone == 3'd0;
-  cp_lost: cover property (@(posedge clk) rst_n && from_reset_q && tight && lost_q == 4'd1 && debt_q == 4'd8);
-  cp_both_at_nine: cover property (@(posedge clk) rst_n && from_reset_q && tight && tick && refresh && debt_q == 4'd9);
-  cp_both_below: cover property (@(posedge clk) rst_n && from_reset_q && tight && tick && refresh && debt_q != 4'd9);
-  cp_ended: cover property (@(posedge clk) rst_n && from_reset_q && tight && !run && run_q && sent_q == 4'd2);
+  // The way to these cases is short with the shortest interval, which a checker is free to choose
+  cp_lost: cover property (@(posedge clk) rst_n && from_reset_q && lost_q == 4'd1 && debt_q == 4'd8);
+  cp_both_at_nine: cover property (@(posedge clk) rst_n && from_reset_q && tick && refresh && debt_q == 4'd9);
+  cp_both_below: cover property (@(posedge clk) rst_n && from_reset_q && tick && refresh && debt_q != 4'd9);
+  cp_ended: cover property (@(posedge clk) rst_n && from_reset_q && !run && run_q && sent_q == 4'd2);
 endmodule

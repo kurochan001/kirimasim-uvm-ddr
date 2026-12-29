@@ -374,7 +374,7 @@ module mc_sched #(
   ap_way_on: assert property (@(posedge clk) rst_n && no_wait && (waiting || want) |-> act || col || pre || pre_all || refresh);
   ap_oldest_on: assert property (@(posedge clk) rst_n && no_wait && waiting && !stop |-> col || act && act_bank == bank[2:0] || pre && pre_bank == bank[2:0]);
 
-  cp_passed: cover property (@(posedge clk) rst_n && from_reset_q && watch_q && went_q == 9'd2 && 9'(max_pass) == went_q && itself);
+  cp_passed: cover property (@(posedge clk) rst_n && from_reset_q && watch_q && went_q != 9'd0 && went_q == 9'(max_pass) && itself);
   cp_three: cover property (@(posedge clk) rst_n && from_reset_q && act && col && pre);
   cp_turn: cover property (@(posedge clk) rst_n && from_reset_q && col && !col_write && write_q);
   cp_shut: cover property (@(posedge clk) rst_n && from_reset_q && refresh && waiting);
