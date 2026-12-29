@@ -1,0 +1,15 @@
+What: READ and WRITE commands go on while a refresh is urgent, until the banks are closed
+Block: mc_sched
+Check: REF-09
+Expects: ap_urgent_first
+--- a/rtl/mc_sched.sv
++++ b/rtl/mc_sched.sv
+@@ -138,7 +138,7 @@
+     col_slot  = '0;
+     col_phase = 2'd0;
+     for (int i = QDEPTH - 1; i >= 0; i--) begin
+-      if (may[i] && !stop && col_need[i] <= 6'd3 && (write[i] == write_q || !stay)) begin
++      if (may[i] && !closing_q && col_need[i] <= 6'd3 && (write[i] == write_q || !stay)) begin
+         col_found = 1'b1;
+         pop       = QDEPTH'(1) << i;
+         col_write = write[i];

@@ -1,0 +1,15 @@
+What: The block takes a ninth read burst while eight are outstanding
+Block: mc_axi
+Check: AXI-05
+Expects: ap_eight_reads
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -82,7 +82,7 @@
+   logic       ar, aw, w, r_done, b_done, rd_outside, wr_outside;
+ 
+   assign outstanding   = rd_count_q != 4'd0 || wr_count_q != 4'd0;
+-  assign arready       = enable && rd_count_q < 4'd8;
++  assign arready       = enable && rd_count_q <= 4'd8;
+   assign awready       = enable && wr_count_q < 4'd8;
+   assign ar            = arvalid && arready;
+   assign aw            = awvalid && awready;

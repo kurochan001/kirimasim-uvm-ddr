@@ -1,0 +1,17 @@
+What: STATUS.BUSY stays at 1 for five more cycles after each work
+Block: ddr_mc
+Check: STAT-01
+Expects: ap_busy_falls
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -219,7 +219,9 @@
+   // A request waits until its command stands at the PHY interface, one cycle after the choice
+   logic busy_q;
+   assign work       = outstanding || waiting || sent_q;
+-  assign busy       = sw_busy || work || ending;
++  logic [4:0] lingers_q;
++  always_ff @(posedge clk) if (!rst_n) lingers_q <= 5'd0; else lingers_q <= {lingers_q[3:0], sw_busy || work || ending};
++  assign busy       = sw_busy || work || ending || lingers_q != 5'd0;
+   assign idle_event = busy_q && !busy && !enable;
+ 
+   always_ff @(posedge clk) begin

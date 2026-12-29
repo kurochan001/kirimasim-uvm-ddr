@@ -1,0 +1,15 @@
+What: A reset does not take back the command that goes to the PHY interface at the same edge
+Block: mc_dfi
+Check: RST-03
+Expects: ap_reset_outputs
+--- a/rtl/mc_dfi.sv
++++ b/rtl/mc_dfi.sv
+@@ -98,7 +98,7 @@
+ 
+   always_ff @(posedge clk) begin
+     if (!rst_n) begin
+-      phy_cs_n  <= 4'hf;
++      phy_cs_n  <= cs_n;
+       phy_act_n <= 4'hf;
+       phy_bg    <= 4'd0;
+       phy_ba    <= 8'd0;

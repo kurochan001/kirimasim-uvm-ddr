@@ -1,0 +1,15 @@
+What: RVALID goes through the gates of the read data, so data that nobody has written makes it unknown
+Block: mc_axi
+Check: RST-04
+Expects: ap_controls_known
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -258,7 +258,7 @@
+       end
+       if (give) begin
+         look_from_q  <= give_last ? give_burst + 3'd1 : give_burst;
+-        rvalid       <= 1'b1;
++        rvalid       <= rb_refused[give_burst] || (|give_line || ~|give_line);
+         rid          <= rb_id_q[give_burst];
+         rresp        <= rb_resp_q[give_burst];
+         rlast        <= give_last;

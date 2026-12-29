@@ -1,0 +1,15 @@
+What: The coverage takes the lines of a refused read for requests that wait
+Block: tb/env
+Check: BAD-01
+Expects: COVERAGE_OPEN
+--- a/tb/env/ddr_mc_coverage.svh
++++ b/tb/env/ddr_mc_coverage.svh
+@@ -422,7 +422,7 @@
+       if (outside) cg_bad_03.sample(write, shape || narrow ? ADDRESS_AND_ANOTHER : ADDRESS);
+       else if (!narrow) begin if (at.burst == FIXED) cg_bad_03.sample(write, IS_FIXED); else if (at.burst == WRAP) cg_bad_03.sample(write, IS_WRAP); end
+       else if (!shape && at.size < 3) cg_bad_03.sample(write, at.size == 0 ? SIZE_0 : at.size == 1 ? SIZE_1 : SIZE_2);
+-      return;
++      if (write) return;
+     end
+     cg_axi_12.sample(write, beats, at.addr[2:0] != 0 ? UNALIGNED : at.addr[3] ? HIGH_HALF : LOW_HALF);
+     if (any_row) cg_axi_12_rows.sample(at.addr[29:14] == last_row);

@@ -1,0 +1,18 @@
+What: STAT_RD counts each READ five cycles after it was chosen
+Block: ddr_mc
+Check: STAT-01
+Expects: ap_count_near
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -240,8 +240,10 @@
+     .valid_set(log_valid_set), .overflow_set(log_overflow_set), .write(log_write), .resp(log_resp), .id(log_id), .addr(log_addr)
+   );
+ 
++  logic [4:0] rd_q;
++  always_ff @(posedge clk) if (!rst_n) rd_q <= 5'd0; else rd_q <= {rd_q[3:0], col && !col_write};
+   mc_stats u_stats (
+-    .clk, .rst_n, .clear(stat_clear && stat_clear_we), .rd(col && !col_write), .wr(col && col_write), .act, .refresh(refresh || sw_send && sw_send_op == 2'd1), .busy,
++    .clk, .rst_n, .clear(stat_clear && stat_clear_we), .rd(rd_q[4]), .wr(col && col_write), .act, .refresh(refresh || sw_send && sw_send_op == 2'd1), .busy,
+     .rd_count(count_rd), .wr_count(count_wr), .act_count(count_act), .refresh_count(count_refresh), .busy_count(count_busy)
+   );
+ endmodule

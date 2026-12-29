@@ -1,0 +1,15 @@
+What: The coverage takes two ACTIVATE commands of one bank group for a pair of two groups, and the other way round
+Block: tb/env
+Check: LIM-04
+Expects: DISTANCES
+--- a/tb/env/ddr_mc_distances.svh
++++ b/tb/env/ddr_mc_distances.svh
+@@ -75,7 +75,7 @@
+     look(REF_ANY, 8'h01, slot);
+     case (kind)
+       ddr_pkg::ACTIVATE: begin
+-        look(ACT_ACT, itself, slot); look(ACT_ACT_L, group & ~itself, slot); look(ACT_ACT_S, ~group, slot); look(PRE_ACT, itself, slot);
++        look(ACT_ACT, itself, slot); look(ACT_ACT_S, group & ~itself, slot); look(ACT_ACT_L, ~group, slot); look(PRE_ACT, itself, slot);
+         if (acts.size() == 4) begin
+           found(FOUR_ACTS, slot, acts[0], act_ends[0]);
+           void'(acts.pop_front()); void'(act_ends.pop_front());

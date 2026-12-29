@@ -1,0 +1,15 @@
+What: The scheduler closes the row of a request again when the other direction has the turn, before the request got its READ or WRITE
+Block: mc_sched
+Check: CMD-01
+Expects: ap_no_row_in_vain
+--- a/rtl/mc_sched.sv
++++ b/rtl/mc_sched.sv
+@@ -181,7 +181,7 @@
+     one_bank  = 3'd0;
+     one_first = 2'd0;
+     for (int i = QDEPTH - 1; i >= 0; i--) begin
+-      if (first[i] && open[i] && !hit[i] && (!row_left[i] || i == 0 && only_oldest) && !stop && pre_need[i] <= 6'd3) begin
++      if (first[i] && open[i] && (!hit[i] && (!row_left[i] || i == 0 && only_oldest) || hit[i] && stay && write[i] != write_q) && !stop && pre_need[i] <= 6'd3) begin
+         one_found = 1'b1;
+         one_bank  = bank[3*i +: 3];
+         one_first = pre_need[i][1:0];

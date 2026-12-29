@@ -1,0 +1,15 @@
+What: STATUS.BUSY forgets the requests that wait, so it falls while answered writes have not gone to the DRAM
+Block: ddr_mc
+Check: STAT-01
+Expects: ap_busy_with_work
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -219,7 +219,7 @@
+   // A request waits until its command stands at the PHY interface, one cycle after the choice
+   logic busy_q;
+   assign work       = outstanding || waiting || sent_q;
+-  assign busy       = sw_busy || work || ending;
++  assign busy       = sw_busy || outstanding || ending;
+   assign idle_event = busy_q && !busy && !enable;
+ 
+   always_ff @(posedge clk) begin

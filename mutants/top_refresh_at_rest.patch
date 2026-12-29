@@ -1,0 +1,24 @@
+What: The block sends a REFRESH at the end of each interval while it is disabled and idle
+Block: ddr_mc
+Check: EN-07
+Expects: ap_quiet
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -199,6 +199,8 @@
+     .clk, .rst_n, .enable, .trefi, .postpone, .work, .waiting, .rested, .refresh, .run, .ending, .want, .urgent, .close, .debt, .late
+   );
+ 
++  logic [12:0] rest_q;
++  always_ff @(posedge clk) if (!rst_n || run || rest_q == trefi) rest_q <= 13'd0; else rest_q <= rest_q + 13'd1;
+   logic        sw_send;
+   logic [1:0]  sw_send_op;
+   logic [2:0]  sw_send_bank;
+@@ -210,7 +212,7 @@
+ 
+   mc_dfi #(.SLOT_W(SLOT_W)) u_dfi (
+     .clk, .rst_n, .cl, .cwl, .act, .act_bank, .act_row, .act_phase, .col, .col_write, .col_bank, .col_col, .col_slot, .col_phase,
+-    .pre, .pre_all, .pre_bank, .pre_phase, .refresh, .refresh_phase, .sw_send, .sw_op(sw_send_op), .sw_bank(sw_send_bank), .sw_a(sw_send_a),
++    .pre, .pre_all, .pre_bank, .pre_phase, .refresh(refresh || !run && !busy && rest_q == trefi), .refresh_phase, .sw_send, .sw_op(sw_send_op), .sw_bank(sw_send_bank), .sw_a(sw_send_a),
+     .fetch, .fetch_slot, .fetch_data, .fetch_strb, .phy_cs_n, .phy_act_n, .phy_bg, .phy_ba, .phy_a, .phy_wrdata_en, .phy_wrdata, .phy_wrdata_mask, .phy_rddata_en
+   );
+ 

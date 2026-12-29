@@ -1,0 +1,15 @@
+What: The block takes a POSTPONE of 7 for 6. This is allowed, and a debt of 8 is never left while requests wait
+Block: ddr_mc
+Check: REF-09
+Expects: GOAL_OPEN
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -196,7 +196,7 @@
+   );
+ 
+   mc_refresh u_refresh (
+-    .clk, .rst_n, .enable, .trefi, .postpone, .work, .waiting, .rested, .refresh, .run, .ending, .want, .urgent, .close, .debt, .late
++    .clk, .rst_n, .enable, .trefi, .postpone(postpone == 3'd7 ? 3'd6 : postpone), .work, .waiting, .rested, .refresh, .run, .ending, .want, .urgent, .close, .debt, .late
+   );
+ 
+   logic        sw_send;
