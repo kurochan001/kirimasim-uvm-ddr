@@ -39,7 +39,7 @@ D6 のテストで、RTL の機能の不具合は見つかっていません。�
 
 ## 次の作業
 
-1. 手元の `main` に、Codex の新しいコミットがあるか見る。`d6277dc` の後に、制限の cover をもう一度見るよう頼んである。結果は[レビュー](review-d6-rtl.ja.md)に入る。
+1. [レビュー](review-d6-rtl.ja.md)の指摘 6～9 を直す。Codex の 3 回目の確認で、制限の cover には食い違いがなくなった。ただし、それを調べるシミュレーション `mc_limit_covers` に 4 件の指摘がある。2 つのフェーズの回数が同じだと、フェーズの誤りを見逃す。レジスタの値からは作れない和を試していない。正しい cover をエラーと報告する場合が 2 つある。対象のファイルは `tests/sims/limit_covers.py`、`tests/sims/mc/tb_mc_limit_covers.sv`、`tests/sims/sims_ddr_mc.py`。直した後、もう一度確認を頼む。
 2. `d6-coverage` を統合する。`git cherry-pick fe77539..d6-coverage`。どの担当も末尾に追記したので、`tb/sim.toml` と `tb/tests/ddr_mc_test_pkg.sv` が衝突する。両方を残す。
 3. `d6-traffic` を、その引き継ぎに書いた順に仕上げる。リフレッシュの 2 つのテスト、それを試す埋め込んだバグ、RND-01、記録の順。その後、同じように統合する。`d6-coverage` とは、`tb/env/ddr_mc_env.svh` と `tb/env/ddr_mc_env_pkg.sv` でも衝突する。
 4. Excel を閉じた状態で行を入れる。`python3 work/d6/enter_items.py work/d6/coverage-items.toml` の後、[HANDOFF.ja.md](../../HANDOFF.ja.md#word-と-excel-のファイルを変えた後)にあるコマンドを動かす。`traffic-items.toml` も同じ。どちらのファイルも、項目表の写しで試してある。ORD-02 の行は変わらない。行が入るまで、`tests/test_mutate.py` は失敗する。
@@ -79,6 +79,7 @@ D6 のテストで、RTL の機能の不具合は見つかっていません。�
 
 | 内容 | 確かめ方 |
 | --- | --- |
+| フェーズを誤った cover と、レジスタの値からは作れない和を数える cover を、`mc_limit_covers` が見つけること | 上の 1。それぞれに埋め込んだバグを用意する |
 | CI の macOS での `9d58f73`。GitHub が実行機を割り当てられず、ジョブ `checks` は始まらなかった。ほかの 5 つのジョブは合格し、手元の Mac では全検査が合格した | `main` の次の CI |
 | 新しいテストの Linux での動作 | 同じ CI |
 | 2 つのブランチが `tb/env/` を変えた後の、以前のテスト | 上の 6 |

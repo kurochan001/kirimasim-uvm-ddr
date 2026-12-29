@@ -39,7 +39,7 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 
 ## Next work
 
-1. Look for a new commit of Codex in the local `main`. It was asked to look at the covers of the limits a third time, after `d6277dc`. The result goes into [its review](review-d6-rtl.md).
+1. Correct the findings 6 to 9 of the [review](review-d6-rtl.md#third-look-at-lim-07-and-cmd-06). Codex found no discrepancy left in the covers of the limits, but four faults in the simulation `mc_limit_covers`, which checks them. It misses a wrong phase when two phases count equally often, it never tries sums that the registers cannot give, and it can report an error on correct covers in two cases. The files are `tests/sims/limit_covers.py`, `tests/sims/mc/tb_mc_limit_covers.sv` and `tests/sims/sims_ddr_mc.py`. Then ask for another look.
 2. Join `d6-coverage`: `git cherry-pick fe77539..d6-coverage`. `tb/sim.toml` and `tb/tests/ddr_mc_test_pkg.sv` conflict, because each session added its block at the end. Keep both.
 3. Finish `d6-traffic` in the order of its handoff: the two refresh tests, their planted bugs, RND-01, the record. Then join it in the same way. It also conflicts with `d6-coverage` in `tb/env/ddr_mc_env.svh` and `tb/env/ddr_mc_env_pkg.sv`.
 4. Enter the rows, with Excel closed: `python3 work/d6/enter_items.py work/d6/coverage-items.toml`, then what [HANDOFF.md](../../HANDOFF.md#after-a-change-of-a-word-or-excel-file) names. The same with `traffic-items.toml`. It has been tried with both files on a copy of the workbook. ORD-02 keeps its row. `tests/test_mutate.py` fails until the rows are there.
@@ -79,6 +79,7 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 
 | What | How to check it |
 | --- | --- |
+| That `mc_limit_covers` finds a cover with a wrong phase, and one that counts sums that the registers cannot give | Step 1 above, with a planted bug for each |
 | `9d58f73` on macOS in CI. The job `checks` never began, because GitHub had no machine for it. The five other jobs passed, and all checks passed on a Mac by hand | The next run of CI on `main` |
 | The new tests on Linux | The same run |
 | The older tests after the changes of the two branches in `tb/env/` | Step 6 above |
