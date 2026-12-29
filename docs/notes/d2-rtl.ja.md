@@ -56,7 +56,7 @@ D4 で DRAM のモデルと `ddr_rules` を書くセッションは、このペ�
 
 ![sync_fifo の回路図。メモリ、2 つのポインタ、個数があり、個数から full と empty ができる](../diagrams/mc_schematic_sync_fifo.svg)
 
-kirimasim が RTL を読んで信号のつながりを書き出し、kirimasim-vscode 0.1.0 の機能で配置しました。検査 `generated` は kirimasim だけで動きます。アサーション用を除いた RTL の信号のつながりを、図が持つハッシュと比べます。図の本体も、別のハッシュと比べます。図は描き直しません。つながりが変わらない変更、たとえば足し算を引き算にした場合や、クロックのエッジを変えた場合は、合格になります。スクリプトや配置のツールを変えたときも、描き直してください。
+kirimasim が RTL を読んで信号のつながりを書き出し、kirimasim-vscode 0.1.0 の機能で配置しました。検査 `generated` は `python3 scripts/schematic.py --check` を動かします。必要なのは kirimasim で、Node.js と kirimasim-vscode は要りません。アサーション用を除いた RTL の信号のつながりを、図が持つハッシュと比べます。要素と線の順番も比べます。図の本体も、別のハッシュと比べます。図は描き直しません。このつながりが変わらない変更、たとえば足し算を引き算にした場合や、クロックのエッジを変えた場合は、合格になります。スクリプトや配置のツールを変えたときも、描き直してください。
 
 最初に一度、`KIRIMA_TOOLS` の下の kirimasim-vscode のディレクトリで、[tools.lock.json](../../tools.lock.json) のコミットにして実行します。
 
@@ -70,7 +70,7 @@ npm ci --omit=dev --ignore-scripts
 python3 scripts/schematic.py
 ```
 
-Codex が 4 つの図を RTL と[比べ](review-schematics.ja.md)、抜けているつながりはないと確認しました。検査とこの文書への 5 つの指摘は、修正しました。
+Codex が 4 つの図を RTL と[比べ](review-schematics.ja.md)、抜けているつながりはないと確認しました。検査とこの文書への 6 つの指摘は、修正しました。
 
 ## 仕様書が設計に任せている点
 

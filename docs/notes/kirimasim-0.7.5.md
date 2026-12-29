@@ -23,7 +23,7 @@ A Mac with 18 processors and Python 3.12. A session of Codex ran the checks of a
 
 | Check | Result |
 | --- | --- |
-| Release files | Both downloaded archives, Linux x86-64 and macOS arm64, matched the published SHA-256 sums. Only the macOS executable ran here |
+| Release files | Both downloaded archives, Linux x86-64 and macOS arm64, matched the published SHA-256 sums. Both have run since then |
 | `dv.py vplan check` | Both workbooks have no error and no warning. Only the version of the simulator changed in the sheet `environment` of the plan |
 | `tests/sims/run.py` | All simulations but `d0_gaps` passed as they were. `d0_gaps` reported that two gaps have gone, as it should |
 | The repaired constructs | The examples check their results now, and fail with 0.7.4. Variants that have to fail did fail. For gap 1 these are a first edge that counts twice, the other bit, a strobe 1 ns later, the falling edge and both edges. For gap 3 these are one page or one word that is written twice, and a third page. For G1 the CRC of two slices is that of a calculation in Python, and a run that a `$stop` ends is reported |
@@ -34,6 +34,10 @@ A Mac with 18 processors and Python 3.12. A session of Codex ran the checks of a
 | Exact limits | `check_ddr_limits.py` passes: LIM-05 at both speeds, and 20 pairs for TRP_MRS at each speed |
 | Planted bugs in the simulations | All 202 are found, with `tools/local_ci.py` on `d1a0805` |
 | Formal targets | The 11 targets hold. On `d1a0805` none of the 20 planted bugs for the formal checkers was confirmed by the replay, and four of the nine trials of the harness failed, all for the reason below. With `scripts/replay_sim.py` all 20 are confirmed, and all trials pass with 0.7.5 and with 0.7.4. There are 14 of them since the [review](#the-review) |
+
+## Results on Linux x86-64
+
+On `371760e` every job of [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52455712774) and [Formal](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52455712853) passed on ubuntu-24.04, and so did those of CI on macos-26. The planted bugs took 37 minutes on Ubuntu. CI runs the tests with the tag smoke, and not the whole functional regression.
 
 ## The label in the messages
 
@@ -48,7 +52,7 @@ A message names a line, and not which check of the line failed. So the script go
 
 ## The review
 
-Codex has [reviewed](review-kirimasim-0.7.5.md) the move, with five points about the checks and this record. In a second look it found these corrected, and two more. The points 6 and 7 are corrected too, and Codex has not looked at that yet.
+Codex has [reviewed](review-kirimasim-0.7.5.md) the move, with five points about the checks and this record. In a second look it found these corrected, and two more. The points 6 and 7 are corrected too, as its third look confirms. That look names two limits that remain, both for escaped names in the line of a property. With `assert` as a part of the name, such as `\assert.flag`, a counterexample stays unconfirmed. With `//` in the name, the text that `counterexample.txt` shows of the assertion ends too early. Neither confirmed anything wrongly, and no SystemVerilog file of this project has an escaped name.
 
 | Point | Correction |
 | --- | --- |
@@ -75,7 +79,7 @@ Codex has [reviewed](review-kirimasim-0.7.5.md) the move, with five points about
 
 | What | How to check it |
 | --- | --- |
-| Linux x86-64 with 0.7.5. Only the checksum of the archive was compared | `ci.yml` and `formal.yml` run there after the push, as soon as their jobs start again. Those of the last two pushes did not start, for a reason that has nothing to do with the code |
+| The whole functional regression with 0.7.5 on Linux x86-64 | `python3 scripts/dv.py regress --tag functional --out work/full` there |
 | `dv.py unr` with 0.7.5, above all for a block whose assertion fails in the replay. The project has no point for it yet | Before the first analysis of missed coverage in D6, try such a block |
 | Whether a cast of a difference such as `longint'(value - low[31:0])` has to be computed with 32 or with 64 bits. 0.7.4 and 0.7.5 give -1 for 1 - 2, and so does Verilator 5.054. Nobody has compared this with the text of IEEE 1800-2023. The bench uses a variable of 32 bits instead | Read the clause on casts |
 | The other documents that `check_docs.py` lists | As in step 7 |
