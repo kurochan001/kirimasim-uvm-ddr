@@ -152,13 +152,14 @@ class MutantsTest(unittest.TestCase):
             with mock.patch.object(mutate.subprocess, "run", side_effect=late):
                 self.assertEqual(mutate.run_check(root, "blocks"), mutate.Outcome(2, "blocks: error: no result within 7 s"))
 
-    def test_an_item_with_a_formal_target_too(self):
-        """Only its other tests run: the checkers are for --formal."""
+    def test_an_item_with_a_formal_target_or_evidence_too(self):
+        """Only its simulations run: the checkers are for --formal, and evidence needs the coverage of a whole regression."""
         formal, simulated = {"name": "f_a", "script": "regress/runners/formal.py"}, {"name": "t_a", "script": "regress/runners/sim.py"}
+        evidence = {"name": "e_a", "script": "regress/runners/evidence.py"}
         with tempfile.TemporaryDirectory() as name:
             table = Path(name) / "x_items.toml"
             self.assertEqual(mutate._selection(table, "X-01"), ["--item", "X-01"])
-            for tests, expected in (([formal, simulated], ["--test", "t_a"]), ([formal], ["--item", "X-01"]), ([simulated], ["--item", "X-01"])):
+            for tests, expected in (([formal, simulated], ["--test", "t_a"]), ([evidence, simulated], ["--test", "t_a"]), ([formal], ["--item", "X-01"]), ([simulated], ["--item", "X-01"])):
                 table.write_text('[[item]]\nid = "X-01"\n' + "".join(f'[[item.test]]\nname = "{test["name"]}"\nscript = "{test["script"]}"\n' for test in tests))
                 with self.subTest(tests=tests):
                     self.assertEqual(mutate._selection(table, "X-01"), expected)

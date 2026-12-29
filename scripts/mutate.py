@@ -24,7 +24,7 @@ not detected. The repository itself is never changed.
 
 With the ID of an item, kirimasim-regress runs the tests of this item and judges them, with the limits of the
 column Measurements. This is for a bug that only makes the design slow, or that a UVM test alone finds. The formal
-targets of the item are left out, since --formal is for them.
+targets of the item are left out, since --formal is for them, and so is its evidence, which needs a whole regression.
 
 With --tests the tests of tb/sim.toml stand in for the check of the patch, one after the other until one fails. This
 says how many of the bugs the functional tests find by themselves, so a mutant that they miss is no error: the
@@ -196,10 +196,10 @@ def run_item(root: Path, item: str, out: Path) -> Outcome:
 
 
 def _selection(table: Path, item: str) -> list[str]:
-    """The item, or its tests by their names when it has a formal target too."""
+    """The item, or its simulations by their names when it has a formal target or evidence too. The runs of one item are no evidence for it."""
     listed = tomllib.loads(table.read_text(encoding="utf-8"))["item"] if table.is_file() else []
     tests = [test for entry in listed if entry["id"] == item for test in entry.get("test", [])]
-    simulated = [test["name"] for test in tests if not test.get("script", "").endswith("/formal.py")]
+    simulated = [test["name"] for test in tests if not test.get("script", "").endswith(("/formal.py", "/evidence.py"))]
     if not simulated or len(simulated) == len(tests):
         return ["--item", item]
     return [word for name in simulated for word in ("--test", name)]
