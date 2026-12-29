@@ -78,3 +78,37 @@ Keep the 0.7.4 scope intact. Use the version in the simulation result to select 
 The two message forms in line 40 match a direct run at 15 ns. Changelog entry #402 discusses labels in action blocks. Cite the direct run for the default failure message. Narrow line 44 to the affected labelled concurrent assertions. The instance comparison is present in the pinned tool at lines 145–166 and in [ea9a90e](https://github.com/kurochan001/kirimasim-formal-native/blob/ea9a90e/tools/replay.py#L630-L668), which I checked by reading the source. A labelled immediate assertion replayed successfully on 0.7.5 even without the wrapper.
 
 I reproduced the prediction in line 45 with the pinned kirimasim-unr `c29566a`. I called `replay_witness` directly on a small module with `ap_order` asserting `a` and `cp_seen` covering `!a` on the rising clock edge. I supplied samples 1 then 0 for `a`. Both versions counted one cover hit in two attempts. On 0.7.4 replay completed. On 0.7.5, `_classify_failures` at lines 347–373 appended the label to the reported scope, looked up `ap_order.ap_order` and returned the finding `ERROR / REPLAY_FAILED` (exit code 3). The record can now distinguish this isolated reproduction from a full `dv.py unr` run on a project coverage point, which remains untested.
+
+## Second look on 2026-12-29
+
+Codex · `3ad4bc8`, `2adbf06` and `693b1ce97813640d38441d2aef91c29b9fd738af` · macOS arm64, kirimasim 0.7.4 and 0.7.5
+
+The original five examples now behave as requested. I found one way to confirm the wrong failure and one way to reject a valid counterexample, both involving escaped identifiers. I also found a timing limit in the D0 check.
+
+### 6. Punctuation inside an escaped identifier changes the replay verdict
+
+[replay_sim.py](../../scripts/replay_sim.py) lines 51–88 use [joined.bare](../../scripts/joined.py) to hide comments and then count parentheses. In an escaped identifier the characters from the backslash through the last character before whitespace belong to the name. Both steps can mistake part of that name for syntax.
+
+I repeated point 4 with the same child, reset, two samples of search depth and fork checker. These two lines in the parent name the result of the original expression.
+
+```systemverilog
+wire \ok);// = rst_n || (q !== 1'b0);
+ap_order: assert property (@(posedge clk) \ok);// ) assume (rst_n);
+```
+
+At sample 0 the witness had `rst_n=0, q=0`. Immediately before 5 ns the replay waveform had `rst_n=0, q=X` and the named wire was 1. Only the action failed. The two slashes in the name hide the action from `bare`. The apparent `);` lets `end_of` and `label_alone` accept the line. On 0.7.5 the wrapper returned 1 instead of 125, removed the label and the native replay tool confirmed `ap_order`. Both releases falsely confirmed the supplied trace through the wrapper. Renaming the wire to `ok` produced 125. Removing the action left no failure to confirm.
+
+The opposite case needs only `wire \ok( = rst_n;` and `ap_order: assert property (@(posedge clk) \ok( );`. The genuine violation at the first edge was refused with 125. Direct 0.7.4 replay confirmed it. The extra opening parenthesis belongs to the name. An ordinary name or `\ok[0]` worked through the wrapper.
+
+Recognise escaped identifiers as single tokens during the same scan as strings and comments, before interpreting their contents. Preserve line positions. A local test of this change to the scan rejected the action and accepted the plain property with either parenthesis in the name. Include both cases in the joined replay trials. The general statement in line 47 of the two release records needs this qualification.
+
+### 7. D0 gap 1 rounds the time to nanoseconds
+
+[gap_strobe_clock.sv](d0-trials/gap_strobe_clock.sv) line 9 detects a repeated first edge, a missing pulse, the other bit and a shift of 1 ns. With the harness timescale of 1 ns / 1 ps, `$time` rounded rises at 5,001 and 15,001 ps to 5 and 15. Moving both rises 1 ps earlier also passed. In a disposable copy, setting the time unit and precision of `strobe_rules` alone to 1 ps and comparing with `10000 * edges - 5000` kept the original case passing and caught both shifts.
+
+### Checks on the corrections
+
+- The 42 unit tests in [test_formal.py](../../tests/test_formal.py) passed. I ran the 13 [harness cases](../../tests/formal/run.py) serially with one checker job on each release. All gave the expected answers, including the original action and same-name cases. The saved diagnostics retained the original scope.
+- Multiline parentheses, comments and one or two trailing covers without actions replayed correctly. A cover action, a following assumption, an action on the next line and a macro action were refused. I checked the recognition of all 109 assertion occurrences across 11 assembled targets and the requested labels in 20 separately patched copies. All were recognised. This was a source check. I did not repeat the 20 searches, the functional regression or full CI.
+- On 0.7.5, `d0_gaps` and `dpi_arrays` passed and both failed on 0.7.4 as expected. Corrupting each of the three words or aliasing the two offsets failed. Each G1 example rejected `$stop`, `$finish` and an extra `xxxxxxxx` after the correct values. Repeating the first slice also failed.
+- The coverage correction in line 17 of both records matches the earlier comparison. The [native issue](https://github.com/kurochan001/kirimasim-formal-native/issues/93) and the isolated kirimasim-unr result are correctly identified. Reproductions are under `work/review-kirim-693b1ce/`, especially `escaped`, `positive`, `safename`, `without` and `probes`.
