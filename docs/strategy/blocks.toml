@@ -61,7 +61,7 @@ sources = ["rtl/mc_bank.sv"]
 clock = "clk"
 reset = "rst_n"
 formal = 2
-formal_covers = 8
+formal_covers = 10
 
 [[block]]
 name = "mc_limits"
@@ -70,7 +70,7 @@ sources = ["rtl/mc_limits.sv"]
 clock = "clk"
 reset = "rst_n"
 formal = 2
-formal_covers = 6
+formal_covers = 19
 
 [[block]]
 name = "mc_refresh"

@@ -131,5 +131,6 @@ module mc_refresh (
   assign tight = trefi == 13'd2 && postpone == 3'd0;
   cp_lost: cover property (@(posedge clk) rst_n && from_reset_q && tight && lost_q == 4'd1 && debt_q == 4'd8);
   cp_both_at_nine: cover property (@(posedge clk) rst_n && from_reset_q && tight && tick && refresh && debt_q == 4'd9);
+  cp_both_below: cover property (@(posedge clk) rst_n && from_reset_q && tight && tick && refresh && debt_q != 4'd9);
   cp_ended: cover property (@(posedge clk) rst_n && from_reset_q && tight && !run && run_q && sent_q == 4'd2);
 endmodule

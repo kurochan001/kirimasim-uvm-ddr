@@ -56,6 +56,13 @@ module mc_map (
   cp_other_bank: cover property (@(posedge clk) rst_n && kept_q && mode == 2'd2 && mode_q == 2'd2 && line != line_q && line[13:12] == line_q[13:12] && {ba, bg} != place_q[9:7]);
   cp_same_row: cover property (@(posedge clk) rst_n && kept_q && mode == mode_q && line != line_q && {row, ba, bg} == place_q[25:7]);
 
+  // Two lines that differ in the lowest bits of the row alone, which mode 2 puts into the bank too
+  logic low_row;
+  assign low_row = kept_q && mode == mode_q && line[29:17] == line_q[29:17] && line[16:14] != line_q[16:14] && line[13:4] == line_q[13:4];
+  cp_low_row_0: cover property (@(posedge clk) rst_n && low_row && mode == 2'd0);
+  cp_low_row_1: cover property (@(posedge clk) rst_n && low_row && mode == 2'd1);
+  cp_low_row_2: cover property (@(posedge clk) rst_n && low_row && mode == 2'd2);
+
   logic started_q = 1'b0;
   always_ff @(posedge clk) started_q <= 1'b1;
   am_reset: assume property (@(posedge clk) !started_q |-> !rst_n);
