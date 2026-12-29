@@ -2,7 +2,7 @@
 
 [日本語](kirimasim-0.7.4.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-Run on 2026-12-27 with kirimasim 0.7.4, UVM 2020.3.1 and kirimasim-regress ee3f6af.
+Run on 2026-12-27 with kirimasim 0.7.4, UVM 2020.3.1 and kirimasim-regress ee3f6af. The pin has moved on since then ([0.7.5](kirimasim-0.7.5.md)).
 
 On 2026-12-27 the template moved from 0.7.1 to [0.7.4](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.4), at the maintainer's request. The release binary and the source of the coverage merger come from commit `52b90da9e71d`. The complete hashes are in [tools.lock.json](../../tools.lock.json). The [check of 0.7.1](kirimasim-0.7.1.md) is the one before.
 

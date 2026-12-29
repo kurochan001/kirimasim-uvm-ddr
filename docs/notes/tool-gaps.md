@@ -2,17 +2,19 @@
 
 [日本語](tool-gaps.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-Checked with: kirimasim 0.7.4.
+Checked with: kirimasim 0.7.5.
 
 On 2026-12-22, the [Linux x86-64 release](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.1) (`e7a1e0c8ec14`) ran nine examples that failed on 0.7.0 (G8 and G10–G17). Six of the gaps found before remained in that release, and G23 was found with it.
 
 On 2026-12-27, the [Linux x86-64 release of 0.7.4](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.4) (`52b90da9e71d`) ran the examples of G4, G6, G7, G9 and G23, and G1 but for slices. Variants that have to fail did fail, at the expected edges. G3, G25 and the slices of G1 still end with exit code 2 and the diagnostic recorded below. The workarounds in the example design and its environment stay: they work with every version, and a change would need the whole regression again. New code can use the constructs directly.
 
-G2 concerns the macOS archive. G5 belongs to a separate checker, G18 to G22 to kirimasim-unr, and G24 and G26 to G29 to the other checker. The table distinguishes the result with the [pinned tools](../../tools.lock.json) from the state of each issue. The states of the issues of kirimasim are those of 2026-12-27, the others those of 2026-12-23. The original symptoms and workarounds follow the table ([principle 6](../PLAN.md#3-principles)). Filing an issue in another repository requires the maintainer's approval.
+On 2026-12-29, the [macOS arm64 release of 0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5) (`632a8c0b9fe9`) ran the slices of G1 too. G3 and G25 still end with exit code 2 and the same diagnostic, and the other examples run as with 0.7.4.
+
+G2 concerns the macOS archive. G5 belongs to a separate checker, G18 to G22 to kirimasim-unr, and G24 and G26 to G29 to the other checker. The table distinguishes the result with the [pinned tools](../../tools.lock.json) from the state of each issue. The states of the issues #242, #299 and #349 of kirimasim are those of 2026-12-29, of its other issues those of 2026-12-27, the others those of 2026-12-23. The original symptoms and workarounds follow the table ([principle 6](../PLAN.md#3-principles)). Filing an issue in another repository requires the maintainer's approval.
 
 | Gap | First seen with | Result with pinned tools | Issue |
 | --- | --- | --- | --- |
-| G1 Dynamic arrays and queues as open arrays of DPI-C | kirimasim 0.6.2 | Runs in 0.7.4, but for slices of an array | [kirimasim #242](https://github.com/kurochan001/kirimasim/issues/242) closed |
+| G1 Dynamic arrays and queues as open arrays of DPI-C | kirimasim 0.6.2 | Runs in 0.7.4, and slices of an array in 0.7.5 | [kirimasim #242](https://github.com/kurochan001/kirimasim/issues/242) closed |
 | G2 The macOS archive does not export the functions of `svdpi.h` | kirimasim 0.6.2, macOS arm64 archive | Fixed in 0.7.0 | [kirimasim #289](https://github.com/kurochan001/kirimasim/issues/289) closed |
 | G3 Arrays of queues of unpacked structures | kirimasim 0.7.0 | Refused | [kirimasim #299](https://github.com/kurochan001/kirimasim/issues/299) open |
 | G4 A variable index inside a concurrent assertion | kirimasim 0.7.0 | Runs in 0.7.4 | [kirimasim #228](https://github.com/kurochan001/kirimasim/issues/228) closed |
@@ -50,9 +52,9 @@ Run `python3 docs/notes/m0-probes/run.py --out work/gap-dpi --only dpi_arrays` f
 
 Found on 2026-12-19, in the [trials of M0](m0-probes.md#dpi-c-with-open-arrays).
 
-- In 0.7.4 a dynamic array and a queue go in: the CRC-32C of `'{1, 2, 3}` is `f130f21e` for both, and an empty array and one of 4096 bytes give the right values too. A slice of a fixed-size array, such as `data[0:2]`, is still refused, with exit code 2 and `unsupported: DPI-C open array actual without fixed unpacked storage (not implemented yet)`. An unsized `output` takes neither, as IEEE 1800-2023, 7.7, says according to the message. Nobody has compared this with the text.
+- In 0.7.4 a dynamic array and a queue go in: the CRC-32C of `'{1, 2, 3}` is `f130f21e` for both, and an empty array and one of 4096 bytes give the right values too. In 0.7.5 a slice of a fixed-size array goes in as well: for `'{1, 2, 3, 4}`, `data[0:2]` gives `f130f21e` and `data[1:3]` `dc76cef1`, the CRC-32C of the three bytes. 0.7.4 refused it, with exit code 2 and `unsupported: DPI-C open array actual without fixed unpacked storage (not implemented yet)`. An unsized `output` takes neither, as IEEE 1800-2023, 7.7, says according to the message. Nobody has compared this with the text.
 - Up to 0.7.1 a dynamic array or a queue passed to an [open array](../GLOSSARY.md#open-array) ended the run in the same way.
-- Reproduction: [gap_slice.sv](m0-probes/dpi_arrays/gap_slice.sv) for the slice. The trial `dpi_arrays` checks its diagnostic, and the values of [gap_dynamic.sv](m0-probes/dpi_arrays/gap_dynamic.sv) and [gap_queue.sv](m0-probes/dpi_arrays/gap_queue.sv).
+- Reproduction: [gap_slice.sv](m0-probes/dpi_arrays/gap_slice.sv) for the slice, [gap_dynamic.sv](m0-probes/dpi_arrays/gap_dynamic.sv) and [gap_queue.sv](m0-probes/dpi_arrays/gap_queue.sv) for the others. The trial `dpi_arrays` checks the values of all three.
 - Effect: the reference model (section 7.4 of the plan) takes data of 1 to 4096 bytes.
 - Workaround for a slice, and for versions before: pass a fixed-size array of the largest size, with the length as another argument. Arrays of fixed size work in both directions. The reference model of cmd_dma takes its data this way since M2, with arrays of 4096 bytes.
 
@@ -72,7 +74,7 @@ Found on 2026-12-19, in the [trials of M0](m0-probes.md#dpi-c-with-open-arrays).
 
 Found on 2026-12-19, while the testbench of cmd_dma was written.
 
-- What happens: a fixed-size array whose elements are queues of an unpacked structure stops the run before simulation, with exit code 2 and, in 0.7.4, `unsupported: a fixed-size array of queues of unpacked structures (not implemented yet)`. Up to 0.7.1 the message named only the structure. Each of these works: a variable of the structure, one queue of it, an array of queues of `int`, an array of queues of a packed structure, and an array of queues of class handles. Tried on 2026-12-20, and again with 0.7.4 on 2026-12-27: dynamic and associative arrays of the structure are refused inside a fixed-size array too, and so is a queue of the structure as a member of another structure. A dynamic or associative array of such queues works.
+- What happens: a fixed-size array whose elements are queues of an unpacked structure stops the run before simulation, with exit code 2 and, from 0.7.4 on, `unsupported: a fixed-size array of queues of unpacked structures (not implemented yet)`. Up to 0.7.1 the message named only the structure. Each of these works: a variable of the structure, one queue of it, an array of queues of `int`, an array of queues of a packed structure, and an array of queues of class handles. Tried on 2026-12-20, and again with 0.7.4 on 2026-12-27: dynamic and associative arrays of the structure are refused inside a fixed-size array too, and so is a queue of the structure as a member of another structure. A dynamic or associative array of such queues works.
 - Reproduction: [array_of_queues.sv](tool-gaps/array_of_queues.sv).
 - Effect: a scoreboard often keeps one queue of expected transactions for each channel.
 - Workaround: a packed structure, where every member is integral. `tests/sims/dma/tb_dma.sv` does so.
@@ -287,7 +289,7 @@ Found on 2026-12-23, with an agent for a bus with 128 bits of data.
 
 - What happens: a class with `rand bit [127:0] data` ends the run before simulation, with exit code 2 and `unsupported: rand variable wider than 64 bits (not implemented yet)`. A `default` bin of a coverpoint of this width gives a message of the same kind.
 - Reproduction: [wide_random.sv](tool-gaps/wide_random.sv).
-- In 0.7.4, tried on 2026-12-27 on Linux x86-64, both are still refused.
+- In 0.7.4, tried on 2026-12-27 on Linux x86-64, and in 0.7.5, tried on 2026-12-29 on macOS arm64, both are still refused.
 - Effect: `scripts/new_agent.py` takes no signal of more than 64 bits.
 - Workaround: an array of random words of up to 64 bits, such as `rand bit [63:0] data[2]`, which the driver puts together. Tried on 2026-12-23 with 0.7.1.
 

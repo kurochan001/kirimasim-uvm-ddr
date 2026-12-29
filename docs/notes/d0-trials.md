@@ -2,7 +2,7 @@
 
 [日本語](d0-trials.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-Checked with: kirimasim 0.7.4.
+Checked with: kirimasim 0.7.5.
 
 Three small trials before the design begins, as step D0 of the [plan](../ddr/PLAN.md#steps) asks: the pins with a real pattern of commands, the content of the DRAM in pages, and assertions with two clocks. Their sources are in [d0-trials/](d0-trials/tb_pins.sv).
 
@@ -79,13 +79,13 @@ A DRAM of 8 Gbit has 512 Mi words of 16 bits. The plainest model, one associativ
 - Not every late burst is reported: when bursts follow each other, a strobe of the neighbour comes at the right time.
 - With 20,000 bursts, the two assertions made the runs on `main` 0.6 and 0.8 s longer, from 3.4 to 3.9 s and from 3.9 to 4.7 s. The ranges of the runs overlap.
 
-On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`. The check `d0_two_clocks` passes with its archive for Linux x86-64: each planted bug is named by the right assertion alone. It passes on macOS arm64 too, in [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281) on macos-26 and by hand on a Mac, where the two assertions reported the bugs 209 and 223 times, as in the table for DDR4-1600. The project has moved to 0.7.4 on that day, so a refusal of two clocks is a failure of the check now.
+On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`. The check `d0_two_clocks` passes with its archive for Linux x86-64: each planted bug is named by the right assertion alone. It passes on macOS arm64 too, in [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281) on macos-26 and by hand on a Mac, where the two assertions reported the bugs 209 and 223 times, as in the table for DDR4-1600. The project has moved to 0.7.4 on that day, so a refusal of two clocks is a failure of the check now. With 0.7.5 on macOS arm64 the check reports each bug as often as the table says, at both speeds.
 
 ## Gaps
 
-Each has a small example, which the check `d0_gaps` runs. 0.7.4 gives the same three results. When this session looked on 2026-12-27, kirimasim already had an issue for gap 1 and one for gap 3, so it filed none.
+Each has a small example, which the check `d0_gaps` runs. 0.7.4 gives the same three results as the versions of the table. When this session looked on 2026-12-27, kirimasim already had an issue for gap 1 and one for gap 3, so it filed none.
 
-On 2026-12-28 the three examples ran with 0.7.5 on macOS arm64. Those of the gaps 1 and 3 run now, and gap 2 is as before. The project stays on 0.7.4 until D5 is done ([Q-39](questions.md#decisions)), so the check expects the results of 0.7.4.
+With 0.7.5, which the project uses since 2026-12-29 ([check](kirimasim-0.7.5.md)), the examples of the gaps 1 and 3 run. They check their results now: the assertion sees each rising edge of the strobe once, and two pages keep their own words. Gap 2 is as before. The check expects this, and fails with 0.7.4.
 
 | Gap | What happens in 0.7.1, 0.7.3 and `main` at `52b90da9e71d` | Way around | Issue |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ On 2026-12-28 the three examples ran with 0.7.5 on macOS arm64. Those of the gap
 
 - The bench runs with the pins. They cost less than 1% of a run with UVM.
 - `ddr_dram` holds its content as form 4.
-- `ddr_rules` can assert the strobes with two clocks, because the pinned 0.7.4 has them.
+- `ddr_rules` can assert the strobes with two clocks, because kirimasim has them from 0.7.4 on.
 - The files of the trials are no base for the design or its models. The session that wrote them had read the RTL that LiteDRAM generates, and the [plan](../ddr/PLAN.md#the-bench) has the RTL, the DRAM and the rules written by sessions that do not see each other's work.
 
 ## Not confirmed
@@ -106,4 +106,3 @@ On 2026-12-28 the three examples ran with 0.7.5 on macOS arm64. Those of the gap
 | --- | --- |
 | The trials with UVM 2020.3.2 | They use no UVM. The tests of the agents use this version in CI, and [pass there](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) |
 | Whether gap 2 is an error of kirimasim. The standard lets an argument stand after `##`, but nobody has compared the case of the local variable with its text | Read IEEE 1800-2023, 16.8 and 16.10, before filing it |
-| Gap 1 on `main` after its correction | Run `d0_gaps` on the release after 0.7.4. It reports a gap that has gone |

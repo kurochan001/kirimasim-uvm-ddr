@@ -30,7 +30,7 @@ D0 is done:
 - version 2 of the [plan](docs/ddr/PLAN.md), which moved here from the template;
 - three [trials](docs/notes/d0-trials.md): the pins, the content of the DRAM in pages, and assertions with two clocks. The check `sims` runs short forms of them, `d0_pins`, `d0_pages`, `d0_two_clocks` and `d0_gaps`.
 
-The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)), and the checks passed on both systems [with it too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
+The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)), and the checks passed on both systems [with it too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281). On 2026-12-29 it moved to [0.7.5](docs/notes/kirimasim-0.7.5.md). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
 
 D1 is done. On 2026-12-27 the maintainer compared the numbers of section 5.3 with the two documents that it names, read the specification, the item table and the plan workbook, and approved all three as they were at `b02cb0d`. On 2026-12-29 the maintainer approved everything that had changed since (A-01 to A-03 of the [questions](docs/notes/questions.md#what-waits-for-somebody-to-read-it)): 37 texts of the specification, 23 requirements, 59 items, four notes, and 29 rows of the plan workbook. No number in the tables of section 5.3 and no reset value was among them. No row is a `draft` now, and a row that changes needs a new approval. D1 consists of:
 
@@ -59,7 +59,7 @@ The plan had left these points open:
 
 ## Next work
 
-1. Move to kirimasim 0.7.5 before D6 measures coverage ([Q-39](docs/notes/questions.md#decisions)). The maintainer gave the go on 2026-12-29. The [gaps 1 and 3](docs/notes/d0-trials.md#gaps) are gone there, so the check `d0_gaps` needs new expected results.
+1. Run the checks on Linux with kirimasim 0.7.5. The project moved to it on 2026-12-29, and macOS gives the same results as with 0.7.4 ([check](docs/notes/kirimasim-0.7.5.md)). The jobs of CI have not started since `918f4ce`, for a reason that has nothing to do with the code. Start CI and Formal again when they do.
 2. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
 3. D6 needs a go of its own.
 
@@ -76,7 +76,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Where the tools are
 
-- kirimasim 0.7.4 is pinned, as in the template: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
+- kirimasim 0.7.5 is pinned: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
 - kirimasim-regress at the commit of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The commands `vplan check` and `vplan export` need it.
 - UVM 2020.3.2 comes with `python3 scripts/dv.py fetch-uvm`. The trials with UVM pass on Linux and macOS in CI, and on a Mac by hand.
 - Both formal checkers and kirimasim-unr, at the commits of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The [guide](docs/guide/formal-tools.md) says how to build them. The checks `formal` and `unr` need them.

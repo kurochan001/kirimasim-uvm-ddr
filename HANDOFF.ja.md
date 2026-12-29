@@ -30,7 +30,7 @@ D0 は終わりました。
 - [計画](docs/ddr/PLAN.ja.md)の第 2 版。テンプレートからここへ移しました。
 - 3 つの[試行](docs/notes/d0-trials.ja.md)：端子、ページに分けた DRAM の内容、2 つのクロックのアサーション。検査 `sims` が、短くした形の `d0_pins`、`d0_pages`、`d0_two_clocks`、`d0_gaps` を動かします。
 
-検査は、最初の [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) で ubuntu-24.04 と macos-26 の両方に合格しました。使ったのは UVM 2020.3.2 と kirimasim 0.7.1 です。2026-12-27 に、計画の質問 6 のとおり、テンプレートに続いて kirimasim 0.7.4 に移しました（[確認結果](docs/notes/kirimasim-0.7.4.ja.md)）。0.7.4 でも、両方の環境で検査に[合格しました](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281)。スクリプトと共通の部品は、それ以外は `4f01bf7` のままです。テンプレートのその後の変更は取り込んでいません。
+検査は、最初の [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) で ubuntu-24.04 と macos-26 の両方に合格しました。使ったのは UVM 2020.3.2 と kirimasim 0.7.1 です。2026-12-27 に、計画の質問 6 のとおり、テンプレートに続いて kirimasim 0.7.4 に移しました（[確認結果](docs/notes/kirimasim-0.7.4.ja.md)）。0.7.4 でも、両方の環境で検査に[合格しました](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281)。2026-12-29 には [0.7.5](docs/notes/kirimasim-0.7.5.ja.md) に移しました。スクリプトと共通の部品は、それ以外は `4f01bf7` のままです。テンプレートのその後の変更は取り込んでいません。
 
 D1 は終わりました。2026-12-27 に、保守者が、5.3 節の数値をその節が挙げる 2 つの文書と比べ、仕様書、検証項目表、計画のワークブックを読んで、`b02cb0d` の時点の 3 つを承認しました。2026-12-29 に、その後の変更もすべて承認しました（[質問票](docs/notes/questions.ja.md#読んで承認が要るもの)の A-01 から A-03）。仕様書の 37 か所、要求 23 件、検証項目 59 件、注記 4 件、計画のワークブックの 29 行です。5.3 節の表の数値とリセット値は、この中にありません。いま `draft` の行はありません。変えた行は、承認を受け直します。D1 の成果物は次のとおりです。
 
@@ -59,7 +59,7 @@ D1 は終わりました。2026-12-27 に、保守者が、5.3 節の数値を�
 
 ## 次の作業
 
-1. D6 でカバレッジを測る前に、kirimasim 0.7.5 へ移ります（[Q-39](docs/notes/questions.ja.md#決めること)）。2026-12-29 に、保守者が開始を了承しました。0.7.5 では[不足 1 と 3](docs/notes/d0-trials.ja.md#不足) がなくなっているので、検査 `d0_gaps` の期待する結果も変えます。
+1. Linux で、kirimasim 0.7.5 の検査を動かします。2026-12-29 に 0.7.5 へ移り、macOS では 0.7.4 と同じ結果でした（[確認結果](docs/notes/kirimasim-0.7.5.ja.md)）。CI のジョブは、`918f4ce` から、コードとは関係のない理由で始まっていません。始まるようになったら、CI と Formal を動かし直します。
 2. 検証環境で、モデルかチェッカーに誤りが見つかったら、その部分の担当のセッションが直します。D4 の 2 つのセッションは分けたままにします（[決まり](AGENTS.ja.md#だれが何を見てよいか)）。どちらも、`rtl/`、`tests/sims/mc/`、D2 の記録、レビューの依頼、レビューの記録、互いのファイルを読みません。D0 と D1 のセッションは、D4 のどちらの部分も行いません。
 3. D6 には、別の了承が要ります。
 
@@ -76,7 +76,7 @@ D1 は終わりました。2026-12-27 に、保守者が、5.3 節の数値を�
 
 ## ツールの場所
 
-- kirimasim は、テンプレートと同じ 0.7.4 に固定しています。Linux x86-64 と macOS arm64 のリリースのアーカイブを使います。実行ファイルは、変数 `KIRIMASIM` で指定します。
+- kirimasim は 0.7.5 に固定しています。Linux x86-64 と macOS arm64 のリリースのアーカイブを使います。実行ファイルは、変数 `KIRIMASIM` で指定します。
 - kirimasim-regress は、[tools.lock.json](tools.lock.json) のコミットで、`KIRIMA_TOOLS` が示すディレクトリに置きます。`vplan check` と `vplan export` に必要です。
 - UVM 2020.3.2 は `python3 scripts/dv.py fetch-uvm` で取得します。UVM を使う試行は、CI の Linux と macOS、手元の Mac で合格しています。
 - フォーマルのチェッカー 2 つと kirimasim-unr は、[tools.lock.json](tools.lock.json) のコミットで、`KIRIMA_TOOLS` が示すディレクトリに置きます。ビルドの方法は[ガイド](docs/guide/formal-tools.ja.md)にあります。検査 `formal` と `unr` に必要です。

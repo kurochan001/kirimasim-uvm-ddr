@@ -647,11 +647,11 @@ There is one entry point, `scripts/dv.py` (Python 3.11 or later). It uses the st
 
 ### 13.1 tools.lock.json
 
-The exact revisions are in [tools.lock.json](../tools.lock.json). The [0.7.4 record](notes/kirimasim-0.7.4.md) lists the checks repeated on 2026-12-27.
+The exact revisions are in [tools.lock.json](../tools.lock.json). The [0.7.5 record](notes/kirimasim-0.7.5.md) lists the checks repeated on 2026-12-29.
 
 | Tool | Pin | How to check |
 | --- | --- | --- |
-| kirimasim | [v0.7.4](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.4) (`52b90da9e71d`). Use the same commit for `tools/merge_coverage.py`, which is available in the source checkout | Release SHA256SUMS for Linux x86-64 and macOS arm64, then `kirimasim --version` |
+| kirimasim | [v0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5) (`632a8c0b9fe9`). Use the same commit for `tools/merge_coverage.py`, which is available in the source checkout | Release SHA256SUMS for Linux x86-64 and macOS arm64, then `kirimasim --version` |
 | UVM | Accellera UVM 2020.3.2. Archive SHA-256 `4664ac01…15eb`, Apache-2.0 (as recorded in kirimasim-uvm-tests's `third_party/uvm.lock`). Accellera's site is the only source found: the tags of `accellera-official/uvm-core` on GitHub ended at 2020.3.1 on 2026-12-19 | SHA-256 of the fetched archive |
 | kirimasim-regress | `ee3f6af` | Commit |
 | kirimasim-unr | `c29566a` | Commit |
@@ -669,7 +669,7 @@ The exact revisions are in [tools.lock.json](../tools.lock.json). The [0.7.4 rec
 | `nightly.yml` | Every night. In a project only when its variable `NIGHTLY` is `on` | The whole regression with new seeds, the evidence, the formal checks, kirimasim-unr on the missed points, the report as an artifact |
 | `kirimasim-main.yml` | Weekly. In a project only when its variable `KIRIMASIM_MAIN` is `on` | The self-tests of the parts, and the functional tests with the evidence, on kirimasim's latest `main`, to find changes in kirimasim early. The examples of the tool gaps run last, and a change there does not fail the workflow |
 
-- The kirimasim release is installed with the action in kirimasim's `setup/` (kirimasim's USER_MANUAL, "Use a release in CI"), pinned twice: the action as `kurochan001/kirimasim/setup@v0.7.4`, and the release with `version: 0.7.4`, because the action's `version` defaults to `latest`.
+- The kirimasim release is installed with the action in kirimasim's `setup/` (kirimasim's USER_MANUAL, "Use a release in CI"), pinned twice: the action as `kurochan001/kirimasim/setup@v0.7.5`, and the release with `version: 0.7.5`, because the action's `version` defaults to `latest`.
 - CI caches the UVM archive under its SHA-256, so that a run does not depend on the download site each time.
 - The [CI diagram](manual/USER_MANUAL.md#run-every-check) shows how the checks are split. `formal.yml` and `nightly.yml` get the checkers from one action, `.github/actions/checkers`.
 - The Formal workflow caches both executables and Z3. The cache key includes both checker revisions and the versions of CaDiCaL and Z3.

@@ -125,15 +125,15 @@ def d0_two_clocks(work: Path) -> list[str]:
 
 
 def d0_gaps(work: Path) -> list[str]:
-    """The three gaps of the record. One that has gone is reported too, so that the record can change."""
+    """The three gaps of the record. From kirimasim 0.7.5 on, the examples of the gaps 1 and 3 run and check their results. Gap 2 is
+    refused. If it goes, that is reported too, so that the record can change."""
     reasons = []
-    for name, wanted, message in (
-            ("gap_strobe_clock", 3, "a strength net operand must be read-only"),
-            ("gap_property_delay", 2, "cannot reference local variable 'due'"),
-            ("gap_page_array", 2, "unsupported: type 'logic[15:0]$[0:1023]'")):
-        code, log, _ = simulate(work, f"d0_{name}", [f"{TRIALS}/{name}.sv"])
-        if code != wanted or message not in log:
-            reasons.append(f"{name}: expected the exit code {wanted} and {message!r}, got the exit code {code}")
+    for name in ("gap_strobe_clock", "gap_page_array"):
+        reasons += [f"{name}: {reason}" for reason in counted(work, f"d0_{name}", [f"{TRIALS}/{name}.sv"])]
+    name, message = "gap_property_delay", "cannot reference local variable 'due'"
+    code, log, _ = simulate(work, f"d0_{name}", [f"{TRIALS}/{name}.sv"])
+    if code != 2 or message not in log:
+        reasons.append(f"{name}: expected the exit code 2 and {message!r}, got the exit code {code}")
     return reasons
 
 

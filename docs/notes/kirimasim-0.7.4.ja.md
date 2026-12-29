@@ -2,7 +2,7 @@
 
 [English](kirimasim-0.7.4.md) · 英語版が正本です。日英が食い違うときは英語版に従います。
 
-2026-12-27 に、kirimasim 0.7.4、UVM 2020.3.1、kirimasim-regress ee3f6af で実行しました。
+2026-12-27 に、kirimasim 0.7.4、UVM 2020.3.1、kirimasim-regress ee3f6af で実行しました。その後、固定版は [0.7.5](kirimasim-0.7.5.ja.md) に移りました。
 
 2026-12-27、保守者の依頼で、テンプレートの固定版を 0.7.1 から [0.7.4](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.4) に移しました。リリースの実行ファイルと、カバレッジを統合するソースは、どちらもコミット `52b90da9e71d` です。ハッシュの全体は [tools.lock.json](../../tools.lock.json) にあります。1 つ前の確認は [0.7.1 の確認結果](kirimasim-0.7.1.ja.md)です。
 

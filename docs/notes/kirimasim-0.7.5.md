@@ -1,0 +1,53 @@
+# Checking kirimasim 0.7.5
+
+[日本語](kirimasim-0.7.5.ja.md) · This English text is the main version; where the two differ, this text holds.
+
+Run on 2026-12-29 with kirimasim 0.7.5, UVM 2020.3.2 and kirimasim-regress ee3f6af.
+
+On 2026-12-29 this project moved from 0.7.4 to [0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5), after D5 and before the coverage of D6 ([Q-39](questions.md#decisions)). The template still has 0.7.4. The release binary and the source of the coverage merger come from commit `632a8c0b9fe9`. The complete hashes are in [tools.lock.json](../../tools.lock.json). The [check of 0.7.4](kirimasim-0.7.4.md) is the one before.
+
+## What changed
+
+| Area | What to know |
+| --- | --- |
+| Gaps of this project | [Gap 1 and gap 3](d0-trials.md#gaps) are gone, and gap 2 is as before. `d0_gaps` expects that now |
+| Tool gaps of the template | The slices of G1 go into an open array. G3 and G25 are still refused, with the same messages ([tool gaps](tool-gaps.md)) |
+| Workarounds | Those in the models and in the bench stay. They work with every version |
+| Random values | The release notes say that some seeds give other values, where a constraint has signed and unsigned operands of different widths. No run of the regression shows this ([below](#results-on-macos-arm64)) |
+| Coverage files | Each bin has its name in the file now. Nothing else in the files of the regression is different |
+
+## Results on macOS arm64
+
+A Mac with 18 processors and Python 3.12. A session of Codex ran the checks of another commit with 0.7.4 at the same time, so the times say nothing about the speed of the versions.
+
+| Check | Result |
+| --- | --- |
+| Release files | Both downloaded archives, Linux x86-64 and macOS arm64, matched the published SHA-256 sums. Only the macOS executable ran here |
+| `dv.py vplan check` | Both workbooks have no error and no warning. Only the version of the simulator changed in the sheet `environment` of the plan |
+| `tests/sims/run.py` | All simulations but `d0_gaps` passed as they were. `d0_gaps` reported that two gaps have gone, as it should |
+| The repaired constructs | The examples check their results now, and fail with 0.7.4. Variants that have to fail did fail: for gap 1 an assertion that is always false failed at each rising edge of the strobe and at no other time, for gap 3 a page that is written twice was reported. For G1 the CRC of two slices is that of a calculation in Python |
+| [M0 trials](m0-probes.md) and [D0 trials](d0-trials.md) | All pass. The trial with two clocks reports each planted bug as often as with 0.7.4 |
+| Functional regression | All 107 simulations passed on the first attempt. The RTL, the bench, the tests and the seeds were those of the [last regression with 0.7.4](d5-bench.md#functional-regression-on-de4df7e) |
+| Comparison with 0.7.4, run by run | All 107 logs are the same, but for their first line, which names the version, and for paths. Each bin, each cover and each point of the code has the same count in every run |
+| Coverage of all runs together | The same: lines 898 of 901, branches 565 of 568, toggles 15,866 of 16,772, covergroups 103 of 131, covers of the RTL 17 of 70 |
+| Exact limits | `check_ddr_limits.py` passes: LIM-05 at both speeds, and 20 pairs for TRP_MRS at each speed |
+
+## When changing the pin
+
+1. Verify both archives. Update the version, tag, commit and hashes together in the lock file.
+2. Update the setup step and the source checkout of each workflow. The workflow tests compare these with the lock.
+3. With the plan workbook closed, run `python3 scripts/dv.py vplan sources`, `python3 scripts/dv.py vplan check` and `python3 scripts/dv.py vplan export`. Review the TOML diff with the workbook.
+4. Run `python3 tests/sims/run.py --only gaps d0_gaps --out work/gaps` and `python3 docs/notes/m0-probes/run.py --out work/m0`. When an example that was refused runs now, try variants that have to fail before you change the expected result.
+5. Run the regression, `python3 scripts/dv.py regress --tag functional --out work/full`, with `--evidence` and `--formal` as soon as items of the table rest on them. Compare its logs and its coverage with those of the last version, run by run. Run nothing else beside the formal checks.
+6. Run `python3 tools/check_docs.py`. It lists the documents that were checked with another version. Change the line `Checked with` of a document only after its commands have run again.
+7. Record what ran, and what could not run.
+
+## Not confirmed
+
+| What | How to check it |
+| --- | --- |
+| The planted bugs and the formal targets with 0.7.5 | `python3 tools/local_ci.py` runs them before the push |
+| Linux x86-64 with 0.7.5. Only the checksum of the archive was compared | `ci.yml` and `formal.yml` run there after the push, as soon as their jobs start again. Those of the last two pushes did not start, for a reason that has nothing to do with the code |
+| `dv.py unr` with 0.7.5. The project has no point for it yet | The first analysis of missed coverage in D6 |
+| Whether a cast of a difference such as `longint'(value - low[31:0])` has to be computed with 32 or with 64 bits. 0.7.4 and 0.7.5 give -1 for 1 - 2, and so does Verilator 5.054. Nobody has compared this with the text of IEEE 1800-2023. The bench uses a variable of 32 bits instead | Read the clause on casts |
+| The other documents that `check_docs.py` lists | As in step 6 |

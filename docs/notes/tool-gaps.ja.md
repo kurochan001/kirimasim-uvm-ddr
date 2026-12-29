@@ -2,17 +2,19 @@
 
 [English](tool-gaps.md) · 英語版が正本です。日英が食い違うときは英語版に従います。
 
-確認した版：kirimasim 0.7.4。
+確認した版：kirimasim 0.7.5。
 
 2026-12-22 に [Linux x86-64 用の 0.7.1](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.1)（`e7a1e0c8ec14`）で再確認しました。0.7.0 で失敗した再現例のうち、G8 と G10〜G17 の 9 件が動きました。残る 6 件は、この版でも動きませんでした。G23 は 0.7.1 で新しく見つけました。
 
 2026-12-27 に [Linux x86-64 用の 0.7.4](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.4)（`52b90da9e71d`）で再確認しました。G4、G6、G7、G9、G23 の再現例と、スライスを除く G1 が動きました。失敗するはずの変種は、予想したエッジで失敗しました。G3、G25、G1 のスライスは、今も終了値 2 で、下記の診断が出ます。題材の設計と環境にある回避策は残します。どの版でも動き、変えると回帰の全体をやり直すことになるからです。新しく書くコードでは、これらの書き方をそのまま使えます。
 
-G2 は macOS 用のアーカイブ、G5 は別の検査器、G18〜G22 は kirimasim-unr、G24 と G26〜G29 はもう 1 つの検査器の制約です。表では[固定版](../../tools.lock.json)での結果と、Issue の状態を分けました。Issue の状態は、kirimasim のものが 2026-12-27、ほかが 2026-12-23 の時点です。表の後に発見時の症状と回避策を残しています（[計画](../PLAN.ja.md)の原則 6）。ほかのリポジトリへの Issue は保守者の承認後に提出します。
+2026-12-29 に [macOS arm64 用の 0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5)（`632a8c0b9fe9`）で再確認しました。G1 のスライスも動きました。G3 と G25 は、今も終了値 2 で、同じ診断が出ます。ほかの再現例は、0.7.4 と同じく動きます。
+
+G2 は macOS 用のアーカイブ、G5 は別の検査器、G18〜G22 は kirimasim-unr、G24 と G26〜G29 はもう 1 つの検査器の制約です。表では[固定版](../../tools.lock.json)での結果と、Issue の状態を分けました。Issue の状態は、kirimasim の #242、#299、#349 が 2026-12-29、kirimasim のほかの Issue が 2026-12-27、残りが 2026-12-23 の時点です。表の後に発見時の症状と回避策を残しています（[計画](../PLAN.ja.md)の原則 6）。ほかのリポジトリへの Issue は保守者の承認後に提出します。
 
 | 不足 | 初めて確認した版 | 固定版での結果 | Issue |
 | --- | --- | --- | --- |
-| G1 DPI-C のオープン配列に渡す動的配列とキュー | kirimasim 0.6.2 | 0.7.4 で動作（配列のスライスを除く） | [kirimasim #242](https://github.com/kurochan001/kirimasim/issues/242) 解決済み |
+| G1 DPI-C のオープン配列に渡す動的配列とキュー | kirimasim 0.6.2 | 0.7.4 で動作。配列のスライスは 0.7.5 で動作 | [kirimasim #242](https://github.com/kurochan001/kirimasim/issues/242) 解決済み |
 | G2 macOS 用アーカイブが `svdpi.h` の関数を公開していない | kirimasim 0.6.2 の macOS arm64 用アーカイブ | 0.7.0 で解消 | [kirimasim #289](https://github.com/kurochan001/kirimasim/issues/289) 解決済み |
 | G3 アンパック構造体のキューの配列 | kirimasim 0.7.0 | 未対応 | [kirimasim #299](https://github.com/kurochan001/kirimasim/issues/299) 未解決 |
 | G4 並行アサーションの中の、変数による添字 | kirimasim 0.7.0 | 0.7.4 で動作 | [kirimasim #228](https://github.com/kurochan001/kirimasim/issues/228) 解決済み |
@@ -50,9 +52,9 @@ G1 と G2 は `python3 docs/notes/m0-probes/run.py --out work/gap-dpi --only dpi
 
 2026-12-19 に [M0 の試行](m0-probes.ja.md#dpi-c-のオープン配列)で見つけました。
 
-- 0.7.4 では、動的配列とキューを渡せます。`'{1, 2, 3}` の CRC-32C は、どちらも `f130f21e` です。空の配列と 4096 バイトの配列でも、正しい値になりました。`data[0:2]` のような固定長の配列のスライスは、今も拒否され、終了値 2 で `unsupported: DPI-C open array actual without fixed unpacked storage (not implemented yet)` と表示します。大きさを決めない `output` には、動的配列もキューも渡せません。メッセージは根拠に IEEE 1800-2023 の 7.7 節を挙げますが、規格の本文とは比べていません。
+- 0.7.4 では、動的配列とキューを渡せます。`'{1, 2, 3}` の CRC-32C は、どちらも `f130f21e` です。空の配列と 4096 バイトの配列でも、正しい値になりました。0.7.5 では、固定長の配列のスライスも渡せます。`'{1, 2, 3, 4}` の `data[0:2]` は `f130f21e`、`data[1:3]` は `dc76cef1` で、どちらも 3 バイトの CRC-32C です。0.7.4 はスライスを拒否し、終了値 2 で `unsupported: DPI-C open array actual without fixed unpacked storage (not implemented yet)` と表示します。大きさを決めない `output` には、動的配列もキューも渡せません。メッセージは根拠に IEEE 1800-2023 の 7.7 節を挙げますが、規格の本文とは比べていません。
 - 0.7.1 までは、動的配列やキューを[オープン配列](../GLOSSARY.ja.md#open-array)に渡すと、同じように終わりました。
-- 再現例：スライスは [gap_slice.sv](m0-probes/dpi_arrays/gap_slice.sv)。試行 `dpi_arrays` は、この診断と、[gap_dynamic.sv](m0-probes/dpi_arrays/gap_dynamic.sv) と [gap_queue.sv](m0-probes/dpi_arrays/gap_queue.sv) の値を調べます。
+- 再現例：スライスは [gap_slice.sv](m0-probes/dpi_arrays/gap_slice.sv)。ほかの 2 つは [gap_dynamic.sv](m0-probes/dpi_arrays/gap_dynamic.sv) と [gap_queue.sv](m0-probes/dpi_arrays/gap_queue.sv)。試行 `dpi_arrays` は、3 つの値を調べます。
 - 影響：参照モデル（計画の 7.4 節）は、1 から 4096 バイトのデータを受け取ります。
 - スライスと、前の版での回避策：最大の大きさの固定長の配列を渡し、長さを別の引数で渡します。固定長の配列は入力も出力も動きます。cmd_dma の参照モデルは、M2 からこの方法で、4096 バイトの配列を使ってデータを受け取ります。
 
@@ -72,7 +74,7 @@ G1 と G2 は `python3 docs/notes/m0-probes/run.py --out work/gap-dpi --only dpi
 
 2026-12-19、cmd_dma のテストベンチを書いているときに見つけました。
 
-- 起きること：アンパック構造体のキューを要素に持つ固定長の配列があると、シミュレーションの前に、終了値 2 で止まります。0.7.4 のメッセージは `unsupported: a fixed-size array of queues of unpacked structures (not implemented yet)` です。0.7.1 までは、構造体の名前だけが出ました。次のものはどれも動きます。その構造体の変数、構造体のキュー 1 つ、`int` のキューの配列、パック構造体のキューの配列、クラスのハンドルのキューの配列です。2026-12-20 にもう一度試しました。固定長の配列の中では、この構造体の動的配列と連想配列も拒否されます。別の構造体のメンバーにした、この構造体のキューも同じです。キューを要素に持つ動的配列と連想配列は動きます。
+- 起きること：アンパック構造体のキューを要素に持つ固定長の配列があると、シミュレーションの前に、終了値 2 で止まります。0.7.4 からのメッセージは `unsupported: a fixed-size array of queues of unpacked structures (not implemented yet)` です。0.7.1 までは、構造体の名前だけが出ました。次のものはどれも動きます。その構造体の変数、構造体のキュー 1 つ、`int` のキューの配列、パック構造体のキューの配列、クラスのハンドルのキューの配列です。2026-12-20 にもう一度試しました。固定長の配列の中では、この構造体の動的配列と連想配列も拒否されます。別の構造体のメンバーにした、この構造体のキューも同じです。キューを要素に持つ動的配列と連想配列は動きます。
 - 再現例：[array_of_queues.sv](tool-gaps/array_of_queues.sv)。
 - 影響：スコアボードでは、期待するトランザクションのキューをチャネルごとに持つことがよくあります。
 - 回避策：メンバーがすべて整数型なら、パック構造体にします。`tests/sims/dma/tb_dma.sv` ではこうしています。
@@ -287,7 +289,7 @@ G1 と G2 は `python3 docs/notes/m0-probes/run.py --out work/gap-dpi --only dpi
 
 - 起きること：クラスに `rand bit [127:0] data` があると、シミュレーションの前に終了値 2 で終わり、`unsupported: rand variable wider than 64 bits (not implemented yet)` を出します。この幅の coverpoint に `default` の bin を書いたときも、同じ種類のメッセージが出ます。
 - 再現例：[wide_random.sv](tool-gaps/wide_random.sv)。
-- 0.7.4 での確認：2026-12-27 に Linux x86-64 で試しました。どちらも、まだ断られます。
+- その後の確認：0.7.4 は 2026-12-27 に Linux x86-64 で、0.7.5 は 2026-12-29 に macOS arm64 で試しました。どちらも、まだ断られます。
 - 影響：`scripts/new_agent.py` は、64 ビットを超える信号を受け付けません。
 - 回避策：`rand bit [63:0] data[2]` のように、64 ビット以下のワードの乱数の配列にして、ドライバでつなぎます。2026-12-23 に 0.7.1 で試しました。
 
