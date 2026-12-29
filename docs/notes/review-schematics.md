@@ -1,4 +1,4 @@
-# Review of the four RTL schematics
+# Review of the RTL schematics
 
 [日本語](review-schematics.ja.md) · The English version is the reference.
 
@@ -56,3 +56,31 @@ The two missed checks are fixed. The changes for points 3–5 cover the earlier 
 - The [generated check](../../tools/local_ci.py) at lines 158–159 failed when I removed the SVG, the script or both. Restoring them gave a pass.
 - The notes on coincident lines and FIFO sizes agree with the RTL. The manual's pin matches doctor. The handoff points to the commands and excludes both reviews from the D4 sessions. In a fresh local clone of the pinned extension I ran the documented npm command with the offline cache. The elkjs version and licence matched the lock. All four SVGs regenerated there matched the committed files byte for byte.
 - I used macOS arm64, kirimasim 0.7.5 and Node.js 26.13.1. The trials and logs are in `work/review-172bc60/`. I did not repeat full CI or test Linux. The same commands and file comparison can be run there.
+
+## Third look on 2026-12-29
+
+Codex · `3bf61387fedfc76f6892bb78b7968ae217eb4143` · Point 6 is resolved in `98884d3`. The [D2 record](d2-rtl.md#schematics) now names the schematic command within `generated` and says that the order of nodes and wires counts.
+
+I found no missing design connection in the three additional drawings. The three alternative texts agree with the RTL. I suggest one clarification in the accompanying text.
+
+### 7. Why overflow stands alone
+
+[D2 line 41](d2-rtl.md#schematics) correctly shows `overflow` without a wire. “Only the properties use it” would be more precise than “only assertions use it”. [mc_errlog.sv](../../rtl/mc_errlog.sv) lines 99, 102 and 116 use it in an assumption, an assertion and a cover. It already has no edge in the unfiltered graph. In contrast, `overflow_clear` feeds only the checking logic at lines 67 and 95. Its edges disappear with that logic and the filter removes the port. [ddr_mc.sv](../../rtl/ddr_mc.sv) lines 111 and 236–240 connect both inputs to the register block. The functional output `overflow_set` is present in the drawing. No change to the diagram is needed.
+
+### Comparison and observations
+
+| Block | Nodes / edges before filtering | Drawn | Clock marks | Junctions |
+| --- | --- | --- | --- | --- |
+| [mc_bank](../diagrams/mc_schematic_mc_bank.svg) | 56 / 141 | 36 / 53 | 5 | 21 |
+| [mc_refresh](../diagrams/mc_schematic_mc_refresh.svg) | 43 / 102 | 30 / 52 | 3 | 19 |
+| [mc_errlog](../diagrams/mc_schematic_mc_errlog.svg) | 47 / 100 | 30 / 43 | 4 | 16 |
+
+I inspected separate copies cut before the property markers at lines 80, 60 and 60 respectively. After excluding just the now isolated `overflow_clear`, the nodes and edges matched the filtered graphs, including widths and multiplicities. I compared drivers and feedback with the RTL, rendered all three SVGs with WebKit and checked labels, pins, line endpoints, bends, widths, clock marks and junctions. No junction joined different sources.
+
+I also drove the blocks independently for nine cycles between resets in `observe.sv`. The run ended with `$finish` at 120 ns, exit 0 and zero assertion failures.
+
+- [mc_bank.sv](../../rtl/mc_bank.sv) lines 48–76. During operation, each `_left` is the old wait less four slots, floored at zero. Each applicable `_new` is the command phase plus the limit less four. The register takes the maximum. On a READ the PRECHARGE wait took the remaining 14 slots over the new 3. A WRITE later raised it from a remaining 2 to 21. READ and WRITE share the column wait.
+- [mc_refresh.sv](../../rtl/mc_refresh.sv) lines 33–56. With TREFI set to two cycles, a tick raised the debt to one. After disable, `close` stopped the ticks once work ended. Paying the debt left `run` high through `after_q` until `rested` was sampled high.
+- [mc_errlog.sv](../../rtl/mc_errlog.sv) lines 37–57. When a refused read followed a logged write error, the log kept the write error. Clearing VALID with simultaneous read and write errors made room for the read and asserted `overflow_set`. The four fields survived a later clear. This agrees with specification 6.3#3–6.
+
+On macOS arm64 with kirimasim 0.7.5 and Node.js 26.13.1, all seven regenerated SVGs matched byte for byte and all ten schematic tests passed. In copies, dropping the `act_new` input to the wait register, removing `after_q` from `run`, or feeding either overflow input into `room` made `--check` return 1 in each case. Restoring the sources gave 0. The trials are in `work/review-3bf6138/`. This was a review of the diagrams. I did not repeat full CI, formal proofs or Linux runs. The same comparisons can be run on Linux.
