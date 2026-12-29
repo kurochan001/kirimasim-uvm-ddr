@@ -92,6 +92,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 - kirimasim-regress at the commit of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The commands `vplan check` and `vplan export` need it.
 - UVM 2020.3.2 comes with `python3 scripts/dv.py fetch-uvm`. The trials with UVM pass on Linux and macOS in CI, and on a Mac by hand.
 - Both formal checkers and kirimasim-unr, at the commits of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The [guide](docs/guide/formal-tools.md) says how to build them. The checks `formal` and `unr` need them.
+- kirimasim-vscode at the commit of [tools.lock.json](tools.lock.json), in the same directory, and Node.js. Only `scripts/schematic.py` needs them, to draw the [schematics](docs/notes/d2-rtl.md#schematics) again after a change of the RTL. The check `generated` needs neither.
 
 ## Questions for the maintainer
 

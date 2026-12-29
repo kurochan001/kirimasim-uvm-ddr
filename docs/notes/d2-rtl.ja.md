@@ -36,6 +36,28 @@ D4 で DRAM のモデルと `ddr_rules` を書くセッションは、このペ�
 | 5 | `mc_dfi` | コマンドを位相に置く。データの最初のスロットの 1 サイクル前に、`mc_axi` からラインを取り出す | コマンドを位相に置き、データが来る時刻を PHY に知らせる |
 | 6 | `mc_axi` | ラインの置き場所が空く | PHY からラインを受け、同じ ID のより古いバーストが残っていなければ、ビートを送る |
 
+### 回路図
+
+`scripts/schematic.py` が RTL から描いた図です。両端の丸い枠はポート、青い枠はレジスタで、下にクロックが入ります。黒い枠は、記憶を持たない信号です。太い線は 2 ビット以上です。アサーションだけが使うレジスタは省きました。`mc_map` の `clk` と `rst_n` も、ほかに使うものがないので省いています。
+
+`mc_map`（ラインの場所）：
+
+![mc_map の回路図。line と mode から、レジスタを通らずに、バンクグループ、バンク、行、列ができる](../diagrams/mc_schematic_mc_map.svg)
+
+`mc_init`（ソフトウェアのコマンド）：
+
+![mc_init の回路図。5 つのレジスタがコマンド、バンク、アドレス、残りの待ちを持ち、残りの待ちから busy ができる](../diagrams/mc_schematic_mc_init.svg)
+
+`mc_stats`（5 つのカウンタ）：
+
+![mc_stats の回路図。5 つのカウンタが同じ clear を受け、それぞれの出来事を数える](../diagrams/mc_schematic_mc_stats.svg)
+
+`sync_fifo`（`mc_axi` が 2 つ使うバッファ）：
+
+![sync_fifo の回路図。メモリ、2 つのポインタ、個数があり、個数から full と empty ができる](../diagrams/mc_schematic_sync_fifo.svg)
+
+kirimasim が RTL を読んで信号のつながりを書き出し、kirimasim-vscode 0.1.0 の機能で配置しました。検査 `generated` は、いま kirimasim が読み取る内容と、図の元になった内容を比べます。このため、図が RTL より古いまま残ることはありません。kirimasim が RTL を正しく読んだかどうかは、この検査では分かりません。
+
 ## 仕様書が設計に任せている点
 
 | 点 | 選んだこと |

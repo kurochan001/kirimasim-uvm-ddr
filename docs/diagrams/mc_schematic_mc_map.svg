@@ -1,0 +1,66 @@
+<!-- Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<!-- Made by scripts/schematic.py from mc_map, not by hand. Graph cd233e238d47e2e23dfc62ec27ef658c19eab0443b619778baa3f28f8f033187, drawing a651201e8f3dd25bee603ca6b00819d69cc4104cc2dacda7a9b6d09692373a1f -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 251 229" width="251" height="229" role="img" aria-label="Schematic of mc_map" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+<rect width="251" height="229" fill="#ffffff"/>
+<g transform="translate(12,12)">
+<polyline points="58,118.7 68,118.7 68,85.3 99.3,85.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<circle cx="68" cy="118.7" r="2.2" fill="#8a8f98"/>
+<circle cx="68" cy="85.3" r="2.2" fill="#8a8f98"/>
+<polyline points="58,118.7 68,118.7 68,181.3 99.3,181.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="58,118.7 68,118.7 68,33.3 98,33.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="58,74.7 78,74.7 78,128 98,128" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<circle cx="78" cy="74.7" r="2.2" fill="#8a8f98"/>
+<circle cx="78" cy="128" r="2.2" fill="#8a8f98"/>
+<polyline points="58,74.7 99.3,74.7" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="58,74.7 99.3,74.7" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="58,74.7 78,74.7 78,170.7 99.3,170.7" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="58,74.7 78,74.7 78,170.7 99.3,170.7" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="58,74.7 78,74.7 78,170.7 99.3,170.7" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="58,74.7 78,74.7 78,22.7 98,22.7" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="58,74.7 78,74.7 78,22.7 98,22.7" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="136,128 176,128" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="133.3,80 176,80" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="133.3,176 176,176" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="136,28 176,28" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<g transform="translate(12,106.7)">
+<rect width="46" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">mode</text>
+</g>
+<g transform="translate(12,62.7)">
+<rect width="46" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">line</text>
+</g>
+<g transform="translate(176,164)">
+<rect width="34" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">bg</text>
+</g>
+<g transform="translate(176,68)">
+<rect width="34" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">ba</text>
+</g>
+<g transform="translate(176,116)">
+<rect width="38" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">row</text>
+</g>
+<g transform="translate(176,16)">
+<rect width="38" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">col</text>
+</g>
+<g transform="translate(98,116)">
+<rect width="38" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">row</text>
+</g>
+<g transform="translate(99.3,64)">
+<rect width="34" height="32" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">ba</text>
+</g>
+<g transform="translate(99.3,160)">
+<rect width="34" height="32" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">bg</text>
+</g>
+<g transform="translate(98,12)">
+<rect width="38" height="32" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">col</text>
+</g>
+</g>
+</svg>

@@ -1,0 +1,125 @@
+<!-- Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<!-- Made by scripts/schematic.py from mc_stats, not by hand. Graph e4c04ca68f813717158eeafd66046d157aa9dacfbfcb0db5f1e01364226a277c, drawing 21ab4970f1ba61b1028d2c06eed6e4b136b27984ee5c75877097706bfa2680fb -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 439 528" width="439" height="528" role="img" aria-label="Schematic of mc_stats" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+<rect width="439" height="528" fill="#ffffff"/>
+<g transform="translate(12,12)">
+<polyline points="80,299.6 90,299.6 90,203.6 176.5,203.6 176.5,174" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="90" cy="299.6" r="2.2" fill="#8a8f98"/>
+<circle cx="90" cy="203.6" r="2.2" fill="#8a8f98"/>
+<polyline points="80,299.6 90,299.6 90,98 176.5,98 176.5,78" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,299.6 90,299.6 90,395.6 178.2,395.6 178.2,375.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="90" cy="395.6" r="2.2" fill="#8a8f98"/>
+<polyline points="80,299.6 185.5,299.6 185.5,279.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,299.6 90,299.6 90,491.6 180,491.6 180,471.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,165.2 110,165.2 110,134.4 139,134.4" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="110" cy="165.2" r="2.2" fill="#8a8f98"/>
+<circle cx="110" cy="134.4" r="2.2" fill="#8a8f98"/>
+<polyline points="80,165.2 110,165.2 110,38.4 139,38.4" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,165.2 110,165.2 110,322.8 137.2,322.8" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="110" cy="322.8" r="2.2" fill="#8a8f98"/>
+<polyline points="80,165.2 110,165.2 110,226.8 130,226.8" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="110" cy="226.8" r="2.2" fill="#8a8f98"/>
+<polyline points="80,165.2 110,165.2 110,418.8 135.5,418.8" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,209.2 100,209.2 100,147.6 139,147.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="100" cy="209.2" r="2.2" fill="#8a8f98"/>
+<circle cx="100" cy="147.6" r="2.2" fill="#8a8f98"/>
+<polyline points="80,209.2 100,209.2 100,51.6 139,51.6" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,209.2 100,209.2 100,336 137.2,336" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="100" cy="336" r="2.2" fill="#8a8f98"/>
+<polyline points="80,209.2 100,209.2 100,240 130,240" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="100" cy="240" r="2.2" fill="#8a8f98"/>
+<polyline points="80,209.2 100,209.2 100,432 135.5,432" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,121.2 139,121.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,25.2 139,25.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,349.2 137.2,349.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,253.2 130,253.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="80,445.2 135.5,445.2" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="214,141 291,141" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="214,141 224,141 224,184 129,184 129,160.8 139,160.8" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="214,45 291,45" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="214,45 224,45 224,88 129,88 129,64.8 139,64.8" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="219.2,342.6 291,342.6" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="219.2,342.6 229.2,342.6 229.2,385.6 127.2,385.6 127.2,362.4 137.2,362.4" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="241,246.6 291,246.6" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="241,246.6 251,246.6 251,289.6 120,289.6 120,266.4 130,266.4" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="224.5,438.6 291,438.6" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="224.5,438.6 234.5,438.6 234.5,481.6 125.5,481.6 125.5,458.4 135.5,458.4" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<g transform="translate(42,287.6)">
+<rect width="38" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">clk</text>
+</g>
+<g transform="translate(27,153.2)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rst_n</text>
+</g>
+<g transform="translate(27,197.2)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">clear</text>
+</g>
+<g transform="translate(46,109.2)">
+<rect width="34" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rd</text>
+</g>
+<g transform="translate(46,13.2)">
+<rect width="34" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">wr</text>
+</g>
+<g transform="translate(42,337.2)">
+<rect width="38" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">act</text>
+</g>
+<g transform="translate(12,241.2)">
+<rect width="68" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="34" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">refresh</text>
+</g>
+<g transform="translate(34,433.2)">
+<rect width="46" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">busy</text>
+</g>
+<g transform="translate(291,129)">
+<rect width="75" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="37.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rd_count</text>
+</g>
+<g transform="translate(291,33)">
+<rect width="75" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="37.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">wr_count</text>
+</g>
+<g transform="translate(291,330.6)">
+<rect width="82" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="41" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">act_count</text>
+</g>
+<g transform="translate(291,234.6)">
+<rect width="111" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="55.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">refresh_count</text>
+</g>
+<g transform="translate(291,426.6)">
+<rect width="89" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="44.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">busy_count</text>
+</g>
+<g transform="translate(139,108)">
+<rect width="75" height="66" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="37.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rd_count</text>
+<path d="M33.5,66l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(139,12)">
+<rect width="75" height="66" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="37.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">wr_count</text>
+<path d="M33.5,66l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(137.2,309.6)">
+<rect width="82" height="66" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="41" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">act_count</text>
+<path d="M37,66l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(130,213.6)">
+<rect width="111" height="66" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="55.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">refresh_count</text>
+<path d="M51.5,66l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(135.5,405.6)">
+<rect width="89" height="66" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="44.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">busy_count</text>
+<path d="M40.5,66l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+</g>
+</svg>

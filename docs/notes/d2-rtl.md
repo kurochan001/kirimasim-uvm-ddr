@@ -36,6 +36,28 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 | 5 | `mc_dfi` | Puts the command into its phase. One cycle before the first slot of the data it asks `mc_axi` for the line | Puts the command into its phase, and says when the data is due |
 | 6 | `mc_axi` | Its place is free again | Takes the line from the PHY, and sends the beats when no older burst of the same ID is left |
 
+### Schematics
+
+`scripts/schematic.py` draws these from the RTL. A frame with round ends is a port, a blue one a register with its clock below, and a black one a signal without memory. A thick line has more than one bit. The registers that only the assertions use are left out, and so are `clk` and `rst_n` of `mc_map`, which nothing else there needs.
+
+`mc_map`, the place of a line:
+
+![Schematic of mc_map: line and mode go to bank group, bank, row and column without a register](../diagrams/mc_schematic_mc_map.svg)
+
+`mc_init`, the commands of software:
+
+![Schematic of mc_init: five registers hold the command, its bank, its address and the wait that is left, and the wait makes busy](../diagrams/mc_schematic_mc_init.svg)
+
+`mc_stats`, the five counters:
+
+![Schematic of mc_stats: five counters with the same clear, each with its own event](../diagrams/mc_schematic_mc_stats.svg)
+
+`sync_fifo`, the buffer that `mc_axi` uses twice:
+
+![Schematic of sync_fifo: the memory with its two pointers and the count, from which full and empty come](../diagrams/mc_schematic_sync_fifo.svg)
+
+kirimasim reads the RTL and writes what drives what, and the layout is that of kirimasim-vscode 0.1.0. The check `generated` compares what kirimasim reads now with what each drawing was made from, so a drawing cannot fall behind the RTL. It does not judge whether kirimasim read the RTL right.
+
 ## What the specification leaves to the design
 
 | Point | Choice |

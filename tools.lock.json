@@ -98,10 +98,15 @@
       "commit": "ee3f6afd4d00bf41ddd6d32b182d6ed1f7880e13"
     },
     "kirimasim-vscode": {
-      "role": "viewer of results",
+      "role": "viewer of results, layout of the schematics",
       "needed_from": "M7",
+      "tag": "v0.1.0",
       "repository": "https://github.com/kurochan001/kirimasim-vscode",
-      "commit": "19292db81765d0c51d40a5f28ec0f3e3831fe345"
+      "commit": "4330615b9feba48fc662d059e9035d82dbac4cfb",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "built_with": {
+        "elkjs": "0.12.2, https://github.com/kieler/elkjs, EPL-2.0 or GPL-3.0-or-later"
+      }
     }
   }
 }

@@ -1,0 +1,142 @@
+<!-- Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<!-- Made by scripts/schematic.py from mc_init, not by hand. Graph 4637694594998d247a9bf63415ba68b70db0051e328f4aa190031bda763242b1, drawing fef4c85d1d05241efeef863c88135bcdaccf12c39e56087e56d500a220e9e2d2 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 483" width="448" height="483" role="img" aria-label="Schematic of mc_init" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+<rect width="448" height="483" fill="#ffffff"/>
+<g transform="translate(12,12)">
+<polyline points="119,302.3 129,302.3 129,209.3 199,209.3 199,199.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="129" cy="302.3" r="2.2" fill="#8a8f98"/>
+<circle cx="129" cy="209.3" r="2.2" fill="#8a8f98"/>
+<polyline points="119,302.3 129,302.3 129,446.3 195.5,446.3 195.5,436.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="119,302.3 199,302.3 199,271.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="119,302.3 129,302.3 129,374.3 193.5,374.3 193.5,364.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="129" cy="374.3" r="2.2" fill="#8a8f98"/>
+<polyline points="119,302.3 129,302.3 129,151.3 199,151.3 199,131.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="119,186.7 169,186.7" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="119,186.7 139,186.7 139,410.3 172.5,410.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="139" cy="186.7" r="2.2" fill="#8a8f98"/>
+<polyline points="119,186.7 139,186.7 139,245.3 169,245.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="139" cy="245.3" r="2.2" fill="#8a8f98"/>
+<polyline points="119,186.7 139,186.7 139,338.3 174.5,338.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="139" cy="338.3" r="2.2" fill="#8a8f98"/>
+<polyline points="119,186.7 139,186.7 139,104.7 169,104.7" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="119,142.7 149,142.7 149,174 169,174" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="149" cy="142.7" r="2.2" fill="#8a8f98"/>
+<circle cx="149" cy="174" r="2.2" fill="#8a8f98"/>
+<polyline points="119,142.7 149,142.7 149,397.3 172.5,397.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="119,142.7 149,142.7 149,232.3 169,232.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="149" cy="232.3" r="2.2" fill="#8a8f98"/>
+<polyline points="119,142.7 149,142.7 149,325.3 174.5,325.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="149" cy="325.3" r="2.2" fill="#8a8f98"/>
+<polyline points="119,142.7 149,142.7 149,91.3 169,91.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="119,423.3 172.5,423.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="119,258.3 169,258.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="119,351.3 174.5,351.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="119,78 169,78" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="325,180.3 365,180.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="319,410.3 365,410.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="325,245.3 365,245.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="319,338.3 365,338.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="119,34 365,34" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="119,34 129,34 129,64.7 169,64.7" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<circle cx="129" cy="34" r="2.2" fill="#8a8f98"/>
+<polyline points="229,180.3 279,180.3" fill="none" stroke="#8a8f98" stroke-width="1"/>
+<polyline points="218.5,410.3 285,410.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="229,245.3 279,245.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="212.5,338.3 285,338.3" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="229,91.3 249,91.3 249,12 12,12 12,34 73,34" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<polyline points="229,91.3 239,91.3 239,141.3 159,141.3 159,118 169,118" fill="none" stroke="#8a8f98" stroke-width="1.8"/>
+<g transform="translate(81,290.3)">
+<rect width="38" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">clk</text>
+</g>
+<g transform="translate(66,174.7)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">rst_n</text>
+</g>
+<g transform="translate(66,130.7)">
+<rect width="53" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="26.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">start</text>
+</g>
+<g transform="translate(44,411.3)">
+<rect width="75" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="37.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">start_op</text>
+</g>
+<g transform="translate(30,246.3)">
+<rect width="89" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="44.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">start_bank</text>
+</g>
+<g transform="translate(51,339.3)">
+<rect width="68" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="34" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">start_a</text>
+</g>
+<g transform="translate(22,66)">
+<rect width="97" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="48.5" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">wait_cycles</text>
+</g>
+<g transform="translate(365,168.3)">
+<rect width="46" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">send</text>
+</g>
+<g transform="translate(365,398.3)">
+<rect width="34" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">op</text>
+</g>
+<g transform="translate(365,233.3)">
+<rect width="46" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">bank</text>
+</g>
+<g transform="translate(365,326.3)">
+<rect width="34" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">a</text>
+</g>
+<g transform="translate(365,22)">
+<rect width="46" height="24" rx="11" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">busy</text>
+</g>
+<g transform="translate(279,168.3)">
+<rect width="46" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">send</text>
+</g>
+<g transform="translate(285,398.3)">
+<rect width="34" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">op</text>
+</g>
+<g transform="translate(279,233.3)">
+<rect width="46" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">bank</text>
+</g>
+<g transform="translate(285,326.3)">
+<rect width="34" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="17" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">a</text>
+</g>
+<g transform="translate(73,22)">
+<rect width="46" height="24" rx="2" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">busy</text>
+</g>
+<g transform="translate(169,161.3)">
+<rect width="60" height="38" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="30" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">send_q</text>
+<path d="M26,38l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(172.5,384.3)">
+<rect width="46" height="52" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="23" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">op_q</text>
+<path d="M19,52l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(169,219.3)">
+<rect width="60" height="52" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="30" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">bank_q</text>
+<path d="M26,52l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(174.5,312.3)">
+<rect width="38" height="52" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="19" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">a_q</text>
+<path d="M15,52l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+<g transform="translate(169,51.3)">
+<rect width="60" height="80" rx="2" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+<text x="30" y="15" text-anchor="middle" font-size="12" fill="#1b1b1b">left_q</text>
+<path d="M26,80l4,-6l4,6" fill="none" stroke="#1565c0"/>
+</g>
+</g>
+</svg>

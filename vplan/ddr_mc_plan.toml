@@ -661,8 +661,8 @@ role = "regressions and reports"
 
 [[environment]]
 name = "kirimasim-vscode"
-version = "19292db81765d0c51d40a5f28ec0f3e3831fe345"
-role = "viewer of results"
+version = "4330615b9feba48fc662d059e9035d82dbac4cfb"
+role = "viewer of results, layout of the schematics"
 
 [[team]]
 owner = "design session"
