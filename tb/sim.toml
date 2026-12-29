@@ -19,7 +19,7 @@ files = [
   "tb/ddr/ddr_pkg.sv", "tb/ddr/ddr4_if.sv", "tb/ddr/dfi_if.sv", "tb/ddr/ddr_phy.sv", "tb/ddr/ddr_dram.sv",
   "tb/ddr/ddr_rules_pkg.sv", "tb/ddr/ddr_cmd_if.sv", "tb/ddr/dfi_mon.sv", "tb/ddr/pin_mon.sv", "tb/ddr/ddr_rules.sv",
   "tb/ral/ddr_mc_reg_pkg.sv", "tb/sw/ddr_mc_sw_pkg.sv",
-  "tb/env/ddr_mc_ports_pkg.sv", "tb/env/ddr_mc_probe.sv", "tb/env/ddr_mc_env_pkg.sv", "tb/env/ddr_mc_checks.sv",
+  "tb/env/ddr_mc_ports_pkg.sv", "tb/env/ddr_mc_probe.sv", "tb/env/ddr_mc_env_pkg.sv", "tb/env/ddr_mc_checks.sv", "tb/env/ddr_mc_port_rules.sv",
   "tb/tests/ddr_mc_test_pkg.sv", "tb/top/tb_ddr_mc.sv",
 ]
 dpi = ["sw/ddr_mc_driver.c", "tb/sw/ddr_mc_dpi.c"]

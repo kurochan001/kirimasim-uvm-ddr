@@ -182,8 +182,23 @@ class ddr_mc_base_test extends uvm_test;
         used, log.reports(), log.never_exact(limit_rules())), UVM_LOW)
       if (!at_pins) `uvm_info("UNUSED", $sformatf("rules that ddr_rules at the PHY interface never looked at:%0s", unused), UVM_LOW)
     end
+    compare_distances(rules.log(1'b0));
+    if (!env.coverage.at_rest()) `uvm_error("COVERAGE_OPEN", "the coverage takes bursts or requests for open at the end of the test")
     ops.report();
     goals.report();
+  endfunction
+
+  // The coverage of section 5.7 has distances of its own. Each limit that it saw met exactly has to be one that ddr_rules saw too. A REFRESH in the
+  // last cycle of the test, or a command in the cycle of a reset, may be known to one of them alone
+  protected function void compare_distances(rule_log log);
+    static rule_e rows[ddr_mc_distances::PATHS] = '{TRCD, TRAS, TRC, TRC_REF, TRRD_L, TRRD_S, TFAW, TRP, TRP_REF, TRP_MRS, TCCD_L_RD, TCCD_S_RD, TCCD_L_WR, TCCD_S_WR,
+                                                    TRTW, TWTR_L, TWTR_S, TRTP, TWR, TRFC};
+    foreach (rows[p]) begin
+      int here = int'(env.coverage.distances.near[p][0]), there = log.exact[rows[p]];
+      int spare = env.coverage.resets - 1 + int'(rows[p] inside {TRC_REF, TRP_REF, TRFC});
+      if (here > there + spare || there > here + spare)
+        `uvm_error("DISTANCES", $sformatf("the coverage saw %s met exactly %0d times, ddr_rules %0d times", rows[p].name(), here, there))
+    end
   endfunction
 
   // Steps --------------------------------------------------------------------------------------------------------------------

@@ -6,10 +6,13 @@ interface ddr_mc_probe_if (input logic clk);
   import ddr_mc_ports_pkg::*;
 
   ddr_mc_ports_t now;
+  // From inside the block, for the coverage and ddr_mc_port_rules: STATUS.REF_DEBT and STATUS.BUSY. The top module drives them, and X says that no block is there
+  logic [3:0]    ref_debt;
+  logic          busy;
 
   clocking cb @(posedge clk);
     default input #1step;
-    input now;
+    input now, ref_debt, busy;
   endclocking
 endinterface
 
