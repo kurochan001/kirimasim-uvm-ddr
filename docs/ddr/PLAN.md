@@ -51,6 +51,8 @@ Not at all: commercial or encrypted verification IP, a real PHY with its delays,
 
 Section 19 of the [development plan](../PLAN.md#19-out-of-scope) keeps software, whole chips and foreign verification IP out of the template. This stays so. It is the first reason for a repository of its own.
 
+The exclusions above apply to D0–D10. The [proposal for mixed-signal simulation](ams-plan.md) uses a simple RC circuit on one data pin to teach how the sampling time affects a WRITE. It adds no dependency or acceptance criterion to the approved plan.
+
 ## The design
 
 `ddr_mc` is a small controller of our own, written from its specification.
@@ -201,6 +203,18 @@ D2, D3 and D4 do not wait for each other. D7, D8 and D9 do not either, so the ma
 | D8 | The memory test on the CPU passes. The list of register accesses is that of the block. A driver that leaves a step out is reported |
 | D9 | Only the files change that `docs/ADAPTING.md` names. Any other change is an error of the bench, and is recorded |
 | D10 | The maintainer has read the record and decided about each proposal |
+
+## Optional mixed-signal work (proposal)
+
+The [plan for AMS0–AMS8](ams-plan.md) builds on the models of D4 and the bench of D5. The first goal is to follow one bit from an AXI4 write to its readback and open the voltage and the strobe together from VS Code.
+
+| Steps | Question | Evidence |
+| --- | --- | --- |
+| AMS0–AMS1 | Does the receiver see the same bit at both speeds? | An independent RC calculation and the voltage at each valid strobe. The digital path stays in place |
+| AMS2–AMS3 | What happens when the DRAM uses that bit? | An unknown value reported at the WRITE or a wrong byte found at the READ, with the corresponding waveform in Surfer |
+| AMS4–AMS8 | Which other effects are worth modelling? | Separate trials of direction changes, coverage, electrical effects, margins and failure analysis |
+
+Each step needs its own decision. D6 can proceed independently. The AMS runs have their own results and do not count towards D10.
 
 ## What the tools lack
 
