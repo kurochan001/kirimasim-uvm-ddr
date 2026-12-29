@@ -32,4 +32,5 @@ package ddr_mc_test_pkg;
   `include "ddr_mc_d6_register_tests.svh"
   `include "ddr_mc_d6_enable_tests.svh"
   `include "ddr_mc_d6_start_tests.svh"
+  `include "ddr_mc_d6_coverage_tests.svh"
 endpackage

@@ -386,3 +386,49 @@ kind = "scoreboard"
 name = "t_full_queue"
 build = "ddr_mc"
 kind = "scoreboard"
+
+# The tests of D6 for the covergroups and the assertions of the item table
+[[test]]
+name = "t_pin_limits"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_pin_limits_2400"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_limit_phases"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_limit_phases_2400"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_latencies"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_refresh_states"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_reset_outputs"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_unwritten_line"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_long_idle"
+build = "ddr_mc"
+kind = "scoreboard"
