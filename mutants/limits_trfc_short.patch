@@ -1,0 +1,15 @@
+What: The wait after a REFRESH is 8 clocks too short, so with the smallest TRFC two REFRESH commands come 14 cycles apart
+Block: mc_limits
+Check: REF-09
+Expects: ap_refreshes_apart
+--- a/rtl/mc_limits.sv
++++ b/rtl/mc_limits.sv
+@@ -103,7 +103,7 @@
+       rd1_q     <= rd1_new > rd1_left ? rd1_new : rd1_left;
+       wr0_q     <= wr0_new > wr0_left ? wr0_new : wr0_left;
+       wr1_q     <= wr1_new > wr1_left ? wr1_new : wr1_left;
+-      refresh_q <= refresh ? 10'(refresh_phase) + trfc - 10'd4 : refresh_left;
++      refresh_q <= refresh ? 10'(refresh_phase) + trfc - 10'd12 : refresh_left;
+     end
+   end
+ 

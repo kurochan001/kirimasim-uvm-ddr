@@ -292,14 +292,25 @@ module ddr_mc_port_rules
   cp_count_reads: cover property (@(posedge clk) started && rst_n && reads_now != 0 ##1 rst_n && reads_now != 0);
   cp_count_writes: cover property (@(posedge clk) started && rst_n && writes_now != 0 ##1 rst_n && writes_now != 0);
   cp_count_acts: cover property (@(posedge clk) started && rst_n && acts_now != 0 ##1 rst_n && acts_now != 0);
-  // Two REFRESH commands never stand in cycles that follow each other, because TRFC is 64 or more (4.3). The nearest that can come is 16 cycles, and
-  // a counter that takes longer than that would mix the two up
-  int since_refresh;                                   // cycles, up to 16
+  // Two REFRESH commands never stand in cycles that follow each other. With a DRAM that runs they are at least 16 cycles apart, because TRFC is
+  // 64 or more (4.3), and a counter that takes longer than that would mix the two up. Section 5.7 is up to software for its own commands (5.2#5),
+  // and to a DRAM in reset or without CKE a test may send any code. Such a command is under way until it stands at the PHY interface, and only
+  // then the block takes the next one, which stands there after the edge of its write: 2 cycles later at the earliest (5.2#3, 5.2#4)
+  int  since_refresh;                                  // cycles, up to 16. 0: there was none
+  bit  ran_since;                                      // the DRAM has run since that REFRESH
+  wire runs = p.phy_reset_n === 1'b1 && p.phy_cke === 1'b1;
   always_ff @(posedge clk)
-    if (!rst_n) since_refresh <= 0; else if (refreshes_now != 0) since_refresh <= 1; else if (since_refresh inside {[1:16]}) since_refresh <= since_refresh + 1;
-  ap_refreshes_apart: assert property (@(posedge clk) started && rst_n && refreshes_now != 0 |-> since_refresh == 0 || since_refresh >= 16)
-    else $error("ap_refreshes_apart: a REFRESH comes less than 16 cycles after the one before");
-  cp_count_refreshes: cover property (@(posedge clk) started && rst_n && refreshes_now != 0 && since_refresh == 16);
+    if (!rst_n) begin
+      since_refresh <= 0; ran_since <= 1'b0;
+    end else if (refreshes_now != 0) begin
+      since_refresh <= 1; ran_since <= runs;
+    end else begin
+      if (since_refresh != 0 && since_refresh < 16) since_refresh <= since_refresh + 1;
+      ran_since <= ran_since && runs;
+    end
+  ap_refreshes_apart: assert property (@(posedge clk) started && rst_n && refreshes_now != 0 && since_refresh != 0 |-> since_refresh >= (ran_since && runs ? 16 : 2))
+    else $error("ap_refreshes_apart: a REFRESH comes %0d cycles after the one before. The DRAM has run all the time: %b", $sampled(since_refresh), $sampled(ran_since && runs));
+  cp_count_refreshes: cover property (@(posedge clk) started && rst_n && refreshes_now != 0 && since_refresh == 16 && ran_since && runs);
 endmodule
 
 // One counter of commands. All numbers are those since the reset, and `least` and `most` belong to the last clear
