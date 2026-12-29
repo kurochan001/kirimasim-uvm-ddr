@@ -38,7 +38,7 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 
 ### Schematics
 
-`scripts/schematic.py` draws these from the RTL. A frame with round ends is a port, a blue one a register with its clock below, and a black one a signal without memory. A thick line has more than one bit. Lines can lie on each other: when a signal goes to one box with several of its bits, such as `line` to `bg`, only one line is seen. The bit positions and the logic are in the RTL. The registers that only the assertions use are left out, and so are `clk` and `rst_n` of `mc_map`, which nothing else there needs. The input `overflow` of `mc_errlog` stands without a wire: only assertions use it. The larger blocks are not drawn, since they have too many wires.
+`scripts/schematic.py` draws these from the RTL. A frame with round ends is a port, a blue one a register with its clock below, and a black one a signal without memory. A thick line has more than one bit. Lines can lie on each other: when a signal goes to one box with several of its bits, such as `line` to `bg`, only one line is seen. The bit positions and the logic are in the RTL. The registers that only the properties use are left out, and so are `clk` and `rst_n` of `mc_map`, which nothing else there needs. The input `overflow` of `mc_errlog` stands without a wire: only the properties use it. The larger blocks are not drawn, since they have too many wires.
 
 `mc_map`, the place of a line:
 
@@ -68,7 +68,7 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 
 ![Schematic of sync_fifo: the memory with its two pointers and the count, from which full and empty come](../diagrams/mc_schematic_sync_fifo.svg)
 
-kirimasim reads the RTL and writes what drives what, and the layout is that of kirimasim-vscode 0.1.0. The check `generated` runs `python3 scripts/schematic.py --check`, which needs kirimasim, but neither Node.js nor kirimasim-vscode. It compares the graph of the RTL, without the part of the assertions, with the sum in each drawing, and the drawing with a sum of its own. The order of the nodes and wires counts too. It does not draw. A change that leaves this graph as it is passes, such as a minus for a plus or the other clock edge. Draw again after a change of the script or of the layout tools too.
+kirimasim reads the RTL and writes what drives what, and the layout is that of kirimasim-vscode 0.1.0. The check `generated` runs `python3 scripts/schematic.py --check`, which needs kirimasim, but neither Node.js nor kirimasim-vscode. It compares the graph of the RTL, without the part of the properties, with the sum in each drawing, and the drawing with a sum of its own. The order of the nodes and wires counts too. It does not draw. A change that leaves this graph as it is passes, such as a minus for a plus or the other clock edge. Draw again after a change of the script or of the layout tools too.
 
 Once, in the directory of kirimasim-vscode under `KIRIMA_TOOLS`, at the commit of [tools.lock.json](../../tools.lock.json):
 
@@ -82,7 +82,7 @@ Then, in this repository:
 python3 scripts/schematic.py
 ```
 
-Codex has [compared](review-schematics.md) the drawings of `mc_map`, `mc_init`, `mc_stats` and `sync_fifo` with the RTL and found no connection missing. It has not looked at the other three yet. Its six points about the check and this text are corrected.
+Codex has [compared](review-schematics.md) the seven drawings with the RTL and found no connection missing. Its seven points about the check and this text are corrected.
 
 ## What the specification leaves to the design
 
