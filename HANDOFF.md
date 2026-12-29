@@ -2,9 +2,11 @@
 
 [日本語](HANDOFF.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-29 · For Claude Code and Codex
+2026-12-30 · For Claude Code and Codex
 
 What the next person or assistant has to know. Keep it short, and change it when the work moves on.
+
+On 2026-12-30 the [native pin changed](docs/notes/native-597689a.md). Both checkers take all eleven targets. The whole-controller contract experiment is outside sign-off.
 
 ## Where the work stands
 
