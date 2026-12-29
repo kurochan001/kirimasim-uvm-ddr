@@ -432,3 +432,60 @@ kind = "scoreboard"
 name = "t_long_idle"
 build = "ddr_mc"
 kind = "scoreboard"
+
+# Step D6: the traffic, the performance and the refresh (docs/notes/d6-traffic.md)
+
+[[test]]
+name = "t_sequential_reads"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_sequential_writes"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_random_reads"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_longest_latency"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_ids"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_data_first"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_early_response"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_eight_open"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_no_answers_taken"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_long_waits"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_refused_between"
+build = "ddr_mc"
+kind = "scoreboard"

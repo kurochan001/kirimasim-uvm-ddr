@@ -1,0 +1,15 @@
+What: The block takes no address of a read while a write burst is outstanding
+Block: mc_axi
+Check: AXI-11
+Expects: WAIT_LONG
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -82,7 +82,7 @@
+   logic       ar, aw, w, r_done, b_done, rd_outside, wr_outside;
+ 
+   assign outstanding   = rd_count_q != 4'd0 || wr_count_q != 4'd0;
+-  assign arready       = enable && rd_count_q < 4'd8;
++  assign arready       = enable && rd_count_q < 4'd8 && wr_count_q == 4'd0;
+   assign awready       = enable && wr_count_q < 4'd8;
+   assign ar            = arvalid && arready;
+   assign aw            = awvalid && awready;

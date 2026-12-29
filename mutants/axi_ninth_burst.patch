@@ -1,0 +1,15 @@
+What: The block is ready for a ninth write burst
+Block: mc_axi
+Check: AXI-08
+Expects: NINTH_BURST
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -83,7 +83,7 @@
+ 
+   assign outstanding   = rd_count_q != 4'd0 || wr_count_q != 4'd0;
+   assign arready       = enable && rd_count_q < 4'd8;
+-  assign awready       = enable && wr_count_q < 4'd8;
++  assign awready       = enable && wr_count_q < 4'd9;
+   assign ar            = arvalid && arready;
+   assign aw            = awvalid && awready;
+   assign r_done        = rvalid && rready && rlast;

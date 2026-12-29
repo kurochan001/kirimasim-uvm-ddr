@@ -1,0 +1,15 @@
+What: The response of a write waits until no line of the buffer is left without its WRITE
+Block: mc_axi
+Check: AXI-07
+Expects: GOAL_OPEN
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -302,7 +302,7 @@
+   assign w_line     = w && !w_refused && (w_high || w_last);
+   assign fetch_data = wr_data_q[fetch_slot];
+   assign fetch_strb = wr_strb_q[fetch_slot];
+-  assign b_load     = wb_done_q[wb_resp_place_q] && (!bvalid || bready);
++  assign b_load     = wb_done_q[wb_resp_place_q] && (!bvalid || bready) && wr_used_q == '0;
+ 
+   always_ff @(posedge clk) begin
+     if (w_line) begin

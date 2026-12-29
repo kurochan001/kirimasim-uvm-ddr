@@ -46,7 +46,7 @@ class ddr_mc_perf_test extends ddr_mc_base_test;
   endtask
 
   // Every line that a read of the measurement touches
-  protected task write_first();
+  protected virtual task write_first();
     ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill");
     foreach (bursts[n]) if (!bursts[n].write) void'(fill.add(1'b1, n % 16, bursts[n].at.addr, bursts[n].beats()));
     if (fill.items.size() > 0) run_axi(fill);
@@ -55,7 +55,7 @@ class ddr_mc_perf_test extends ddr_mc_base_test;
 
   // The driver of the manager keeps up to 16 bursts of a direction, twice as many as the block takes. So the next address is
   // always there in time.
-  protected task offer(bit write);
+  protected virtual task offer(bit write);
     ddr_mc_list_seq list = ddr_mc_list_seq::type_id::create("list");
     foreach (bursts[n]) if (bursts[n].write == write) list.items.push_back(bursts[n]);
     if (list.items.size() > 0) run_axi(list);

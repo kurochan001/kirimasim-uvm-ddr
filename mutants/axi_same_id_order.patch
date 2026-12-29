@@ -1,0 +1,15 @@
+What: A read burst waits only for the older ones with its ID that stand in the first four places
+Block: mc_axi
+Check: AXI-04
+Expects: SCB_DATA
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -237,7 +237,7 @@
+           rb_beats_q[n] <= 9'(arlen) + 9'd1;
+           rb_high_q[n]  <= araddr[3];
+           rb_held_q[n]  <= '0;
+-          for (int k = 0; k < 8; k++) rb_after_q[n][k] <= rb_busy_q[k] && rb_id_q[k] == arid && !(give && give_last && give_burst == 3'(k));
++          for (int k = 0; k < 8; k++) rb_after_q[n][k] <= k < 4 && rb_busy_q[k] && rb_id_q[k] == arid && !(give && give_last && give_burst == 3'(k));
+         end else begin
+           if (give && give_last) rb_after_q[n][give_burst] <= 1'b0;
+           if (give && give_burst == 3'(n)) begin

@@ -1,0 +1,15 @@
+What: No refresh begins while the manager holds back read data or a response
+Block: ddr_mc
+Check: AXI-10
+Expects: SCB_REFRESH_TIME
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -162,7 +162,7 @@
+   mc_sched #(.QDEPTH(QDEPTH), .SLOT_W(SLOT_W)) u_sched (
+     .clk, .rst_n, .run, .max_pass, .req, .req_write, .req_bank({req_bg, req_ba}), .req_row, .req_col, .req_slot, .req_ready,
+     .bank_open, .bank_row, .bank_act_wait, .bank_col_wait, .bank_pre_wait, .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait,
+-    .want, .urgent, .close, .waiting, .rested, .act, .act_bank, .act_row, .act_phase, .col, .col_write, .col_bank, .col_col, .col_slot, .col_phase,
++    .want(want && !(rvalid && !rready || bvalid && !bready)), .urgent, .close, .waiting, .rested, .act, .act_bank, .act_row, .act_phase, .col, .col_write, .col_bank, .col_col, .col_slot, .col_phase,
+     .pre, .pre_bank, .pre_all, .pre_phase, .refresh, .refresh_phase
+   );
+   assign read_sent = col && !col_write;

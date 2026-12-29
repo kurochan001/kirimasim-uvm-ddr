@@ -1,0 +1,15 @@
+What: A refused read burst does not wait for the older bursts with its ID
+Block: mc_axi
+Check: BAD-02
+Expects: SCB_RESP
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -187,7 +187,7 @@
+   // A burst may give a beat when it is the oldest one of its ID, and the beat is there
+   for (genvar n = 0; n < 8; n++) begin : g_burst
+     assign rb_refused[n] = rb_resp_q[n] != OKAY;
+-    assign rb_ready[n]   = rb_busy_q[n] && rb_after_q[n] == 8'd0 && (rb_refused[n] || rb_held_q[n] != '0 && rd_full_q[rb_slot_q[n]]);
++    assign rb_ready[n]   = rb_busy_q[n] && (rb_after_q[n] == 8'd0 || rb_refused[n]) && (rb_refused[n] || rb_held_q[n] != '0 && rd_full_q[rb_slot_q[n]]);
+   end
+ 
+   // A burst that has begun goes on while it can. After its last beat the search begins one place further on. Its own place
