@@ -1,36 +1,15 @@
 What: A refresh that becomes due in the cycle of a write response is lost
 Block: mc_refresh
 Check: REF-01
-Expects: REFRESH
+Expects: SCB_REFRESH_TIME
 --- a/rtl/mc_refresh.sv
 +++ b/rtl/mc_refresh.sv
-@@ -9,7 +9,8 @@
- module mc_refresh (
-   input  logic        clk,
-   input  logic        rst_n,
--  input  logic        enable,     // CTRL.ENABLE
-+  input  logic        enable,
-+  input  logic        write_ends,     // CTRL.ENABLE
-   input  logic [12:0] trefi,
-   input  logic [2:0]  postpone,
-   input  logic        work,       // a burst is outstanding or a request waits
-@@ -36,7 +37,7 @@
+@@ -36,7 +36,7 @@
    assign counting = run && !close;
    assign tick     = counting && count_q == trefi - 13'd1;
    assign paid     = refresh && debt_q != 4'd0;
 -  assign added    = tick && !paid && debt_q != 4'd9;
-+  assign added    = tick && !paid && debt_q != 4'd9 && !write_ends;
++  assign added    = tick && !paid && debt_q != 4'd9 && !(ddr_mc.s_axi_bvalid && ddr_mc.s_axi_bready);
    assign late     = tick && !paid && debt_q == 4'd8;
    assign urgent   = debt_q > 4'(postpone);
    assign want     = debt_q != 4'd0 && (urgent || !waiting);
---- a/rtl/ddr_mc.sv
-+++ b/rtl/ddr_mc.sv
-@@ -196,7 +196,7 @@
-   );
- 
-   mc_refresh u_refresh (
--    .clk, .rst_n, .enable, .trefi, .postpone, .work, .waiting, .rested, .refresh, .run, .ending, .want, .urgent, .close, .debt, .late
-+    .clk, .rst_n, .enable, .write_ends(s_axi_bvalid && s_axi_bready), .trefi, .postpone, .work, .waiting, .rested, .refresh, .run, .ending, .want, .urgent, .close, .debt, .late
-   );
- 
-   logic        sw_send;
