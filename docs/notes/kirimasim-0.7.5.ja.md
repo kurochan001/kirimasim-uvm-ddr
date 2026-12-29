@@ -46,7 +46,7 @@
 | ツール | 起きること | このプロジェクトでの対処 |
 | --- | --- | --- |
 | kirimasim-formal-native の `tools/replay.py`。固定版の `1cecfc1` も、`main` の `ea9a90e` も同じ | このようなアサーションの反例を 1 つも確認できず、`could not confirm the labeled assertion at the requested edge` と表示する。検査器の答えには影響しない。即時アサーションは、前と同じように確認できる。[#93](https://github.com/kurochan001/kirimasim-formal-native/issues/93) として提出済み | [scripts/replay_sim.py](../../scripts/replay_sim.py) がツールと kirimasim の間に入り、0.7.5 のメッセージからラベルを外す |
-| kirimasim-unr の `kirimasim_unr/replay.py`。固定版の `c29566a` | メッセージの場所と、その行のラベルをつなげるので、`ap_order.ap_order` を探し、`REPLAY_FAILED` で終わる。[レビュー](review-kirimasim-0.7.5.ja.md)が、小さなモジュールで確かめた。同じモジュールは 0.7.4 では合格する。Issue は未提出 | 対応は要らない。[2026-12-29 の試行](#075-での-kirimasim-unr)で、影響を受けるのは、アサーションが失敗するブロックだけとわかった。そのようなブロックは `dv.py formal` が報告する |
+| kirimasim-unr の `kirimasim_unr/replay.py`。固定版の `c29566a` | メッセージの場所と、その行のラベルをつなげるので、`ap_order.ap_order` を探し、`REPLAY_FAILED` で終わる。[レビュー](review-kirimasim-0.7.5.ja.md)が、小さなモジュールで確かめた。同じモジュールで 0.7.4 は再生を完了する。2026-12-29 に [kirimasim-unr #9](https://github.com/kurochan001/kirimasim-unr/issues/9) で報告した | 対応は要らない。[2026-12-29 の試行](#075-での-kirimasim-unr)で、影響を受けるのは、アサーションが失敗するブロックだけとわかった。そのようなブロックは `dv.py formal` が報告する |
 
 メッセージが示すのは行だけで、その行のどの検査が失敗したかは分かりません。そこで、このスクリプトは文の全体を調べます。ラベルを外すのは、アサーションにラベルがあり、アクションがなく、同じ行にほかのものがないときだけです。アクションのない cover だけは、同じ行にあってもかまいません。`assert property` のあるほかの行が失敗したときは、実行をエラーで終わらせるので、何も確認されません。シミュレータが書いたとおりのメッセージは、再生のファイルと同じ場所の `simulator_messages.txt` に残ります。その後は、ツールが前と同じように、行、インスタンス、時刻、波形を調べます。
 
