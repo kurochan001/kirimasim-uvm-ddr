@@ -80,11 +80,11 @@ module mc_bank (
   // Properties -------------------------------------------------------------------------------------
 
   // How many slots ago each command came, counted from phase 0 of this cycle. The counts go up and stop
-  // at a value that no limit exceeds. A limit L is kept when the count and the wait together make L.
-  logic [6:0] from_act_q;
-  logic [4:0] from_pre_q;
-  logic [3:0] from_rd_q;
-  logic [5:0] from_wr_q;
+  // at a value above every limit, which also stands for a command that never came. A limit L is kept when the count and the wait together make L.
+  logic [7:0] from_act_q;
+  logic [5:0] from_pre_q;
+  logic [4:0] from_rd_q;
+  logic [6:0] from_wr_q;
   logic        run_q;
   logic [32:0] cfg, cfg_q;
 
@@ -92,15 +92,15 @@ module mc_bank (
 
   always_ff @(posedge clk) begin
     if (!rst_n || !run) begin
-      from_act_q <= 7'd127;
-      from_pre_q <= 5'd31;
-      from_rd_q  <= 4'd15;
-      from_wr_q  <= 6'd63;
+      from_act_q <= 8'd255;
+      from_pre_q <= 6'd63;
+      from_rd_q  <= 5'd31;
+      from_wr_q  <= 7'd127;
     end else begin
-      from_act_q <= act ? 7'd4 - 7'(phase) : from_act_q > 7'd123 ? 7'd127 : from_act_q + 7'd4;
-      from_pre_q <= pre ? 5'd4 - 5'(phase) : from_pre_q > 5'd27 ? 5'd31 : from_pre_q + 5'd4;
-      from_rd_q  <= rd ? 4'd4 - 4'(phase) : from_rd_q > 4'd11 ? 4'd15 : from_rd_q + 4'd4;
-      from_wr_q  <= wr ? 6'd4 - 6'(phase) : from_wr_q > 6'd59 ? 6'd63 : from_wr_q + 6'd4;
+      from_act_q <= act ? 8'd4 - 8'(phase) : from_act_q > 8'd251 ? 8'd255 : from_act_q + 8'd4;
+      from_pre_q <= pre ? 6'd4 - 6'(phase) : from_pre_q > 6'd59 ? 6'd63 : from_pre_q + 6'd4;
+      from_rd_q  <= rd ? 5'd4 - 5'(phase) : from_rd_q > 5'd27 ? 5'd31 : from_rd_q + 5'd4;
+      from_wr_q  <= wr ? 7'd4 - 7'(phase) : from_wr_q > 7'd123 ? 7'd127 : from_wr_q + 7'd4;
     end
   end
 
@@ -126,19 +126,19 @@ module mc_bank (
 
   // No command comes before its limit
   logic trcd_kept, tras_kept, trc_kept, trp_kept, trtp_kept, twr_kept;
-  assign trcd_kept = 8'(from_act_q) + 8'(col_wait) >= 8'(trcd);
-  assign tras_kept = 8'(from_act_q) + 8'(pre_wait) >= 8'(tras);
-  assign trc_kept  = 8'(from_act_q) + 8'(act_wait) >= 8'(trc);
-  assign trp_kept  = 8'(from_pre_q) + 8'(act_wait) >= 8'(trp);
-  assign trtp_kept = 8'(from_rd_q) + 8'(pre_wait) >= 8'(trtp);
-  assign twr_kept  = 8'(from_wr_q) + 8'(pre_wait) >= 8'(wr_to_pre);
+  assign trcd_kept = 9'(from_act_q) + 9'(col_wait) >= 9'(trcd);
+  assign tras_kept = 9'(from_act_q) + 9'(pre_wait) >= 9'(tras);
+  assign trc_kept  = 9'(from_act_q) + 9'(act_wait) >= 9'(trc);
+  assign trp_kept  = 9'(from_pre_q) + 9'(act_wait) >= 9'(trp);
+  assign trtp_kept = 9'(from_rd_q) + 9'(pre_wait) >= 9'(trtp);
+  assign twr_kept  = 9'(from_wr_q) + 9'(pre_wait) >= 9'(wr_to_pre);
 
   // No wait is longer than the limit that asks for it
   logic act_exact, col_exact, pre_exact;
-  assign act_exact = act_wait == 7'd0 || 8'(from_act_q) + 8'(act_wait) == 8'(trc) || 8'(from_pre_q) + 8'(act_wait) == 8'(trp);
-  assign col_exact = col_wait == 5'd0 || 8'(from_act_q) + 8'(col_wait) == 8'(trcd);
-  assign pre_exact = pre_wait == 6'd0 || 8'(from_act_q) + 8'(pre_wait) == 8'(tras) || 8'(from_rd_q) + 8'(pre_wait) == 8'(trtp)
-                   || 8'(from_wr_q) + 8'(pre_wait) == 8'(wr_to_pre);
+  assign act_exact = act_wait == 7'd0 || 9'(from_act_q) + 9'(act_wait) == 9'(trc) || 9'(from_pre_q) + 9'(act_wait) == 9'(trp);
+  assign col_exact = col_wait == 5'd0 || 9'(from_act_q) + 9'(col_wait) == 9'(trcd);
+  assign pre_exact = pre_wait == 6'd0 || 9'(from_act_q) + 9'(pre_wait) == 9'(tras) || 9'(from_rd_q) + 9'(pre_wait) == 9'(trtp)
+                   || 9'(from_wr_q) + 9'(pre_wait) == 9'(wr_to_pre);
 
   ap_trcd: assert property (@(posedge clk) rst_n && run |-> trcd_kept);
   ap_tras: assert property (@(posedge clk) rst_n && run |-> tras_kept);
@@ -162,43 +162,45 @@ module mc_bank (
   am_first: assume property (@(posedge clk) !started_q |-> !rst_n || sound);
   ap_sound: assert property (@(posedge clk) rst_n && started_q |-> sound);
 
-  // Each limit is met exactly in each phase, while all others would have let the command go earlier
-  logic [7:0] act_far, pre_far, rd_far, wr_far;     // how many slots before the command of this cycle each one came
-  assign act_far = 8'(from_act_q) + 8'(phase);
-  assign pre_far = 8'(from_pre_q) + 8'(phase);
-  assign rd_far  = 8'(from_rd_q) + 8'(phase);
-  assign wr_far  = 8'(from_wr_q) + 8'(phase);
+  // Each limit is met exactly in each phase, while all others would have let the command go earlier. CWL + 4 + TWR is at most 55.
+  logic counts;
+  assign counts = from_reset_q && wr_to_pre <= 6'd55;
+  logic [8:0] act_far, pre_far, rd_far, wr_far;     // how many slots before the command of this cycle each one came
+  assign act_far = 9'(from_act_q) + 9'(phase);
+  assign pre_far = 9'(from_pre_q) + 9'(phase);
+  assign rd_far  = 9'(from_rd_q) + 9'(phase);
+  assign wr_far  = 9'(from_wr_q) + 9'(phase);
 
   logic trcd_met, trc_met, trp_met, tras_met, trtp_met, twr_met;
-  assign trcd_met = (rd || wr) && act_far == 8'(trcd);
-  assign trc_met  = act && act_far == 8'(trc) && pre_far > 8'(trp);
-  assign trp_met  = act && pre_far == 8'(trp) && act_far > 8'(trc);
-  assign tras_met = pre && act_far == 8'(tras) && rd_far > 8'(trtp) && wr_far > 8'(wr_to_pre);
-  assign trtp_met = pre && rd_far == 8'(trtp) && act_far > 8'(tras) && wr_far > 8'(wr_to_pre);
-  assign twr_met  = pre && wr_far == 8'(wr_to_pre) && act_far > 8'(tras) && rd_far > 8'(trtp);
+  assign trcd_met = (rd || wr) && act_far == 9'(trcd);
+  assign trc_met  = act && act_far == 9'(trc) && pre_far > 9'(trp);
+  assign trp_met  = act && pre_far == 9'(trp) && act_far > 9'(trc);
+  assign tras_met = pre && act_far == 9'(tras) && rd_far > 9'(trtp) && wr_far > 9'(wr_to_pre);
+  assign trtp_met = pre && rd_far == 9'(trtp) && act_far > 9'(tras) && wr_far > 9'(wr_to_pre);
+  assign twr_met  = pre && wr_far == 9'(wr_to_pre) && act_far > 9'(tras) && rd_far > 9'(trtp);
 
-  cp_trcd_0: cover property (@(posedge clk) rst_n && from_reset_q && trcd_met && phase == 2'd0);
-  cp_trcd_1: cover property (@(posedge clk) rst_n && from_reset_q && trcd_met && phase == 2'd1);
-  cp_trcd_2: cover property (@(posedge clk) rst_n && from_reset_q && trcd_met && phase == 2'd2);
-  cp_trcd_3: cover property (@(posedge clk) rst_n && from_reset_q && trcd_met && phase == 2'd3);
-  cp_trc_0: cover property (@(posedge clk) rst_n && from_reset_q && trc_met && phase == 2'd0);
-  cp_trc_1: cover property (@(posedge clk) rst_n && from_reset_q && trc_met && phase == 2'd1);
-  cp_trc_2: cover property (@(posedge clk) rst_n && from_reset_q && trc_met && phase == 2'd2);
-  cp_trc_3: cover property (@(posedge clk) rst_n && from_reset_q && trc_met && phase == 2'd3);
-  cp_trp_0: cover property (@(posedge clk) rst_n && from_reset_q && trp_met && phase == 2'd0);
-  cp_trp_1: cover property (@(posedge clk) rst_n && from_reset_q && trp_met && phase == 2'd1);
-  cp_trp_2: cover property (@(posedge clk) rst_n && from_reset_q && trp_met && phase == 2'd2);
-  cp_trp_3: cover property (@(posedge clk) rst_n && from_reset_q && trp_met && phase == 2'd3);
-  cp_tras_0: cover property (@(posedge clk) rst_n && from_reset_q && tras_met && phase == 2'd0);
-  cp_tras_1: cover property (@(posedge clk) rst_n && from_reset_q && tras_met && phase == 2'd1);
-  cp_tras_2: cover property (@(posedge clk) rst_n && from_reset_q && tras_met && phase == 2'd2);
-  cp_tras_3: cover property (@(posedge clk) rst_n && from_reset_q && tras_met && phase == 2'd3);
-  cp_trtp_0: cover property (@(posedge clk) rst_n && from_reset_q && trtp_met && phase == 2'd0);
-  cp_trtp_1: cover property (@(posedge clk) rst_n && from_reset_q && trtp_met && phase == 2'd1);
-  cp_trtp_2: cover property (@(posedge clk) rst_n && from_reset_q && trtp_met && phase == 2'd2);
-  cp_trtp_3: cover property (@(posedge clk) rst_n && from_reset_q && trtp_met && phase == 2'd3);
-  cp_twr_0: cover property (@(posedge clk) rst_n && from_reset_q && twr_met && phase == 2'd0);
-  cp_twr_1: cover property (@(posedge clk) rst_n && from_reset_q && twr_met && phase == 2'd1);
-  cp_twr_2: cover property (@(posedge clk) rst_n && from_reset_q && twr_met && phase == 2'd2);
-  cp_twr_3: cover property (@(posedge clk) rst_n && from_reset_q && twr_met && phase == 2'd3);
+  cp_trcd_0: cover property (@(posedge clk) rst_n && counts && trcd_met && phase == 2'd0);
+  cp_trcd_1: cover property (@(posedge clk) rst_n && counts && trcd_met && phase == 2'd1);
+  cp_trcd_2: cover property (@(posedge clk) rst_n && counts && trcd_met && phase == 2'd2);
+  cp_trcd_3: cover property (@(posedge clk) rst_n && counts && trcd_met && phase == 2'd3);
+  cp_trc_0: cover property (@(posedge clk) rst_n && counts && trc_met && phase == 2'd0);
+  cp_trc_1: cover property (@(posedge clk) rst_n && counts && trc_met && phase == 2'd1);
+  cp_trc_2: cover property (@(posedge clk) rst_n && counts && trc_met && phase == 2'd2);
+  cp_trc_3: cover property (@(posedge clk) rst_n && counts && trc_met && phase == 2'd3);
+  cp_trp_0: cover property (@(posedge clk) rst_n && counts && trp_met && phase == 2'd0);
+  cp_trp_1: cover property (@(posedge clk) rst_n && counts && trp_met && phase == 2'd1);
+  cp_trp_2: cover property (@(posedge clk) rst_n && counts && trp_met && phase == 2'd2);
+  cp_trp_3: cover property (@(posedge clk) rst_n && counts && trp_met && phase == 2'd3);
+  cp_tras_0: cover property (@(posedge clk) rst_n && counts && tras_met && phase == 2'd0);
+  cp_tras_1: cover property (@(posedge clk) rst_n && counts && tras_met && phase == 2'd1);
+  cp_tras_2: cover property (@(posedge clk) rst_n && counts && tras_met && phase == 2'd2);
+  cp_tras_3: cover property (@(posedge clk) rst_n && counts && tras_met && phase == 2'd3);
+  cp_trtp_0: cover property (@(posedge clk) rst_n && counts && trtp_met && phase == 2'd0);
+  cp_trtp_1: cover property (@(posedge clk) rst_n && counts && trtp_met && phase == 2'd1);
+  cp_trtp_2: cover property (@(posedge clk) rst_n && counts && trtp_met && phase == 2'd2);
+  cp_trtp_3: cover property (@(posedge clk) rst_n && counts && trtp_met && phase == 2'd3);
+  cp_twr_0: cover property (@(posedge clk) rst_n && counts && twr_met && phase == 2'd0);
+  cp_twr_1: cover property (@(posedge clk) rst_n && counts && twr_met && phase == 2'd1);
+  cp_twr_2: cover property (@(posedge clk) rst_n && counts && twr_met && phase == 2'd2);
+  cp_twr_3: cover property (@(posedge clk) rst_n && counts && twr_met && phase == 2'd3);
 endmodule

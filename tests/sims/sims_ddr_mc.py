@@ -5,7 +5,7 @@
 `regs_limits` checks the generated register block without UVM. Those that start with `mc_` give a block of rtl/ random
 inputs and compare it with a model of the bench. Those that start with `ddr_mc_` do so with the whole design, and
 `ddr_mc_perf` measures section 7.2 of the specification. `mc_checks` tries the judgements that they use by themselves.
-In `ddr_mc_again`, software disables the block and enables it again as soon as it can. Those that start with `d0_` are the
+`mc_limit_covers` checks the covers of the limits, on which the item LIM-07 rests. In `ddr_mc_again`, software disables the block and enables it again as soon as it can. Those that start with `d0_` are the
 trials of step D0 (docs/notes/d0-trials.md), in a short form.
 """
 
@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Callable
 
 import gen_regs
+import limit_covers
 from harness import ROOT, counted, finished, nothing_more_to_learn, simulate, sources
 
 MC = "tests/sims/mc"
@@ -97,6 +98,25 @@ def d0_pins(work: Path) -> list[str]:
     return reasons
 
 
+def mc_limit_covers(work: Path) -> list[str]:
+    """The covers of mc_limits and mc_bank count when their limit alone holds a command back, and at no other time."""
+    made = {"limits": limit_covers.rank(1, 400), "bank": limit_covers.bank(1, 1200)}
+    for name, lines in made.items():
+        (work / f"mc_limit_covers.{name}").write_text("\n".join(lines.text) + "\n", encoding="utf-8")
+    coverage = work / "mc_limit_covers.json"
+    reasons = counted(work, "mc_limit_covers", ["rtl/mc_bank.sv", "rtl/mc_limits.sv", f"{MC}/tb_mc_limit_covers.sv", f"--coverage={coverage}",
+                                                *(f"+{name}={work / f'mc_limit_covers.{name}'}" for name in made)], limit="100ms")
+    if not coverage.is_file():
+        return [*reasons, "there is no coverage"]
+    counts = {item["name"].rpartition(".")[2]: item["successes"] for item in json.loads(coverage.read_text(encoding="utf-8"))["directives"]
+              if item["name"].rpartition(".")[2].startswith("cp_")}
+    wanted = made["limits"].wanted + made["bank"].wanted
+    reasons += [f"{label} counts {counts.get(label, 0)} times, and {wanted[label]} commands wait for this limit alone"
+                for label in sorted({*counts, *wanted}) if counts.get(label, 0) != wanted[label]]
+    phases = {f"cp_{name}_{phase}" for name in (*limit_covers.LIMITS, *limit_covers.BANK) for phase in range(4)}
+    return reasons + [f"no command waits for {label} alone" for label in sorted(phases - set(wanted))]
+
+
 def d0_pages(work: Path) -> list[str]:
     """Trial 2: each way to hold the content of the DRAM gives back what was written."""
     return [f"form {form}: {reason}" for form in range(6)
@@ -141,6 +161,7 @@ SIMS: dict[str, Callable[[Path], list[str]]] = {
     "regs_limits": regs_limits,
     "mc_map": _block("mc_map", ("mc_map",)),
     "mc_waits": _block("mc_waits", ("mc_bank", "mc_limits")),
+    "mc_limit_covers": mc_limit_covers,
     "mc_refresh": _block("mc_refresh", ("mc_refresh",)),
     "mc_queue": _block("mc_queue", ("mc_queue",), "-GQDEPTH=8", "-GQDEPTH=4", "-GQDEPTH=16"),
     "mc_errlog": _block("mc_errlog", ("mc_errlog",)),

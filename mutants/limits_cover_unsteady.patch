@@ -1,0 +1,15 @@
+What: The covers of the limits count in the cycles after a change of the limits, when commands from before it can still count
+Block: mc_limits
+Check: mc_limit_covers
+Expects: LIMIT_COVER:
+--- a/rtl/mc_limits.sv
++++ b/rtl/mc_limits.sv
+@@ -281,7 +281,7 @@
+   logic       used_q;                               // a command came since the last change
+   logic       steady, legal, counts;
+   logic [7:0] mixed_q;                              // how many cycles commands from before a change can still count
+-  assign steady = mixed_q == 8'd0 && !(changed && used_q);
++  assign steady = 1'b1;
+   assign legal  = 8'(wr_to_rd_s) <= 8'(wr_to_rd_l) + 8'd14 && 8'(wr_to_rd_l) <= 8'(wr_to_rd_s) + 8'd14;
+   assign counts = from_reset_q && steady && legal;
+   always_ff @(posedge clk) begin

@@ -1,0 +1,21 @@
+What: A READ that never came counts as one of 15 slots ago, the greatest TRTP
+Block: mc_bank
+Check: mc_limit_covers
+Expects: LIMIT_COVER:
+--- a/rtl/mc_bank.sv
++++ b/rtl/mc_bank.sv
+@@ -94,12 +94,12 @@
+     if (!rst_n || !run) begin
+       from_act_q <= 8'd255;
+       from_pre_q <= 6'd63;
+-      from_rd_q  <= 5'd31;
++      from_rd_q  <= 5'd15;
+       from_wr_q  <= 7'd127;
+     end else begin
+       from_act_q <= act ? 8'd4 - 8'(phase) : from_act_q > 8'd251 ? 8'd255 : from_act_q + 8'd4;
+       from_pre_q <= pre ? 6'd4 - 6'(phase) : from_pre_q > 6'd59 ? 6'd63 : from_pre_q + 6'd4;
+-      from_rd_q  <= rd ? 5'd4 - 5'(phase) : from_rd_q > 5'd27 ? 5'd31 : from_rd_q + 5'd4;
++      from_rd_q  <= rd ? 5'd4 - 5'(phase) : from_rd_q > 5'd11 ? 5'd15 : from_rd_q + 5'd4;
+       from_wr_q  <= wr ? 7'd4 - 7'(phase) : from_wr_q > 7'd123 ? 7'd127 : from_wr_q + 7'd4;
+     end
+   end

@@ -16,8 +16,8 @@ D4 で DRAM のモデルと `ddr_rules` を書くセッションは、このペ�
 | [mc_map](../../rtl/mc_map.sv) | ラインの DRAM の中での場所 | フォーマルの対象、`mc_map` |
 | [mc_queue](../../rtl/mc_queue.sv) | 順番どおりに並ぶ要求と、それぞれが追い越された回数 | フォーマルの対象、`mc_queue` |
 | [mc_sched](../../rtl/mc_sched.sv) | そのサイクルのコマンドを選ぶ。中に `mc_queue` を持つ | フォーマルの対象 2 つ、設計全体のシミュレーション |
-| [mc_bank](../../rtl/mc_bank.sv)（8 個） | 1 つのバンクの状態と限度 | フォーマルの対象、`mc_waits` |
-| [mc_limits](../../rtl/mc_limits.sv) | バンクの間の限度 | フォーマルの対象、`mc_waits` |
+| [mc_bank](../../rtl/mc_bank.sv)（8 個） | 1 つのバンクの状態と限度 | フォーマルの対象、`mc_waits`、`mc_limit_covers` |
+| [mc_limits](../../rtl/mc_limits.sv) | バンクの間の限度 | フォーマルの対象、`mc_waits`、`mc_limit_covers` |
 | [mc_refresh](../../rtl/mc_refresh.sv) | 未送信のリフレッシュの数と、仕事の終わり | フォーマルの対象、`mc_refresh` |
 | [mc_init](../../rtl/mc_init.sv) | ソフトウェアのコマンド | 設計全体のシミュレーション |
 | [mc_dfi](../../rtl/mc_dfi.sv) | コマンドとデータを位相に置く | 設計全体のシミュレーション |

@@ -16,8 +16,8 @@ The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read 
 | [mc_map](../../rtl/mc_map.sv) | The place of a line in the DRAM | Formal target, `mc_map` |
 | [mc_queue](../../rtl/mc_queue.sv) | The requests in their order, with the number of times that each was passed | Formal target, `mc_queue` |
 | [mc_sched](../../rtl/mc_sched.sv) | Chooses the commands of a cycle. Holds `mc_queue` | Two formal targets, simulations of the whole design |
-| [mc_bank](../../rtl/mc_bank.sv), eight times | The state and the limits of one bank | Formal target, `mc_waits` |
-| [mc_limits](../../rtl/mc_limits.sv) | The limits between banks | Formal target, `mc_waits` |
+| [mc_bank](../../rtl/mc_bank.sv), eight times | The state and the limits of one bank | Formal target, `mc_waits`, `mc_limit_covers` |
+| [mc_limits](../../rtl/mc_limits.sv) | The limits between banks | Formal target, `mc_waits`, `mc_limit_covers` |
 | [mc_refresh](../../rtl/mc_refresh.sv) | The refresh debt, and the end of the work | Formal target, `mc_refresh` |
 | [mc_init](../../rtl/mc_init.sv) | The commands of software | Simulations of the whole design |
 | [mc_dfi](../../rtl/mc_dfi.sv) | Puts commands and data into phases | Simulations of the whole design |
