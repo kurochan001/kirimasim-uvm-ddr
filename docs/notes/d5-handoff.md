@@ -59,7 +59,7 @@ The first two rows are reports of the agent that wrote D5.
 ## What the maintainer has allowed
 
 - The go for D5 is given. D6 to D10 have none.
-- The approval in advance of recommended choices was given for the absence on 2026-12-28 from 07:32 to 21:32 JST. It covers no later question.
+- The approval in advance of recommended choices was given for a limited time on 2026-12-28, which is over. It covers no later question.
 - The full checks and the pushes to `main` were left to the Claude Code session. Codex pushes when the maintainer tells it so.
 - A-01 to A-04 of the [questions](questions.md#what-waits-for-somebody-to-read-it) wait for the maintainer. `Reviewed by` stays empty until then.
 - The internal error of kirimasim is reported as [issue 460](https://github.com/kurochan001/kirimasim/issues/460). That go was for this one issue.

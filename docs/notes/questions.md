@@ -4,7 +4,7 @@
 
 2026-12-29 · Q-01 to Q-41 were answered as recommended. On that day the maintainer approved A-01 to A-03 and decided that D2, D3, D4 and D5 are done.
 
-The maintainer authorized Codex to record the recommended answer to each question during the absence on 2026-12-28, from 07:32 to 21:32 JST. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
+The maintainer authorized Codex to record the recommended answer to each question for a limited time on 2026-12-28, which is over. Add new questions and the recommended answers here in both languages. The answers cover only the choices listed. The maintainer will read the documents and decide on completion separately.
 
 ## How to read the specification
 
