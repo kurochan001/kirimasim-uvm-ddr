@@ -1,0 +1,16 @@
+What: A WRITE that is counted in the cycle of a clear is not lost
+Block: mc_stats
+Check: STAT-04
+Expects: COUNT_CLEAR
+Formal: ap_clear
+--- a/rtl/mc_stats.sv
++++ b/rtl/mc_stats.sv
+@@ -21,7 +21,7 @@
+   always_ff @(posedge clk) begin
+     if (!rst_n || clear) begin
+       rd_count      <= 32'd0;
+-      wr_count      <= 32'd0;
++      wr_count      <= rst_n ? 32'(wr) : 32'd0;
+       act_count     <= 32'd0;
+       refresh_count <= 32'd0;
+       busy_count    <= 32'd0;

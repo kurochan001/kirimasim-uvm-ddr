@@ -1,0 +1,15 @@
+What: A write to SW_CMD that is refused for its strobes sends its command
+Block: ddr_mc_regs
+Check: ACC-04
+Expects: ACTION
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -355,7 +355,7 @@
+   assign sw_cmd_bg_o = pwdata[16];
+   assign sw_cmd_bg_we_o = write & sel_sw_cmd;
+   assign sw_cmd_op_o = pwdata[18:17];
+-  assign sw_cmd_op_we_o = write & sel_sw_cmd;
++  assign sw_cmd_op_we_o = access & pwrite & cond_idle & sel_sw_cmd;
+   assign sw_cmd_wait_o = pwdata[31:20];
+   assign sw_cmd_wait_we_o = write & sel_sw_cmd;
+   assign sched_max_pass_o = sched_max_pass_q;

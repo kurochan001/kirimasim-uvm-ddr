@@ -1,0 +1,15 @@
+What: A write to STAT_CLEAR that is refused for its strobes clears the counters
+Block: ddr_mc_regs
+Check: ACC-04
+Expects: REG_VALUE
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -393,7 +393,7 @@
+   assign err_info_overflow_o = err_info_overflow_q;
+   assign err_info_overflow_clear_o = write & sel_err_info & pwdata[1];
+   assign stat_clear_clear_o = pwdata[0];
+-  assign stat_clear_clear_we_o = write & sel_stat_clear;
++  assign stat_clear_clear_we_o = access & pwrite & sel_stat_clear;
+ 
+   // Properties -------------------------------------------------------------------------------------
+ 

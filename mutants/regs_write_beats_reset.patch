@@ -1,0 +1,15 @@
+What: A write to SCHED whose last edge is a reset edge keeps its value
+Block: ddr_mc_regs
+Check: APB-02
+Expects: REG_VALUE
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -274,7 +274,7 @@
+       ctrl_enable_q <= 1'h0;
+       pins_reset_n_q <= 1'h0;
+       pins_cke_q <= 1'h0;
+-      sched_max_pass_q <= 8'h10;
++      sched_max_pass_q <= write && sel_sched ? pwdata[7:0] : 8'h10;
+       map_mode_q <= 2'h1;
+       map_rows_q <= 2'h2;
+       refresh_trefi_q <= 13'h618;

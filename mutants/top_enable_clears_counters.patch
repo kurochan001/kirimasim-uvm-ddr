@@ -1,0 +1,19 @@
+What: The enable sets the counters to 0
+Block: ddr_mc
+Check: EN-02
+Expects: REG_VALUE
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -240,8 +240,11 @@
+     .valid_set(log_valid_set), .overflow_set(log_overflow_set), .write(log_write), .resp(log_resp), .id(log_id), .addr(log_addr)
+   );
+ 
++  logic enable_q;
++  always_ff @(posedge clk) enable_q <= rst_n && enable;
++
+   mc_stats u_stats (
+-    .clk, .rst_n, .clear(stat_clear && stat_clear_we), .rd(col && !col_write), .wr(col && col_write), .act, .refresh(refresh || sw_send && sw_send_op == 2'd1), .busy,
++    .clk, .rst_n, .clear(stat_clear && stat_clear_we || enable && !enable_q), .rd(col && !col_write), .wr(col && col_write), .act, .refresh(refresh || sw_send && sw_send_op == 2'd1), .busy,
+     .rd_count(count_rd), .wr_count(count_wr), .act_count(count_act), .refresh_count(count_refresh), .busy_count(count_busy)
+   );
+ endmodule

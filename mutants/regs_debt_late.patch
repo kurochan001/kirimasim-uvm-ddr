@@ -1,0 +1,25 @@
+What: STATUS shows the refresh debt of the cycle before
+Block: ddr_mc_regs
+Check: APB-02
+Expects: DEBT_CYCLE
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -218,6 +218,9 @@
+   assign pslverr = access & refused;
+   assign prdata  = (access & ~pwrite & known) ? rdata : 32'h0;
+ 
++  logic [3:0] debt_q;
++  always_ff @(posedge clk) debt_q <= rst_n ? status_ref_debt_i : 4'd0;
++
+   // Reserved bits and WO fields read as 0.
+   always_comb begin
+     rdata = 32'h0;
+@@ -226,7 +229,7 @@
+     if (sel_id) rdata[7:0] = 8'h0;
+     if (sel_ctrl) rdata[0] = ctrl_enable_q;
+     if (sel_status) rdata[0] = status_busy_i;
+-    if (sel_status) rdata[7:4] = status_ref_debt_i;
++    if (sel_status) rdata[7:4] = debt_q;
+     if (sel_pins) rdata[0] = pins_reset_n_q;
+     if (sel_pins) rdata[1] = pins_cke_q;
+     if (sel_sched) rdata[7:0] = sched_max_pass_q;

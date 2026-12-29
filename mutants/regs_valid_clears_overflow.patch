@@ -1,0 +1,15 @@
+What: A write of 1 to ERR_INFO.VALID clears OVERFLOW too
+Block: ddr_mc_regs
+Check: LOG-03
+Expects: REG_VALUE
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -340,7 +340,7 @@
+       if (err_info_valid_set_i) err_info_valid_q <= 1'b1;
+       else if (write && sel_err_info && pwdata[0]) err_info_valid_q <= 1'b0;
+       if (err_info_overflow_set_i) err_info_overflow_q <= 1'b1;
+-      else if (write && sel_err_info && pwdata[1]) err_info_overflow_q <= 1'b0;
++      else if (write && sel_err_info && pwdata[1:0] != 2'd0) err_info_overflow_q <= 1'b0;
+     end
+   end
+ 

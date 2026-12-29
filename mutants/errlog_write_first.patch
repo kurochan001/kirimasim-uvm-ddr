@@ -1,0 +1,22 @@
+What: Of two errors in one cycle the log takes that of the write burst
+Block: mc_errlog
+Check: LOG-05
+Expects: REG_VALUE
+Formal: ap_entry
+--- a/rtl/mc_errlog.sv
++++ b/rtl/mc_errlog.sv
+@@ -50,10 +50,10 @@
+       id_q    <= 4'd0;
+       addr_q  <= 32'd0;
+     end else if (room && (rd_error || wr_error)) begin
+-      write_q <= !rd_error;
+-      resp_q  <= rd_error ? rd_resp : wr_resp;
+-      id_q    <= rd_error ? rd_id : wr_id;
+-      addr_q  <= rd_error ? rd_addr : wr_addr;
++      write_q <= wr_error;
++      resp_q  <= wr_error ? wr_resp : rd_resp;
++      id_q    <= wr_error ? wr_id : rd_id;
++      addr_q  <= wr_error ? wr_addr : rd_addr;
+     end
+   end
+ 

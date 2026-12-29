@@ -1,0 +1,15 @@
+What: INT_STATUS.IDLE is set when STATUS.BUSY falls while the block is enabled
+Block: ddr_mc
+Check: INT-03
+Expects: REG_VALUE
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -220,7 +220,7 @@
+   logic busy_q;
+   assign work       = outstanding || waiting || sent_q;
+   assign busy       = sw_busy || work || ending;
+-  assign idle_event = busy_q && !busy && !enable;
++  assign idle_event = busy_q && !busy;
+ 
+   always_ff @(posedge clk) begin
+     if (!rst_n) begin

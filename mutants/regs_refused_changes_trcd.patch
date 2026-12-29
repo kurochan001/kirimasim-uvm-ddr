@@ -1,0 +1,15 @@
+What: A write to TIM0 that is refused for another field changes TRCD all the same
+Block: ddr_mc_regs
+Check: ACC-03
+Expects: REG_VALUE
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -312,7 +312,7 @@
+       if (write && sel_map) map_rows_q <= pwdata[5:4];
+       if (write && sel_refresh) refresh_trefi_q <= pwdata[12:0];
+       if (write && sel_refresh) refresh_postpone_q <= pwdata[18:16];
+-      if (write && sel_tim0) tim0_trcd_q <= pwdata[4:0];
++      if (access && pwrite && cond_idle && sel_tim0 && pwdata[4:2] != 3'd0) tim0_trcd_q <= pwdata[4:0];
+       if (write && sel_tim0) tim0_trp_q <= pwdata[12:8];
+       if (write && sel_tim0) tim0_tras_q <= pwdata[21:16];
+       if (write && sel_tim0) tim0_trtp_q <= pwdata[27:24];

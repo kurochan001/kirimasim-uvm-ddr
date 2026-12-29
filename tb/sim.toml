@@ -264,3 +264,50 @@ kind = "scoreboard"
 name = "t_pins"
 build = "ddr_mc"
 kind = "register"
+
+# The items of the priorities 2 and 3 for the registers, the enable, the start and the parameters (docs/notes/d6-registers.md)
+
+[[test]]
+name = "t_access_cycle"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_set_and_clear"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_reserved_bits"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_refused_settings"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_no_action"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_log_kept"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_log_same_cycle"
+build = "ddr_mc"
+kind = "register"
+
+[[test]]
+name = "t_idle_and_enable"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_count_and_clear"
+build = "ddr_mc"
+kind = "scoreboard"

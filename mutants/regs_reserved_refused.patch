@@ -1,0 +1,15 @@
+What: A write to MAP with 1 in a reserved bit is refused
+Block: ddr_mc_regs
+Check: ACC-02
+Expects: REG_REFUSED
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -204,7 +204,7 @@
+     if (pwrite && sel_pins && (!cond_idle)) refused = 1'b1;
+     if (pwrite && sel_sw_cmd && (!cond_idle)) refused = 1'b1;
+     if (pwrite && sel_sched && (!cond_idle)) refused = 1'b1;
+-    if (pwrite && sel_map && (!cond_idle || 32'(pwdata[1:0]) > 32'd2 || 32'(pwdata[5:4]) > 32'd2)) refused = 1'b1;
++    if (pwrite && sel_map && (!cond_idle || 32'(pwdata[1:0]) > 32'd2 || 32'(pwdata[5:4]) > 32'd2 || pwdata[31:6] != 26'd0)) refused = 1'b1;
+     if (pwrite && sel_refresh && (!cond_idle || 32'(pwdata[12:0]) < 32'd64)) refused = 1'b1;
+     if (pwrite && sel_tim0 && (!cond_idle || 32'(pwdata[4:0]) < 32'd4 || 32'(pwdata[12:8]) < 32'd4 || 32'(pwdata[21:16]) < 32'd16 || 32'(pwdata[27:24]) < 32'd4)) refused = 1'b1;
+     if (pwrite && sel_tim1 && (!cond_idle || 32'(pwdata[6:0]) < 32'd20 || 32'(pwdata[12:8]) < 32'd8 || 32'(pwdata[25:16]) < 32'd64)) refused = 1'b1;

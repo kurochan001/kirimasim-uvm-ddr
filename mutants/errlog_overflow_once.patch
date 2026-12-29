@@ -1,0 +1,17 @@
+What: After a clear of OVERFLOW alone the next lost error does not set it again
+Block: mc_errlog
+Check: LOG-02
+Expects: REG_VALUE
+--- a/rtl/mc_errlog.sv
++++ b/rtl/mc_errlog.sv
+@@ -37,7 +37,9 @@
+   // A clear of this cycle makes room for an error of this cycle. The read burst comes first.
+   assign room         = !valid || valid_clear;
+   assign valid_set    = rd_error || wr_error;
+-  assign overflow_set = (rd_error || wr_error) && !room || rd_error && wr_error;
++  logic told_q;
++  always_ff @(posedge clk) told_q <= rst_n && valid && !valid_clear && (told_q || overflow);
++  assign overflow_set = (rd_error || wr_error) && !room && !told_q || rd_error && wr_error;
+   assign write        = write_q;
+   assign resp         = resp_q;
+   assign id           = id_q;

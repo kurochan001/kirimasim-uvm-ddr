@@ -1,0 +1,25 @@
+What: STATUS.BUSY of the setup phase, and not that of the access phase, decides about a write to TIM0
+Block: ddr_mc_regs
+Check: ACC-03
+Expects: REG_REFUSED
+--- a/rtl/regs/ddr_mc_regs.sv
++++ b/rtl/regs/ddr_mc_regs.sv
+@@ -197,6 +197,9 @@
+                | sel_stat_cycles
+                | sel_stat_clear;
+ 
++  logic idle_q;
++  always_ff @(posedge clk) idle_q <= cond_idle;
++
+   // Every byte of a register is written at once.
+   always_comb begin
+     refused = !known || (pwrite && pstrb != 4'hf);
+@@ -206,7 +209,7 @@
+     if (pwrite && sel_sched && (!cond_idle)) refused = 1'b1;
+     if (pwrite && sel_map && (!cond_idle || 32'(pwdata[1:0]) > 32'd2 || 32'(pwdata[5:4]) > 32'd2)) refused = 1'b1;
+     if (pwrite && sel_refresh && (!cond_idle || 32'(pwdata[12:0]) < 32'd64)) refused = 1'b1;
+-    if (pwrite && sel_tim0 && (!cond_idle || 32'(pwdata[4:0]) < 32'd4 || 32'(pwdata[12:8]) < 32'd4 || 32'(pwdata[21:16]) < 32'd16 || 32'(pwdata[27:24]) < 32'd4)) refused = 1'b1;
++    if (pwrite && sel_tim0 && (!idle_q || 32'(pwdata[4:0]) < 32'd4 || 32'(pwdata[12:8]) < 32'd4 || 32'(pwdata[21:16]) < 32'd16 || 32'(pwdata[27:24]) < 32'd4)) refused = 1'b1;
+     if (pwrite && sel_tim1 && (!cond_idle || 32'(pwdata[6:0]) < 32'd20 || 32'(pwdata[12:8]) < 32'd8 || 32'(pwdata[25:16]) < 32'd64)) refused = 1'b1;
+     if (pwrite && sel_tim2 && (!cond_idle || 32'(pwdata[3:0]) < 32'd4 || 32'(pwdata[7:4]) < 32'd4 || 32'(pwdata[13:8]) < 32'd16 || 32'(pwdata[19:16]) < 32'd4)) refused = 1'b1;
+     if (pwrite && sel_tim3 && (!cond_idle || 32'(pwdata[3:0]) < 32'd1 || 32'(pwdata[7:4]) < 32'd1 || 32'(pwdata[12:8]) < 32'd4)) refused = 1'b1;
