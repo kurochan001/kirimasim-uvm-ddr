@@ -4,7 +4,7 @@
 
 `ddr_mc` は、DDR4 SDRAM 1 個のための小さなメモリコントローラで、AXI4 のポートを持ちます。このリポジトリでは、オープンソースのツール（[kirimasim](https://github.com/kurochan001/kirimasim)、UVM、フォーマルのチェッカー）で検証します。検証環境は、AXI4 のポートから DRAM の端子までを含み、外の DRAM のモデルの差し込み口と、ブロックとチップトップで共通の C のドライバーを持つ予定です。リポジトリは [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) から作りました。
 
-RTL は書き終わり、レビューを待っています。RTL を囲む UVM の検証環境は、まだありません。仕様書、検証項目表、計画のワークブックは、保守者が承認しました。その後の変更は、まだ承認を待っています。作業の状況は [HANDOFF.ja.md](HANDOFF.ja.md) にあります。
+計画の段階 D0 から D5 までが終わりました。できているのは、仕様書、RTL、DRAM と PHY のモデル、優先度 1 の項目を調べるテストを持つ UVM の検証環境です。カバレッジの目標と残りの項目は、まだ始めていない D6 以降の段階で扱います。仕様書、検証項目表、計画のワークブックは、保守者が承認しました。作業の状況は [HANDOFF.ja.md](HANDOFF.ja.md) にあります。
 
 ## 最初に読むもの
 
@@ -16,6 +16,7 @@ RTL は書き終わり、レビューを待っています。RTL を囲む UVM �
 | ブロックごとの手段、完了の基準、リスク、日程 | Excel の[計画のワークブック](vplan/ddr_mc_plan.xlsx)と、[テキストの写し](vplan/ddr_mc_plan.toml) |
 | 設計の前に試したこと | [段階 D0 の試行](docs/notes/d0-trials.ja.md) |
 | RTL の組み立てと、確かめたこと | [段階 D2 の記録](docs/notes/d2-rtl.ja.md) |
+| 検証環境の組み立てと、回帰で確かめたこと | [段階 D5 の記録](docs/notes/d5-bench.ja.md) |
 | コマンドの使い方 | [文書の地図](docs/README.ja.md)。多くはテンプレートから来たもの |
 
 ## 検査の実行
@@ -35,7 +36,9 @@ python3 tools/local_ci.py
 | `docs/ddr/`、`docs/dut/`、`vplan/` | 案件の計画、仕様書とレジスタの表、検証項目表、計画のワークブック |
 | `rtl/`、`tb/formal/`、`mutants/` | コントローラ、フォーマルのチェッカー用のラッパー、埋め込んだバグ |
 | `rtl/regs/`、`tb/ral/` | [レジスタの記述](rtl/regs/ddr_mc_regs.toml)と、`scripts/gen_regs.py` がそこから作るファイル |
-| `rtl/common/`、`tb/agents/` | テンプレートから来た FIFO と、APB・AXI4 メモリ・割り込みのエージェント |
+| `rtl/common/`、`tb/agents/` | テンプレートから来た FIFO と、APB・AXI4 メモリ・割り込みのエージェント。AXI4 のポートでマスターの役をする `axi4_mgr` は、このプロジェクトのもの |
+| `tb/ddr/` | DRAM と PHY のモデル、モニター、チェッカー `ddr_rules` |
+| `tb/env/`、`tb/sw/`、`tb/tests/`、`tb/top/` | UVM の検証環境、C のドライバー、テスト |
 | `tests/` | スクリプトのテストと、部品の小さなシミュレーション |
 | `scripts/dv.py` | コマンドの入口 |
 | `docs/PLAN.md`、`docs/notes/` の大部分 | テンプレートの計画と記録。スクリプトの理由を説明するもので、この案件の計画ではない |
