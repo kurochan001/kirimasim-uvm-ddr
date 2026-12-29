@@ -1,0 +1,27 @@
+What: A beat of a read takes the data of a newer write to its line while that waits in the buffer
+Block: mc_axi
+Check: ORD-03
+Expects: SCB_DATA
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -206,7 +206,6 @@
+   assign give      = give_found && (!rvalid || rready);
+   assign give_last = rb_beats_q[give_burst] == 9'd1;
+   assign give_free = give && !rb_refused[give_burst] && (give_last || rb_high_q[give_burst]);
+-  assign give_line = rd_data_q[rb_slot_q[give_burst]];
+ 
+   always_ff @(posedge clk) begin
+     if (!rst_n) begin
+@@ -288,6 +287,12 @@
+   logic [25:0]       wr_line_q [LINES];
+   logic [2:0]        wr_burst_q [LINES];
+   logic [LINES-1:0]  wr_used_q, wr_last_q;
++  logic [25:0]       rd_line_q [LINES];
++  always_ff @(posedge clk) if (rd_go) rd_line_q[rd_place_q] <= cut_line_q;
++  always_comb begin
++    give_line = rd_data_q[rb_slot_q[give_burst]];
++    for (int k = 0; k < LINES; k++) if (wr_used_q[k] && wr_line_q[k] == rd_line_q[rb_slot_q[give_burst]]) give_line = wr_data_q[k];
++  end
+   logic [SLOT_W-1:0] wr_place_q, wr_next_q;   // of the line that collects data, and of the next request
+   logic [SLOT_W:0]   wr_waiting_q;            // complete lines without a request
+   logic [63:0]       low_data_q;

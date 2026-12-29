@@ -489,3 +489,48 @@ kind = "scoreboard"
 name = "t_refused_between"
 build = "ddr_mc"
 kind = "scoreboard"
+
+[[test]]
+name = "t_write_after_read"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_same_line_writes"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_same_lines"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_open_rows"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_in_order"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_write_bytes"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_phy_delays"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_stalled_buffer"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_any_limits"
+build = "ddr_mc"
+kind = "scoreboard"

@@ -1,0 +1,15 @@
+What: The strobes of a burst that ends in the lower half of a line stay for the next burst
+Block: mc_axi
+Check: ORD-04
+Expects: MIRROR
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -354,7 +354,7 @@
+         if (w_last) wb_data_q <= wb_data_q + 3'd1;
+         if (w_last && w_refused) wb_done_q[wb_data_q] <= 1'b1;
+         low_data_q <= w_high || w_last ? 64'd0 : wdata;   // a line that begins with its upper half finds zeros here
+-        low_strb_q <= w_high || w_last ? 8'd0 : wstrb;
++        low_strb_q <= w_high ? 8'd0 : wstrb;
+       end
+       if (w_line) begin
+         wr_used_q[wr_place_q] <= 1'b1;

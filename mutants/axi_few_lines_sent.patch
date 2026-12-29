@@ -1,0 +1,15 @@
+What: The block keeps the places of only eight lines under way, so with a long delay of the PHY more lines get lost
+Block: mc_axi
+Check: PHY-04
+Expects: AXI4_MGR_STUCK
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -178,7 +178,7 @@
+   end
+   assign cut_burst = cut_burst_q;
+ 
+-  sync_fifo #(.WIDTH(SLOT_W), .DEPTH(LINES)) u_sent (
++  sync_fifo #(.WIDTH(SLOT_W), .DEPTH(8)) u_sent (
+     .clk, .rst_n, .clear(1'b0), .push(read_sent), .wdata(read_slot), .pop(fill), .rdata(fill_slot),
+     .count(sent_count), .empty(sent_empty), .full(sent_full)
+   );

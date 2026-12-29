@@ -1,0 +1,15 @@
+What: The block asks for a line although the place for it still holds another one
+Block: mc_axi
+Check: PHY-05
+Expects: SCB_DATA
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -386,7 +386,7 @@
+   logic       dir_q;
+   logic [3:0] run_q;
+ 
+-  assign rd_can    = cut_q && !rd_used_q[rd_place_q];
++  assign rd_can    = cut_q;
+   assign wr_can    = wr_waiting_q != '0;
+   assign turn      = dir_q ? rd_can && (!wr_can || run_q == 4'(RUN)) : wr_can && (!rd_can || run_q == 4'(RUN));
+   assign req_write = dir_q ^ turn;

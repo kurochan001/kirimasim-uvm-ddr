@@ -1,0 +1,26 @@
+What: The two bytes of each column change places on the way to the DRAM and on the way back
+Block: mc_axi
+Check: PHY-02
+Expects: COLUMN
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -182,7 +182,7 @@
+     .clk, .rst_n, .clear(1'b0), .push(read_sent), .wdata(read_slot), .pop(fill), .rdata(fill_slot),
+     .count(sent_count), .empty(sent_empty), .full(sent_full)
+   );
+-  always_ff @(posedge clk) if (fill) rd_data_q[fill_slot] <= fill_data;
++  always_ff @(posedge clk) if (fill) rd_data_q[fill_slot] <= (fill_data & 128'h00ff00ff00ff00ff00ff00ff00ff00ff) << 8 | (fill_data >> 8) & 128'h00ff00ff00ff00ff00ff00ff00ff00ff;
+ 
+   // A burst may give a beat when it is the oldest one of its ID, and the beat is there
+   for (genvar n = 0; n < 8; n++) begin : g_burst
+@@ -300,8 +300,8 @@
+   assign wready     = wb_count_q != 4'd0 && (w_refused || !wr_used_q[wr_place_q]);
+   assign w          = wvalid && wready;
+   assign w_line     = w && !w_refused && (w_high || w_last);
+-  assign fetch_data = wr_data_q[fetch_slot];
+-  assign fetch_strb = wr_strb_q[fetch_slot];
++  assign fetch_data = (wr_data_q[fetch_slot] & 128'h00ff00ff00ff00ff00ff00ff00ff00ff) << 8 | (wr_data_q[fetch_slot] >> 8) & 128'h00ff00ff00ff00ff00ff00ff00ff00ff;
++  assign fetch_strb = (wr_strb_q[fetch_slot] & 16'h5555) << 1 | (wr_strb_q[fetch_slot] >> 1) & 16'h5555;
+   assign b_load     = wb_done_q[wb_resp_place_q] && (!bvalid || bready);
+ 
+   always_ff @(posedge clk) begin
