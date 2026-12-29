@@ -58,3 +58,62 @@ On macOS arm64 I ran `python3 scripts/dv.py formal --block mc_map mc_refresh mc_
 The eight native witnesses that missed the intended condition were `cp_trrd_l_0`, `cp_trrd_l_1`, `cp_tfaw_0`, `cp_tccd_l_0`, `cp_trtw_0`, `cp_twtr_l_0`, `cp_twtr_l_2` and `cp_twtr_l_3`. The fork also missed it on `cp_trrd_l_1`. In both traces ACTIVATE came at slots 3 and 9, with an idle cycle between. The first command's TRRD_L was 4 in native and 5 in the fork. The deadlines were 7 and 8. Both covers used the new 6. Neither trace establishes isolation for this label. The fixed-setting simulation did establish it.
 
 The local evidence is under `work/review-d6-9d58f73/`. The formal output directory there is `formal/`. See `witnesses.py`, `witnesses.log`, `probe.sv`, `case1.cov` through `case4.cov`, `positive.py`, `guard.py` and `map_ref.sv`. I did not run full CI, Linux, a top-level regression or formal searches with the proposed extra condition.
+
+## Second look at LIM-07, REF-08 and CMD-06
+
+2026-12-29 · Codex · `97ae636` and `a909666` on main, tested at `a909666fe1a8f894a85399fbd13ddf6555eccd59`
+
+Findings 1 and 2 are addressed. The new `steady` condition excludes all four earlier counterexamples. Removing `tight` exposed two counting errors in phase 0 and a separate limitation on which witnesses support LIM-07. Both formal tools reached the same four mc_limits labels without a preceding command. These findings concern coverage. They do not establish an error in the command waits.
+
+### New findings
+
+3. A cover can count a deadline even when there was no earlier command or the deadline has passed. In [mc_limits](../../rtl/mc_limits.sv) lines 139–168 and 296–312 and [mc_bank](../../rtl/mc_bank.sv) lines 93–105 and 165–178, the reset value and the largest age are both the largest legal value of some limits. Adding phase 0 leaves that value unchanged. Widening the addition cannot restore the lost distinction.
+4. A missing command can also hide a real hit. In mc_limits lines 164–165, 299–300 and 315, with TRTW = 31, R0@1 followed by W0@32 has just one deadline, 1 + 31 = 32. Both READ ages are 31, including the group with no READ. Neither can be greater than 31, so `cp_trtw_0` misses the WRITE. In mc_bank, TRTP = 15 also hides `cp_tras_0` for A@3, P@20 with TRAS = 17 and no READ.
+
+For each example below, start from reset, keep run high and change only the named setting from the old `tight` values at `9d58f73`. Use the notation above, with P for PRECHARGE and F for REFRESH. Both examples in each row produced the stated hit at the last command. In the middle column the command that would start the limit is absent. In the last column the deadline passed one slot earlier.
+
+| Setting and hit | Missing history | One slot late |
+| --- | --- | --- |
+| TRRD_S = 15, `cp_trrd_s_0` | A0@0 | A1@0, A0@16 |
+| TRRD_L = 15, `cp_trrd_l_0` | A0@0 | A0@0, A0@16 |
+| TFAW = 63, `cp_tfaw_0` | A0@0 | A0@0, A1@4, A0@8, A1@12, A0@64 |
+| TRFC = 1023, `cp_trfc_0` | A0@0 | F@0, A0@1024 |
+| TRC = 127, `cp_trc_0` | A@0 | A@0, P@17, A@128 |
+| TRP = 31, `cp_trp_0` | A@0 | A@3, P@20, A@52 |
+| TRTP = 15, `cp_trtp_0` | A@0, P@20 | A@3, R@8, P@24 |
+
+I compared the last command at the exact deadline and one slot later in all four phases for these seven settings, TRTW = 31 and CWL + 4 + TWR = 55. Of 72 comparisons, only the seven late hits and the missed TRTW hit above disagreed. The earlier 28 + 44 short-setting sequences still reached all 60 labels.
+
+Keep `steady`. For coverage, distinguish an exact maximum from an absent or older command, for instance by saturating at maximum + 1 and starting there. Use the distinction for both equality and strict comparisons, including all four ACTIVATE ages. A bit recording only that the command once occurred would still accept the late cases. Rerun the table, the exact deadlines and the two formal searches after the change.
+
+### Changes of settings
+
+In mc_limits lines 275–290 a change after a command blocks cycle C itself and C+1 through C+255. Even a command in phase 3 of C−1 is 1025 slots old by phase 0 of C+256. The longest limit is 1023. Another change without a command in between leaves the countdown running. An intervening command, including one on the change itself, arms the next change again.
+
+In kirimasim 0.7.5 the target hits in A–D disappeared. The two earlier TRRD_S hits at slots 4 and 8 in C remained. With an ACTIVATE in cycle 0 and changes in idle cycles 1 and 5, the first eligible cycle after the changes was 257. Adding an ACTIVATE in cycle 3 moved it to 261. In both runs a unique TRRD_S deadline one cycle before that boundary was excluded and the one at the boundary counted.
+
+### Formal witnesses and the register ranges
+
+I ran `python3 scripts/dv.py formal --block mc_limits mc_bank mc_refresh --jobs 1 --out ../formal` in a copy of the revision. For each reached LIM-07 label I recomputed the deadlines from the native JSON or the fork VCD as above. I used the inputs at each earlier command, including the fourth preceding ACTIVATE for TFAW. The middle count below requires exactly one deadline at the final slot and no later deadline. The last count also requires that the timing sums can come from legal register fields.
+
+| Block and tool | Reached | Unique deadline for the target | Also within register ranges |
+| --- | --- | --- | --- |
+| mc_limits, native | 33 of 36 | 29 | 26 |
+| mc_limits, fork | 36 of 36 | 32 | 28 |
+| mc_bank, native | 24 of 24 | 21 | 19 |
+| mc_bank, fork | 24 of 24 | 21 | 21 |
+
+Both tools gave A0@0 alone for the first four rows of the examples above. Native timed out on `cp_trfc_1` through `cp_trfc_3` at the 240 s limit. The fork gave F@1 + 64 = 65, F@0 + 66 = 66 and F@3 + 64 = 67 for those phases. In mc_bank both tools gave A@0 alone for `cp_trc_0` and `cp_trp_0`. Both gave P@20 without any WRITE for `cp_twr_0`, using 63 for the write delay. Both gave a genuine deadline for `cp_trtp_0`.
+
+5. The standalone assumptions (mc_bank line 124 and mc_limits lines 206–207) allow more than the register ranges in [section 4.3#17–32](../../vplan/spec.txt). [ddr_mc](../../rtl/ddr_mc.sv) lines 171–173 give CWL + 4 + TWR at most 55. The two WRITE to READ sums share CWL, so they can differ by at most 14. For example, both `cp_twtr_l_0` traces have a genuine 16-slot deadline, but the other sum is 37 in native and 38 in the fork. For the last column I checked for a common CWL in 9–20 giving both TWTR fields in 1–15. Keep the broad assertion checks. For LIM-07 require feasible sums in the covers or obtain another witness with feasible settings. This check alone does not establish a top-level sequence.
+
+### REF-08 and CMD-06
+
+- [mc_refresh](../../rtl/mc_refresh.sv) lines 62–83, 100–108 and 129–133. Removing `tight` preserves the requested events. A retirement requires positive debt, which is bounded by 9. At TREFI = 3 and 64, each with POSTPONE = 5, I observed a tick with retirement at debts 1 and 9, loss at 9, recovery to 8 and the end after two retirements. The existing counters are modulo 16. I also reproduced `cp_lost` after 17 losses and `cp_ended` after 18 retirements. Do not infer exact lifetime totals from them. REF-08 asks for loss followed by recovery.
+- [mc_sched](../../rtl/mc_sched.sv) lines 244–269, 342–351 and 377. The watched request itself must leave. An older departure moves its position and only younger departures increase the count. `cp_passed` now accepts any positive MAX_PASS reached exactly. A hit alone no longer proves that exactly two requests passed. With the queue at depth 4 I held the first bank's column command and counted younger columns to a second bank. For 0 there was no hit. For 1, 2, 7, 16 and 255 there was one hit each at the specified count. For CMD-06 retain a witness within the workbook's range up to 7. Likewise TREFI = 64 exercises simulation outside the REF-08 formal range up to 15.
+
+The first run printed `3 of 3 targets pass` for the expressions as written. Both tools reached all four mc_refresh covers with TREFI = 2, native with POSTPONE = 0 and the fork with 7. Replaying the inputs gave debts 1 and 9 on the two coincidences and one loss before recovery to 8.
+
+I ran `python3 scripts/dv.py formal --block mc_sched --checker fork --jobs 1 --out ../sched` separately. The block list excludes native for this target. The fork reported 18 of 18 assertions and 7 of 7 covers. In `cp_passed` with MAX_PASS = 1, the younger READ of column 1 went before the watched WRITE of column 0 in bank 1. That WRITE went next. See `sched_trace.log`.
+
+Local evidence is under `work/review-d6-a909666/`. From `src/` the two output directories are `../formal` and `../sched`. See `witnesses.py`, `details.py` and their logs for the calculations, `probe.sv` and `window.py` for changes, and `positive.py`, `edges.py`, `maxphase.py`, `other.py` and `wrapping.py` for the standalone simulations. I did not run full CI, Linux or a top-level regression. To check which hits the regression actually uses, compare its command history and issue-time settings with the same deadline test.
