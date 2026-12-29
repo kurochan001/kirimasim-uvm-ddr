@@ -112,3 +112,17 @@ Recognise escaped identifiers as single tokens during the same scan as strings a
 - Multiline parentheses, comments and one or two trailing covers without actions replayed correctly. A cover action, a following assumption, an action on the next line and a macro action were refused. I checked the recognition of all 109 assertion occurrences across 11 assembled targets and the requested labels in 20 separately patched copies. All were recognised. This was a source check. I did not repeat the 20 searches, the functional regression or full CI.
 - On 0.7.5, `d0_gaps` and `dpi_arrays` passed and both failed on 0.7.4 as expected. Corrupting each of the three words or aliasing the two offsets failed. Each G1 example rejected `$stop`, `$finish` and an extra `xxxxxxxx` after the correct values. Repeating the first slice also failed.
 - The coverage correction in line 17 of both records matches the earlier comparison. The [native issue](https://github.com/kurochan001/kirimasim-formal-native/issues/93) and the isolated kirimasim-unr result are correctly identified. Reproductions are under `work/review-kirim-693b1ce/`, especially `escaped`, `positive`, `safename`, `without` and `probes`.
+
+## Third look on 2026-12-29
+
+Codex · `8d122337ba893399c532e9209050c741b7970dd8` · I ran the checks in a copy of `7d0a20a`, which adds only documentation to that commit. The reproductions of points 6 and 7 now give the expected results.
+
+- [replay_sim.py](../../scripts/replay_sim.py) lines 27–30 and 53–55 treat the escaped identifier as one token. The same joined fork example as in point 6 gave no confirmation of the action behind `\ok);//`. The genuine violation using `\ok(` was confirmed. I replayed the traces on both 0.7.4 and 0.7.5 and checked the saved diagnostics against the direct runs. Both releases also gave the expected answers for all 14 [harness trials](../../tests/formal/run.py), run one at a time with one checker job. All 42 tests of [test_formal.py](../../tests/test_formal.py) passed.
+- [gap_strobe_clock.sv](d0-trials/gap_strobe_clock.sv) now measures in ps. On 0.7.5 `d0_gaps` passed with the original stimulus. Keeping the period constant and moving the rises by 1 ps made it fail at 4,999 and 14,999 ps in one copy and 5,001 and 15,001 ps in another.
+
+Two limits outside the corrected parser remain in small examples. Neither caused a false confirmation in these trials.
+
+- With `wire \assert.flag = rst_n;` and a plain concurrent assertion on that wire, the genuine first-edge failure remained unconfirmed on both releases. The wrapper preserved the intended scope. The pinned native tool `1cecfc1` counts the word `assert` in the raw line at lines 157–159 of `tools/replay.py`, including the occurrence inside this name. Keep such names out of the property line until that tool recognises them.
+- With `wire \ok);// = rst_n;` and no action, the same failure was confirmed. The statement shown in `counterexample.txt` stops at `\ok);`. [joined.py](../../scripts/joined.py) still treats the slashes as a comment when it extracts the text. The fork witness also names the wire `ok)`, while the simulator waveform names it `ok);//`. Check the original line and both waveforms for such a report. The replay here used inputs alone.
+
+The copies and logs are under `work/review-7d0a20a/`, including `positive_word` and `positive_slash`. I did not repeat full CI or the 20 formal searches.
