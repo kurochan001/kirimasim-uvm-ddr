@@ -374,6 +374,7 @@ class t_refresh_states extends ddr_mc_stream_test;
   virtual task body();
     int unsigned shares[3] = '{100, 0, 50};
     limits_t     l = device_limits(1600);
+    int          earlier;
     goals.need("a debt of 7 and one of 8 fell with reads, with writes and with both waiting"); goals.need("a debt of 8 fell with nothing that waits");
     start_dram();
     l.trfc = 64;                                       // 16 cycles, and with the 40 of section 5.8 less than TREFI
@@ -393,12 +394,14 @@ class t_refresh_states extends ddr_mc_stream_test;
     l.trfc = 4 * 2 * SHORT + 8;
     write_limits(l); rules.set_limits(l);
     write_refresh(7, SHORT);
+    earlier = env.coverage.retired[8][ddr_mc_coverage::NO_TRAFFIC];   // at the end of the traffic it may have come already
     resume_block();
     repeat (longest_wait) begin
-      if (env.coverage.retired[8][ddr_mc_coverage::NO_TRAFFIC] > 0) break;
+      if (env.coverage.retired[8][ddr_mc_coverage::NO_TRAFFIC] > earlier) break;
       clk_rst.wait_cycles(1);
     end
-    goals.hit("a debt of 8 fell with nothing that waits", env.coverage.retired[8][ddr_mc_coverage::NO_TRAFFIC] > 0);
+    `uvm_info("NO_TRAFFIC", $sformatf("a debt of 8 without traffic fell %0d times before the last part", earlier), UVM_LOW)
+    goals.hit("a debt of 8 fell with nothing that waits", env.coverage.retired[8][ddr_mc_coverage::NO_TRAFFIC] > earlier);
     // The rest of the debt goes in one row, because it grows no more
     disable_block();
     l.trfc = 64;
