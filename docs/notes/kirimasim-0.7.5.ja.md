@@ -46,9 +46,22 @@
 | ツール | 起きること | このプロジェクトでの対処 |
 | --- | --- | --- |
 | kirimasim-formal-native の `tools/replay.py`。固定版の `1cecfc1` も、`main` の `ea9a90e` も同じ | このようなアサーションの反例を 1 つも確認できず、`could not confirm the labeled assertion at the requested edge` と表示する。検査器の答えには影響しない。即時アサーションは、前と同じように確認できる。[#93](https://github.com/kurochan001/kirimasim-formal-native/issues/93) として提出済み | [scripts/replay_sim.py](../../scripts/replay_sim.py) がツールと kirimasim の間に入り、0.7.5 のメッセージからラベルを外す |
-| kirimasim-unr の `kirimasim_unr/replay.py`。固定版の `c29566a` | メッセージの場所と、その行のラベルをつなげるので、`ap_order.ap_order` を探し、`REPLAY_FAILED` で終わる。[レビュー](review-kirimasim-0.7.5.ja.md)が、小さなモジュールで確かめた。同じモジュールは 0.7.4 では合格する。Issue は未提出 | まだ何もしていない。D6 より前に分析する点はない |
+| kirimasim-unr の `kirimasim_unr/replay.py`。固定版の `c29566a` | メッセージの場所と、その行のラベルをつなげるので、`ap_order.ap_order` を探し、`REPLAY_FAILED` で終わる。[レビュー](review-kirimasim-0.7.5.ja.md)が、小さなモジュールで確かめた。同じモジュールは 0.7.4 では合格する。Issue は未提出 | 対応は要らない。[2026-12-29 の試行](#075-での-kirimasim-unr)で、影響を受けるのは、アサーションが失敗するブロックだけとわかった。そのようなブロックは `dv.py formal` が報告する |
 
 メッセージが示すのは行だけで、その行のどの検査が失敗したかは分かりません。そこで、このスクリプトは文の全体を調べます。ラベルを外すのは、アサーションにラベルがあり、アクションがなく、同じ行にほかのものがないときだけです。アクションのない cover だけは、同じ行にあってもかまいません。`assert property` のあるほかの行が失敗したときは、実行をエラーで終わらせるので、何も確認されません。シミュレータが書いたとおりのメッセージは、再生のファイルと同じ場所の `simulator_messages.txt` に残ります。その後は、ツールが前と同じように、行、インスタンス、時刻、波形を調べます。
+
+## 0.7.5 での kirimasim-unr
+
+2026-12-29、D6 の始めに、このツールが受け付ける 9 ブロックのすべての cover を `dv.py unr` に尋ねました。1 ブロックにかかった時間は、長くて 139 秒です。
+
+| 答え | 点の数 | ブロック |
+| --- | ---: | --- |
+| `REACHABLE`。kirimasim での再生も済み | 78 | `ddr_mc_regs`、`mc_map`、`mc_bank`、`mc_limits`、`mc_refresh`、`mc_errlog` と、`mc_queue` の 1 個、`mc_stats` の 1 個 |
+| `INCONCLUSIVE`、理由は `WITNESS_NEEDS_INITIAL_STATE` | 3 | `mc_stats` の `cp_wrap` と、`mc_queue` の `cp_full`、`cp_from_middle`。`cp_wrap` には、リセットから 2<sup>32</sup> 個のコマンドが要る。`dv.py formal` は 3 個とも届く |
+| `ERROR`。既知の不足 [G19](tool-gaps.ja.md) | 2 | `sync_fifo` |
+| 対象外。中に別のブロックがあるか、ラッパーがある | - | `mc_sched`、`mc_sched_reset` |
+
+`mc_errlog` の写しに、両方の cover への道筋の途中で失敗するアサーションを加えてみました。どちらの点も `ERROR` と `REPLAY_FAILED` になり、コマンドもエラーで終わりました。メッセージの新しい形のために答えが得られないことはあっても、誤った答えが出ることはありません。
 
 ## レビュー
 
@@ -80,6 +93,5 @@ Codex がこの移行を[レビュー](review-kirimasim-0.7.5.ja.md)し、検査
 | 内容 | 確かめ方 |
 | --- | --- |
 | Linux x86-64 の 0.7.5 での、機能回帰の全体 | そこで `python3 scripts/dv.py regress --tag functional --out work/full` を動かす |
-| 0.7.5 での `dv.py unr`。特に、再生でアサーションが失敗するブロック。このプロジェクトには、まだ対象の点がない | D6 で、届かなかったカバレッジを初めて分析する前に、そのようなブロックで試す |
 | `longint'(value - low[31:0])` のような差のキャストを、32 ビットと 64 ビットのどちらで計算するのが正しいか。1 - 2 は、0.7.4 でも 0.7.5 でも -1 になり、Verilator 5.054 でも同じ。IEEE 1800-2023 の本文とは比べていない。検証環境は、代わりに 32 ビットの変数を使っている | キャストの節を読む |
 | `check_docs.py` が挙げる、ほかの文書 | 手順 7 のとおり |

@@ -73,7 +73,7 @@ The plan had left these points open:
 ## Next work
 
 1. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor the figures `mc_*` in `docs/diagrams/` and their reviews `review-diagrams` and `review-schematics`, nor each other's files. The session of D0 and D1 does neither part of D4.
-2. D6 has the tests of the 75 items of the priorities 2 and 3, the goals of coverage, more planted bugs and the nightly regression. The sessions of the bench write the tests. The session of D2 leads the step, and still reads neither the models nor the checker. Before anybody uses kirimasim-unr, try that tool with 0.7.5 on a block whose assertion fails in the replay: it does not know the [new form of the message](docs/notes/kirimasim-0.7.5.md#the-label-in-the-messages).
+2. D6 has the tests of the 75 items of the priorities 2 and 3, the goals of coverage, more planted bugs and the nightly regression. The sessions of the bench write the tests. The session of D2 leads the step, and still reads neither the models nor the checker. kirimasim-unr [works with 0.7.5](docs/notes/kirimasim-0.7.5.md#kirimasim-unr-with-075), except on a block with a failing assertion.
 
 ## After a change of a Word or Excel file
 

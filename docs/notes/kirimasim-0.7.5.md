@@ -46,9 +46,22 @@ When a concurrent assertion with a label and without an action fails, 0.7.4 writ
 | Tool | What happens | What this project does |
 | --- | --- | --- |
 | `tools/replay.py` of kirimasim-formal-native, at the pinned `1cecfc1` and on `main` at `ea9a90e` | It confirms no counterexample of such an assertion: `could not confirm the labeled assertion at the requested edge`. The answers of the checkers are not affected, and an immediate assertion is confirmed as before. Filed as [#93](https://github.com/kurochan001/kirimasim-formal-native/issues/93) | [scripts/replay_sim.py](../../scripts/replay_sim.py) stands between the tool and kirimasim, and takes the label out of the messages of 0.7.5 |
-| `kirimasim_unr/replay.py` of kirimasim-unr, at the pinned `c29566a` | It joins the scope and the label of the line, looks for `ap_order.ap_order`, and ends with `REPLAY_FAILED`. The [review](review-kirimasim-0.7.5.md) shows this on a small module, where 0.7.4 passes. Not filed | Nothing yet. No point of this project is analysed before D6 |
+| `kirimasim_unr/replay.py` of kirimasim-unr, at the pinned `c29566a` | It joins the scope and the label of the line, looks for `ap_order.ap_order`, and ends with `REPLAY_FAILED`. The [review](review-kirimasim-0.7.5.md) shows this on a small module, where 0.7.4 passes. Not filed | Nothing is needed. The [trial of 2026-12-29](#kirimasim-unr-with-075) shows that only a block with a failing assertion is affected, and `dv.py formal` reports such a block by itself |
 
 A message names a line, and not which check of the line failed. So the script goes by the whole statement. It takes the label out only for an assertion that has a label, has no action, and shares its lines with nothing but covers without an action. If another line with `assert property` fails, it ends the run, and nothing is confirmed. `simulator_messages.txt`, beside the files of the replay, keeps what the simulator wrote. The tool then judges the line, the instance, the time and the waveform as before.
+
+## kirimasim-unr with 0.7.5
+
+On 2026-12-29, at the start of D6, `dv.py unr` asked about every cover of the nine blocks that the tool takes. It took up to 139 s for a block.
+
+| Answer | Points | Blocks |
+| --- | ---: | --- |
+| `REACHABLE`, replayed with kirimasim | 78 | `ddr_mc_regs`, `mc_map`, `mc_bank`, `mc_limits`, `mc_refresh`, `mc_errlog`, `mc_queue` with 1 and `mc_stats` with 1 |
+| `INCONCLUSIVE` with `WITNESS_NEEDS_INITIAL_STATE` | 3 | `cp_wrap` of `mc_stats`, which needs 2<sup>32</sup> commands from a reset, and `cp_full` and `cp_from_middle` of `mc_queue`. `dv.py formal` reaches the three |
+| `ERROR`, the known gap [G19](tool-gaps.md) | 2 | `sync_fifo` |
+| Not taken: a block with others inside, or with a wrapper | - | `mc_sched`, `mc_sched_reset` |
+
+A copy of `mc_errlog` got an assertion that fails on the way to both covers. Both points then ended with `ERROR` and `REPLAY_FAILED`, and the command with an error. So the new form of the message can cost an answer, but it cannot give a wrong one.
 
 ## The review
 
@@ -80,6 +93,5 @@ Codex has [reviewed](review-kirimasim-0.7.5.md) the move, with five points about
 | What | How to check it |
 | --- | --- |
 | The whole functional regression with 0.7.5 on Linux x86-64 | `python3 scripts/dv.py regress --tag functional --out work/full` there |
-| `dv.py unr` with 0.7.5, above all for a block whose assertion fails in the replay. The project has no point for it yet | Before the first analysis of missed coverage in D6, try such a block |
 | Whether a cast of a difference such as `longint'(value - low[31:0])` has to be computed with 32 or with 64 bits. 0.7.4 and 0.7.5 give -1 for 1 - 2, and so does Verilator 5.054. Nobody has compared this with the text of IEEE 1800-2023. The bench uses a variable of 32 bits instead | Read the clause on casts |
 | The other documents that `check_docs.py` lists | As in step 7 |
