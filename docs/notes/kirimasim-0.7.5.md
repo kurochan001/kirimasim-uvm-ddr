@@ -15,6 +15,7 @@ On 2026-12-29 this project moved from 0.7.4 to [0.7.5](https://github.com/kuroch
 | Workarounds | Those in the models and in the bench stay. They work with every version |
 | Random values | The release notes say that some seeds give other values, where a constraint has signed and unsigned operands of different widths. No run of the regression shows this ([below](#results-on-macos-arm64)) |
 | Coverage files | Each bin has its name in the file now. Nothing else in the files of the regression is different |
+| Messages of failed assertions | They name the label of a concurrent assertion now. Two tools of the series do not know this form ([below](#the-label-in-the-messages)) |
 
 ## Results on macOS arm64
 
@@ -31,23 +32,35 @@ A Mac with 18 processors and Python 3.12. A session of Codex ran the checks of a
 | Comparison with 0.7.4, run by run | All 107 logs are the same, but for their first line, which names the version, and for paths. Each bin, each cover and each point of the code has the same count in every run |
 | Coverage of all runs together | The same: lines 898 of 901, branches 565 of 568, toggles 15,866 of 16,772, covergroups 103 of 131, covers of the RTL 17 of 70 |
 | Exact limits | `check_ddr_limits.py` passes: LIM-05 at both speeds, and 20 pairs for TRP_MRS at each speed |
+| Planted bugs in the simulations | All 202 are found, with `tools/local_ci.py` on `d1a0805` |
+| Formal targets | The 11 targets hold. On `d1a0805` none of the 20 planted bugs for the formal checkers was confirmed by the replay, and four of the nine trials of the harness failed, all for the reason below. With `scripts/replay_sim.py` all 20 are confirmed, and the nine trials pass with 0.7.5 and with 0.7.4 |
 
+## The label in the messages
+
+When a concurrent assertion without an action fails, 0.7.4 writes `Assertion failed [kf_tb.dut @ 15000ps]`, and 0.7.5 `Assertion failed [kf_tb.dut.ap_order @ 15000ps]`. The [changelog](https://github.com/kurochan001/kirimasim/blob/v0.7.5/CHANGELOG.md) has this under #402. It is meant so, and it is the better message. Two tools look for the instance alone:
+
+| Tool | What happens | What this project does |
+| --- | --- | --- |
+| `tools/replay.py` of kirimasim-formal-native, at the pinned `1cecfc1` and on `main` at `ea9a90e` | It confirms no counterexample: `could not confirm the labeled assertion at the requested edge`. The answers of the checkers are not affected | [scripts/replay_sim.py](../../scripts/replay_sim.py) stands between the tool and kirimasim, and takes the label out of the message. It does so only where the line of the source that the message names has this label before its one `assert property`. The tool then judges the line, the instance, the time and the waveform as before |
+| `kirimasim_unr/replay.py` of kirimasim-unr, at the pinned `c29566a` | From its source: it joins the scope and the label of the line, so it would look for `ap_order.ap_order`, not know it, and end with an error. Nobody has run this | Nothing yet. No point of this project is analysed before D6 |
+
+Neither is filed.
 ## When changing the pin
 
 1. Verify both archives. Update the version, tag, commit and hashes together in the lock file.
 2. Update the setup step and the source checkout of each workflow. The workflow tests compare these with the lock.
 3. With the plan workbook closed, run `python3 scripts/dv.py vplan sources`, `python3 scripts/dv.py vplan check` and `python3 scripts/dv.py vplan export`. Review the TOML diff with the workbook.
 4. Run `python3 tests/sims/run.py --only gaps d0_gaps --out work/gaps` and `python3 docs/notes/m0-probes/run.py --out work/m0`. When an example that was refused runs now, try variants that have to fail before you change the expected result.
-5. Run the regression, `python3 scripts/dv.py regress --tag functional --out work/full`, with `--evidence` and `--formal` as soon as items of the table rest on them. Compare its logs and its coverage with those of the last version, run by run. Run nothing else beside the formal checks.
-6. Run `python3 tools/check_docs.py`. It lists the documents that were checked with another version. Change the line `Checked with` of a document only after its commands have run again.
-7. Record what ran, and what could not run.
+5. Run the formal checks, `python3 tools/local_ci.py --only formal`, before the commit. The tools that replay a counterexample read the messages of the simulator.
+6. Run the regression, `python3 scripts/dv.py regress --tag functional --out work/full`, with `--evidence` and `--formal` as soon as items of the table rest on them. Compare its logs and its coverage with those of the last version, run by run. Run nothing else beside the formal checks.
+7. Run `python3 tools/check_docs.py`. It lists the documents that were checked with another version. Change the line `Checked with` of a document only after its commands have run again.
+8. Record what ran, and what could not run.
 
 ## Not confirmed
 
 | What | How to check it |
 | --- | --- |
-| The planted bugs and the formal targets with 0.7.5 | `python3 tools/local_ci.py` runs them before the push |
 | Linux x86-64 with 0.7.5. Only the checksum of the archive was compared | `ci.yml` and `formal.yml` run there after the push, as soon as their jobs start again. Those of the last two pushes did not start, for a reason that has nothing to do with the code |
-| `dv.py unr` with 0.7.5. The project has no point for it yet | The first analysis of missed coverage in D6 |
+| `dv.py unr` with 0.7.5, above all for a block whose assertion fails in the replay. The project has no point for it yet | Before the first analysis of missed coverage in D6, try such a block |
 | Whether a cast of a difference such as `longint'(value - low[31:0])` has to be computed with 32 or with 64 bits. 0.7.4 and 0.7.5 give -1 for 1 - 2, and so does Verilator 5.054. Nobody has compared this with the text of IEEE 1800-2023. The bench uses a variable of 32 bits instead | Read the clause on casts |
-| The other documents that `check_docs.py` lists | As in step 6 |
+| The other documents that `check_docs.py` lists | As in step 7 |

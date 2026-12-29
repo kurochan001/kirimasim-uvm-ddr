@@ -61,7 +61,7 @@ The plan had left these points open:
 
 1. Run the checks on Linux with kirimasim 0.7.5. The project moved to it on 2026-12-29, and macOS gives the same results as with 0.7.4 ([check](docs/notes/kirimasim-0.7.5.md)). The jobs of CI have not started since `918f4ce`, for a reason that has nothing to do with the code. Start CI and Formal again when they do.
 2. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
-3. D6 needs a go of its own.
+3. D6 needs a go of its own. Before it uses kirimasim-unr, try that tool with 0.7.5 on a block whose assertion fails in the replay: it may not know the [new form of the message](docs/notes/kirimasim-0.7.5.md#the-label-in-the-messages).
 
 ## After a change of a Word or Excel file
 

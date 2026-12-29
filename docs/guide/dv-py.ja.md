@@ -37,7 +37,7 @@
 | `vplan assess` | `plan_assess` | `plan.py` | openpyxl | 計画のシート `strategy` の候補 |
 | `vplan progress` | `plan_progress` | `progress.py` | openpyxl、kirimasim-regress | シート `progress` の 1 行 |
 | `assess` | `run_assess` | `assess.py`、`formal.py`、`unr.py` | kirimasim。2 つのフォーマル検査器があればそれも | `work/assess/assess.json`、`assess.md` |
-| `formal` | `run_formal` | `formal.py`、`joined.py`、`replay.py` | kirimasim、kirimasim-formal-native、kirimasim-formal | 新しいディレクトリに `formal.json` と検査器のファイル |
+| `formal` | `run_formal` | `formal.py`、`joined.py`、`replay.py`、`replay_sim.py` | kirimasim、kirimasim-formal-native、kirimasim-formal | 新しいディレクトリに `formal.json` と検査器のファイル |
 | `unr` | `run_unr` | `unr.py`、`cov_report.py`、`formal.py` | kirimasim、kirimasim-unr、2 つのフォーマル検査器。証明書の検査器があればそれも | 新しいディレクトリに `unr.json`、`unr.md` と kirimasim-unr のファイル |
 | `build` | `run_build` | `sim.py` | kirimasim、UVM、C++ コンパイラ | `work/build/` |
 | `sim` | `run_sim` | `sim.py`、`verdict.py`、`perf.py` | kirimasim、UVM、C++ コンパイラ | `work/sim/<テスト>-<シード>/` |

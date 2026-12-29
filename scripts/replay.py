@@ -9,6 +9,7 @@ lacks for the blocks here (docs/notes/m6-formal.md):
 * a counterexample of kirimasim-formal comes as a VCD file, which is turned into a report of the form that the tool reads;
 * the registers get the start values of the counterexample, as a checker starts from any state. Memories get none. A target
   with other blocks inside (scripts/joined.py) that begins in reset gets its inputs alone: the reset sets the registers;
+* scripts/replay_sim.py stands between the tool and kirimasim, as the tool does not know the messages from 0.7.5 on;
 * `show` writes what the simulation did, sample by sample, into counterexample.txt, and view.sucl, which sets up the
   waveform in Surfer.
 
@@ -18,6 +19,7 @@ scripts/formal.py calls it for each property that fails.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -25,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
+import replay_sim
 from joined import Joined
 from toolchain import ToolError
 
@@ -110,10 +113,12 @@ def replay(tool: Path, kirimasim: Path, report: Path, label: str, source: Path, 
         report = out.with_name(out.name + ("_inputs.json" if inputs_alone else "_registers.json"))
         report.write_text(json.dumps(data), encoding="utf-8")
     states = [name for name, signal in data["signals"].items() if signal["kind"] == "state"]
-    command = [sys.executable, str(tool / "tools/replay.py"), str(report), label, str(out), "--source", str(source), "--sim", str(kirimasim)]
+    simulator = replay_sim.launcher(out.with_name(out.name + "_sim.sh"))
+    command = [sys.executable, str(tool / "tools/replay.py"), str(report), label, str(out), "--source", str(source), "--sim", str(simulator)]
     command += [word for name in states for word in ("--deposit", name)]
     try:
-        done = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=300)
+        done = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=300,
+                              env={**os.environ, "REPLAY_KIRIMASIM": str(kirimasim.resolve())})
     except subprocess.TimeoutExpired:
         return False, "no answer within 300 s"
     said = (done.stdout if done.returncode == 0 else done.stderr).strip().splitlines()

@@ -37,7 +37,7 @@ Each command is a function of `dv.py`. The function calls the scripts in the sec
 | `vplan assess` | `plan_assess` | `plan.py` | openpyxl | The candidates in the sheet `strategy` of the plan |
 | `vplan progress` | `plan_progress` | `progress.py` | openpyxl, kirimasim-regress | One row of the sheet `progress` |
 | `assess` | `run_assess` | `assess.py`, `formal.py`, `unr.py` | kirimasim. The two formal checkers when they are there | `work/assess/assess.json`, `assess.md` |
-| `formal` | `run_formal` | `formal.py`, `joined.py`, `replay.py` | kirimasim, kirimasim-formal-native, kirimasim-formal | `formal.json` and the files of the checkers, in a new directory |
+| `formal` | `run_formal` | `formal.py`, `joined.py`, `replay.py`, `replay_sim.py` | kirimasim, kirimasim-formal-native, kirimasim-formal | `formal.json` and the files of the checkers, in a new directory |
 | `unr` | `run_unr` | `unr.py`, `cov_report.py`, `formal.py` | kirimasim, kirimasim-unr, both formal checkers. The checkers of certificates when they are there | `unr.json`, `unr.md` and the files of kirimasim-unr, in a new directory |
 | `build` | `run_build` | `sim.py` | kirimasim, UVM, a C++ compiler | `work/build/` |
 | `sim` | `run_sim` | `sim.py`, `verdict.py`, `perf.py` | kirimasim, UVM, a C++ compiler | `work/sim/<test>-<seed>/` |
