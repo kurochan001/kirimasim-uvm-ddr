@@ -4,7 +4,7 @@
 <rect width="980" height="400" fill="#ffffff"/>
 <text x="20" y="40" font-size="13" fill="#1b1b1b">ddr_mc clock</text>
 <text x="20" y="92" font-size="13" fill="#1b1b1b">Phase</text>
-<text x="20" y="150" font-size="13" fill="#1b1b1b">Command</text>
+<text x="20" y="150" font-size="13" fill="#1b1b1b">Command chosen</text>
 <text x="20" y="262" font-size="13" fill="#1b1b1b">Wait of the bank</text>
 <text x="20" y="280" font-size="12" fill="#505050">for a READ</text>
 <polyline points="170,52 170,28 266,28 266,52 362,52" fill="none" stroke="#1f3864" stroke-width="1.6"/>
@@ -68,4 +68,5 @@
 <text x="842" y="278" text-anchor="middle" font-size="12" fill="#2f5d2e">from phase 1 on</text>
 <text x="20" y="344" font-size="13" fill="#1b1b1b">One cycle has four phases, and each phase is one clock of the DRAM. A wait counts the slots from phase 0 of its cycle.</text>
 <text x="20" y="366" font-size="13" fill="#1b1b1b">A command may go in phase p when its wait is at most p. The wait falls by 4 in each cycle, so the limit can be met exactly.</text>
+<text x="20" y="388" font-size="13" fill="#1b1b1b">The PHY interface shows each command one cycle after it was chosen.</text>
 </svg>

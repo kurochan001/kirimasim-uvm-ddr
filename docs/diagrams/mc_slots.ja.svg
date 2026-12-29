@@ -4,7 +4,7 @@
 <rect width="980" height="400" fill="#ffffff"/>
 <text x="20" y="40" font-size="13" fill="#1b1b1b">ddr_mc のクロック</text>
 <text x="20" y="92" font-size="13" fill="#1b1b1b">位相</text>
-<text x="20" y="150" font-size="13" fill="#1b1b1b">コマンド</text>
+<text x="20" y="150" font-size="13" fill="#1b1b1b">選んだコマンド</text>
 <text x="20" y="262" font-size="13" fill="#1b1b1b">バンクの待ち</text>
 <text x="20" y="280" font-size="12" fill="#505050">（READ まで）</text>
 <polyline points="170,52 170,28 266,28 266,52 362,52" fill="none" stroke="#1f3864" stroke-width="1.6"/>
@@ -68,4 +68,5 @@
 <text x="842" y="278" text-anchor="middle" font-size="12" fill="#2f5d2e">位相 1 から</text>
 <text x="20" y="344" font-size="13" fill="#1b1b1b">1 サイクルには 4 つの位相があり、1 位相が DRAM の 1 クロックにあたる。待ちは、そのサイクルの位相 0 から数えたスロット数。</text>
 <text x="20" y="366" font-size="13" fill="#1b1b1b">待ちが p 以下なら、位相 p でコマンドを出せる。待ちはサイクルごとに 4 減るので、限度ちょうどの時刻に出せる。</text>
+<text x="20" y="388" font-size="13" fill="#1b1b1b">PHY インターフェースには、選んだ 1 サイクル後に出る。</text>
 </svg>

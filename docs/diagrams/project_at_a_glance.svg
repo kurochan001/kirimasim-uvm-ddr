@@ -13,7 +13,7 @@
 <text x="645.0" y="76.0" text-anchor="middle" font-size="12" fill="#505050">model</text>
 <rect x="810" y="30" width="150" height="64" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
 <text x="885.0" y="59.0" text-anchor="middle" font-size="14" fill="#1b1b1b">DDR4 SDRAM</text>
-<text x="885.0" y="76.0" text-anchor="middle" font-size="12" fill="#505050">model, 8 Gbit</text>
+<text x="885.0" y="76.0" text-anchor="middle" font-size="12" fill="#505050">model, up to 8 Gbit</text>
 <polyline points="190,62 280,62" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
 <text x="235" y="54" text-anchor="middle" font-size="12" fill="#1f3864">AXI4</text>
 <polyline points="480,62 570,62" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>

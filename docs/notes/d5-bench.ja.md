@@ -8,7 +8,7 @@
 
 ## 仕組み
 
-![D5 の検証環境。エージェントと C ドライバが ddr_mc を動かし、プローブが全ポートを取り、スコアボード、性能モニター、ddr_mc_checks が判定する](../diagrams/ddr_bench_parts.ja.svg)
+![D5 の検証環境。エージェントと C ドライバが ddr_mc を動かし、プローブが全ポートを取り、スコアボード、ddr_mc_checks、ddr_mc_busy_count が判定し、性能モニターが値を報告する](../diagrams/ddr_bench_parts.ja.svg)
 
 | 部品 | 役割 |
 | --- | --- |

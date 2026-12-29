@@ -15,7 +15,7 @@
 | D2 | RTL と、そのシミュレーションとフォーマルの対象 | 完了 | [記録](docs/notes/d2-rtl.ja.md)、[レビュー](docs/notes/review-d2.ja.md) |
 | D3 | エージェント `axi4_mgr` | 完了 | [記録](docs/notes/d3-axi4-mgr.ja.md)、[レビュー](docs/notes/review-d3.ja.md) |
 | D4 | DRAM と PHY のモデル、チェッカー `ddr_rules` | 完了 | [モデル](docs/notes/d4-model.ja.md)、[チェッカー](docs/notes/d4-rules.ja.md)、[レビュー](docs/notes/review-d4.ja.md) |
-| D5 | UVM の検証環境、C のドライバー、優先度 1 のテスト | 完了 | [記録](docs/notes/d5-bench.ja.md)、[レビュー](docs/notes/review-d5.ja.md) |
+| D5 | UVM の検証環境、C のドライバー、優先度 1 の 33 項目と優先度 2 の 4 項目のテスト 48 本 | 完了 | [記録](docs/notes/d5-bench.ja.md)、[レビュー](docs/notes/review-d5.ja.md) |
 | D6 から D10 | カバレッジとランダムな通信、差し込み口、チップトップ、LiteDRAM、サインオフ | 未着手。段階ごとに了承が要る | [計画の段階](docs/ddr/PLAN.ja.md#段階) |
 
 2026-12-27、保守者が[計画の 8 つの質問](docs/ddr/PLAN.ja.md#質問と答え)のすべてにおすすめの答えを選び、段階 D0 と D1 の開始を了承しました。同じ日の後で、D2、D3、D4 の開始も了承しました。2026-12-28 に、保守者は D5 の開始を、D2 から D4 の完了の承認より前に了承しました。2026-12-29 に、D2、D3、D4 を、同じ日の後で D5 も完了と判断し、kirimasim 0.7.5 への移行の開始を了承しました。D6 から D10 は、段階ごとに了承が要ります。2026-12-28 に、保守者が D2 のレビューの 19 と 20 におすすめの答えを選びました。また、D2 のセッションが自分で作業を続ける間について、そのセッションがすすめる選択を前もって了承しました。

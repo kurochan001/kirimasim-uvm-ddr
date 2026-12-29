@@ -8,7 +8,7 @@ The D5 bench connects the agents, the C driver, the scoreboard, the [D4 models](
 
 ## How it works
 
-![The bench of D5. The agents and the C driver work on ddr_mc, the probe takes all its ports, and the scoreboard, the performance monitor and ddr_mc_checks judge](../diagrams/ddr_bench_parts.svg)
+![The bench of D5. The agents and the C driver work on ddr_mc, the probe takes all its ports, and the scoreboard, ddr_mc_checks and ddr_mc_busy_count judge, and the performance monitor reports values](../diagrams/ddr_bench_parts.svg)
 
 | Part | What it does |
 | --- | --- |

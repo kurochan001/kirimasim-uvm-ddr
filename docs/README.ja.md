@@ -16,7 +16,7 @@
 | 何を、どう、いつまでに検証するか | [検証項目表](../vplan/ddr_mc_items.xlsx)、[計画のワークブック](../vplan/ddr_mc_plan.xlsx) |
 | DRAM の数値の出所 | [数値の出所の記録](notes/d1-sources.ja.md) |
 | 設計の前に試したこと | [段階 D0 の試行](notes/d0-trials.ja.md) |
-| RTL の組み立てと、レビューの依頼と結果 | [段階 D2 の記録](notes/d2-rtl.ja.md)、[レビューの依頼](notes/d2-review-request.ja.md)、[レビューの記録](notes/review-d2.ja.md) |
+| RTL の組み立てと、レビューの依頼と結果 | [段階 D2 の記録](notes/d2-rtl.ja.md)、[レビューの依頼](notes/d2-review-request.ja.md)、[レビューの記録](notes/review-d2.ja.md)、[図のレビュー](notes/review-diagrams.ja.md) |
 | 保守者の回答と承認を待っているもの | [質問の一覧](notes/questions.ja.md) |
 | エージェント `axi4_mgr` の動きと、テストのしかた | [段階 D3 の記録](notes/d3-axi4-mgr.ja.md)、[レビューの依頼](notes/d3-d4-review-request.ja.md) |
 | PHY と DRAM のモデルと、コマンドのチェッカーの動き | [モデルの記録](notes/d4-model.ja.md)、[`ddr_rules` の記録](notes/d4-rules.ja.md) |

@@ -31,8 +31,8 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 | --- | --- | --- | --- |
 | 1 | `mc_axi` | Takes the burst and its data. A line goes on when its data is complete | Takes the burst. A line goes on when the buffer has a place for it |
 | 2 | `mc_map` | Gives bank, row and column of the line | The same |
-| 3 | `mc_queue` | Holds the request. With the last one of the burst, `mc_axi` gives the response | Holds the request |
-| 4 | `mc_sched` | Opens the row if it is closed, and sends the WRITE when the waits of `mc_bank` and `mc_limits` allow it | The same with a READ |
+| 3 | `mc_queue` | Holds the request. Once the last one of a burst is in, the burst may be answered. `mc_axi` answers the bursts in the order of their addresses, each when the B channel is free. The request does not wait for that | Holds the request |
+| 4 | `mc_sched` | Closes the bank with a PRECHARGE if another row is open, opens the row with an ACTIVATE if it is closed, and sends the WRITE. Each goes when the waits of `mc_bank` and `mc_limits` allow it | The same with a READ |
 | 5 | `mc_dfi` | Puts the command into its phase. One cycle before the first slot of the data it asks `mc_axi` for the line | Puts the command into its phase, and says when the data is due |
 | 6 | `mc_axi` | Its place is free again | Takes the line from the PHY, and sends the beats when no older burst of the same ID is left |
 

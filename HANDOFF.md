@@ -15,7 +15,7 @@ What the next person or assistant has to know. Keep it short, and change it when
 | D2 | The RTL, its simulations and formal targets | Done | [Record](docs/notes/d2-rtl.md), [review](docs/notes/review-d2.md) |
 | D3 | The agent `axi4_mgr` | Done | [Record](docs/notes/d3-axi4-mgr.md), [review](docs/notes/review-d3.md) |
 | D4 | The models of the DRAM and the PHY, the checker `ddr_rules` | Done | [Models](docs/notes/d4-model.md), [checker](docs/notes/d4-rules.md), [review](docs/notes/review-d4.md) |
-| D5 | The UVM bench, the C driver, the tests of priority 1 | Done | [Record](docs/notes/d5-bench.md), [review](docs/notes/review-d5.md) |
+| D5 | The UVM bench, the C driver, 48 tests for the 33 items of priority 1 and four of priority 2 | Done | [Record](docs/notes/d5-bench.md), [review](docs/notes/review-d5.md) |
 | D6 to D10 | Coverage and random traffic, the slot, the chip top, LiteDRAM, the sign-off | Not begun. Each needs a go | [Steps of the plan](docs/ddr/PLAN.md#steps) |
 
 On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. On 2026-12-28 the maintainer gave the go for D5, before the acceptance of D2 to D4. On 2026-12-29 the maintainer decided that D2, D3 and D4 are done, and later that day D5, and gave the go for the move to kirimasim 0.7.5. The steps D6 to D10 each need a go of their own. On 2026-12-28 the maintainer took the recommended answers to the points 19 and 20 of the review of D2, and approved in advance the choices that the session of D2 recommends while it goes on by itself.

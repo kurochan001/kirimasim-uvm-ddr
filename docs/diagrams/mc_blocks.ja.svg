@@ -54,8 +54,8 @@
 <polyline points="760,108 760,150" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="768" y="133" font-size="12" fill="#1f3864">SW_CMD</text>
 <polyline points="580,108 580,250" fill="none" stroke="#1f3864" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
-<text x="588" y="180" font-size="12" fill="#1f3864">設定</text>
-<text x="588" y="196" font-size="12" fill="#1f3864">（全ブロックへ）</text>
+<text x="588" y="180" font-size="12" fill="#1f3864">レジスタの</text>
+<text x="588" y="196" font-size="12" fill="#1f3864">設定</text>
 <polyline points="235,262 235,202" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="243" y="236" font-size="12" fill="#1f3864">拒否したバースト</text>
 <polyline points="20,304 170,304" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
@@ -76,9 +76,9 @@
 <text x="628" y="384" font-size="12" fill="#1f3864">コマンド／開いた行、待ち</text>
 <text x="400" y="410" text-anchor="end" font-size="12" fill="#1f3864">期限が近い</text>
 <polyline points="270,346 270,520 836,520 836,362 812,362 812,346" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
-<text x="290" y="513" font-size="12" fill="#2f5d2e">書き込みデータ。出す時刻に mc_dfi が取り出す</text>
+<text x="290" y="513" font-size="12" fill="#2f5d2e">書き込みデータ。最初のスロットの 1 サイクル前に mc_dfi が取り出す</text>
 <polyline points="980,556 210,556 210,346" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
 <text x="290" y="549" font-size="12" fill="#2f5d2e">PHY からの読み出しデータ</text>
 <text x="975" y="549" text-anchor="end" font-size="12" fill="#2f5d2e">読み出しデータ</text>
-<text x="150" y="606" font-size="12" fill="#505050">青：要求、コマンド、設定。緑：データ。mc_stats は、mc_sched と mc_init が出したコマンドと、動作中のサイクルを数える。</text>
+<text x="150" y="606" font-size="12" fill="#505050">青：要求、コマンド、設定。緑：データ。mc_stats は、READ、WRITE、ACTIVATE、すべての REFRESH、動作中のサイクルを数える。</text>
 </svg>

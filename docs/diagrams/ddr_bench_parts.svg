@@ -32,10 +32,10 @@
 <text x="700" y="195" text-anchor="middle" font-size="12" fill="#1b1b1b">status, log, counters</text>
 <rect x="616" y="211" width="168" height="28" rx="5" fill="#ffffff" stroke="#5b8c5a" stroke-width="1.1"/>
 <text x="700" y="230" text-anchor="middle" font-size="12" fill="#1b1b1b">data of each byte</text>
-<rect x="820" y="60" width="142" height="76" rx="5" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
+<rect x="820" y="60" width="142" height="76" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
 <text x="891.0" y="87.0" text-anchor="middle" font-size="14" fill="#1b1b1b">Performance</text>
-<text x="891.0" y="104.0" text-anchor="middle" font-size="12" fill="#505050">chapter 7 of the</text>
-<text x="891.0" y="120.0" text-anchor="middle" font-size="12" fill="#505050">specification</text>
+<text x="891.0" y="104.0" text-anchor="middle" font-size="12" fill="#505050">reports the values</text>
+<text x="891.0" y="120.0" text-anchor="middle" font-size="12" fill="#505050">of section 7.2</text>
 <rect x="20" y="300" width="960" height="232" rx="8" fill="#fbfbfb" stroke="#9aa3af" stroke-width="1.6"/>
 <text x="34" y="322" font-size="15" fill="#505050">tb_ddr_mc</text>
 <rect x="40" y="372" width="360" height="76" rx="5" fill="#fff7e6" stroke="#b58900" stroke-width="1.4"/>
@@ -50,8 +50,15 @@
 <rect x="440" y="318" width="110" height="36" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
 <text x="495.0" y="341.0" text-anchor="middle" font-size="14" fill="#1b1b1b">ddr_mc_probe</text>
 <rect x="420" y="476" width="420" height="44" rx="5" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
-<text x="630" y="494" text-anchor="middle" font-size="13" fill="#1b1b1b">ddr_mc_checks: ddr_rules twice, latencies, busy cycles</text>
+<text x="630" y="494" text-anchor="middle" font-size="13" fill="#1b1b1b">ddr_mc_checks: ddr_rules twice, CL and CWL</text>
 <text x="630" y="511" text-anchor="middle" font-size="12" fill="#505050">at the PHY interface and at the pins</text>
+<rect x="60" y="476" width="340" height="44" rx="5" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
+<text x="230" y="494" text-anchor="middle" font-size="13" fill="#1b1b1b">ddr_mc_busy_count</text>
+<text x="230" y="511" text-anchor="middle" font-size="12" fill="#505050">each edge of STAT_CYCLES, with APB</text>
+<polyline points="290,448 290,476" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
+<text x="298" y="466" font-size="12" fill="#2f5d2e">two signals inside</text>
+<circle cx="135" cy="346" r="3" fill="#1f3864"/>
+<polyline points="135,346 30,346 30,498 60,498" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
 <polyline points="80,116 80,190" fill="none" stroke="#1f3864" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
 <polyline points="325,116 325,190" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
 <polyline points="270,116 270,132" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
@@ -77,5 +84,5 @@
 <rect x="40" y="552" width="24" height="16" rx="3" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
 <text x="72" y="565" font-size="13" fill="#1b1b1b">judges</text>
 <text x="170" y="565" font-size="12" fill="#505050">ddr_mc_probe takes all ports of ddr_mc: APB, AXI4, irq and the PHY interface. The agent for irq is left out here.</text>
-<text x="40" y="592" font-size="12" fill="#505050">The assertions of the APB and AXI4 interfaces judge their rules in every test. Coverage comes with D6.</text>
+<text x="40" y="592" font-size="12" fill="#505050">The assertions of the APB and AXI4 interfaces judge their rules in every test. D5 measured the coverage, and D6 checks its goals.</text>
 </svg>

@@ -54,8 +54,8 @@
 <polyline points="760,108 760,150" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="768" y="133" font-size="12" fill="#1f3864">SW_CMD</text>
 <polyline points="580,108 580,250" fill="none" stroke="#1f3864" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
-<text x="588" y="180" font-size="12" fill="#1f3864">settings,</text>
-<text x="588" y="196" font-size="12" fill="#1f3864">to all blocks</text>
+<text x="588" y="180" font-size="12" fill="#1f3864">register</text>
+<text x="588" y="196" font-size="12" fill="#1f3864">settings</text>
 <polyline points="235,262 235,202" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="243" y="236" font-size="12" fill="#1f3864">refused bursts</text>
 <polyline points="20,304 170,304" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
@@ -76,9 +76,9 @@
 <text x="628" y="384" font-size="12" fill="#1f3864">commands / open rows, waits</text>
 <text x="400" y="410" text-anchor="end" font-size="12" fill="#1f3864">refresh is due</text>
 <polyline points="270,346 270,520 836,520 836,362 812,362 812,346" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
-<text x="290" y="513" font-size="12" fill="#2f5d2e">write data, fetched when its slot comes</text>
+<text x="290" y="513" font-size="12" fill="#2f5d2e">write data, fetched one cycle before its first slot</text>
 <polyline points="980,556 210,556 210,346" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
 <text x="290" y="549" font-size="12" fill="#2f5d2e">read data of the PHY</text>
 <text x="975" y="549" text-anchor="end" font-size="12" fill="#2f5d2e">read data</text>
-<text x="150" y="606" font-size="12" fill="#505050">Blue: requests, commands and settings. Green: data. mc_stats counts the commands of mc_sched and mc_init, and the busy cycles.</text>
+<text x="150" y="606" font-size="12" fill="#505050">Blue: requests, commands and settings. Green: data. mc_stats counts READ, WRITE, ACTIVATE, each REFRESH and the busy cycles.</text>
 </svg>

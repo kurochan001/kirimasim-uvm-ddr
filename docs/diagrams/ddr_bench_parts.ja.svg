@@ -32,10 +32,10 @@
 <text x="700" y="195" text-anchor="middle" font-size="12" fill="#1b1b1b">状態、記録、カウンター</text>
 <rect x="616" y="211" width="168" height="28" rx="5" fill="#ffffff" stroke="#5b8c5a" stroke-width="1.1"/>
 <text x="700" y="230" text-anchor="middle" font-size="12" fill="#1b1b1b">各バイトのデータ</text>
-<rect x="820" y="60" width="142" height="76" rx="5" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
+<rect x="820" y="60" width="142" height="76" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
 <text x="891.0" y="87.0" text-anchor="middle" font-size="14" fill="#1b1b1b">性能モニター</text>
-<text x="891.0" y="104.0" text-anchor="middle" font-size="12" fill="#505050">仕様書の</text>
-<text x="891.0" y="120.0" text-anchor="middle" font-size="12" fill="#505050">7 章</text>
+<text x="891.0" y="104.0" text-anchor="middle" font-size="12" fill="#505050">7.2 節の値を</text>
+<text x="891.0" y="120.0" text-anchor="middle" font-size="12" fill="#505050">測って報告する</text>
 <rect x="20" y="300" width="960" height="232" rx="8" fill="#fbfbfb" stroke="#9aa3af" stroke-width="1.6"/>
 <text x="34" y="322" font-size="15" fill="#505050">tb_ddr_mc</text>
 <rect x="40" y="372" width="360" height="76" rx="5" fill="#fff7e6" stroke="#b58900" stroke-width="1.4"/>
@@ -50,8 +50,15 @@
 <rect x="440" y="318" width="110" height="36" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
 <text x="495.0" y="341.0" text-anchor="middle" font-size="14" fill="#1b1b1b">ddr_mc_probe</text>
 <rect x="420" y="476" width="420" height="44" rx="5" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
-<text x="630" y="494" text-anchor="middle" font-size="13" fill="#1b1b1b">ddr_mc_checks：ddr_rules が 2 つ、レイテンシ、動作サイクル</text>
+<text x="630" y="494" text-anchor="middle" font-size="13" fill="#1b1b1b">ddr_mc_checks：ddr_rules が 2 つ、CL と CWL</text>
 <text x="630" y="511" text-anchor="middle" font-size="12" fill="#505050">PHY インターフェースと端子で調べる</text>
+<rect x="60" y="476" width="340" height="44" rx="5" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
+<text x="230" y="494" text-anchor="middle" font-size="13" fill="#1b1b1b">ddr_mc_busy_count</text>
+<text x="230" y="511" text-anchor="middle" font-size="12" fill="#505050">STAT_CYCLES を 1 エッジごとに調べる。APB も使う</text>
+<polyline points="290,448 290,476" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
+<text x="298" y="466" font-size="12" fill="#2f5d2e">内部の信号 2 本</text>
+<circle cx="135" cy="346" r="3" fill="#1f3864"/>
+<polyline points="135,346 30,346 30,498 60,498" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
 <polyline points="80,116 80,190" fill="none" stroke="#1f3864" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
 <polyline points="325,116 325,190" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
 <polyline points="270,116 270,132" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
@@ -77,5 +84,5 @@
 <rect x="40" y="552" width="24" height="16" rx="3" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
 <text x="72" y="565" font-size="13" fill="#1b1b1b">判定する</text>
 <text x="170" y="565" font-size="12" fill="#505050">ddr_mc_probe は、ddr_mc の全ポート（APB、AXI4、irq、PHY インターフェース）を取る。irq のエージェントは省いた。</text>
-<text x="40" y="592" font-size="12" fill="#505050">APB と AXI4 の規則は、それぞれのインターフェースのアサーションが、すべてのテストで判定する。カバレッジは D6 で加わる。</text>
+<text x="40" y="592" font-size="12" fill="#505050">APB と AXI4 の規則は、それぞれのインターフェースのアサーションが、すべてのテストで判定する。カバレッジは D5 で測り、目標は D6 で確かめる。</text>
 </svg>
