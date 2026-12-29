@@ -62,6 +62,27 @@ class MutantsTest(unittest.TestCase):
                 self.assertEqual("bug" in (Path(directory) / "x.sv").read_text(encoding="utf-8"), fits)
                 (self.assertEqual if fits else self.assertNotEqual)(reason, "")
 
+    def test_the_parts_have_each_mutant_once(self):
+        chosen = [mutate.Mutant(f"m{number}", Path("x.patch"), "a bug", "b", f"check{number % 3}", "ap_x") for number in range(17)]
+        for count in (1, 2, 3):
+            parts = [mutate.part_of(chosen, mutate.part(f"{number}/{count}")) for number in range(1, count + 1)]
+            self.assertEqual(sorted(mutant.name for one in parts for mutant in one), sorted(mutant.name for mutant in chosen))
+            for check in ("check0", "check1", "check2"):    # each check is shared
+                shares = [sum(mutant.check == check for mutant in one) for one in parts]
+                self.assertLessEqual(max(shares) - min(shares), 1)
+        for text in ("0/2", "3/2", "1", "1/0", "a/b", "1/2/3", ""):
+            with self.subTest(text), self.assertRaises(mutate.argparse.ArgumentTypeError):
+                mutate.part(text)
+
+    def test_ci_runs_every_part(self):
+        workflow = ROOT / ".github/workflows/ci.yml"
+        if not workflow.is_file():
+            self.skipTest("there is no workflow for the checks")
+        text = workflow.read_text(encoding="utf-8")
+        matrix = re.search(r"^ +part: \[(.*?)\]", text, re.MULTILINE)[1].split(", ")
+        count = int(re.search(r'--only mutants --part "\$\{PART#mutants-\}/([0-9]+)"', text)[1])
+        self.assertEqual(matrix, ["checks", *(f"mutants-{number}" for number in range(1, count + 1))])
+
     def test_a_repository_without_mutants(self):
         with tempfile.TemporaryDirectory() as name, mock.patch.object(mutate, "ROOT", Path(name)), contextlib.redirect_stdout(io.StringIO()) as said:
             self.assertEqual(mutate.main(["--out", str(Path(name) / "out")]), 4)

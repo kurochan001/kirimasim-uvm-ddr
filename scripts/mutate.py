@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Plant each bug of mutants/ in a copy of the design, and see that the check aimed at it fails.
 
-    python3 scripts/mutate.py --out work/mutants [--only <mutant> ...]
+    python3 scripts/mutate.py --out work/mutants [--only <mutant> ...] [--part 1/2]
     python3 scripts/mutate.py --out work/mutants --tests t_copy_rand t_cq_full [--seeds 2]
     python3 scripts/mutate.py --list
 
@@ -29,6 +29,9 @@ targets of the item are left out, since --formal is for them.
 With --tests the tests of tb/sim.toml stand in for the check of the patch, one after the other until one fails. This
 says how many of the bugs the functional tests find by themselves, so a mutant that they miss is no error: the
 exit code is 0 when the tests pass on the design without a mutant, and the last line gives the share.
+
+--part 1/2 takes one of two parts, so that two machines can share the work. Each part has about half of the mutants of
+each check, since a check can take much longer than another. No mutant is in two parts, and all parts together have all.
 
 Without --tests and --formal, <out>/mutants.json has the result of each mutant, for the sign-off record.
 
@@ -98,6 +101,19 @@ def read_mutant(path: Path) -> Mutant:
         raise MutantError(f"{path.name}: {', '.join(key for key in KEYS if key not in values)} is missing")
     target, _, label = values.get(FORMAL, "").rpartition("/")
     return Mutant(path.stem, path, *(values[key] for key in KEYS), label, target or values["Block"])
+
+
+def part_of(chosen: Sequence[Mutant], part: tuple[int, int]) -> list[Mutant]:
+    number, count = part
+    return sorted(chosen, key=lambda mutant: (mutant.check, mutant.name))[number - 1::count]
+
+
+def part(text: str) -> tuple[int, int]:
+    """2/3 as (2, 3)."""
+    found = re.fullmatch(r"([1-9][0-9]?)/([1-9][0-9]?)", text)
+    if found is None or int(found[1]) > int(found[2]):
+        raise argparse.ArgumentTypeError(f"{text} is no part such as 1/2")
+    return int(found[1]), int(found[2])
 
 
 def copy_design(target: Path) -> None:
@@ -318,6 +334,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Plant each bug of mutants/ and see that its check finds it.")
     parser.add_argument("--out", type=Path, help="a new directory for the copies and the logs")
     parser.add_argument("--only", nargs="+", choices=list(mutants), default=list(mutants), metavar="MUTANT", help="the mutants to run; --list names them")
+    parser.add_argument("--part", type=part, default=(1, 1), metavar="N/M", help="only the N-th of M parts of the chosen mutants")
     parser.add_argument("--tests", nargs="+", metavar="TEST", help="run these tests of tb/sim.toml instead of the check that each patch names")
     parser.add_argument("--formal", action="store_true", help="let the formal checkers break the assertion that the line Formal names, and replay it")
     parser.add_argument("--seeds", type=int, default=1, help="with --tests: the seeds 1 to this number (default: 1)")
@@ -328,10 +345,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("nothing to check: mutants/*.patch")
         return 4
     try:
-        chosen = [read_mutant(mutants[name]) for name in options.only]
+        chosen = part_of([read_mutant(mutants[name]) for name in options.only], options.part)
     except MutantError as error:
         print(error)
         return 1
+    if not chosen:
+        print(f"nothing to check: the part {options.part[0]}/{options.part[1]} has no mutant")
+        return 4
     if options.list:
         for mutant in chosen:
             print(f"{mutant.name:<24} {mutant.check:<12} {mutant.expects:<28} {mutant.what}")

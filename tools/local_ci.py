@@ -5,6 +5,8 @@
     python3 tools/local_ci.py                      what can run here
     python3 tools/local_ci.py --strict             a check that was not run counts as a failure
     python3 tools/local_ci.py --only docs tests    some of the checks
+    python3 tools/local_ci.py --only mutants --part 1/2
+                                                   half of the planted bugs, as CI shares them between two jobs
 
 project.toml says which rules of the repository hold (scripts/project.py). A rule that it switches off is
 shown as off. A check that finds nothing to look at is shown as none: that is normal in a new project, and
@@ -243,9 +245,10 @@ def assessment(work: Path) -> Outcome:
     return _command(["scripts/dv.py", "assess", "--out", str(work / "assess")])
 
 
-def mutants(work: Path) -> Outcome:
-    # About 15 minutes on a Mac and three times that on Ubuntu in CI, where the job itself ends after 90
-    return _command(["scripts/mutate.py", "--out", str(work / "mutants")], limit=4800)
+def mutants(work: Path, part: str = "") -> Outcome:
+    # All of them take 7 to 15 minutes on a Mac, and took 37 and 62 on Ubuntu in CI, where the job itself ends after 90
+    outcome = _command(["scripts/mutate.py", "--out", str(work / "mutants"), *(["--part", part] if part else [])], limit=4800)
+    return Outcome(outcome.state, outcome.output, (*outcome.notes, f"only the part {part} of the planted bugs")) if part else outcome
 
 
 def properties(work: Path) -> Outcome:
@@ -304,8 +307,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run every check before a push.")
     parser.add_argument("--only", nargs="+", action="extend", choices=list(CHECKS), help="the checks to run (default: all)")
     parser.add_argument("--strict", action="store_true", help="count a check that was not run as a failure")
+    parser.add_argument("--part", metavar="N/M", default="", help="with --only mutants: the N-th of M parts of the planted bugs")
     options = parser.parse_args(argv)
     options.only = list(dict.fromkeys(options.only or CHECKS))
+    if options.part and options.only != ["mutants"]:
+        parser.error("--part goes with --only mutants alone")
     try:
         project.load()
     except project.ProjectError as error:
@@ -317,7 +323,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     def perform(name: str) -> tuple[Outcome, float]:
         start = time.monotonic()
         try:
-            outcome = CHECKS[name][0](work)
+            outcome = mutants(work, options.part) if options.part else CHECKS[name][0](work)
         except (OSError, subprocess.SubprocessError, ValueError, LookupError) as error:
             outcome = Outcome(FAIL, f"{type(error).__name__}: {error}")
         return outcome, time.monotonic() - start
