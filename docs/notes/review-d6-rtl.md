@@ -117,3 +117,35 @@ The first run printed `3 of 3 targets pass` for the expressions as written. Both
 I ran `python3 scripts/dv.py formal --block mc_sched --checker fork --jobs 1 --out ../sched` separately. The block list excludes native for this target. The fork reported 18 of 18 assertions and 7 of 7 covers. In `cp_passed` with MAX_PASS = 1, the younger READ of column 1 went before the watched WRITE of column 0 in bank 1. That WRITE went next. See `sched_trace.log`.
 
 Local evidence is under `work/review-d6-a909666/`. From `src/` the two output directories are `../formal` and `../sched`. See `witnesses.py`, `details.py` and their logs for the calculations, `probe.sv` and `window.py` for changes, and `positive.py`, `edges.py`, `maxphase.py`, `other.py` and `wrapping.py` for the standalone simulations. I did not run full CI, Linux or a top-level regression. To check which hits the regression actually uses, compare its command history and issue-time settings with the same deadline test.
+
+## Third look at LIM-07 and CMD-06
+
+2026-12-29 · Codex · `d6277dcd71be5a990ed62ccd0ecb1fb1a397a78e` on main
+
+Findings 3–5 are addressed. I found no remaining discrepancy in the 60 RTL covers. The command distances in [limit_covers.py](../../tests/sims/limit_covers.py) agree with section 5.7 for the two standalone blocks. The new simulation has two gaps in what it detects and two cases where it can report an error on correct covers.
+
+### Findings in mc_limit_covers
+
+6. A wrong phase can go undetected. In lines 30–46 and 70–85 the [bench](../../tests/sims/mc/tb_mc_limit_covers.sv) compares 9 and 6 limit bits each cycle. The [runner](../../tests/sims/sims_ddr_mc.py) checks all 60 labels only by their totals in lines 101–117. In a temporary copy I changed just [mc_limits](../../rtl/mc_limits.sv) line 332 to test phase 1 for `cp_tfaw_0`. The runner still printed `pass`. Phases 0 and 1 each have 40 hits, so the 40 missed and 40 extra hits cancel. Check the mapping of label, condition and phase directly, or add a separate run with distinct counts for the four phases of each limit. In a separate 537-cycle trial I gave each limit four distinct counts, including incidental hits. The original gave 1, 2, 3, 4 for TFAW and the altered copy gave 2, 2, 3, 4.
+7. The random generator only draws feasible timing sums. Removing both filters of finding 5 in a temporary copy also gave `pass`. I tried all 676 pairs of WRITE to READ sums in 14–39 with A0@0, A1@4 and TRRD_S = 4, and all 43 WRITE to PRECHARGE sums in 21–63 with A@0, R@5 and TRCD = 5. Enumerating CWL, TWTR and TWR in section 4.3 gave 544 feasible pairs and 35 feasible sums. The current covers counted exactly these. The copy without the filters reported 140 mismatches. Include negative cases, at least differences 14 and 15 in both orders and sums 55 and 56. Keep the wider assertion assumptions.
+8. Drawing the same settings again starts a spurious 256-cycle exclusion in `rank` lines 88–106. I forced the first choice at each settings draw in `rank(16, 1)`, keeping the other random choices. After idle cycle 13 the settings were identical. Counting the first input line as cycle 0, R0@67 and R0@71 gave TCCD_L = 4 alone. Python expected no hit at cycle 17. All seven discrepancies disappeared when the expected hits used actual changes. Compare the new tuple with the previous one before updating `silent_until` or clearing `used`. The default run had no identical redraws.
+9. After either file ends, the bench holds its last command until the other file ends (lines 40–50, 79–96). With `rank(4, 1)` and `bank(42, 1)`, the bank's 78th and last line issues ACTIVATE. It repeats twice during the 80-line rank stream, failing `am_act` twice. Padding the shorter input with reset and ending both with two reset cycles gave the same 27 hits without errors or pending attempts. The default bank stream ends in WRITE. Its extra cycles gave no extra hits, but the simulator reported two pending attempts at finish.
+
+### Independent checks
+
+I ran `python3 tests/sims/run.py --out ../sim --only mc_limit_covers` on kirimasim 0.7.5. It printed `pass` and logged `CHECKS 18334`. I independently calculated the deadlines for each possible successor when a command was issued, using its settings and keeping the full history. For TFAW I assigned the deadline only to ACTIVATE number n+4. I compared each line's command, legality and expected limit, then all label totals and the phase selectors in the source.
+
+| Input | Cycles | Commands | Ties | Hits | Mismatches |
+| --- | --- | --- | --- | --- | --- |
+| mc_limits | 297722 | 18381 | 196 | 4992 | 0 |
+| mc_bank | 148493 | 27837 | 98 | 13342 | 0 |
+
+The older entries in `acts[:-3]` cannot change a legal result. Each earlier fourth ACTIVATE has already met its deadline. The 60-command history of mc_limits suffices at one command per cycle. Its limits other than TRFC end within 63 slots and the very next command must meet TRFC. The generator applies TRFC to every command and credits its cover only on ACTIVATE. The 256 cycles are a coverage rule. They do not change command legality. These are block inputs. They do not demonstrate a complete controller sequence, simultaneous ACTIVATE and column issue, or the distribution of PRECHARGE to all banks.
+
+### RTL and witnesses
+
+- The widened ages and additions in mc_bank lines 84–104 and 166–180 and mc_limits lines 117–169 and 281–322 distinguish the exact maximum from missing and older commands. The existing 63 for the WRITE ages in mc_limits already exceeds 39. I reran cases A–D, both 256-cycle boundary runs, the missing-command examples, the 72 maximum-setting comparisons and the 72 short-setting sequences above. All agreed, including the genuine TRTW and TRAS hits in finding 4. The 60 declarations select the intended condition and phase.
+- I ran `python3 scripts/dv.py formal --block mc_limits mc_bank --jobs 1 --out ../formal`. The runner printed `2 of 2 targets pass`. For mc_limits I checked 32 native and 36 fork witnesses and for mc_bank 24 from each. All 116 had a unique deadline for the intended limit and feasible timing sums. Native timed out on the four TRFC labels at 240 s. The fork's TRFC deadlines in phase order were 0 + 64, 1 + 64, 2 + 64 and 1 + 66.
+- In [mc_sched](../../rtl/mc_sched.sv) line 377, `cp_passed` counted the watched departure after exactly 1, 2 and 7 passes in the respective simulations. It did not count 0, 8, 16 or 255. With `python3 scripts/dv.py formal --block mc_sched --checker fork --jobs 1 --out ../sched` the fork reported 18 of 18 assertions and 7 of 7 covers. At MAX_PASS = 1 a younger READ passed the watched WRITE once. As above, native is excluded for this target.
+
+The archived inputs and local evidence are under `work/review-d6-d6277dc/`. Commands above ran from `src/`. See `audit.py`, `witnesses.py` and `details.py` for independent calculations, `trials.py` (phase and filters), `markers.py`, `legal.py`, `repeated.py` and `small.py` for findings 6–9. I did not run full CI, Linux or a top-level regression. To check regression hits, apply the same issue-time calculation to the top-level command trace.
