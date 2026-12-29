@@ -1,0 +1,201 @@
+# 段階 D6 の記録：項目表のカバーグループとアサーション
+
+[English](d6-coverage.md) · 英語版が正です。違いがあるときは英語版に従います。
+
+確認した環境：kirimasim 0.7.5、UVM 2020.3.2。
+
+この記録は下書きです。最後の状態で回帰全体が合格する前に、作業を止めました。
+
+D6 のうち、方法が covergroup の 11 項目（優先度 2 と 3）と、assertion の 9 項目を扱います。計画のタスク T-21 と T-18 です。ランダムなトラフィック、レジスタ、そのほかの項目は、別のセッションの担当です。ベンチは [D5](d5-bench.ja.md) のものを使います。
+
+## 仕組み
+
+| 部品 | 役割 |
+| --- | --- |
+| [ddr_mc_coverage.svh](../../tb/env/ddr_mc_coverage.svh) | カバーグループ。スコアボードと同じく全ポートの記録をサイクルごとに受け取り、プローブから STATUS.REF_DEBT と STATUS.BUSY も受け取る |
+| [ddr_mc_distances.svh](../../tb/env/ddr_mc_distances.svh) | 5.7 節の表の各行について、先のコマンドからの間隔と、どの行が単独でコマンドを待たせたかを求める |
+| [ddr_mc_port_rules.sv](../../tb/env/ddr_mc_port_rules.sv) | アサーションと、その cover。STATUS.BUSY、STATUS.REF_DEBT、コマンドの 4 つのカウンタのほかは、ポートだけを見る |
+| [ddr_mc_d6_coverage_tests.svh](../../tb/tests/ddr_mc_d6_coverage_tests.svh) | D5 のテストで埋まらないものを狙うテスト |
+| [ddr_mc_mode_sw.svh](../../tb/tests/ddr_mc_mode_sw.svh) | MR0 と MR2 を別の値にして DRAM を立ち上げるための、C ドライバを動かす側 |
+
+どれも、このベンチのすべてのテストで働きます。カバーグループの名前は、`cg_acc_05` のように項目の ID から付けました。アサーションのラベルは `ap_` で始まり、対になる cover は同じ名前で `cp_` から始まります。
+
+### 各項目を示すもの
+
+回帰の全実行のカバレッジを、ランナー `evidence.py` が判定します。カバーグループは、1 つのビルドですべてのビンに届けば合格です。アサーションは、どの実行でも破れず、対になる cover が成立していれば合格です。
+
+| 項目 | カバーグループ、またはアサーションと cover | 専用のテスト |
+| --- | --- | --- |
+| ACC-05 | `cg_acc_05`、`cg_acc_05_unlisted` | - |
+| EN-09 | `cg_en_09`、`cg_en_09_debt` | - |
+| AXI-12 | `cg_axi_12`、`cg_axi_12_rows`、`cg_axi_12_strobes` | - |
+| PHY-06 | `cg_phy_06` | `t_latencies` |
+| MAP-03 | `cg_map_03`、`cg_map_03_bits` | - |
+| ORD-07 | `cg_ord_07` | - |
+| CMD-07 | `cg_cmd_07_count`、`cg_cmd_07_kind`、`cg_cmd_07_bank` | - |
+| LIM-08 | `cg_lim_08` | `t_limit_phases_2400` |
+| LIM-09 | `cg_lim_09` | `t_limit_phases` |
+| REF-09 | `cg_ref_09`、`cg_ref_09_banks` | `t_refresh_states` |
+| BAD-03 | `cg_bad_03`、`cg_bad_03_length` | - |
+| RST-03 | `ap_reset_outputs` と 13 個の `cp_reset_*` | `t_reset_outputs` |
+| RST-04 | `ap_controls_known`、`cp_controls_known_x` | `t_unwritten_line` |
+| EN-06 | `ap_busy_with_work`、`ap_busy_falls` と 5 個の `cp_busy_*` | - |
+| EN-07 | `ap_quiet`、`cp_quiet_until_reset` | `t_long_idle` |
+| AXI-09 | `ap_eight_reads`、`ap_eight_writes`、`cp_eight_reads`、`cp_eight_writes` | - |
+| CMD-03 | `ap_no_row_in_vain`、`cp_no_row_in_vain_shut` | - |
+| LIM-04 | ピンの側の `ddr_rules`。ちょうど制限値の間隔だった回数も数えている | `t_pin_limits`、`t_pin_limits_2400` |
+| REF-04 | `ap_urgent_first`、`cp_urgent_first_waits` | - |
+| STAT-02 | `ap_count_near`、`ap_refreshes_apart` と 4 個の `cp_count_*` | - |
+
+`ddr_rules` はラベルの付いたアサーションではないので、`evidence.py` では指定できません。そのため LIM-04 にはテストを用意しました。ピンでちょうどにならなかった制限が残ると、テストはエラーで終わります。
+
+### テスト
+
+| テスト | 内容 |
+| --- | --- |
+| `t_limit_phases`、`t_limit_phases_2400` | 5.7 節の各行が、制限値を 4 で割った余りのそれぞれと、どのフェーズからでも、ちょうどの間隔になるまで制限を変え続ける。数えるのは、ほかの行に待たされていないコマンドだけ。続いて各行を、ちょうど、1 つ上、2 か 3 上、それより上の間隔で通す |
+| `t_pin_limits`、`t_pin_limits_2400` | デバイスの制限のまま、どの制限もピンでちょうどになるまでトラフィックを流す |
+| `t_latencies` | CL と CWL を 9 から 12 まで変えて DRAM を 4 回立ち上げ、奇数の制限でトラフィックを流す |
+| `t_refresh_states` | POSTPONE を 6 と 7 にし、1 つのバンクに読み出しだけ、書き込みだけ、両方を送り、負債 7 と 8 からリフレッシュが出るまで続ける。最後に、1 回の TRFC の間にブロックの間隔が 2 回終わるようにして、トラフィックなしで負債を 8 まで増やす |
+| `t_reset_outputs` | 出力がリセット後と違う値のときにブロックをリセットする。13 の出力すべてで起きるまで繰り返す |
+| `t_unwritten_line` | 誰も書いていない 8 本のラインを、ほかのバーストの間に読む |
+| `t_long_idle` | DRAM を立ち上げ、10 間隔より長く無効のままにし、DRAM をリセットして立ち上げ直す |
+
+目標はカバーグループの数から取り、届くまで続けます。回数には上限があります。
+
+## 選んだこと
+
+- ACC-05：理由が 1 つだけのアクセスを数えます。レジスタのないオフセットにはアクセス種別がないので、`cg_acc_05_unlisted` は方向だけを見ます。
+- EN-09：CTRL.ENABLE を 0 にするアクセスのサイクルの状態です。
+- AXI-12：ブロックが実行するバーストだけを数えます。行の比較では、アドレスの来た順にバーストを並べ、同じサイクルなら読み出しを先とします。
+- MAP-03：メモリの大きさに応じて実在するビットだけを数えます。残りのビットが 0 であることは、スコアボードが判定します（`SCB_COMMAND`）。
+- ORD-07：要求を、待ち始めた順に並べます。同じラインへの要求のうち、直前のものと比べます。
+- CMD-07：要求が待ち始めた時点のバンクの状態です。
+- LIM-08：1 つの行に先のコマンドがいくつもあるときは、制限が最後に終わるものと比べます。制限値は、そのコマンドの時点のものです（5.7#23）。
+- LIM-09：その行だけがちょうどのときに限って数えます。ほかの行も同時にちょうどだと、1 スロットの誤りが隠れるためです。
+- REF-09：負債が減るエッジの直前の値と、そのリフレッシュのための PRECHARGE より前のバンクの状態です。
+- BAD-03：理由が 1 つだけのバーストを、その理由で数えます。「アドレスとほかの理由」は独立したビンです。それ以外で理由が 2 つあるものは、長さだけを数えます。
+- コマンドは、DRAM の RESET_n と CKE が 1 の間だけ数えます。`t_software` はリセット中の DRAM にあらゆるコードを送りますが、これはコマンドの組とは言えません。
+- 立ち上げの手順 6 より後に、モードレジスタを書くテストはありません（Q-23）。PRECHARGE から「MRS、ZQCL」の行では、ソフトウェアが ZQCL を送ります。
+- STAT-02：`ap_refreshes_apart` の最初の版は、どんな場合にも 16 サイクルを求めていて、`t_software` で失敗しました。このテストは、リセット中の DRAM に待ちなしで REFRESH のコードを送ります。5.2#5 はこれを許しているので、誤っていたのは設計ではなくアサーションです。
+- カバーグループ自体も、各テストの終わりに確かめます。行ごとの「ちょうど」の回数は、別の方法で求めている `ddr_rules` と一致しなければなりません（`DISTANCES`）。開いたままのバーストや要求が残っていてもいけません（`COVERAGE_OPEN`）。最初の比較で、新しいコードの誤りが 1 つ見つかりました。開いたバンクがないときの全バンク PRECHARGE を数えていましたが、5.7#22 では 0 回と数えます。
+
+### テストが曲げている 2 つの決まり
+
+| テスト | 内容 | 必要な理由 | その間も見ているもの |
+| --- | --- | --- | --- |
+| `t_unwritten_line` | `axi4_if` のアサーションを止め、モニタの `AXI4_UNKNOWN` を情報に下げる。RVALID が 1 で RDATA に X があるサイクルだけで、1 回の実行に 16 ビート | エージェントは RDATA の X をすべてエラーとするが、RST-04 はこの X を求めている | `ap_controls_known` が、項目の挙げる出力を毎サイクル見る。スコアボードは、各ビートの RID、RRESP、RLAST を比べる。次のサイクルには、すべての検査が戻る |
+| `t_refresh_states` | DRAM の間隔は 160 サイクル。最後の部分だけ、ブロックの間隔を 70 にする | トラフィックなしで負債を 8 にするには、ブロックの間隔より長い TRFC が要る。それまでの部分は、どちらも 160 | 止めている検査はない。`ddr_rules` は、PHY インターフェースではブロックの間隔で、ピンでは DRAM の間隔で判定する。DRAM には 142 サイクルに 1 回以上 REFRESH が届く |
+
+`t_refresh_states` の以前の版は、ピンの検査に渡す間隔を全体で 3 倍にしていました。いまの版は、検査を変えていません。
+
+### 届かないビンと cover
+
+ビンを除外するスクリプトはありません。届かないビンは、名前に `_unreached` の付く別のカバーグループに入れました。レポートには残り、ほかのカバーグループの未到達のビンを隠すこともありません。除外してよいかを決めるのはメンテナーです。次の表は提案で、まだ誰も承認していません。
+
+| 項目 | ビン | 理由 | 根拠 |
+| --- | --- | --- | --- |
+| ACC-05 | 16 個：読み出しで、理由が PSTRB、範囲より下、範囲より上、時期の違い。アクセス種別 4 つのそれぞれ | これらの理由があるのは書き込みだけ | 4.1#11、4.1#12。スコアボードが、すべての PSLVERR をこの規則と比べている |
+| ACC-05 | 6 個：RO、W1C、WO への書き込みで、範囲より下と上 | 4.3 節で範囲があるのは RW のフィールドだけ | 4.3#4 から 4.3#32。スコアボードは上と同じ |
+| ACC-05 | 2 個：RO、W1C への書き込みで、時期の違い | 4.3 節で時期が決まっているのは RW と WO のフィールドだけ | 同じ |
+| CMD-07 | 1 個：1 サイクルに 4 つのコマンド | 仕様書は許している（5.6#8）。設計の出力は、READ か WRITE、ACTIVATE、PRECHARGE に 1 つずつ。REFRESH とソフトウェアのコマンドは単独で出る | [mc_sched.sv](../../rtl/mc_sched.sv) のポートと、プロパティ `ap_refresh` |
+| CMD-07 | 6 個：フェーズ 1 から 3 の MRS と ZQCL | ソフトウェアのコマンドはフェーズ 0 に出る | 5.2#3。すべてのテストで `ddr_rules` の `SW_PHASE` |
+| LIM-09 | 16 個のうち 15 個：PRECHARGE から MRS、ZQCL。余り 0 でフェーズ 0 からの 1 個を除く | どちらもソフトウェアのコマンドで、フェーズ 0 に出る。ブロック自身の PRECHARGE のあとは、TRP を待ってからソフトウェアに制御が渡る | 5.2#3 と 5.1#8。`SW_PHASE` と `HANDOVER` |
+| REF-09 | 4 個：負債 0 で間隔が終わるとき。トラフィックの 4 種類それぞれ | 5.8#2 は、期限の来たエッジで負債を返すことを許している。設計は、負債が 0 でないときだけ始める | [mc_refresh.sv](../../rtl/mc_refresh.sv) の形式検証のプロパティ `ap_due` |
+
+ほかに 2 つの項目が、起こりえない場合を求めています。
+
+| 項目 | 場合 | 理由 | 代わりに示すもの |
+| --- | --- | --- | --- |
+| STAT-02 | 連続するサイクルの REFRESH | DRAM の動作中は、TRFC が 64 以上なので 16 サイクル以上離れる（4.3#23、5.7#21）。リセット中の DRAM には、ソフトウェアがもっと速く送ってもよい（5.2#5）。それでも、次のコマンドが出るのは 2 サイクル以上あとになる（5.2#3、5.2#4） | `ap_refreshes_apart` は両方の間隔を求め、すべてのテストで成り立つ。`cp_count_refreshes` は、ちょうど 16 サイクル離れた 2 つの REFRESH で成立する。DRAM の動作中に最も近い場合で、そこでも `ap_count_near` がカウンタを判定する。連続した場合も数えることは、[mc_stats.sv](../../rtl/mc_stats.sv) のプロパティ `ap_refresh` が示す。このプロパティは、間隔について何も仮定していない |
+| LIM-04 | MRS、ZQCL の前の TRP が、ピンでちょうどになる | デバイスの TRP は 11 か 17 で、ソフトウェアのコマンドの間隔は 4 の倍数 | [D4](d4-rules.ja.md#テスト) の `ddr_rules_limits`。D5 の LIM-05 と同じ |
+
+## t_turn_over_enable の修正
+
+D5 のこのテスト（LIM-02）は、CWL を 20 にするために、立ち上げのあとで MR2 を書いていました。Q-23 の回答では、テストは手順 6 より後にモードレジスタを書きません。そこで、最初からこの CWL で DRAM を立ち上げるようにしました。手順はこれまでどおり C ドライバが実行し、MR2 への MRS と、TIM0 から TIM3、LAT の値だけを `ddr_mc_mode_sw` がテストの値に替えます。残りの部分と目標は変えていません。
+
+| 項目 | 修正前 | 修正後 |
+| --- | --- | --- |
+| シード 1 から 5 | 実行し直していない | すべて合格。1 回 7 から 9 秒 |
+| 有効化をまたぐ最小の間隔 | WRITE から READ が 60 クロック（制限 39）、READ から WRITE が 63 クロック（制限 31）（[D5](d5-bench.ja.md)） | どのシードでも同じ |
+| `top_twtr_short` | 見つかる。見つけるのは RTL のアサーション `ap_sums` だけ | 同じ |
+| `limits_lost_at_rest` | 見つからない | 見つからない。これまでどおり `t_faw_over_enable` が見つける |
+
+2 つのバグは、修正前と修正後のテストに対して、どちらもシード 1 で流しました。
+
+## 実行したもの
+
+2026-12-29 に、Apple シリコンの Mac で、ほかのセッションと同時に実行しました。時間は、カバレッジを取ったときのプロセッサ時間です。
+
+### D5 のテストで埋まらないもの
+
+次の節の回帰から、D5 の項目表の 107 実行だけのビンを集めました。ビルドは 1 つです。合計は、セッションのスクリプトが名前で足したものです。
+
+| 項目 | 未到達 | 内訳 |
+| --- | --- | --- |
+| PHY-06 | 42 のうち 17 | CL の余り 0 と 2、CWL の余り 2 と 3 |
+| LIM-08 | 186 のうち 13 | 2400 で、ACTIVATE から REFRESH の 1 つ上、PRECHARGE から REFRESH の 2 か 3 上、REFRESH からの両方。両方の速度で、PRECHARGE から MRS、ZQCL のすべての間隔 |
+| LIM-09 | 298 のうち 16 | ACTIVATE から PRECHARGE と、REFRESH から次のコマンドの余り 2、別グループへの WRITE から READ の余り 1、単独のビン 3 つ、PRECHARGE から MRS、ZQCL |
+| REF-09 | 31 のうち 3 | 負債 7 の読み出しと書き込み、負債 8 の読み出し |
+
+covergroup のほかの 7 項目は、届かないビンを除いてすべて埋まりました。1 回か 2 回の実行でしか届いていないビンもあります。
+
+### この記録のテストを足したとき
+
+`231c153` の状態で、20 項目の行を写しの項目表に足し、機能テストを 1 つのビルドで流しました。123 実行のうち 122 が合格です。`t_software` は、`ap_refreshes_apart` の最初の版のために失敗しました（「選んだこと」を参照）。項目の行が挙げるカバーグループは、すべてのビンが埋まりました。`evidence.py` の 19 行は、18 行が合格です。STAT-02 の行は、同じ理由で失敗しました。
+
+アサーションは `680b523` で、`t_refresh_states` の最後の部分は `fb9f5a2` で直しました。`fb9f5a2` での 2 回目の回帰は、123 のうち 10 実行が合格したところで止めました。したがって、最後の状態で合格した回帰はまだありません。直したアサーションでは、`t_software` がシード 1 から 3、`t_refresh_states` が 1 から 5、`t_random` が 1 から 3 で合格し、`cp_count_refreshes` は `t_refresh_states` のどの実行でも成立しました。そのあとに変えたのは、メッセージの文だけです。
+
+| テスト | シード | 結果 | 1 回のプロセッサ時間 |
+| --- | --- | --- | --- |
+| `t_limit_phases` | 1 から 5 | 合格 | 32 から 48 秒 |
+| `t_limit_phases_2400` | 1 から 5 | 合格 | 28 から 38 秒 |
+| `t_refresh_states` | 1 から 5（修正後） | 合格 | 15 から 22 秒 |
+| `t_latencies` | 1 から 5 | 合格 | 10 から 11 秒 |
+| `t_reset_outputs` | 1 から 5 | 合格 | 7 から 10 秒 |
+| `t_pin_limits_2400` | 1 から 5 | 合格 | 6 から 8 秒 |
+| `t_pin_limits` | 1 から 5 | 合格 | 5 から 6 秒 |
+| `t_long_idle` | 1 から 5 | 合格 | 5 秒 |
+| `t_unwritten_line` | 1 から 5 | 合格 | 4 秒 |
+
+## 埋め込んだバグ
+
+どのバグも、項目のシミュレーションをすべてのシードで流しました（`scripts/mutate.py`）。項目表は、この記録のテストを足した写しです。17 個すべてが見つかり、期待したメッセージが実行の報告の中にありました。`sched_column_not_last`、`sched_refresh_last_phase`、`top_postpone_six` は設計の誤りではありません。仕様の範囲内の動作で、目標に届かないテストがエラーで終わることを示すためのものです。
+
+| バグ | 内容 | 項目とテスト | 期待したメッセージ |
+| --- | --- | --- | --- |
+| `dfi_command_after_reset` | 同じエッジでリセットが来ても、コマンドが PHY インターフェースに出る | RST-03、`t_reset_outputs` | `ap_reset_outputs` |
+| `axi_rvalid_from_data` | RVALID が読み出しデータに左右され、データが不定なら RVALID も不定になる | RST-04、`t_unwritten_line` | `ap_controls_known` |
+| `top_refresh_at_rest` | 無効で仕事のない間も、間隔ごとに REFRESH が出る | EN-07、`t_long_idle` | `ap_quiet` |
+| `phy_activate_early` | PHY のモデルのバグ。ACTIVATE が 1 スロット早く出る | LIM-04、`t_pin_limits` | `pins/TRP` |
+| `cov_groups_swapped` | カバレッジが、同じバンクグループの ACTIVATE の組と、別グループの組を取り違える | LIM-04、`t_pin_limits` | `DISTANCES` |
+| `cov_refused_waits` | カバレッジが、拒否された読み出しのラインを要求として数える | BAD-01、`t_shapes` と `t_refused` | `COVERAGE_OPEN` |
+| `sched_refresh_last_phase` | REFRESH がいつもフェーズ 3 に出る | LIM-09、`t_limit_phases` | `GOAL_OPEN` |
+| `sched_column_not_last` | READ と WRITE がフェーズ 3 に出ない | PHY-06、`t_latencies` | `GOAL_OPEN` |
+| `top_postpone_six` | POSTPONE の 7 が 6 として働く | REF-09、`t_refresh_states` | `GOAL_OPEN` |
+| `sched_column_when_urgent` | リフレッシュが緊急の間も READ と WRITE が続く | REF-09、`t_refresh_states` | `ap_urgent_first` |
+| `limits_trfc_short` | REFRESH のあとの待ちが 8 クロック短い | REF-09、`t_refresh_states` | `ap_refreshes_apart` |
+| `top_busy_lingers` | STATUS.BUSY が 5 サイクル長く残る | STAT-01、`t_counters` | `ap_busy_falls` |
+| `top_busy_without_writes` | 応答済みの書き込みが DRAM に届く前に STATUS.BUSY が落ちる | STAT-01、`t_counters` | `ap_busy_with_work` |
+| `top_reads_counted_late` | STAT_RD が READ を 5 サイクル遅れて数える | STAT-01、`t_counters` | `ap_count_near` |
+| `axi_ninth_read`、`axi_ninth_write` | 9 本目のバーストを受け付ける | AXI-05、`t_axi_rules` | `ap_eight_reads`、`ap_eight_writes` |
+| `sched_row_in_vain` | 要求の READ や WRITE の前に、その行を閉じてしまう | CMD-01、`t_banks` | `ap_no_row_in_vain` |
+
+- EN-06、AXI-09、CMD-03、REF-04、STAT-02 の行は `evidence.py` だけで、判定には回帰全体が要ります。そのため、これらのアサーションのバグには、シミュレーションで見つけられる別の項目を書きました。`evidence.py` の行は正しい設計でも失敗するので、`scripts/mutate.py` はこれを飛ばすようにしました。
+- `t_refresh_states` で見つける 3 つは、このテストの修正後に流しました。`limits_trfc_short` は、最終のアサーションで流しています。残りは `231c153` の状態で流しました。
+- ほかに 1 つ試し、取りやめたバグがあります。制限が最後に終わる先行コマンドではなく、最後に出た先行コマンドと比べるものです。`t_limit_phases` では見つかりませんでした。制限は仕事のないときにしか変わらず、2 つは必ず同じコマンドになるためです。代わりに `cov_groups_swapped` を入れました。
+- カバーグループのビンごとのバグはありません。LIM-08 と LIM-09 の行は `DISTANCES` が、EN-09、ORD-07、CMD-07、REF-09 のもとになる要求は `COVERAGE_OPEN` が確かめます。
+
+## 確認していないこと
+
+| 項目 | 確かめ方 |
+| --- | --- |
+| カバーグループ、アサーション、テスト、この記録は、まだ誰もレビューしていない | 別のセッションか人が[チェックリスト](../ai/REVIEW.ja.md)で見る |
+| 届かないビンを除外してよいか。STAT-02 と LIM-04 の 2 つの場合の扱い | メンテナーが上の表をもとに決める。項目表の行を変えたら、承認も取り直す |
+| 20 項目の行は、まだどのワークブックにもない。回帰は、TOML の写しに行を足して流した。ワークブックとの比較はしていない | マージのあとに `python3 scripts/dv.py vplan check` と `python3 scripts/dv.py regress --tag functional --evidence` |
+| それまでは `tests/test_mutate.py` の 10 か所が失敗する。項目表にまだテストのない項目を指すバグの分 | マージのあとに `python3 -m unittest discover -s tests` |
+| シード 1 から 5 以外と、Linux での実行 | 夜間の回帰と CI |
+| 形式検証は流していない。表に挙げた `ap_due` と `ap_refresh` は、D2 で合格したもの | `python3 tools/local_ci.py --only formal` |
+| D2 から D5 の埋め込んだバグは、`t_turn_over_enable` の 2 つのほかは流し直していない | `python3 tools/local_ci.py --only mutants` |
+| 最後の状態での回帰全体と `e_stat_02` | マージのあとに `python3 scripts/dv.py regress --tag functional --evidence` |
+| 連続するサイクルの REFRESH をカウンタが正しく数えることは、シミュレーションではなくプロパティが示している | `dv.py formal` の対象 `mc_stats` |

@@ -1,0 +1,201 @@
+# Record of step D6: covergroups and assertions of the item table
+
+[日本語](d6-coverage.ja.md) · This English text is the main version; where the two differ, this text holds.
+
+Checked with: kirimasim 0.7.5, UVM 2020.3.2.
+
+This record is a draft. The work stopped before a whole regression had passed on the last state.
+
+This part of D6 has the eleven items of the method covergroup with the priorities 2 and 3, and nine items of the method assertion (tasks T-21 and T-18 of the plan). Random traffic, the registers and the other items belong to other sessions. The bench is that of [D5](d5-bench.md).
+
+## How it works
+
+| Part | What it does |
+| --- | --- |
+| [ddr_mc_coverage.svh](../../tb/env/ddr_mc_coverage.svh) | The covergroups. It gets the record of all ports for each cycle, as the scoreboard does, and STATUS.REF_DEBT and STATUS.BUSY of the probe |
+| [ddr_mc_distances.svh](../../tb/env/ddr_mc_distances.svh) | How far a command stands from the first command of each row of section 5.7, and which row alone held it back |
+| [ddr_mc_port_rules.sv](../../tb/env/ddr_mc_port_rules.sv) | The assertions with their covers. All of it comes from the ports, but for STATUS.BUSY, STATUS.REF_DEBT and the four counters of commands |
+| [ddr_mc_d6_coverage_tests.svh](../../tb/tests/ddr_mc_d6_coverage_tests.svh) | Directed tests for what the tests of D5 leave open |
+| [ddr_mc_mode_sw.svh](../../tb/tests/ddr_mc_mode_sw.svh) | A platform of the C driver that starts the DRAM with other values in MR0 and MR2 |
+
+All of them work in every test of the bench. A covergroup has the name of its item, such as `cg_acc_05`. The label of an assertion starts with `ap_`, and the covers beside it have the same name with `cp_`.
+
+### What shows each item
+
+The runner `evidence.py` judges the coverage of all runs of a regression. A covergroup passes when one build has hit every bin. An assertion passes when no run reported it and its covers have matched.
+
+| Item | Covergroups, or assertion and covers | Test of its own |
+| --- | --- | --- |
+| ACC-05 | `cg_acc_05`, `cg_acc_05_unlisted` | - |
+| EN-09 | `cg_en_09`, `cg_en_09_debt` | - |
+| AXI-12 | `cg_axi_12`, `cg_axi_12_rows`, `cg_axi_12_strobes` | - |
+| PHY-06 | `cg_phy_06` | `t_latencies` |
+| MAP-03 | `cg_map_03`, `cg_map_03_bits` | - |
+| ORD-07 | `cg_ord_07` | - |
+| CMD-07 | `cg_cmd_07_count`, `cg_cmd_07_kind`, `cg_cmd_07_bank` | - |
+| LIM-08 | `cg_lim_08` | `t_limit_phases_2400` |
+| LIM-09 | `cg_lim_09` | `t_limit_phases` |
+| REF-09 | `cg_ref_09`, `cg_ref_09_banks` | `t_refresh_states` |
+| BAD-03 | `cg_bad_03`, `cg_bad_03_length` | - |
+| RST-03 | `ap_reset_outputs`, with 13 covers `cp_reset_*` | `t_reset_outputs` |
+| RST-04 | `ap_controls_known`, `cp_controls_known_x` | `t_unwritten_line` |
+| EN-06 | `ap_busy_with_work`, `ap_busy_falls`, with 5 covers `cp_busy_*` | - |
+| EN-07 | `ap_quiet`, `cp_quiet_until_reset` | `t_long_idle` |
+| AXI-09 | `ap_eight_reads`, `ap_eight_writes`, `cp_eight_reads`, `cp_eight_writes` | - |
+| CMD-03 | `ap_no_row_in_vain`, `cp_no_row_in_vain_shut` | - |
+| LIM-04 | `ddr_rules` at the pins, which counts the limits that were met exactly | `t_pin_limits`, `t_pin_limits_2400` |
+| REF-04 | `ap_urgent_first`, `cp_urgent_first_waits` | - |
+| STAT-02 | `ap_count_near`, `ap_refreshes_apart`, with 4 covers `cp_count_*` | - |
+
+`ddr_rules` is no assertion with a label, so `evidence.py` cannot name it. LIM-04 therefore has tests, and each of them ends with an error when a limit was not met exactly at the pins.
+
+### The tests
+
+| Test | What it does |
+| --- | --- |
+| `t_limit_phases`, `t_limit_phases_2400` | Change the limits until each row of section 5.7 was met exactly with each remainder by 4 and from each phase, by a command that no other row held back. Then each row is met at the limit, one above, two or three above, and further away |
+| `t_pin_limits`, `t_pin_limits_2400` | Traffic with the limits of the device until each of them was met exactly at the pins |
+| `t_latencies` | Starts the DRAM four times, with CL and CWL of 9 to 12, and sends traffic with odd limits |
+| `t_refresh_states` | Reads, writes and both to one bank, with a POSTPONE of 6 and 7, until a refresh went at a debt of 7 and of 8. At the end the debt grows to 8 without traffic, because two intervals of the block end within one TRFC |
+| `t_reset_outputs` | Resets the block while an output has another value than after a reset, until this was so for each of 13 outputs |
+| `t_unwritten_line` | Reads eight lines that nobody has written, between other bursts |
+| `t_long_idle` | Starts the DRAM, stays disabled for more than ten intervals, resets the DRAM and starts it again |
+
+A test takes its goals from the counts of the covergroups, and works until they are met, with a bound.
+
+## Choices
+
+- ACC-05: an access counts when it has one reason alone. An offset without a register has no access type, so `cg_acc_05_unlisted` crosses it with the direction only.
+- EN-09: the state in the cycle of the access that clears CTRL.ENABLE.
+- AXI-12: only bursts that the block serves. For the rows, two bursts follow each other in the order of their addresses, and a read stands before a write of the same cycle.
+- MAP-03: only the bits that the size of the memory has. The scoreboard judges that the others are 0 (`SCB_COMMAND`).
+- ORD-07: requests stand in the order in which they begin to wait, and the nearest earlier one to the same line counts.
+- CMD-07: the state of the bank when the request begins to wait.
+- LIM-08: when several first commands hold a row, the one whose limit ends last counts, with the limit of the time of that command (5.7#23).
+- LIM-09: a bin counts only when this row alone is right at its limit. Otherwise another row could hide an error of one slot.
+- REF-09: the debt before the edge at which the unit leaves it, and the banks before the PRECHARGE commands for this refresh.
+- BAD-03: a burst counts for its reason when it has one alone. "Address and another" is a bin of its own. Every other double reason counts for the length.
+- A command counts only while RESET_n and CKE of the DRAM are 1. `t_software` sends codes of all kinds to a DRAM in reset, and they are no pairs of commands.
+- No test writes a mode register after step 6 of the start (Q-23). For PRECHARGE to "MRS, ZQCL" the software sends ZQCL.
+- STAT-02: the first version of `ap_refreshes_apart` asked for 16 cycles in every case, and failed in `t_software`. That test sends REFRESH codes without a wait to a DRAM in reset, which 5.2#5 allows. So the assertion was wrong, and not the design.
+- At the end of each test the covergroups are checked themselves. The number of exact distances of each row has to be that of `ddr_rules`, which finds them in another way (`DISTANCES`). And no burst and no request may be left open (`COVERAGE_OPEN`). The first comparison found an error of the new code: it counted a PRECHARGE of all banks when no bank was open, which counts as none (5.7#22).
+
+### Two rules that a test needs to bend
+
+| Test | What | Why | What still checks the rule there |
+| --- | --- | --- | --- |
+| `t_unwritten_line` | The assertions of `axi4_if` are off, and the monitor counts `AXI4_UNKNOWN` as information. This holds only in the cycles in which RVALID is 1 and RDATA has an X, 16 beats in a run | The agents take every X on RDATA for an error, and RST-04 asks for this X | `ap_controls_known` looks at all outputs that the item names, in every cycle. The scoreboard compares RID, RRESP and RLAST of each beat. The next cycle has all checks again |
+| `t_refresh_states` | The DRAM has an interval of 160 cycles. In the last part the block has one of 70 | A debt of 8 without traffic needs a TRFC that is longer than an interval of the block. The first part has 160 for both | Nothing is off. `ddr_rules` judges the block by its own interval at the PHY interface, and by that of the DRAM at the pins. The DRAM gets a REFRESH every 142 cycles or more often |
+
+An earlier version of `t_refresh_states` gave the checker at the pins an interval three times as long in all parts. The version of this table does not change the checker.
+
+### Bins and covers that cannot be reached
+
+No script leaves a bin out. The bins stand in covergroups of their own, with `_unreached` in the name, so they stay visible in the report and do not hide an open bin of the others. Whether they may be left out is a decision of the maintainer. This is a proposal, and nobody has approved it.
+
+| Item | Bins | Reason | What shows it |
+| --- | --- | --- | --- |
+| ACC-05 | 16: a read with the reason PSTRB, value below, value above or wrong time, for each of 4 access types | Only writes have these reasons | 4.1#11, 4.1#12. The scoreboard compares each PSLVERR with these clauses |
+| ACC-05 | 6: a write to an RO, W1C or WO register with a value below or above the range | Section 4.3 has ranges for RW fields only | 4.3#4 to 4.3#32. The scoreboard, as above |
+| ACC-05 | 2: a write to an RO or W1C register at the wrong time | Section 4.3 has a time for RW and WO fields only | The same |
+| CMD-07 | 1: four commands in one cycle | The specification allows it (5.6#8). The design has one output each for a READ or WRITE, an ACTIVATE and a PRECHARGE, and a REFRESH or a command of software comes alone | The ports of [mc_sched.sv](../../rtl/mc_sched.sv), and its property `ap_refresh` |
+| CMD-07 | 6: MRS and ZQCL in the phases 1 to 3 | Software sends its commands in phase 0 | 5.2#3. The rule `SW_PHASE` of `ddr_rules` in every test |
+| LIM-09 | 15 of 16: PRECHARGE to MRS or ZQCL, but for the remainder 0 from phase 0 | Both commands are those of software and stand in phase 0. After a PRECHARGE of its own the block waits for TRP before software has the control | 5.2#3 and 5.1#8. The rules `SW_PHASE` and `HANDOVER` |
+| REF-09 | 4: a debt of 0 with the end of an interval, for each kind of traffic | 5.8#2 lets a refresh retire a unit at the edge at which it comes due. The design begins only when the debt is not 0 | The formal property `ap_due` of [mc_refresh.sv](../../rtl/mc_refresh.sv) |
+
+Two items ask for a case that is no bin and cannot come either:
+
+| Item | Case | Reason | What shows the case in its place |
+| --- | --- | --- | --- |
+| STAT-02 | REFRESH commands in cycles that follow each other | With a DRAM that runs, two of them are at least 16 cycles apart, because TRFC is 64 or more (4.3#23, 5.7#21). To a DRAM in reset software may send them faster (5.2#5), but its next command stands at least 2 cycles after the last one (5.2#3, 5.2#4) | `ap_refreshes_apart` states both distances and holds in every test. `cp_count_refreshes` matches two REFRESH commands exactly 16 cycles apart, the nearest case with a DRAM that runs, and `ap_count_near` judges the counter there. That the counter would also count two in a row is the property `ap_refresh` of [mc_stats.sv](../../rtl/mc_stats.sv), which has no assumption about the distance |
+| LIM-04 | TRP before MRS or ZQCL met exactly at the pins | The TRP of the device is 11 or 17, and two commands of software are a multiple of 4 apart | `ddr_rules_limits` of [D4](d4-rules.md#tests), as for LIM-05 in D5 |
+
+## The correction of t_turn_over_enable
+
+This test of D5 (LIM-02) wrote MR2 after the start, to get a CWL of 20. The answer to Q-23 rules that out: tests write no mode register after step 6. The DRAM now starts with this CWL. The C driver does all steps as before, and `ddr_mc_mode_sw` gives its MRS of MR2, and TIM0 to TIM3 and LAT, the values of the test. The rest of the test and its goals are the same.
+
+| What | Before | After |
+| --- | --- | --- |
+| Seeds 1 to 5 | not run again | All pass, 7 to 9 s each |
+| Least distance over an enable | WRITE to READ 60 clocks at a limit of 39, READ to WRITE 63 at a limit of 31 ([D5](d5-bench.md)) | The same with each seed |
+| `top_twtr_short` | Found, by the assertion `ap_sums` of the RTL alone | The same |
+| `limits_lost_at_rest` | Not found | Not found. `t_faw_over_enable` finds it, as before |
+
+The two bugs ran with seed 1 against the old form and the new one.
+
+## What was run
+
+On a Mac with Apple silicon, on 2026-12-29, together with other sessions. The times are processor time with coverage.
+
+### What the tests of D5 leave open
+
+The bins of the 107 runs of the item table of D5, out of the regression of the next section and so from one build. A script of the session added them by their names.
+
+| Item | Open | Which |
+| --- | --- | --- |
+| PHY-06 | 17 of 42 | CL with the remainders 0 and 2, CWL with 2 and 3 |
+| LIM-08 | 13 of 186 | At 2400 one above for ACTIVATE to REFRESH, two or three above for PRECHARGE to REFRESH, and both for REFRESH. Every distance of PRECHARGE to MRS or ZQCL at both speeds |
+| LIM-09 | 16 of 298 | ACTIVATE to PRECHARGE and REFRESH to a command with the remainder 2, WRITE to READ of the other group with 1, three single bins, and PRECHARGE to MRS or ZQCL |
+| REF-09 | 3 of 31 | A debt of 7 with reads and with writes, a debt of 8 with reads |
+
+The other seven items of the method covergroup were full, but for the bins that cannot be reached. Some of their bins came in one or two runs only.
+
+### With the tests of this record
+
+The functional tests ran in one build with the state `231c153`, and the rows of the 20 items in a copy of the table: 122 of 123 runs passed. `t_software` failed, through the first version of `ap_refreshes_apart` (see the choices). All bins of the covergroups that the rows name were hit, and 18 of the 19 rows with `evidence.py` passed. The row of STAT-02 failed for the same reason.
+
+The assertion is corrected in `680b523`, and the last part of `t_refresh_states` in `fb9f5a2`. A second regression, on `fb9f5a2`, was stopped after 10 of 123 runs, which passed. So no whole regression has passed on the last state. With the corrected assertion `t_software` passed with the seeds 1 to 3, `t_refresh_states` with 1 to 5 and `t_random` with 1 to 3, and `cp_count_refreshes` matched in each run of `t_refresh_states`. After that only the text of its message changed.
+
+| Test | Seeds | Result | Processor time of a run |
+| --- | --- | --- | --- |
+| `t_limit_phases` | 1 to 5 | Pass | 32 to 48 s |
+| `t_limit_phases_2400` | 1 to 5 | Pass | 28 to 38 s |
+| `t_refresh_states` | 1 to 5, after its correction | Pass | 15 to 22 s |
+| `t_latencies` | 1 to 5 | Pass | 10 to 11 s |
+| `t_reset_outputs` | 1 to 5 | Pass | 7 to 10 s |
+| `t_pin_limits_2400` | 1 to 5 | Pass | 6 to 8 s |
+| `t_pin_limits` | 1 to 5 | Pass | 5 to 6 s |
+| `t_long_idle` | 1 to 5 | Pass | 5 s |
+| `t_unwritten_line` | 1 to 5 | Pass | 4 s |
+
+## Planted bugs
+
+Each bug ran with all seeds of the simulation of its item (`scripts/mutate.py`), on a copy of the item table that has the tests of this record. All 17 are detected, and the expected message was among the reports of the run. `sched_column_not_last`, `sched_refresh_last_phase` and `top_postpone_six` are no faults of the design. They keep to the specification, and show that a test ends with an error when its goal does not happen.
+
+| Bug | What it does | Item and test | Expected message |
+| --- | --- | --- | --- |
+| `dfi_command_after_reset` | A command goes to the PHY interface in spite of a reset at the same edge | RST-03, `t_reset_outputs` | `ap_reset_outputs` |
+| `axi_rvalid_from_data` | RVALID depends on the read data, and becomes unknown with it | RST-04, `t_unwritten_line` | `ap_controls_known` |
+| `top_refresh_at_rest` | A REFRESH goes out at each interval while the block is disabled and idle | EN-07, `t_long_idle` | `ap_quiet` |
+| `phy_activate_early` | A bug in the model of the PHY: an ACTIVATE leaves one slot too early | LIM-04, `t_pin_limits` | `pins/TRP` |
+| `cov_groups_swapped` | The coverage mixes up the pairs of ACTIVATE of one bank group and of two | LIM-04, `t_pin_limits` | `DISTANCES` |
+| `cov_refused_waits` | The coverage takes the lines of a refused read for requests | BAD-01, `t_shapes` and `t_refused` | `COVERAGE_OPEN` |
+| `sched_refresh_last_phase` | A REFRESH always stands in phase 3 | LIM-09, `t_limit_phases` | `GOAL_OPEN` |
+| `sched_column_not_last` | No READ or WRITE stands in phase 3 | PHY-06, `t_latencies` | `GOAL_OPEN` |
+| `top_postpone_six` | A POSTPONE of 7 works as 6 | REF-09, `t_refresh_states` | `GOAL_OPEN` |
+| `sched_column_when_urgent` | READ and WRITE go on while a refresh is urgent | REF-09, `t_refresh_states` | `ap_urgent_first` |
+| `limits_trfc_short` | The wait after a REFRESH is 8 clocks too short | REF-09, `t_refresh_states` | `ap_refreshes_apart` |
+| `top_busy_lingers` | STATUS.BUSY stays for five more cycles | STAT-01, `t_counters` | `ap_busy_falls` |
+| `top_busy_without_writes` | STATUS.BUSY falls while answered writes are not in the DRAM | STAT-01, `t_counters` | `ap_busy_with_work` |
+| `top_reads_counted_late` | STAT_RD counts a READ five cycles late | STAT-01, `t_counters` | `ap_count_near` |
+| `axi_ninth_read`, `axi_ninth_write` | The block takes a ninth burst | AXI-05, `t_axi_rules` | `ap_eight_reads`, `ap_eight_writes` |
+| `sched_row_in_vain` | The scheduler closes the row of a request before its READ or WRITE | CMD-01, `t_banks` | `ap_no_row_in_vain` |
+
+- EN-06, AXI-09, CMD-03, REF-04 and STAT-02 have a row with `evidence.py` alone, which needs a whole regression. So the bugs of their assertions name another item, whose simulation shows them. `scripts/mutate.py` now leaves the rows with `evidence.py` out, because they fail for the good design too.
+- The three bugs with `t_refresh_states` ran after its correction, and `limits_trfc_short` with the final assertion. The others ran on the state of `231c153`.
+- One more bug was tried and dropped. It took the last first command instead of the one whose limit ends last. `t_limit_phases` did not find it, because limits change only at rest, so both are the same command. `cov_groups_swapped` took its place.
+- The covergroups themselves have no bug for each bin. `DISTANCES` checks the rows of LIM-08 and LIM-09, and `COVERAGE_OPEN` the requests behind EN-09, ORD-07, CMD-07 and REF-09.
+
+## Not confirmed
+
+| What | How to check it |
+| --- | --- |
+| Nobody has reviewed the covergroups, the assertions, the tests or this record | A review with the [checklists](../ai/REVIEW.md) by another session or a person |
+| Whether the bins that cannot be reached may be left out, and the two cases of STAT-02 and LIM-04 | The maintainer decides on the table above. A changed row of the item table needs a new approval |
+| The rows of the 20 items stand in no workbook. The regression ran with them in a copy of the TOML file, without the comparison with the workbook | `python3 scripts/dv.py vplan check` and `python3 scripts/dv.py regress --tag functional --evidence` after the merge |
+| Until then ten parts of `tests/test_mutate.py` fail, one for each planted bug whose item has no test in the table yet | `python3 -m unittest discover -s tests` after the merge |
+| The tests with other seeds than 1 to 5, and on Linux | The nightly regression and CI |
+| The formal checkers did not run. The properties `ap_due` and `ap_refresh` that the tables name passed in D2 | `python3 tools/local_ci.py --only formal` |
+| The planted bugs of D2 to D5 did not run again, but for the two of `t_turn_over_enable` | `python3 tools/local_ci.py --only mutants` |
+| A whole regression on the last state, with `e_stat_02` | `python3 scripts/dv.py regress --tag functional --evidence` after the merge |
+| That STAT_REF counts REFRESH commands right in cycles that follow each other rests on a property, not on a simulation | The target `mc_stats` of `dv.py formal` |
