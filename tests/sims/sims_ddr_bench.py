@@ -5,6 +5,8 @@
 `driver_c` runs the C driver of sw/ on the host, as C99, and compares each access with section 5.3 of the specification.
 `ddr_scoreboard` plays the design to the scoreboard and to the performance monitor of tb/env, with one fault at a time. It
 also wants each message of the scoreboard at least once, so a check without a fault for it does not go unseen.
+`driver_mistakes` starts the DRAM in the whole bench, with the C driver and one mistake in each run (INIT-04). The checkers or the
+model of the DRAM have to name the mistake, and nothing else.
 """
 
 from __future__ import annotations
@@ -16,8 +18,10 @@ import subprocess
 from pathlib import Path
 from typing import Callable
 
-from harness import ROOT, NotRun, finished, simulate, uvm, wrong_parts
+from harness import ROOT, NotRun, finished, simulate, uvm, verdict, wrong_parts
 from sims_common import APB_FILES, AXI4_FILES, IRQ_FILES, MGR_FILES
+
+import sim
 
 BENCH = "tests/sims/bench"
 
@@ -75,4 +79,25 @@ def ddr_scoreboard(work: Path) -> list[str]:
     return [*wrong_parts(log), *unseen, *finished(code, result)]
 
 
-SIMS: dict[str, Callable[[Path], list[str]]] = {"driver_c": driver_c, "ddr_scoreboard": ddr_scoreboard}
+# The names that the test t_driver_mistake knows. The last two are no mistakes in the end: software may write a mode register again
+MISTAKES = ("without_mr5", "swapped", "without_zqcl", "zqcl_short", "wrong_cl", "reset_low", "cke_low", "txpr", "tmod", "enabled_early", "cke_falls",
+            "command_before_cke", "again", "corrected")
+
+
+def driver_mistakes(work: Path) -> list[str]:
+    kirimasim, _ = sim.tools()
+    builds, _ = sim.load()
+    reasons = []
+    with sim.ready(builds["ddr_mc"], False) as (directory, _, _):
+        for number, name in enumerate(MISTAKES, 1):
+            log = work / f"driver_mistakes_{number:02}_{name}.log"           # scripts/mutate.py looks for a number after the name
+            result = log.with_suffix(".result.json")
+            command = [str(kirimasim), f"--load-sir={directory / 'design.sir'}", "--uvm-dpi", "-sv_lib", str(directory / "libdpi"), "+UVM_TESTNAME=t_driver_mistake",
+                       "+UVM_NO_RELNOTES", f"+MISTAKE={name}", "--seed=1", "--fail-on-error", "--max-time=1ms", f"--result={result}"]
+            done = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=300)
+            log.write_text(done.stdout, encoding="utf-8")
+            reasons += [f"{name}: {reason}" for reason in [*wrong_parts(done.stdout), *finished(done.returncode, verdict.read_result(result))]]
+    return reasons
+
+
+SIMS: dict[str, Callable[[Path], list[str]]] = {"driver_c": driver_c, "ddr_scoreboard": ddr_scoreboard, "driver_mistakes": driver_mistakes}

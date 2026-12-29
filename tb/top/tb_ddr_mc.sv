@@ -102,7 +102,16 @@ module tb_ddr_mc;
   // The counters of section 5.10 jump to a value between two clock edges. The properties of mc_stats compare each edge with the one before
   // it, so no attempt of them begins at the edge before the jump. From the edge after it on they work again
   logic [31:0] jump_to;
+  int          queue_most = 0;
+  always @(posedge clk) if (rst_n === 1'b1 && $countones(u_dut.u_sched.valid) > queue_most) queue_most = $countones(u_dut.u_sched.valid);
+
   class inner_here extends ddr_mc_inner;
+    virtual function int queue_depth();
+      return `QDEPTH;                                  // of the build, and not what the design has made of it
+    endfunction
+    virtual function int queue_most();
+      return tb_ddr_mc.queue_most;
+    endfunction
     virtual task set_counters(bit [31:0] value);
       @(negedge clk) $assertoff(0, u_dut.u_stats);
       jump_to = value;

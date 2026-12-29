@@ -1,0 +1,15 @@
+What: The bench does not compare CL of LAT with that of the mode registers at the enable
+Block: tb/env
+Check: driver_mistakes
+Expects: wrong_cl: missing LATENCY
+--- a/tb/env/ddr_mc_checks.sv
++++ b/tb/env/ddr_mc_checks.sv
+@@ -31,7 +31,7 @@
+   logic was_enabled = 1'b0;
+   always @(posedge apb.clk) begin
+     was_enabled <= enable === 1'b1;
+-    if (enable === 1'b1 && !was_enabled && dfi.phy_reset_n === 1'b1 && (registers.cl != dram_cl || registers.cwl != dram_cwl))
++    if (enable === 1'b1 && !was_enabled && dfi.phy_reset_n === 1'b1 && registers.cwl != dram_cwl)
+       $error("LATENCY: the block is enabled with CL %0d and CWL %0d in LAT, and the mode registers of the DRAM give %0d and %0d", registers.cl, registers.cwl, dram_cl, dram_cwl);
+   end
+ endmodule

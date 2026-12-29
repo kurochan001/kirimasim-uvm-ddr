@@ -23,9 +23,12 @@ virtual class ddr_mc_rules;
   pure virtual function rule_log log(bit at_pins);
 endclass
 
-// ... and of the inside of the block. A counter of 32 bits comes to its end after hours of simulation, so a test sets it near there
+// ... and of the inside of the block. A counter of 32 bits comes to its end after hours of simulation, so a test sets it near there. No
+// port shows how many places of the queue are taken
 virtual class ddr_mc_inner;
   pure virtual task set_counters(bit [31:0] value);                      // all five, while the block is idle. Takes three edges
+  pure virtual function int queue_depth();
+  pure virtual function int queue_most();                                // places taken at once, the most so far
 endclass
 
 // What the software of a test knows of the refresh. The DRAM needs one REFRESH for each tREFI, from its start on and whoever sends it (sections 5.8

@@ -1,0 +1,15 @@
+What: The checker at the PHY interface gets TMRD in the place of TMOD
+Block: tb/env
+Check: driver_mistakes
+Expects: tmod: missing phy/TMOD
+--- a/tb/env/ddr_mc_checks.sv
++++ b/tb/env/ddr_mc_checks.sv
+@@ -137,7 +137,7 @@
+   assign busy = commanded || (draining && !shows_idle) || bursts > 0 || lines > 0 || takes_read;
+ 
+   always_comb begin
+-    limits = start;
++    limits = start; limits.tmod = start.tmrd;
+     limits.trcd = int'(stored[R_TIM0][4:0]); limits.trp = int'(stored[R_TIM0][12:8]); limits.tras = int'(stored[R_TIM0][21:16]); limits.trtp = int'(stored[R_TIM0][27:24]);
+     limits.trc = int'(stored[R_TIM1][6:0]); limits.twr = int'(stored[R_TIM1][12:8]); limits.trfc = int'(stored[R_TIM1][25:16]);
+     limits.trrd_s = int'(stored[R_TIM2][3:0]); limits.trrd_l = int'(stored[R_TIM2][7:4]); limits.tfaw = int'(stored[R_TIM2][13:8]); limits.tccd_l = int'(stored[R_TIM2][19:16]);

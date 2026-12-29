@@ -2,12 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Unit tests of tests/sims: how harness.py reads the log of a test that breaks rules on purpose, and how run.py finds the simulations."""
 
+import contextlib
+import importlib.util
+import io
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "sims"))
 
@@ -90,6 +94,42 @@ class FindTest(unittest.TestCase):
             (Path(work) / "sims_toy_c.py").write_text("SIMS = {'toy': print}\n")
             with self.assertRaisesRegex(SystemExit, "sims_toy_c.py: another file has a simulation toy"):
                 run.simulations(Path(work))
+
+
+class RunnerTest(unittest.TestCase):
+    """regress/runners/sims.py, which gives an item of the table a simulation of tests/sims."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("sims_runner", harness.ROOT / "regress/runners/sims.py")
+        self.runner = importlib.util.module_from_spec(spec)
+        path = list(sys.path)
+        self.addCleanup(lambda: sys.path.__setitem__(slice(None), path))
+        spec.loader.exec_module(self.runner)
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.out = Path(directory.name) / "out"
+
+    def run_it(self, *names):
+        def no_tool(work):
+            raise harness.NotRun("kirimasim is not found")
+        offered = {"good": lambda work: [], "bad": lambda work: ["late", "and wrong"], "no_tool": no_tool}
+        with mock.patch.object(run, "SIMS", offered), contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(said):
+            return self.runner.main(["--sim", *names, "--out", str(self.out)]), said.getvalue()
+
+    def test_the_exit_code_and_the_cases(self):
+        self.assertEqual(self.run_it("good"), (0, "pass  good\n"))
+        self.assertEqual(self.run_it("good", "bad"), (1, "pass  good\nFAIL  bad\n  late\n  and wrong\n"))
+        suite = ElementTree.parse(self.out / "junit.xml").getroot()
+        self.assertEqual((suite.get("tests"), suite.get("failures"), [case.get("name") for case in suite]), ("2", "1", ["good", "bad"]))
+
+    def test_a_missing_tool_is_no_result(self):
+        code, said = self.run_it("good", "no_tool")
+        self.assertEqual((code, "not run: kirimasim is not found" in said, (self.out / "junit.xml").exists()), (3, True, False))
+
+    def test_an_unknown_name(self):
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_it("none")
+        self.assertEqual(stopped.exception.code, 2)
 
 
 if __name__ == "__main__":

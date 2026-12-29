@@ -267,6 +267,36 @@ kind = "register"
 
 # The items of the priorities 2 and 3 for the registers, the enable, the start and the parameters (docs/notes/d6-registers.md)
 
+# Every other depth of the queue. PAR-01 runs the tests of AXI-01, ORD-05 and REF-01 on them
+[[build]]
+name = "ddr_mc_q4"
+base = "ddr_mc"
+defines = ["QDEPTH=4"]
+
+[[build]]
+name = "ddr_mc_q16"
+base = "ddr_mc"
+defines = ["QDEPTH=16"]
+
+# PAR-02: depths that the block refuses
+[[build]]
+name = "ddr_mc_q0"
+base = "ddr_mc"
+defines = ["QDEPTH=0"]
+fails = "ddr_mc: QDEPTH is not from 4 to 16"
+
+[[build]]
+name = "ddr_mc_q3"
+base = "ddr_mc"
+defines = ["QDEPTH=3"]
+fails = "ddr_mc: QDEPTH is not from 4 to 16"
+
+[[build]]
+name = "ddr_mc_q17"
+base = "ddr_mc"
+defines = ["QDEPTH=17"]
+fails = "ddr_mc: QDEPTH is not from 4 to 16"
+
 [[test]]
 name = "t_access_cycle"
 build = "ddr_mc"
@@ -339,5 +369,20 @@ kind = "scoreboard"
 
 [[test]]
 name = "t_count_wrap"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_full_start_1600"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_full_start_2400"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_full_queue"
 build = "ddr_mc"
 kind = "scoreboard"

@@ -1,0 +1,15 @@
+What: The C driver keeps CKE at 0 for 400 us and not for 500 us
+Block: sw
+Check: INIT-03
+Expects: START_TIME
+--- a/sw/ddr_mc_driver.c
++++ b/sw/ddr_mc_driver.c
+@@ -98,7 +98,7 @@
+         return failed(DDR_MC_BAD_SETTINGS, 0u);
+ 
+     s->reset_ns = 200000u;
+-    s->cke_ns = 500000u;
++    s->cke_ns = 400000u;
+     s->tmrd = 8u;
+     s->tmod = 24u;
+     s->tzqinit = 1024u;

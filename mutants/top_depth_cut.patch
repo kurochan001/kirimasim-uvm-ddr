@@ -1,0 +1,15 @@
+What: With a QDEPTH above 8 the queue has only 8 places
+Block: ddr_mc
+Check: PAR-01
+Expects: each place of the queue was taken at once
+--- a/rtl/ddr_mc.sv
++++ b/rtl/ddr_mc.sv
+@@ -159,7 +159,7 @@
+   logic [4:0]   wr_wait0, wr_wait1;
+   logic [9:0]   refresh_wait;
+ 
+-  mc_sched #(.QDEPTH(QDEPTH), .SLOT_W(SLOT_W)) u_sched (
++  mc_sched #(.QDEPTH(QDEPTH > 8 ? 8 : QDEPTH), .SLOT_W(SLOT_W)) u_sched (
+     .clk, .rst_n, .run, .max_pass, .req, .req_write, .req_bank({req_bg, req_ba}), .req_row, .req_col, .req_slot, .req_ready,
+     .bank_open, .bank_row, .bank_act_wait, .bank_col_wait, .bank_pre_wait, .act_wait0, .act_wait1, .rd_wait0, .rd_wait1, .wr_wait0, .wr_wait1, .refresh_wait,
+     .want, .urgent, .close, .waiting, .rested, .act, .act_bank, .act_row, .act_phase, .col, .col_write, .col_bank, .col_col, .col_slot, .col_phase,

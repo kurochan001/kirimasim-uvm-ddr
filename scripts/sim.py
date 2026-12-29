@@ -259,9 +259,10 @@ def refusal(build: Build, out: Path | None = None) -> list[str]:
     out = (out or BUILDS / build.name).resolve()
     out.mkdir(parents=True, exist_ok=True)
     (out / "result.json").unlink(missing_ok=True)
-    # Not --dump-sir: without the error this command would simulate, and the result would say so
+    # Not --dump-sir: without the error this command would simulate, and the result would say so. The error of the design may come after more
+    # errors of the same value than kirimasim shows, so there is no limit of them
     with open(out / "build.log", "wb") as log:
-        code = subprocess.run([str(kirimasim), *arguments(build, uvm), f"--max-time={MAX_TIME}", f"--result={out / 'result.json'}"], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run([str(kirimasim), *arguments(build, uvm), "--error-limit=0", f"--max-time={MAX_TIME}", f"--result={out / 'result.json'}"], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
     result = verdict.read_result(out / "result.json") or {}
     errors = [line for line in (out / "build.log").read_text(encoding="utf-8", errors="replace").splitlines() if " error: " in line]
     reasons = [] if code != 0 else ["the build did not fail"]
