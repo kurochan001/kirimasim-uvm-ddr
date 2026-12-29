@@ -8,6 +8,8 @@ The D5 bench connects the agents, the C driver, the scoreboard, the [D4 models](
 
 ## How it works
 
+![The bench of D5. The agents and the C driver work on ddr_mc, the probe takes all its ports, and the scoreboard, the performance monitor and ddr_mc_checks judge](../diagrams/ddr_bench_parts.svg)
+
 | Part | What it does |
 | --- | --- |
 | [ddr_mc_driver.c](../../sw/ddr_mc_driver.c) | The C driver. It starts the DRAM as section 5.3 says, enables and disables the block, and sends refreshes of software. It needs three functions of its platform: read a register, write a register, wait |

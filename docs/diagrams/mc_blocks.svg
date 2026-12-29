@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640" role="img" aria-label="The blocks of ddr_mc and what goes between them" font-family="Arial, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', sans-serif" font-size="14" fill="#1b1b1b">
+<!-- Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f3864"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f5d2e"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3402a"/></marker><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#505050"/></marker><marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a6700"/></marker></defs>
+<rect width="1000" height="640" fill="#ffffff"/>
+<rect x="150" y="20" width="700" height="560" rx="8" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1.6"/>
+<text x="164" y="42" font-size="15" fill="#1f3864">ddr_mc</text>
+<rect x="170" y="56" width="660" height="52" rx="5" fill="#fff7e6" stroke="#b58900" stroke-width="1.4"/>
+<text x="500.0" y="79.0" text-anchor="middle" font-size="14" fill="#1b1b1b">ddr_mc_regs</text>
+<text x="500.0" y="96.0" text-anchor="middle" font-size="12" fill="#505050">23 registers: settings, status, interrupts</text>
+<rect x="170" y="150" width="130" height="52" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="235.0" y="173.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_errlog</text>
+<text x="235.0" y="190.0" text-anchor="middle" font-size="12" fill="#505050">error log</text>
+<rect x="350" y="150" width="130" height="52" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="415.0" y="173.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_stats</text>
+<text x="415.0" y="190.0" text-anchor="middle" font-size="12" fill="#505050">five counters</text>
+<rect x="690" y="150" width="140" height="52" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="760.0" y="173.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_init</text>
+<text x="760.0" y="190.0" text-anchor="middle" font-size="12" fill="#505050">software commands</text>
+<rect x="170" y="262" width="130" height="84" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="235.0" y="293.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_axi</text>
+<text x="235.0" y="310.0" text-anchor="middle" font-size="12" fill="#505050">bursts to lines,</text>
+<text x="235.0" y="326.0" text-anchor="middle" font-size="12" fill="#505050">data, responses</text>
+<rect x="350" y="262" width="110" height="84" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="405.0" y="293.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_map</text>
+<text x="405.0" y="310.0" text-anchor="middle" font-size="12" fill="#505050">line to bank,</text>
+<text x="405.0" y="326.0" text-anchor="middle" font-size="12" fill="#505050">row, column</text>
+<rect x="510" y="250" width="140" height="108" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="580" y="272" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_sched</text>
+<text x="580" y="289" text-anchor="middle" font-size="12" fill="#505050">chooses commands</text>
+<rect x="522" y="302" width="116" height="46" rx="5" fill="#ffffff" stroke="#8eaadb" stroke-width="1.4"/>
+<text x="580.0" y="322.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_queue</text>
+<text x="580.0" y="339.0" text-anchor="middle" font-size="12" fill="#505050">requests in order</text>
+<rect x="690" y="262" width="140" height="84" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="760.0" y="293.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_dfi</text>
+<text x="760.0" y="310.0" text-anchor="middle" font-size="12" fill="#505050">commands and data</text>
+<text x="760.0" y="326.0" text-anchor="middle" font-size="12" fill="#505050">into four phases</text>
+<rect x="350" y="430" width="130" height="60" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="415.0" y="457.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_refresh</text>
+<text x="415.0" y="474.0" text-anchor="middle" font-size="12" fill="#505050">refresh debt</text>
+<rect x="508" y="430" width="144" height="60" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="580.0" y="457.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_limits</text>
+<text x="580.0" y="474.0" text-anchor="middle" font-size="12" fill="#505050">limits between banks</text>
+<rect x="694" y="424" width="130" height="60" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<rect x="690" y="428" width="130" height="60" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<rect x="686" y="432" width="130" height="60" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="751.0" y="459.0" text-anchor="middle" font-size="14" fill="#1b1b1b">mc_bank × 8</text>
+<text x="751.0" y="476.0" text-anchor="middle" font-size="12" fill="#505050">state and limits</text>
+<polyline points="20,82 170,82" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="30" y="74" font-size="13" fill="#1f3864">APB</text>
+<polyline points="170,100 60,100 60,122" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="30" y="138" font-size="13" fill="#1f3864">irq</text>
+<polyline points="235,150 235,108" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="415,150 415,108" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="760,108 760,150" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="768" y="133" font-size="12" fill="#1f3864">SW_CMD</text>
+<polyline points="580,108 580,250" fill="none" stroke="#1f3864" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="588" y="180" font-size="12" fill="#1f3864">settings,</text>
+<text x="588" y="196" font-size="12" fill="#1f3864">to all blocks</text>
+<polyline points="235,262 235,202" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="243" y="236" font-size="12" fill="#1f3864">refused bursts</text>
+<polyline points="20,304 170,304" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="30" y="296" font-size="13" fill="#1f3864">AXI4</text>
+<polyline points="300,304 350,304" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="325" y="296" text-anchor="middle" font-size="12" fill="#1f3864">line</text>
+<polyline points="460,304 510,304" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="485" y="296" text-anchor="middle" font-size="12" fill="#1f3864">place</text>
+<polyline points="650,304 690,304" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="760,202 760,262" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="830,304 980,304" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="862" y="282" font-size="12" fill="#1f3864">commands,</text>
+<text x="862" y="297" font-size="12" fill="#1f3864">write data</text>
+<text x="975" y="326" text-anchor="end" font-size="12" fill="#505050">PHY interface</text>
+<polyline points="545,358 545,392 415,392 415,430" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<polyline points="580,358 580,430" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<polyline points="615,358 615,392 745,392 745,424" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="628" y="384" font-size="12" fill="#1f3864">commands / open rows, waits</text>
+<text x="400" y="410" text-anchor="end" font-size="12" fill="#1f3864">refresh is due</text>
+<polyline points="270,346 270,520 836,520 836,362 812,362 812,346" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
+<text x="290" y="513" font-size="12" fill="#2f5d2e">write data, fetched when its slot comes</text>
+<polyline points="980,556 210,556 210,346" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
+<text x="290" y="549" font-size="12" fill="#2f5d2e">read data of the PHY</text>
+<text x="975" y="549" text-anchor="end" font-size="12" fill="#2f5d2e">read data</text>
+<text x="150" y="606" font-size="12" fill="#505050">Blue: requests, commands and settings. Green: data. mc_stats counts the commands of mc_sched and mc_init, and the busy cycles.</text>
+</svg>

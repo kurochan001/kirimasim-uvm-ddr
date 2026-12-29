@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" width="980" height="400" role="img" aria-label="限度の数え方。ACTIVATE から 11 スロット後の READ" font-family="Arial, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', sans-serif" font-size="14" fill="#1b1b1b">
+<!-- Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f3864"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f5d2e"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3402a"/></marker><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#505050"/></marker><marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a6700"/></marker></defs>
+<rect width="980" height="400" fill="#ffffff"/>
+<text x="20" y="40" font-size="13" fill="#1b1b1b">ddr_mc のクロック</text>
+<text x="20" y="92" font-size="13" fill="#1b1b1b">位相</text>
+<text x="20" y="150" font-size="13" fill="#1b1b1b">コマンド</text>
+<text x="20" y="262" font-size="13" fill="#1b1b1b">バンクの待ち</text>
+<text x="20" y="280" font-size="12" fill="#505050">（READ まで）</text>
+<polyline points="170,52 170,28 266,28 266,52 362,52" fill="none" stroke="#1f3864" stroke-width="1.6"/>
+<text x="266" y="18" text-anchor="middle" font-size="12" fill="#505050">サイクル 0</text>
+<line x1="170" y1="28" x2="170" y2="320" stroke="#c4cbd8" stroke-width="1" stroke-dasharray="3 3"/>
+<polyline points="362,52 362,28 458,28 458,52 554,52" fill="none" stroke="#1f3864" stroke-width="1.6"/>
+<text x="458" y="18" text-anchor="middle" font-size="12" fill="#505050">サイクル 1</text>
+<line x1="362" y1="28" x2="362" y2="320" stroke="#c4cbd8" stroke-width="1" stroke-dasharray="3 3"/>
+<polyline points="554,52 554,28 650,28 650,52 746,52" fill="none" stroke="#1f3864" stroke-width="1.6"/>
+<text x="650" y="18" text-anchor="middle" font-size="12" fill="#505050">サイクル 2</text>
+<line x1="554" y1="28" x2="554" y2="320" stroke="#c4cbd8" stroke-width="1" stroke-dasharray="3 3"/>
+<polyline points="746,52 746,28 842,28 842,52 938,52" fill="none" stroke="#1f3864" stroke-width="1.6"/>
+<text x="842" y="18" text-anchor="middle" font-size="12" fill="#505050">サイクル 3</text>
+<line x1="746" y1="28" x2="746" y2="320" stroke="#c4cbd8" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="172" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="194.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">0</text>
+<rect x="220" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="242.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">1</text>
+<rect x="268" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="290.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">2</text>
+<rect x="316" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="338.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">3</text>
+<rect x="364" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="386.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">0</text>
+<rect x="412" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="434.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">1</text>
+<rect x="460" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="482.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">2</text>
+<rect x="508" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="530.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">3</text>
+<rect x="556" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="578.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">0</text>
+<rect x="604" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="626.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">1</text>
+<rect x="652" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="674.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">2</text>
+<rect x="700" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="722.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">3</text>
+<rect x="748" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="770.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">0</text>
+<rect x="796" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="818.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">1</text>
+<rect x="844" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="866.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">2</text>
+<rect x="892" y="72" width="44" height="30" rx="3" fill="#f3f6fc" stroke="#8eaadb" stroke-width="1"/>
+<text x="914.0" y="92" text-anchor="middle" font-size="13" fill="#1b1b1b">3</text>
+<rect x="267" y="128" width="46" height="34" rx="5" fill="#fff7e6" stroke="#b58900" stroke-width="1.4"/>
+<text x="290.0" y="150" text-anchor="middle" font-size="13" fill="#1b1b1b">ACT</text>
+<rect x="795" y="128" width="46" height="34" rx="5" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
+<text x="818.0" y="150" text-anchor="middle" font-size="13" fill="#1b1b1b">READ</text>
+<polyline points="290.0,162 290.0,196 818.0,196 818.0,166" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
+<text x="554" y="189" text-anchor="middle" font-size="13" fill="#2f5d2e">TRCD = 11 スロット（DRAM の 11 クロック）</text>
+<rect x="372" y="238" width="172" height="50" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="458" y="259" text-anchor="middle" font-size="14" fill="#1b1b1b">待ち 9</text>
+<text x="458" y="278" text-anchor="middle" font-size="12" fill="#505050">出せない</text>
+<rect x="564" y="238" width="172" height="50" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="650" y="259" text-anchor="middle" font-size="14" fill="#1b1b1b">待ち 5</text>
+<text x="650" y="278" text-anchor="middle" font-size="12" fill="#505050">出せない</text>
+<rect x="756" y="238" width="172" height="50" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="842" y="259" text-anchor="middle" font-size="14" fill="#1b1b1b">待ち 1</text>
+<text x="842" y="278" text-anchor="middle" font-size="12" fill="#2f5d2e">位相 1 から</text>
+<text x="20" y="344" font-size="13" fill="#1b1b1b">1 サイクルには 4 つの位相があり、1 位相が DRAM の 1 クロックにあたる。待ちは、そのサイクルの位相 0 から数えたスロット数。</text>
+<text x="20" y="366" font-size="13" fill="#1b1b1b">待ちが p 以下なら、位相 p でコマンドを出せる。待ちはサイクルごとに 4 減るので、限度ちょうどの時刻に出せる。</text>
+</svg>

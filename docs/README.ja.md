@@ -106,6 +106,10 @@
 | ブロックの事実から、手段を選ぶまで | [評価の規則](strategy/assessment-rules.ja.md) |
 | サインオフ記録に入るものと、決める人 | [サインオフ記録の手引き](signoff/README.ja.md#記録の内容) |
 | プログラムと `dv.py create` のやり取り | [VS Code から dv.py create を呼ぶ](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/integration/vscode.ja.md#流れ) |
+| このプロジェクトが作るものと、その検証方法 | [README](../README.ja.md) |
+| 3 つのセッションと 1 つの仕様書 | [案件の計画](ddr/PLAN.ja.md#検証環境) |
+| `ddr_mc` のブロックと、限度の数え方。D4 のセッションは見ない | [段階 D2 の記録](notes/d2-rtl.ja.md#ブロック) |
+| できあがった D5 の検証環境 | [段階 D5 の記録](notes/d5-bench.ja.md#仕組み) |
 | DDR メモリコントローラの検証環境と、ブロックとチップトップで 1 つの C のドライバー | [案件の計画](ddr/PLAN.ja.md#検証環境) |
 | アシスタントの下書きが通る道 | [AI アシスタントの手引き](guide/ai.ja.md#下書きごとの手順) |
 | 題材のブロック、キュー、バースト、割り込み、エラー | [cmd_dma の概要](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/dut/overview.ja.md) |

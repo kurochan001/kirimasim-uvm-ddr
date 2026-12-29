@@ -90,6 +90,8 @@ Limits that are not a multiple of four clocks matter most here. A command then h
 
 The RTL, the model of the DRAM and `ddr_rules` are written from the specification by three sessions that do not see each other's work. The session of the trial has seen the RTL that LiteDRAM generates, so it does not write the RTL.
 
+![Three sessions write the RTL, the models and ddr_rules from one specification, and the bench of D5 joins them](../diagrams/three_readings.svg)
+
 ## What has to be checked
 
 A first sketch. The [item table](../../vplan/ddr_mc_items.xlsx) of D1 is the master.

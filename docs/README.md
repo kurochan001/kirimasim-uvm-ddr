@@ -106,6 +106,10 @@ Some questions are answered faster by a figure:
 | From the facts about a block to its methods | [Rules of the assessment](strategy/assessment-rules.md) |
 | What goes into a sign-off record, and who decides | [Guide to sign-off records](signoff/README.md#what-a-record-holds) |
 | The calls between a program and `dv.py create` | [Calling dv.py create from VS Code](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/integration/vscode.md#the-flow) |
+| What this project builds, and how it is verified | [README](../README.md) |
+| Three sessions, one specification | [Project plan](ddr/PLAN.md#the-bench) |
+| The blocks of `ddr_mc`, and how a limit is counted. Not for the sessions of D4 | [Record of step D2](notes/d2-rtl.md#the-blocks) |
+| The bench of D5 as it is built | [Record of step D5](notes/d5-bench.md#how-it-works) |
 | The bench of a DDR memory controller, and one C driver for the block and the chip top | [Project plan](ddr/PLAN.md#the-bench) |
 | The way of a draft of an assistant | [Guide to AI assistants](guide/ai.md#steps-for-each-draft) |
 | The blocks, the queues, the bursts, the interrupt and the errors of the example | [cmd_dma at a glance](https://github.com/kurochan001/kirimasim-uvm-template/blob/main/docs/dut/overview.md) |

@@ -8,6 +8,16 @@ What the next person or assistant has to know. Keep it short, and change it when
 
 ## Where the work stands
 
+| Step | Content | State | Record |
+| --- | --- | --- | --- |
+| D0 | The repository and the trials | Done | [Trials](docs/notes/d0-trials.md) |
+| D1 | Specification, registers, item table, plan workbook | Done, approved | [Sources](docs/notes/d1-sources.md), [questions](docs/notes/questions.md) |
+| D2 | The RTL, its simulations and formal targets | Done | [Record](docs/notes/d2-rtl.md), [review](docs/notes/review-d2.md) |
+| D3 | The agent `axi4_mgr` | Done | [Record](docs/notes/d3-axi4-mgr.md), [review](docs/notes/review-d3.md) |
+| D4 | The models of the DRAM and the PHY, the checker `ddr_rules` | Done | [Models](docs/notes/d4-model.md), [checker](docs/notes/d4-rules.md), [review](docs/notes/review-d4.md) |
+| D5 | The UVM bench, the C driver, the tests of priority 1 | Done | [Record](docs/notes/d5-bench.md), [review](docs/notes/review-d5.md) |
+| D6 to D10 | Coverage and random traffic, the slot, the chip top, LiteDRAM, the sign-off | Not begun. Each needs a go | [Steps of the plan](docs/ddr/PLAN.md#steps) |
+
 On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. On 2026-12-28 the maintainer gave the go for D5, before the acceptance of D2 to D4. On 2026-12-29 the maintainer decided that D2, D3 and D4 are done, and later that day D5, and gave the go for the move to kirimasim 0.7.5. The steps D6 to D10 each need a go of their own. On 2026-12-28 the maintainer took the recommended answers to the points 19 and 20 of the review of D2, and approved in advance the choices that the session of D2 recommends while it goes on by itself.
 
 D2 is done. Codex has [reviewed](docs/notes/review-d2.md) it, and its session has corrected what the review found: one fault of the design, which could keep read bursts waiting for ever, and 17 weak checks. Later looks on 2026-12-28 found no new fault of the design and 18 more points of the checks, which are corrected too. On the same day the bench of D5 found a [second fault of the design](docs/notes/d2-rtl.md#a-fault-that-the-bench-of-d5-found): `TFAW` did not hold over a quick disable and enable. It is corrected. Codex has looked at these corrections, and no point is open. The [record](docs/notes/d2-rtl.md) has the blocks, the choices, the results, the corrections and what is not confirmed. In short:
@@ -62,7 +72,7 @@ The plan had left these points open:
 ## Next work
 
 1. Run the checks on Linux with kirimasim 0.7.5. The project moved to it on 2026-12-29, and macOS gives the same results as with 0.7.4 ([check](docs/notes/kirimasim-0.7.5.md)). The jobs of CI have not started since `918f4ce`, for a reason that has nothing to do with the code. Start CI and Formal again when they do.
-2. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor each other's files. The session of D0 and D1 does neither part of D4.
+2. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor the figures `mc_*` in `docs/diagrams/`, nor each other's files. The session of D0 and D1 does neither part of D4.
 3. D6 needs a go of its own. Before it uses kirimasim-unr, try that tool with 0.7.5 on a block whose assertion fails in the replay: it does not know the [new form of the message](docs/notes/kirimasim-0.7.5.md#the-label-in-the-messages).
 
 ## After a change of a Word or Excel file

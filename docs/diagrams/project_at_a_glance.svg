@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" width="980" height="430" role="img" aria-label="What this project builds and how it is verified" font-family="Arial, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', sans-serif" font-size="14" fill="#1b1b1b">
+<!-- Copyright (c) 2026 The kirimasim-uvm-ddr Authors. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f3864"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f5d2e"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3402a"/></marker><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#505050"/></marker><marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a6700"/></marker></defs>
+<rect width="980" height="430" fill="#ffffff"/>
+<rect x="20" y="30" width="170" height="64" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="105.0" y="59.0" text-anchor="middle" font-size="14" fill="#1b1b1b">Masters</text>
+<text x="105.0" y="76.0" text-anchor="middle" font-size="12" fill="#505050">bursts of AXI4</text>
+<rect x="280" y="24" width="200" height="76" rx="5" fill="#fff7e6" stroke="#b58900" stroke-width="2"/>
+<text x="380.0" y="59.0" text-anchor="middle" font-size="14" fill="#1b1b1b">ddr_mc</text>
+<text x="380.0" y="76.0" text-anchor="middle" font-size="12" fill="#505050">DDR4 memory controller</text>
+<rect x="570" y="30" width="150" height="64" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="645.0" y="59.0" text-anchor="middle" font-size="14" fill="#1b1b1b">PHY</text>
+<text x="645.0" y="76.0" text-anchor="middle" font-size="12" fill="#505050">model</text>
+<rect x="810" y="30" width="150" height="64" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="885.0" y="59.0" text-anchor="middle" font-size="14" fill="#1b1b1b">DDR4 SDRAM</text>
+<text x="885.0" y="76.0" text-anchor="middle" font-size="12" fill="#505050">model, 8 Gbit</text>
+<polyline points="190,62 280,62" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="235" y="54" text-anchor="middle" font-size="12" fill="#1f3864">AXI4</text>
+<polyline points="480,62 570,62" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="525" y="54" text-anchor="middle" font-size="12" fill="#1f3864">4 phases</text>
+<polyline points="720,62 810,62" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="765" y="54" text-anchor="middle" font-size="12" fill="#1f3864">pins</text>
+<rect x="20" y="122" width="170" height="48" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="105.0" y="143.0" text-anchor="middle" font-size="14" fill="#1b1b1b">C driver</text>
+<text x="105.0" y="160.0" text-anchor="middle" font-size="12" fill="#505050">starts the memory</text>
+<polyline points="190,146 330,146 330,100" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="260" y="138" text-anchor="middle" font-size="12" fill="#1f3864">APB</text>
+<line x1="20" y1="196" x2="960" y2="196" stroke="#c4cbd8" stroke-width="1.2"/>
+<text x="20" y="220" font-size="15" fill="#1f3864">How it is verified</text>
+<rect x="20" y="240" width="170" height="76" rx="5" fill="#fff7e6" stroke="#b58900" stroke-width="1.4"/>
+<text x="105.0" y="275.0" text-anchor="middle" font-size="14" fill="#1b1b1b">Specification</text>
+<text x="105.0" y="292.0" text-anchor="middle" font-size="12" fill="#505050">172 requirements</text>
+<rect x="230" y="240" width="170" height="76" rx="5" fill="#fff7e6" stroke="#b58900" stroke-width="1.4"/>
+<text x="315.0" y="275.0" text-anchor="middle" font-size="14" fill="#1b1b1b">Item table</text>
+<text x="315.0" y="292.0" text-anchor="middle" font-size="12" fill="#505050">112 items to verify</text>
+<rect x="450" y="226" width="280" height="46" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="590.0" y="246.0" text-anchor="middle" font-size="14" fill="#1b1b1b">UVM bench</text>
+<text x="590.0" y="263.0" text-anchor="middle" font-size="12" fill="#505050">48 tests, checkers, scoreboard</text>
+<polyline points="400,278 425,278 425,249 450,249" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="730,249 765,249 765,278 790,278" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
+<rect x="450" y="284" width="280" height="46" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="590.0" y="304.0" text-anchor="middle" font-size="14" fill="#1b1b1b">Formal checkers</text>
+<text x="590.0" y="321.0" text-anchor="middle" font-size="12" fill="#505050">11 targets, two tools</text>
+<polyline points="400,278 425,278 425,307 450,307" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="730,307 765,307 765,278 790,278" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
+<rect x="450" y="342" width="280" height="46" rx="5" fill="#ffffff" stroke="#1f3864" stroke-width="1.4"/>
+<text x="590.0" y="362.0" text-anchor="middle" font-size="14" fill="#1b1b1b">Planted bugs</text>
+<text x="590.0" y="379.0" text-anchor="middle" font-size="12" fill="#505050">do the checks find them?</text>
+<polyline points="400,278 425,278 425,365 450,365" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="730,365 765,365 765,278 790,278" fill="none" stroke="#2f5d2e" stroke-width="1.6" marker-end="url(#g)"/>
+<polyline points="190,278 230,278" fill="none" stroke="#1f3864" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="790" y="240" width="170" height="76" rx="5" fill="#eef7ee" stroke="#5b8c5a" stroke-width="1.4"/>
+<text x="875.0" y="267.0" text-anchor="middle" font-size="14" fill="#1b1b1b">Results</text>
+<text x="875.0" y="284.0" text-anchor="middle" font-size="12" fill="#505050">judged by scripts,</text>
+<text x="875.0" y="300.0" text-anchor="middle" font-size="12" fill="#505050">approved by people</text>
+<text x="20" y="418" font-size="12" fill="#505050">The numbers are those of the end of D5.</text>
+</svg>

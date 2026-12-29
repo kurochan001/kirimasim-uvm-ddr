@@ -90,6 +90,8 @@
 
 RTL、DRAM のモデル、`ddr_rules` は、互いの作業を見ない 3 つのセッションが、仕様書から書きます。試行のセッションは LiteDRAM が生成した RTL を見たので、RTL は書きません。
 
+![3 つのセッションが、1 つの仕様書から RTL、モデル、ddr_rules を作り、D5 の検証環境がそれを合わせる](../diagrams/three_readings.ja.svg)
+
 ## 調べること
 
 最初の案です。正本は D1 の[検証項目表](../../vplan/ddr_mc_items.xlsx)です。

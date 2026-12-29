@@ -4,6 +4,8 @@
 
 `ddr_mc` is a small memory controller for one DDR4 SDRAM, with an AXI4 port. This repository verifies it with open-source tools: [kirimasim](https://github.com/kurochan001/kirimasim), UVM and formal checkers. The bench is to reach from the AXI4 port to the pins of the DRAM, with a slot for a foreign model of the DRAM and one C driver for the block and for the chip top. The repository was made from [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template).
 
+![The masters, ddr_mc, the PHY and the DRAM, and below them the way from the specification to the results](docs/diagrams/project_at_a_glance.svg)
+
 The steps D0 to D5 of the plan are done: the specification, the RTL, the models of the DRAM and the PHY, and a UVM bench whose tests cover the items of priority 1. The coverage goals and the other items belong to the steps from D6 on, which have not begun. The maintainer has approved the specification, the item table and the plan workbook. [HANDOFF.md](HANDOFF.md) says where the work stands.
 
 ## Start here

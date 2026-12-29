@@ -4,9 +4,11 @@
 
 2026-12-28 · Written by the session that wrote the RTL. Codex has [reviewed](review-d2.md) the state of `fb188c9`. This page describes the state after the [corrections](#after-the-review), which nobody but their author has read.
 
-The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read this page, `rtl/` or `tests/sims/mc/` ([rules](../../AGENTS.md#who-may-see-what)).
+The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read this page, its figures `mc_*` in `docs/diagrams/`, `rtl/` or `tests/sims/mc/` ([rules](../../AGENTS.md#who-may-see-what)).
 
 ## The blocks
+
+![The blocks of ddr_mc: the registers above, the way from the AXI4 port to the PHY interface in the middle, and the blocks that hold the waits below](../diagrams/mc_blocks.svg)
 
 | Block | What it does | Shown by |
 | --- | --- | --- |
@@ -23,6 +25,17 @@ The sessions that write the model of the DRAM and `ddr_rules` in D4 do not read 
 
 The names in the last column that are no blocks are simulations of [tests/sims/sims_ddr_mc.py](../../tests/sims/sims_ddr_mc.py). `python3 tests/sims/run.py --out work/sims` runs them. The whole design has two benches: `tb_ddr_mc.sv` sends random traffic (`ddr_mc_rand`, `ddr_mc_shapes`, `ddr_mc_perf`), and `tb_ddr_mc_edges.sv` takes one case after the other: commands of software, counters, interrupts, the turn of the read bursts, late write data, and 40 resets during work.
 
+### The way of a request
+
+| Step | Block | A write | A read |
+| --- | --- | --- | --- |
+| 1 | `mc_axi` | Takes the burst and its data. A line goes on when its data is complete | Takes the burst. A line goes on when the buffer has a place for it |
+| 2 | `mc_map` | Gives bank, row and column of the line | The same |
+| 3 | `mc_queue` | Holds the request. With the last one of the burst, `mc_axi` gives the response | Holds the request |
+| 4 | `mc_sched` | Opens the row if it is closed, and sends the WRITE when the waits of `mc_bank` and `mc_limits` allow it | The same with a READ |
+| 5 | `mc_dfi` | Puts the command into its phase. One cycle before the first slot of the data it asks `mc_axi` for the line | Puts the command into its phase, and says when the data is due |
+| 6 | `mc_axi` | Its place is free again | Takes the line from the PHY, and sends the beats when no older burst of the same ID is left |
+
 ## What the specification leaves to the design
 
 | Point | Choice |
@@ -35,6 +48,10 @@ The names in the last column that are no blocks are simulations of [tests/sims/s
 | Buffers | 16 lines and 8 bursts in each direction. A read request enters the queue only when it has a place for its line |
 | Read data | The bursts of different IDs take turns by the burst, not by the beat. Once the last beat of a burst is on its way, the next place comes first |
 | Write response | It follows the last request of the burst into the queue. This keeps the order of section 5.5 for a read after the response |
+
+The first row of the table, with a `TRCD` of 11:
+
+![An ACTIVATE in phase 2 of cycle 0. The wait of its bank is 9, 5 and 1 in the next three cycles, so the READ goes in phase 1 of cycle 3](../diagrams/mc_slots.svg)
 
 ## Performance
 
