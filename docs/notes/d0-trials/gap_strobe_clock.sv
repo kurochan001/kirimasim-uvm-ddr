@@ -4,18 +4,21 @@
 // always block does the same without a problem. kirimasim 0.7.1, 0.7.3 and 0.7.4 stop with an internal error, and 0.7.5 runs it.
 module strobe_rules (input wire strobe);
   int edges;
-  ap: assert property (@(posedge strobe) 1'b1) edges++;
+  ap: assert property (@(posedge strobe) 1'b1) begin
+    edges++;
+    if ($time != 10 * edges - 5) $error("rise %0d of the strobe seen at %0t", edges, $time);   // at 5 and 15 ns
+  end
 endmodule
 module tb;
   logic drive = 0;
   wire [1:0] dqs;
-  assign dqs = {2{drive}};
+  assign dqs = {1'b0, drive};   // the other bit never rises
   assign dqs = 2'bzz;
   strobe_rules u_rules (.strobe(dqs[0]));
   initial begin
     repeat (2) begin #5 drive = 1; #5 drive = 0; end
     #5 if (u_rules.edges != 2) $error("the assertion saw %0d edges of the strobe and not 2", u_rules.edges);
-    $display("CHECKS 1");
+    $display("CHECKS %0d", u_rules.edges + 1);
     $finish;
   end
 endmodule

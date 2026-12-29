@@ -85,7 +85,7 @@ On 2026-12-27 kirimasim 0.7.4 was released from this same commit, `52b90da9e71d`
 
 Each has a small example, which the check `d0_gaps` runs. 0.7.4 gives the same three results as the versions of the table. When this session looked on 2026-12-27, kirimasim already had an issue for gap 1 and one for gap 3, so it filed none.
 
-With 0.7.5, which the project uses since 2026-12-29 ([check](kirimasim-0.7.5.md)), the examples of the gaps 1 and 3 run. They check their results now: the assertion sees each rising edge of the strobe once, and two pages keep their own words. Gap 2 is as before. The check expects this, and fails with 0.7.4.
+With 0.7.5, which the project uses since 2026-12-29 ([check](kirimasim-0.7.5.md)), the examples of the gaps 1 and 3 run. They check their results now: the assertion sees each rising edge of the strobe once and at its time, and two pages keep their own words. Gap 2 is as before. The check expects this, and fails with 0.7.4.
 
 | Gap | What happens in 0.7.1, 0.7.3 and `main` at `52b90da9e71d` | Way around | Issue |
 | --- | --- | --- | --- |

@@ -171,9 +171,10 @@ def dpi_arrays(trial: Trial) -> None:
         raise NotRun("gap G2: this kirimasim executable does not export the functions of svdpi.h")
     for kind, name, sums in (("dynamic", "dynamic array", ["f130f21e"]), ("queue", "queue", ["f130f21e"]),
                              ("slice", "slice", ["f130f21e", "dc76cef1"])):
-        code, log, _ = trial.simulate(f"gap_{kind}", ["--top=tb", f"dpi_arrays/gap_{kind}.sv", "-sv_lib", str(stem)])
-        printed = re.findall(r"^[0-9a-f]{8}$", log, re.MULTILINE)
-        trial.check(f"a {name} goes in", code == 0 and printed == sums, f"exit code {code}: {' '.join(printed)}")
+        code, log, result = trial.simulate(f"gap_{kind}", ["--top=tb", f"dpi_arrays/gap_{kind}.sv", "-sv_lib", str(stem)])
+        printed = re.findall(r"^\w{8}$", log, re.MULTILINE)
+        end = result.get("end", {}).get("reason") if isinstance(result, dict) else "no result"      # none of the examples calls $finish
+        trial.check(f"a {name} goes in", code == 0 and end == "quiescent" and printed == sums, f"exit code {code}, end {end}: {' '.join(printed)}")
     expected = ["crc_up=e3069283", "crc_down=e3069283", "fill_wrong=00000000"]
     for origin, (code, log) in runs.items():
         printed = re.findall(r"^(?:crc|fill)\w*=\w+$", log, re.MULTILINE)

@@ -7,7 +7,8 @@ module tb;
   initial begin
     pages[3][5] = 16'h1234;
     pages[4][5] = 16'h5678;
-    if (pages[3][5] !== 16'h1234 || pages[4][5] !== 16'h5678 || pages.num() != 2) $error("a word is wrong");
+    pages[3][6] = 16'h9abc;
+    if (pages[3][5] !== 16'h1234 || pages[4][5] !== 16'h5678 || pages[3][6] !== 16'h9abc || pages.num() != 2) $error("a word is wrong");
     $display("CHECKS 1");
     $finish;
   end
