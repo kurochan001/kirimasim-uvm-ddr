@@ -33,7 +33,7 @@ A Mac with 18 processors and Python 3.12. A session of Codex ran the checks of a
 | Coverage of all runs together | The same: lines 898 of 901, branches 565 of 568, toggles 15,866 of 16,772, covergroups 103 of 131, covers of the RTL 17 of 70 |
 | Exact limits | `check_ddr_limits.py` passes: LIM-05 at both speeds, and 20 pairs for TRP_MRS at each speed |
 | Planted bugs in the simulations | All 202 are found, with `tools/local_ci.py` on `d1a0805` |
-| Formal targets | The 11 targets hold. On `d1a0805` none of the 20 planted bugs for the formal checkers was confirmed by the replay, and four of the nine trials of the harness failed, all for the reason below. With `scripts/replay_sim.py` all 20 are confirmed, and all trials pass with 0.7.5 and with 0.7.4. There are 13 of them since the [review](#the-review) |
+| Formal targets | The 11 targets hold. On `d1a0805` none of the 20 planted bugs for the formal checkers was confirmed by the replay, and four of the nine trials of the harness failed, all for the reason below. With `scripts/replay_sim.py` all 20 are confirmed, and all trials pass with 0.7.5 and with 0.7.4. There are 14 of them since the [review](#the-review) |
 
 ## The label in the messages
 
@@ -48,7 +48,7 @@ A message names a line, and not which check of the line failed. So the script go
 
 ## The review
 
-Codex has [reviewed](review-kirimasim-0.7.5.md) the move, with five points about the checks and this record. All are corrected here, and Codex has not looked at the corrections yet.
+Codex has [reviewed](review-kirimasim-0.7.5.md) the move, with five points about the checks and this record. In a second look it found these corrected, and two more. The points 6 and 7 are corrected too, and Codex has not looked at that yet.
 
 | Point | Correction |
 | --- | --- |
@@ -57,6 +57,8 @@ Codex has [reviewed](review-kirimasim-0.7.5.md) the move, with five points about
 | 3. The files of the coverage differ in one more value | The row above says so |
 | 4. The failure of an action could confirm the assertion of its line | The script goes by the whole statement, as said above. `tests/formal/run.py` has the example of the review and two controls. With the script of `72c48d7` the example fails there |
 | 5. With 0.7.4 the script could take away the name of an instance | It reads the version from the result file, and leaves the messages of 0.7.4 as they are. `tests/formal/run.py` has an instance with the name of its assertion |
+| 6. An escaped name such as `\ok);//` was read as brackets and a comment | The script takes such a name as one word. `tests/formal/run.py` has the example of the review, which failed before, and `tests/test_formal.py` has a plain assertion with such a name |
+| 7. The example of gap 1 rounded the times to 1 ns | It compares them in ps. A strobe 1 ps earlier or later is reported |
 
 ## When changing the pin
 

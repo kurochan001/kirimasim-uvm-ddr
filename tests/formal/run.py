@@ -71,6 +71,8 @@ START = "module top (input logic clk, input logic rst_n);\n  wire q;\n  child u_
 LABELS = {
     "action_on_the_line": (CHILD, START + " assume (rst_n);\nendmodule\n"),
     "action_below": (CHILD, START + "\n    assume (rst_n);\nendmodule\n"),
+    # The name of the wire ends at the space, so the action is no comment
+    "action_behind_a_name": (CHILD, START.replace("  ap_order: ", "  wire \\ok);// = rst_n || q !== 1'b0;\n  ap_order: ").replace(") rst_n || q !== 1'b0)", ") \\ok);// )") + " assume (rst_n);\nendmodule\n"),
     "no_action": (CHILD, START + ";\nendmodule\n"),
 }
 # An instance with the name of the assertion in it

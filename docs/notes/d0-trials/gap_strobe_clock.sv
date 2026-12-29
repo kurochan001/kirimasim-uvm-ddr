@@ -3,10 +3,11 @@
 // Gap 1 of step D0: a port takes one bit of a net with two drivers, and an assertion uses it as its clock. An
 // always block does the same without a problem. kirimasim 0.7.1, 0.7.3 and 0.7.4 stop with an internal error, and 0.7.5 runs it.
 module strobe_rules (input wire strobe);
+  timeunit 1ps; timeprecision 1ps;   // $time rounds to the unit
   int edges;
   ap: assert property (@(posedge strobe) 1'b1) begin
     edges++;
-    if ($time != 10 * edges - 5) $error("rise %0d of the strobe seen at %0t", edges, $time);   // at 5 and 15 ns
+    if ($time != 10000 * edges - 5000) $error("rise %0d of the strobe seen at %0d ps", edges, $time);
   end
 endmodule
 module tb;

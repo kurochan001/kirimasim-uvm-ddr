@@ -24,8 +24,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from joined import bare
+from joined import HIDDEN
 
+# A name such as \ok);// ends at the next space, and nothing in it is a bracket or a comment
+HIDDEN_OR_ESCAPED = re.compile(rf"{HIDDEN.pattern}|\\\S+", re.DOTALL)
 FAILED = re.compile(r"((?:.*/)?design\.sv:(\d+):(?:\d+:)? error: Assertion failed \[)(\S+)( @ \d+ps\])")
 PROPERTY = re.compile(r"\bassert\s+property\b")
 ALONE = re.compile(r"[ \t]*(\w+)\s*:\s*assert\s+property\s*(?=\()")
@@ -48,6 +50,11 @@ def launcher(path: Path) -> Path:
     return path
 
 
+def plain(source: str) -> str:
+    """The source with spaces in place of comments, strings and macros, and with x for each character of an escaped name."""
+    return HIDDEN_OR_ESCAPED.sub(lambda match: re.sub(r"[^\n]", "x" if match[0].startswith("\\") else " ", match[0]), source)
+
+
 def end_of(text: str, place: int) -> int | None:
     """Where the property statement ends whose parenthesis is at `place`, or None if it has an action, a macro or another check."""
     depth, begin = 0, place
@@ -64,7 +71,7 @@ def label_alone(source: str, line: int) -> str | None:
     """The label of the concurrent assertion that begins on the line, if it has no action and nothing else on its lines can fail.
 
     A cover without an action may follow, as scripts/joined.py writes one behind each contract."""
-    text = bare(source)
+    text = plain(source)
     first = ALONE.match(text, sum(len(before) + 1 for before in text.split("\n")[:line - 1]))
     place = end_of(text, first.end()) if first else None
     while place is not None and (cover := COVER.match(text, place)):
@@ -75,7 +82,7 @@ def label_alone(source: str, line: int) -> str | None:
 def as_before(line: str, source: str, version: tuple[int, ...]) -> str:
     """The message as kirimasim 0.7.4 writes it."""
     match = FAILED.fullmatch(line)
-    lines = bare(source).split("\n")
+    lines = plain(source).split("\n")
     if not match or not 1 <= int(match[2]) <= len(lines) or not PROPERTY.search(lines[int(match[2]) - 1]):
         return line
     label = label_alone(source, int(match[2]))

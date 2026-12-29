@@ -441,6 +441,7 @@ class SimulatorForTheReplay(unittest.TestCase):
 
     def test_the_label_goes(self) -> None:
         for source in (self.PLAIN, "  ap_a : assert property (@(posedge clk) a) /* no action */ ; // assume (x);\n", "ap_a: assert property (\n  @(posedge clk) f(a, (b)))\n  ;",
+                       "ap_a: assert property (@(posedge clk) \\ok( );", "ap_a: assert property (@(posedge clk) \\ok) );", "ap_a: assert property (@(posedge clk) \\ok// );",
                        self.PLAIN + "  am_b: assume property (@(posedge clk) b);\n", "ap_a: assert property (@(posedge clk) a |->\n  b); case_ap_a: cover property (@(posedge clk) a);\n"):
             with self.subTest(source):
                 self.assertEqual(self.said(source, "kf_tb.dut.ap_a"), "design.sv:1: error: Assertion failed [kf_tb.dut @ 15000ps]")
@@ -452,7 +453,8 @@ class SimulatorForTheReplay(unittest.TestCase):
         self.assertIn("[kf_tb.dut.ap_a @", self.said(self.PLAIN, "kf_tb.dut.ap_a", self.OLD))
 
     def test_what_may_be_another_check_is_refused(self) -> None:
-        for source in ("ap_a: assert property (@(posedge clk) a) assume (x);", "ap_a: assert property (@(posedge clk) a)\n  assume (x);",
+        for source in ("ap_a: assert property (@(posedge clk) a) assume (x);", "ap_a: assert property (@(posedge clk) \\ok);// ) assume (x);",
+                       "ap_a: assert property (@(posedge clk) a)\n  assume (x);",
                        "ap_a: assert property (@(posedge clk) a) else assume (x);", "ap_a: assert property (@(posedge clk) a) `ACT;",
                        "ap_a: assert property (@(posedge clk) `A);", "ap_a: assert property (@(posedge clk) a); assume property (@(posedge clk) b);",
                        "ap_a: assert property (@(posedge clk) a); `CHECK",
