@@ -1,5 +1,9 @@
 # kirimasim-uvm-ddr
 
+We use AI to assist development. People decide specifications and acceptance. [AI policy](AI_POLICY.md)
+
+Do not run, compare, reverse engineer or inspect commercial simulators or other commercial programs for comparison or verification, or ask others to do so. Do not use or post their output or diagnostics, including third-party results, anonymized summaries, attachments or links.
+
 [日本語](README.ja.md) · This English text is the main version; where the two differ, this text holds.
 
 `ddr_mc` is a small memory controller for one DDR4 SDRAM, with an AXI4 port. This repository verifies it with open-source tools: [kirimasim](https://github.com/kurochan001/kirimasim), UVM and formal checkers. The bench is to reach from the AXI4 port to the pins of the DRAM, with a slot for a foreign model of the DRAM and one C driver for the block and for the chip top. The repository was made from [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template).

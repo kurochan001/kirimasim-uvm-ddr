@@ -1,5 +1,9 @@
 # kirimasim-uvm-ddr
 
+本プロジェクトの開発に AI を利用しています。人が仕様と変更の採否を判断します。[AI 開発方針](AI_POLICY.ja.md)
+
+商用シミュレータや比較・検証用の商用プログラムは実行・比較・リバースエンジニアリング・内部調査をせず、他者にも依頼しません。出力や診断は、第三者の結果、匿名化した要約、添付やリンクを含め、利用も投稿もしません。
+
 [English](README.md) · 英語版が正本です。日英が食い違うときは英語版に従います。
 
 `ddr_mc` は、DDR4 SDRAM 1 個のための小さなメモリコントローラで、AXI4 のポートを持ちます。このリポジトリでは、オープンソースのツール（[kirimasim](https://github.com/kurochan001/kirimasim)、UVM、フォーマルのチェッカー）で検証します。検証環境は、AXI4 のポートから DRAM の端子までを含み、外の DRAM のモデルの差し込み口と、ブロックとチップトップで共通の C のドライバーを持つ予定です。リポジトリは [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) から作りました。
