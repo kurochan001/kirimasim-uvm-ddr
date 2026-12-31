@@ -41,7 +41,7 @@ The steps D0 to D5 of the plan are done: the specification, the RTL, the models 
 
 ## Run the checks
 
-Set up the tools as the [user manual](docs/manual/USER_MANUAL.md#set-up) describes. Then:
+Install Python 3.12 or later and set up the tools as the [user manual](docs/manual/USER_MANUAL.md#set-up) describes. Then:
 
 ```sh
 python3 tools/local_ci.py

@@ -41,7 +41,7 @@
 
 ## 検査の実行
 
-[ユーザーマニュアル](docs/manual/USER_MANUAL.ja.md#導入)のとおりにツールを用意し、次を実行します。
+Python 3.12 以降と、[ユーザーマニュアル](docs/manual/USER_MANUAL.ja.md#導入)に記載したツールを用意し、次を実行します。
 
 ```sh
 python3 tools/local_ci.py
