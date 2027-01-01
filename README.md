@@ -2,6 +2,10 @@
 
 We use AI to assist development. People decide specifications and acceptance. [AI policy](AI_POLICY.md)
 
+[日本語](README.ja.md) · This English text is the main version; where the two differ, this text holds.
+
+[Documentation guide](docs/README.md) · [User manual](docs/manual/USER_MANUAL.md) · [FAQ](docs/FAQ.md)
+
 ### Use of commercial simulators and other commercial EDA tools
 
 Commercial software licenses may restrict reverse engineering, use of a product to develop competing products, and publication of comparisons and evaluation results.
@@ -18,7 +22,7 @@ This prohibition also covers third-party results, anonymized excerpts and summar
 
 Base implementation and verification on published standards and specifications, minimal examples you create to reproduce the behavior, analytical solutions, independent reference models and open-source tools approved by the project.
 
-[日本語](README.ja.md) · This English text is the main version; where the two differ, this text holds.
+## Project overview
 
 `ddr_mc` is a small memory controller for one DDR4 SDRAM, with an AXI4 port. This repository verifies it with open-source tools: [kirimasim](https://github.com/kurochan001/kirimasim), UVM and formal checkers. The bench is to reach from the AXI4 port to the pins of the DRAM, with a slot for a foreign model of the DRAM and one C driver for the block and for the chip top. The repository was made from [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template).
 
