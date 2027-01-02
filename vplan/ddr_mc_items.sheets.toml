@@ -3408,15 +3408,20 @@ method = "simulation"
 scenario = "Keep one stream of reads on an open row, and send one read to another row of the same bank. Repeat with the stream on another bank, with writes, and with MAX_PASS 0, 1, 4, 16 and 255."
 check = "The scoreboard counts for each request how many later ones of the same direction got their command first. The count is never above MAX_PASS."
 to_cover = "The count reached MAX_PASS for 1, 4 and 16."
-status = "reviewed"
+status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
-reviewed_by = "maintainer"
-review_date = "2026-12-29"
 notes = "Between the directions the order is not visible, so the count has only requests of one direction. CMD-06 has the whole rule."
 test = "t_passes"
 script = "regress/runners/sim.py"
 args = "--test t_passes"
 seeds = "2"
+tags = "functional"
+
+[[plan]]
+test = "t_most_passes"
+script = "regress/runners/sim.py"
+args = "--test t_most_passes"
+seeds = 2
 tags = "functional"
 
 [[plan]]
@@ -3433,7 +3438,7 @@ drafted_by = "Claude, claude-opus-5-6"
 test = "t_in_order"
 script = "regress/runners/sim.py"
 args = "--test t_in_order"
-seeds = 3
+seeds = "3"
 tags = "functional"
 
 [[plan]]
@@ -3560,14 +3565,14 @@ notes = "Assertion: an error of the PHY model or of its connection shows here an
 test = "t_pin_limits"
 script = "regress/runners/sim.py"
 args = "--test t_pin_limits"
-seeds = 2
+seeds = "2"
 tags = "functional"
 
 [[plan]]
 test = "t_pin_limits_2400"
 script = "regress/runners/sim.py"
 args = "--test t_pin_limits_2400"
-seeds = 2
+seeds = "2"
 tags = "functional"
 
 [[plan]]
@@ -3603,7 +3608,7 @@ drafted_by = "Claude, claude-opus-5-6"
 test = "t_any_limits"
 script = "regress/runners/sim.py"
 args = "--test t_any_limits"
-seeds = 2
+seeds = "2"
 tags = "functional"
 
 [[plan]]
@@ -3739,14 +3744,14 @@ drafted_by = "Claude, claude-opus-5-6"
 test = "t_postpone_all"
 script = "regress/runners/sim.py"
 args = "--test t_postpone_all"
-seeds = 2
+seeds = "2"
 tags = "functional"
 
 [[plan]]
 test = "t_postpone_alone"
 script = "regress/runners/sim.py"
 args = "--test t_refresh_alone"
-seeds = 3
+seeds = "3"
 tags = "functional"
 
 [[plan]]
@@ -3798,7 +3803,7 @@ notes = "Synthetic controller-only stress. Do not use the device model to infer 
 test = "t_lost_refreshes"
 script = "regress/runners/sim.py"
 args = "--test t_lost_refreshes"
-seeds = 3
+seeds = "3"
 tags = "functional"
 
 [[plan]]
@@ -4179,15 +4184,14 @@ method = "simulation"
 scenario = "With the PHY and the manager of section 7.1 send one read of 2 beats to each closed bank, one after the other."
 check = "At most 20 cycles from the address handshake to the first beat."
 to_cover = "The monitor confirms the conditions of section 7.1 in each measured run."
-status = "reviewed"
+status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
-reviewed_by = "maintainer"
-review_date = "2026-12-29"
 test = "t_read_latency"
 script = "regress/runners/sim.py"
 args = "--test t_read_latency"
 seeds = "1"
 tags = "functional"
+measurements = "{\"manifest\": \"measurements.json\", \"rules\": [{\"name\": \"read_latency\", \"unit\": \"cycles\", \"max\": \"20\"}]}"
 
 [[plan]]
 id = "PERF-02"
@@ -4224,15 +4228,14 @@ method = "simulation"
 scenario = "With the conditions of section 7.1 send 48 read bursts from the address 0 on and 48 write bursts from 0x102000 on at the same time."
 check = "At most 1280 cycles."
 to_cover = "The monitor confirms the conditions. The report has the changes of direction and the clocks that they cost."
-status = "reviewed"
+status = "draft"
 drafted_by = "Claude, claude-opus-5-6"
-reviewed_by = "maintainer"
-review_date = "2026-12-29"
 test = "t_both_directions"
 script = "regress/runners/sim.py"
 args = "--test t_both_directions"
 seeds = "1"
 tags = "functional"
+measurements = "{\"manifest\": \"measurements.json\", \"rules\": [{\"name\": \"both_directions\", \"unit\": \"cycles\", \"max\": \"1280\"}]}"
 
 [[plan]]
 id = "PERF-04"
@@ -4291,7 +4294,7 @@ tags = "functional"
 [[plan]]
 test = "t_depth_4"
 script = "regress/runners/sim.py"
-args = "--test t_write_read t_refresh_urgent t_refresh_load t_refresh_load_2400 t_full_queue --build ddr_mc_q4"
+args = "--test t_write_read t_refresh_urgent t_refresh_load t_refresh_load_2400 t_full_queue t_same_lines --build ddr_mc_q4"
 seeds = "1"
 timeout = "30m"
 tags = "functional"
@@ -4299,7 +4302,7 @@ tags = "functional"
 [[plan]]
 test = "t_depth_16"
 script = "regress/runners/sim.py"
-args = "--test t_write_read t_refresh_urgent t_refresh_load t_refresh_load_2400 t_full_queue --build ddr_mc_q16"
+args = "--test t_write_read t_refresh_urgent t_refresh_load t_refresh_load_2400 t_full_queue t_same_lines --build ddr_mc_q16"
 seeds = "1"
 timeout = "30m"
 tags = "functional"
@@ -4335,14 +4338,14 @@ notes = "The long test of the nightly regression, with new seeds each time."
 test = "t_random_device"
 script = "regress/runners/sim.py"
 args = "--test t_random_device"
-seeds = 3
+seeds = "3"
 tags = "functional"
 
 [[plan]]
 test = "t_random_sizes"
 script = "regress/runners/sim.py"
 args = "--test t_random_sizes"
-seeds = 2
+seeds = "2"
 tags = "functional"
 
 [[spec_notes]]

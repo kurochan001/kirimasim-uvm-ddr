@@ -27,7 +27,7 @@ value = "vplan/ddr_mc_items.xlsx"
 
 [[overview]]
 field = "source.items_sha256"
-value = "e074237fa63673ee95043d3a7f75051a925fda149469185b5e8a78ca90ffe155"
+value = "cb0ecbb9c707f3a637b3e60952cd43381e5b153a78af9cf7414ca5cd8252c3e9"
 
 [[overview]]
 field = "scope.in"
