@@ -214,10 +214,10 @@ module mc_limits (
   assign trrd_kept = 8'(from_act0_q) + 8'(rrd0_q) >= 8'(trrd_l_q) && 8'(from_act1_q) + 8'(rrd0_q) >= 8'(trrd_s_q)
                   && 8'(from_act1_q) + 8'(rrd1_q) >= 8'(trrd_l_q) && 8'(from_act0_q) + 8'(rrd1_q) >= 8'(trrd_s_q);
   assign tfaw_kept = 8'(act4_q) + 8'(faw4_q) >= 8'(tfaw_q);
-  assign tccd_kept = 8'(from_rd0_q) + 8'(rd_wait0) >= 8'(tccd_l_q) && 8'(from_rd1_q) + 8'(rd_wait0) >= 7'd4
-                  && 8'(from_rd1_q) + 8'(rd_wait1) >= 8'(tccd_l_q) && 8'(from_rd0_q) + 8'(rd_wait1) >= 7'd4
-                  && 8'(from_wr0_q) + 8'(wr_wait0) >= 8'(tccd_l_q) && 8'(from_wr1_q) + 8'(wr_wait0) >= 7'd4
-                  && 8'(from_wr1_q) + 8'(wr_wait1) >= 8'(tccd_l_q) && 8'(from_wr0_q) + 8'(wr_wait1) >= 7'd4;
+  assign tccd_kept = 8'(from_rd0_q) + 8'(rd_wait0) >= 8'(tccd_l_q) && 8'(from_rd1_q) + 8'(rd_wait0) >= 8'd4
+                  && 8'(from_rd1_q) + 8'(rd_wait1) >= 8'(tccd_l_q) && 8'(from_rd0_q) + 8'(rd_wait1) >= 8'd4
+                  && 8'(from_wr0_q) + 8'(wr_wait0) >= 8'(tccd_l_q) && 8'(from_wr1_q) + 8'(wr_wait0) >= 8'd4
+                  && 8'(from_wr1_q) + 8'(wr_wait1) >= 8'(tccd_l_q) && 8'(from_wr0_q) + 8'(wr_wait1) >= 8'd4;
   assign trtw_kept = 8'(from_rd0_q) + 8'(wr_wait0) >= 8'(trtw_q) && 8'(from_rd1_q) + 8'(wr_wait0) >= 8'(trtw_q)
                   && 8'(from_rd0_q) + 8'(wr_wait1) >= 8'(trtw_q) && 8'(from_rd1_q) + 8'(wr_wait1) >= 8'(trtw_q);
   assign twtr_kept = 8'(from_wr0_q) + 8'(rd_wait0) >= 8'(wr_to_rd_l_q) && 8'(from_wr1_q) + 8'(rd_wait0) >= 8'(wr_to_rd_s_q)
@@ -233,13 +233,13 @@ module mc_limits (
                   && act_wait1 >= 6'(rrd1_q) && act_wait1 >= faw4_q && (act_wait1 == 6'(rrd1_q) || act_wait1 == faw4_q)
                   && (6'(rrd0_q) <= old_left_q || 8'(from_act0_q) + 8'(rrd0_q) == 8'(trrd_l_q) || 8'(from_act1_q) + 8'(rrd0_q) == 8'(trrd_s_q))
                   && (6'(rrd1_q) <= old_left_q || 8'(from_act1_q) + 8'(rrd1_q) == 8'(trrd_l_q) || 8'(from_act0_q) + 8'(rrd1_q) == 8'(trrd_s_q));
-  assign rd_exact = (rd_wait0 <= old_left_q || 8'(from_rd0_q) + 8'(rd_wait0) == 8'(tccd_l_q) || 8'(from_rd1_q) + 8'(rd_wait0) == 7'd4
+  assign rd_exact = (rd_wait0 <= old_left_q || 8'(from_rd0_q) + 8'(rd_wait0) == 8'(tccd_l_q) || 8'(from_rd1_q) + 8'(rd_wait0) == 8'd4
                      || 8'(from_wr0_q) + 8'(rd_wait0) == 8'(wr_to_rd_l_q) || 8'(from_wr1_q) + 8'(rd_wait0) == 8'(wr_to_rd_s_q))
-                 && (rd_wait1 <= old_left_q || 8'(from_rd1_q) + 8'(rd_wait1) == 8'(tccd_l_q) || 8'(from_rd0_q) + 8'(rd_wait1) == 7'd4
+                 && (rd_wait1 <= old_left_q || 8'(from_rd1_q) + 8'(rd_wait1) == 8'(tccd_l_q) || 8'(from_rd0_q) + 8'(rd_wait1) == 8'd4
                      || 8'(from_wr1_q) + 8'(rd_wait1) == 8'(wr_to_rd_l_q) || 8'(from_wr0_q) + 8'(rd_wait1) == 8'(wr_to_rd_s_q));
-  assign wr_exact = (6'(wr_wait0) <= old_left_q || 8'(from_wr0_q) + 8'(wr_wait0) == 8'(tccd_l_q) || 8'(from_wr1_q) + 8'(wr_wait0) == 7'd4
+  assign wr_exact = (6'(wr_wait0) <= old_left_q || 8'(from_wr0_q) + 8'(wr_wait0) == 8'(tccd_l_q) || 8'(from_wr1_q) + 8'(wr_wait0) == 8'd4
                      || 8'(from_rd0_q) + 8'(wr_wait0) == 8'(trtw_q) || 8'(from_rd1_q) + 8'(wr_wait0) == 8'(trtw_q))
-                 && (6'(wr_wait1) <= old_left_q || 8'(from_wr1_q) + 8'(wr_wait1) == 8'(tccd_l_q) || 8'(from_wr0_q) + 8'(wr_wait1) == 7'd4
+                 && (6'(wr_wait1) <= old_left_q || 8'(from_wr1_q) + 8'(wr_wait1) == 8'(tccd_l_q) || 8'(from_wr0_q) + 8'(wr_wait1) == 8'd4
                      || 8'(from_rd0_q) + 8'(wr_wait1) == 8'(trtw_q) || 8'(from_rd1_q) + 8'(wr_wait1) == 8'(trtw_q));
   assign other_exact = (faw1_q <= old_left_q || 8'(act1_q) + 8'(faw1_q) == 8'(tfaw_q)) && (faw2_q <= old_left_q || 8'(act2_q) + 8'(faw2_q) == 8'(tfaw_q))
                     && (faw3_q <= old_left_q || 8'(act3_q) + 8'(faw3_q) == 8'(tfaw_q)) && (faw4_q <= old_left_q || 8'(act4_q) + 8'(faw4_q) == 8'(tfaw_q))
@@ -315,11 +315,11 @@ module mc_limits (
   assign trrd_l_met = act && act_free && act_same == 8'(trrd_l) && act_other > 8'(trrd_s) && act_fourth > 8'(tfaw);
   assign tfaw_met   = act && act_free && act_fourth == 8'(tfaw) && act_same > 8'(trrd_l) && act_other > 8'(trrd_s);
   assign trfc_met   = act && refresh_far == 12'(trfc) && act_same > 8'(trrd_l) && act_other > 8'(trrd_s) && act_fourth > 8'(tfaw);
-  assign tccd_s_met = rd && rd_free && rd_other == 7'd4 && rd_same > 8'(tccd_l) || wr && wr_free && wr_other == 7'd4 && wr_same > 8'(tccd_l);
-  assign tccd_l_met = rd && rd_free && rd_same == 8'(tccd_l) && rd_other > 7'd4 || wr && wr_free && wr_same == 8'(tccd_l) && wr_other > 7'd4;
-  assign trtw_met   = wr && wr_same > 8'(tccd_l) && wr_other > 7'd4 && (rd_same == 8'(trtw) && rd_other > 8'(trtw) || rd_other == 8'(trtw) && rd_same > 8'(trtw));
-  assign twtr_s_met = rd && rd_same > 8'(tccd_l) && rd_other > 7'd4 && wr_other == 8'(wr_to_rd_s) && wr_same > 8'(wr_to_rd_l);
-  assign twtr_l_met = rd && rd_same > 8'(tccd_l) && rd_other > 7'd4 && wr_same == 8'(wr_to_rd_l) && wr_other > 8'(wr_to_rd_s);
+  assign tccd_s_met = rd && rd_free && rd_other == 8'd4 && rd_same > 8'(tccd_l) || wr && wr_free && wr_other == 8'd4 && wr_same > 8'(tccd_l);
+  assign tccd_l_met = rd && rd_free && rd_same == 8'(tccd_l) && rd_other > 8'd4 || wr && wr_free && wr_same == 8'(tccd_l) && wr_other > 8'd4;
+  assign trtw_met   = wr && wr_same > 8'(tccd_l) && wr_other > 8'd4 && (rd_same == 8'(trtw) && rd_other > 8'(trtw) || rd_other == 8'(trtw) && rd_same > 8'(trtw));
+  assign twtr_s_met = rd && rd_same > 8'(tccd_l) && rd_other > 8'd4 && wr_other == 8'(wr_to_rd_s) && wr_same > 8'(wr_to_rd_l);
+  assign twtr_l_met = rd && rd_same > 8'(tccd_l) && rd_other > 8'd4 && wr_same == 8'(wr_to_rd_l) && wr_other > 8'(wr_to_rd_s);
 
   cp_trrd_s_0: cover property (@(posedge clk) rst_n && counts && trrd_s_met && act_phase == 2'd0);
   cp_trrd_s_1: cover property (@(posedge clk) rst_n && counts && trrd_s_met && act_phase == 2'd1);
