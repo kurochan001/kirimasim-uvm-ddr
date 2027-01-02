@@ -12,6 +12,8 @@ interface ddr_mc_probe_if (input logic clk);
   // From the bench to ddr_mc_port_rules: it sets the counters STAT_* to this value in this cycle
   logic          counters_set = 1'b0;
   logic [31:0]   counters_to = '0;
+  // ... and the test of SW-04 sends REFRESH commands of software closer than TRFC on purpose
+  logic          close_refreshes = 1'b0;
 
   clocking cb @(posedge clk);
     default input #1step;

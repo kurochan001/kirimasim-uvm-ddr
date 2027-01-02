@@ -1,0 +1,18 @@
+What: A REFRESH of software with WAIT 0 goes out in two cycles that follow each other
+Block: mc_init
+Check: SW-04
+Expects: ap_refreshes_apart
+--- a/rtl/mc_init.sv
++++ b/rtl/mc_init.sv
+@@ -24,7 +24,10 @@
+   logic [13:0] a_q;
+   logic [12:0] left_q;
+ 
+-  assign send = send_q;
++  logic again_q;
++  always_ff @(posedge clk) again_q <= rst_n && send_q && op_q == 2'd1 && left_q == 13'd2;
++
++  assign send = send_q || again_q;
+   assign op   = op_q;
+   assign bank = bank_q;
+   assign a    = a_q;

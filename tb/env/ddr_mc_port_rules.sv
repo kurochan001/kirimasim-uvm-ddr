@@ -21,8 +21,9 @@ module ddr_mc_port_rules
   logic [31:0]   count_rd, count_wr, count_act, count_ref;
   logic          counters_set;                         // the bench has set the counters in this cycle
   logic [31:0]   counters_to;
+  logic          close_refreshes;                      // the test sends REFRESH commands of software closer than TRFC
   always_ff @(posedge clk) begin
-    counters_set <= probe.counters_set; counters_to <= probe.counters_to;
+    counters_set <= probe.counters_set; counters_to <= probe.counters_to; close_refreshes <= probe.close_refreshes;
     p <= probe.now; ref_debt <= probe.ref_debt; busy <= probe.busy;
     count_rd <= stat_rd; count_wr <= stat_wr; count_act <= stat_act; count_ref <= stat_ref;
   end
@@ -299,20 +300,24 @@ module ddr_mc_port_rules
   // Two REFRESH commands never stand in cycles that follow each other. With a DRAM that runs they are at least 16 cycles apart, because TRFC is
   // 64 or more (4.3), and a counter that takes longer than that would mix the two up. Section 5.7 is up to software for its own commands (5.2#5),
   // and to a DRAM in reset or without CKE a test may send any code. Such a command is under way until it stands at the PHY interface, and only
-  // then the block takes the next one, which stands there after the edge of its write: 2 cycles later at the earliest (5.2#3, 5.2#4)
+  // then the block takes the next one, which stands there after the edge of its write: 2 cycles later at the earliest (5.2#3, 5.2#4).
+  // The tests keep section 5.7 for their commands too, but for the one of SW-04. It says so with close_refreshes. Then two REFRESH commands
+  // may stand that close when both are commands of software. The block keeps TRFC for its own ones in every case (5.7#1)
   int  since_refresh;                                  // cycles, and 17 stands for every longer time. 0: there was none
   bit  ran_since;                                      // the DRAM has run since that REFRESH
+  bit  by_software;                                    // software has sent it
   wire runs = p.phy_reset_n === 1'b1 && p.phy_cke === 1'b1;
+  wire close_allowed = close_refreshes === 1'b1 && by_software && !working;
   always_ff @(posedge clk)
     if (!rst_n) begin
-      since_refresh <= 0; ran_since <= 1'b0;
+      since_refresh <= 0; ran_since <= 1'b0; by_software <= 1'b0;
     end else if (refreshes_now != 0) begin
-      since_refresh <= 1; ran_since <= runs;
+      since_refresh <= 1; ran_since <= runs; by_software <= !working;
     end else begin
       if (since_refresh != 0 && since_refresh < 17) since_refresh <= since_refresh + 1;
       ran_since <= ran_since && runs;
     end
-  ap_refreshes_apart: assert property (@(posedge clk) started && rst_n && refreshes_now != 0 && since_refresh != 0 |-> since_refresh >= (ran_since && runs ? 16 : 2))
+  ap_refreshes_apart: assert property (@(posedge clk) started && rst_n && refreshes_now != 0 && since_refresh != 0 |-> since_refresh >= (ran_since && runs && !close_allowed ? 16 : 2))
     else $error("ap_refreshes_apart: a REFRESH comes %0d cycles after the one before. The DRAM has run all the time: %b", $sampled(since_refresh), $sampled(ran_since && runs));
   cp_count_refreshes: cover property (@(posedge clk) started && rst_n && refreshes_now != 0 && since_refresh == 16 && ran_since && runs);
 endmodule
