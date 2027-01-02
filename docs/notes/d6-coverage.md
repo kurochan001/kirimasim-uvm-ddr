@@ -4,8 +4,6 @@
 
 Checked with: kirimasim 0.7.5, UVM 2020.3.2.
 
-This record is a draft. The work stopped before a whole regression had passed on the last state.
-
 This part of D6 has the eleven items of the method covergroup with the priorities 2 and 3, and nine items of the method assertion (tasks T-21 and T-18 of the plan). Random traffic, the registers and the other items belong to other sessions. The bench is that of [D5](d5-bench.md).
 
 ## How it works
@@ -78,6 +76,7 @@ A test takes its goals from the counts of the covergroups, and works until they 
 - A command counts only while RESET_n and CKE of the DRAM are 1. `t_software` sends codes of all kinds to a DRAM in reset, and they are no pairs of commands.
 - No test writes a mode register after step 6 of the start (Q-23). For PRECHARGE to "MRS, ZQCL" the software sends ZQCL.
 - STAT-02: the first version of `ap_refreshes_apart` asked for 16 cycles in every case, and failed in `t_software`. That test sends REFRESH codes without a wait to a DRAM in reset, which 5.2#5 allows. So the assertion was wrong, and not the design.
+- STAT-02: the first version of `cp_count_refreshes` counted every distance from 16 cycles on. A trial with `ddr_mc_port_rules` alone sent two REFRESH commands. With 15 cycles between them the assertion fails, 16 hit the cover, and 17 and 64 do not. 16 cycles with CKE at 0 in between do not hit it either. The covers for READ, WRITE and ACTIVATE are hit by two cycles that follow each other, and not by two with a cycle between them.
 - At the end of each test the covergroups are checked themselves. The number of exact distances of each row has to be that of `ddr_rules`, which finds them in another way (`DISTANCES`). And no burst and no request may be left open (`COVERAGE_OPEN`). The first comparison found an error of the new code: it counted a PRECHARGE of all banks when no bank was open, which counts as none (5.7#22).
 
 ### Two rules that a test needs to bend
@@ -91,7 +90,7 @@ An earlier version of `t_refresh_states` gave the checker at the pins an interva
 
 ### Bins and covers that cannot be reached
 
-No script leaves a bin out. The bins stand in covergroups of their own, with `_unreached` in the name, so they stay visible in the report and do not hide an open bin of the others. Whether they may be left out is a decision of the maintainer. This is a proposal, and nobody has approved it.
+No script leaves a bin out. The bins stand in covergroups of their own, with `_unreached` in the name, so they stay visible in the report and do not hide an open bin of the others. On 2026-12-29 the maintainer [accepted](d6.md#coverage-exclusions) that these 50 bins are no targets. The reasons need another look when the specification, the design or the sampling changes, or when one of the bins is hit.
 
 | Item | Bins | Reason | What shows it |
 | --- | --- | --- | --- |
@@ -103,7 +102,7 @@ No script leaves a bin out. The bins stand in covergroups of their own, with `_u
 | LIM-09 | 15 of 16: PRECHARGE to MRS or ZQCL, but for the remainder 0 from phase 0 | Both commands are those of software and stand in phase 0. After a PRECHARGE of its own the block waits for TRP before software has the control | 5.2#3 and 5.1#8. The rules `SW_PHASE` and `HANDOVER` |
 | REF-09 | 4: a debt of 0 with the end of an interval, for each kind of traffic | 5.8#2 lets a refresh retire a unit at the edge at which it comes due. The design begins only when the debt is not 0 | The formal property `ap_due` of [mc_refresh.sv](../../rtl/mc_refresh.sv) |
 
-Two items ask for a case that is no bin and cannot come either:
+Two items asked for a case that is no bin and cannot come either. The maintainer has changed the text of STAT-02 since: it asks for READ, WRITE and ACTIVATE in two consecutive cycles each, and for two REFRESH commands exactly 16 cycles apart while the DRAM runs.
 
 | Item | Case | Reason | What shows the case in its place |
 | --- | --- | --- | --- |
@@ -125,11 +124,11 @@ The two bugs ran with seed 1 against the old form and the new one.
 
 ## What was run
 
-On a Mac with Apple silicon, on 2026-12-29, together with other sessions. The times are processor time with coverage.
+On a Mac with Apple silicon, together with other sessions. The times are processor time with coverage.
 
 ### What the tests of D5 leave open
 
-The bins of the 107 runs of the item table of D5, out of the regression of the next section and so from one build. A script of the session added them by their names.
+The bins of the 107 runs of the item table of D5, out of the regression of the next section and so from one build. This was before the join with the tests of the other sessions. A script of the session added them by their names.
 
 | Item | Open | Which |
 | --- | --- | --- |
@@ -140,23 +139,31 @@ The bins of the 107 runs of the item table of D5, out of the regression of the n
 
 The other seven items of the method covergroup were full, but for the bins that cannot be reached. Some of their bins came in one or two runs only.
 
-### With the tests of this record
+### Before the join
 
-The functional tests ran in one build with the state `231c153`, and the rows of the 20 items in a copy of the table: 122 of 123 runs passed. `t_software` failed, through the first version of `ap_refreshes_apart` (see the choices). All bins of the covergroups that the rows name were hit, and 18 of the 19 rows with `evidence.py` passed. The row of STAT-02 failed for the same reason.
+On 2026-12-29 the functional tests ran in one build, with the rows of the 20 items in a copy of the table: 122 of 123 runs passed. `t_software` failed, through the first version of `ap_refreshes_apart` (see the choices). All bins of the covergroups that the rows name were hit, and 18 of the 19 rows with `evidence.py` passed. The row of STAT-02 failed for the same reason. After that the assertion, its cover and the last part of `t_refresh_states` were corrected.
 
-The assertion is corrected in `680b523`, and the last part of `t_refresh_states` in `fb9f5a2`. A second regression, on `fb9f5a2`, was stopped after 10 of 123 runs, which passed. So no whole regression has passed on the last state. With the corrected assertion `t_software` passed with the seeds 1 to 3, `t_refresh_states` with 1 to 5 and `t_random` with 1 to 3, and `cp_count_refreshes` matched in each run of `t_refresh_states`. After that only the text of its message changed.
+The tests passed with the seeds 1 to 5. A run took 28 to 48 s for the two tests of the phases, 15 to 22 s for `t_refresh_states`, and up to 11 s for the others.
+
+### After the join
+
+On 2027-01-02, with the corrections, on `main` at `6fb8604`. The machine was busy, so the times are about twice as long as before.
 
 | Test | Seeds | Result | Processor time of a run |
 | --- | --- | --- | --- |
-| `t_limit_phases` | 1 to 5 | Pass | 32 to 48 s |
-| `t_limit_phases_2400` | 1 to 5 | Pass | 28 to 38 s |
-| `t_refresh_states` | 1 to 5, after its correction | Pass | 15 to 22 s |
-| `t_latencies` | 1 to 5 | Pass | 10 to 11 s |
-| `t_reset_outputs` | 1 to 5 | Pass | 7 to 10 s |
-| `t_pin_limits_2400` | 1 to 5 | Pass | 6 to 8 s |
-| `t_pin_limits` | 1 to 5 | Pass | 5 to 6 s |
-| `t_long_idle` | 1 to 5 | Pass | 5 s |
-| `t_unwritten_line` | 1 to 5 | Pass | 4 s |
+| `t_limit_phases` | 1 to 3 | Pass | 62 to 69 s |
+| `t_limit_phases_2400` | 1 to 3 | Pass | 64 to 67 s |
+| `t_refresh_states` | 1 to 3 | Pass | 36 to 37 s |
+| `t_software` | 1 to 3 | Pass | 21 to 22 s |
+| `t_latencies` | 1 to 3 | Pass | 18 s |
+| `t_reset_outputs` | 1 to 3 | Pass | 16 to 18 s |
+| `t_turn_over_enable` | 1 to 3 | Pass | 17 to 18 s |
+| `t_pin_limits_2400` | 1 to 3 | Pass | 9 to 13 s |
+| `t_pin_limits` | 1 to 3 | Pass | 8 to 10 s |
+| `t_long_idle` | 1 to 3 | Pass | 10 to 11 s |
+| `t_unwritten_line` | 1 to 3 | Pass | 8 s |
+
+Each run of `t_refresh_states` had 34 pairs of REFRESH commands exactly 16 cycles apart. The seeds 1 and 2 of these tests alone hit every bin of PHY-06, LIM-08 and LIM-09.
 
 ## Planted bugs
 
@@ -182,7 +189,7 @@ Each bug ran with all seeds of the simulation of its item (`scripts/mutate.py`),
 | `sched_row_in_vain` | The scheduler closes the row of a request before its READ or WRITE | CMD-01, `t_banks` | `ap_no_row_in_vain` |
 
 - EN-06, AXI-09, CMD-03, REF-04 and STAT-02 have a row with `evidence.py` alone, which needs a whole regression. So the bugs of their assertions name another item, whose simulation shows them. `scripts/mutate.py` now leaves the rows with `evidence.py` out, because they fail for the good design too.
-- The three bugs with `t_refresh_states` ran after its correction, and `limits_trfc_short` with the final assertion. The others ran on the state of `231c153`.
+- All 17 ran again after the join, with the RTL and the bench of that state.
 - One more bug was tried and dropped. It took the last first command instead of the one whose limit ends last. `t_limit_phases` did not find it, because limits change only at rest, so both are the same command. `cov_groups_swapped` took its place.
 - The covergroups themselves have no bug for each bin. `DISTANCES` checks the rows of LIM-08 and LIM-09, and `COVERAGE_OPEN` the requests behind EN-09, ORD-07, CMD-07 and REF-09.
 
@@ -191,11 +198,10 @@ Each bug ran with all seeds of the simulation of its item (`scripts/mutate.py`),
 | What | How to check it |
 | --- | --- |
 | Nobody has reviewed the covergroups, the assertions, the tests or this record | A review with the [checklists](../ai/REVIEW.md) by another session or a person |
-| Whether the bins that cannot be reached may be left out, and the two cases of STAT-02 and LIM-04 | The maintainer decides on the table above. A changed row of the item table needs a new approval |
-| The rows of the 20 items stand in no workbook. The regression ran with them in a copy of the TOML file, without the comparison with the workbook | `python3 scripts/dv.py vplan check` and `python3 scripts/dv.py regress --tag functional --evidence` after the merge |
-| Until then ten parts of `tests/test_mutate.py` fail, one for each planted bug whose item has no test in the table yet | `python3 -m unittest discover -s tests` after the merge |
+| A whole regression after the join, with every row of `evidence.py`, above all `e_stat_02` | `python3 scripts/dv.py regress --tag functional --evidence` once the rows are in the workbook |
+| Whether the case of LIM-04 that cannot come at the pins may stay without a hit. No decision on it is written down | The maintainer decides, as for the bins above |
+| The rows of the 20 items are not in the workbook yet. Until then ten parts of `tests/test_mutate.py` fail, one for each planted bug whose item has no test in the table. With the rows in a copy the test passes | `python3 scripts/dv.py vplan check` and `python3 -m unittest discover -s tests` after the rows are in |
 | The tests with other seeds than 1 to 5, and on Linux | The nightly regression and CI |
-| The formal checkers did not run. The properties `ap_due` and `ap_refresh` that the tables name passed in D2 | `python3 tools/local_ci.py --only formal` |
-| The planted bugs of D2 to D5 did not run again, but for the two of `t_turn_over_enable` | `python3 tools/local_ci.py --only mutants` |
-| A whole regression on the last state, with `e_stat_02` | `python3 scripts/dv.py regress --tag functional --evidence` after the merge |
+| The formal checkers did not run for this record. The properties `ap_due` and `ap_refresh` that the tables name passed in D2 | `python3 tools/local_ci.py --only formal` |
+| The planted bugs of the other steps and sessions did not run with the changed `tb/env/`, but for the two of `t_turn_over_enable` | `python3 tools/local_ci.py --only mutants` |
 | That STAT_REF counts REFRESH commands right in cycles that follow each other rests on a property, not on a simulation | The target `mc_stats` of `dv.py formal` |
