@@ -13,10 +13,10 @@ This is the first review of the coverage (task T-25) and the proposal for the ex
 | Lines of the design | 3 of 901 | 0 | 3 |
 | Branches of the design | 3 of 568 | 0 | 3 |
 | Toggles of the design | 170 of 16,772 | 0 | 170 |
-| Covers of the design | 3 of 285 | 0 | 1. The formal targets reach the other two |
+| Covers of the design | 3 of 285 | 2, written since | 1 |
 | Bins of the 11 covergroups of the item table | 0, beside the 50 that are [excluded](d6.md#coverage-exclusions) | 0 | 0 |
 
-Before the last tests 900 toggles were open. The sorting found two cases that no test had tried, and both have one now: long latencies, such as CL 24 with CWL 16 (`t_latencies`), and a request that is passed 128 times or more (`t_most_passes`).
+Before the last tests 900 toggles were open. The sorting found four cases that no test had tried, and all have one now. The first two came before this regression: long latencies, such as CL 24 with CWL 16 (`t_latencies`), and a request that is passed 128 times or more (`t_most_passes`). The other two are the [covers](#the-covers) below.
 
 ## What cannot be reached
 
@@ -51,7 +51,15 @@ Group 7 is a choice. A test could drive these sizes against the rules of AXI4, a
 
 ### The covers
 
-`cp_lost` of `mc_refresh` and `cp_int_status_ref_late_both` of the registers were matched by no simulation, but both checkers reach them in the formal targets of these blocks, and so they do with `cp_full` of a `sync_fifo` by itself.
+The criterion C-09 of the plan wants each missed cover of a formal target hit, shown as not reachable, or accepted. So `python3 scripts/dv.py unr --coverage <regression>` asked about the three (T-26). Every other cover of these blocks was reached by the regression. `mc_sched` and `mc_sched_reset` have other blocks inside, and kirimasim-unr does not take them. No cover of `mc_sched` is open.
+
+| Cover | Answer of kirimasim-unr | What followed |
+| --- | --- | --- |
+| `cp_int_status_ref_late_both` of `ddr_mc_regs` | `REACHABLE`, replayed | `t_set_and_clear` (ACC-01) had stepped a clear over the events of AXI_ERR and IDLE, and not over that of REF_LATE. Now it has all three. The planted bug `regs_late_clear_wins` is new, and the test finds it |
+| `cp_lost` of `mc_refresh` | `REACHABLE`, replayed | The same part of the test loses at most one refresh between two REFRESH commands. So the count is 1 while the debt is 8 |
+| `cp_full` of `sync_fifo` | `ERROR`, the known gap [G19](tool-gaps.md) | In the formal target of the FIFO by itself both checkers reach it. In `mc_axi` it is group 3 above. The other FIFO, `u_sent`, was full in the regression |
+
+With the seeds 1 to 6 each run of the extended test matches the first two covers.
 
 ## Bins of the agents
 
