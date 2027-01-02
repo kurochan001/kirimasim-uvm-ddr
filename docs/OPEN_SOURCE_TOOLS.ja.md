@@ -11,6 +11,7 @@ DDR と AXI の要求に基づき、独立したスコアボードでコント�
 | kirimasim、Accellera UVM | DDR4 コントローラと DRAM・PHY モデルを動かします。 | 固定版との一致を `dv.py doctor` で調べます。手引きの kirimasim 0.7.1 と UVM 2020.3.2 は動作確認例です。 | [手引き](manual/USER_MANUAL.ja.md) |
 | kirimasim-regress、openpyxl | 検証計画を検査し、各試行を報告します。 | 計画の版、テスト名、シードを対応付けます。ブックの検査だけでは DUT の合否を判定できません。 | [手引き](manual/USER_MANUAL.ja.md) · [requirements.txt](../requirements.txt) |
 | kirimasim-formal、kirimasim-formal-native、kirimasim-unr | 選択したブロックを検査し、カバレッジの未達箇所を調べます。 | 仮定と深さを記録し、入力列を再生し、必要な証明書を検査します。 | [formal.yml](../.github/workflows/formal.yml) |
+| Verilator 5.054 | RTL の幅の警告を調べます。 | 2027-01-02 に、保守者がこの用途に限って認めました。lint だけに使い、シミュレーションはしません。CI では使わず、ほかの警告は判断に使いません。 | [D6 の記録](notes/d6.ja.md#幅の警告) |
 | Python ≥ 3.12、unittest | ローカル検査を実行し、試験環境を確認します。 | 完了した検査とスキップした検査の内訳を報告します。 | [local_ci.py](../tools/local_ci.py) |
 
 ## 一覧にない用途とソースコードの扱い

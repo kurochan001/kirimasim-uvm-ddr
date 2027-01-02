@@ -39,13 +39,13 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 
 ## Next work
 
-1. Correct the findings 6 to 9 of the [review](review-d6-rtl.md#third-look-at-lim-07-and-cmd-06). Codex found no discrepancy left in the covers of the limits, but four faults in the simulation `mc_limit_covers`, which checks them. It misses a wrong phase when two phases count equally often, it never tries sums that the registers cannot give, and it can report an error on correct covers in two cases. The files are `tests/sims/limit_covers.py`, `tests/sims/mc/tb_mc_limit_covers.sv` and `tests/sims/sims_ddr_mc.py`. Then ask for another look.
+1. Done on 2027-01-02, and waits for another look: correct the findings 6 to 9 of the [review](review-d6-rtl.md#third-look-at-lim-07-and-cmd-06). Codex found no discrepancy left in the covers of the limits, but four faults in the simulation `mc_limit_covers`, which checks them. It misses a wrong phase when two phases count equally often, it never tries sums that the registers cannot give, and it can report an error on correct covers in two cases. The files are `tests/sims/limit_covers.py`, `tests/sims/mc/tb_mc_limit_covers.sv` and `tests/sims/sims_ddr_mc.py`. Then ask for another look.
 2. Correct the STAT-02 cover in `d6-coverage` as described below. Then join the branch with `git cherry-pick fe77539..d6-coverage`. `tb/sim.toml` and `tb/tests/ddr_mc_test_pkg.sv` conflict, because each session added its block at the end. Keep both.
 3. Finish `d6-traffic` in the order of its handoff: the two refresh tests, their planted bugs, RND-01, the record. Then join it in the same way. It also conflicts with `d6-coverage` in `tb/env/ddr_mc_env.svh` and `tb/env/ddr_mc_env_pkg.sv`.
 4. Enter the rows, with Excel closed: `python3 work/d6/enter_items.py work/d6/coverage-items.toml`, then what [HANDOFF.md](../../HANDOFF.md#after-a-change-of-a-word-or-excel-file) names. The same with `traffic-items.toml`. It has been tried with both files on a copy of the workbook. ORD-02 keeps its row. `tests/test_mutate.py` fails until the rows are there.
 5. Add `t_same_lines`, the test of ORD-05, to the two rows of PAR-01 with the depths 4 and 16.
 6. Run the regression on the joined state: `python3 scripts/dv.py regress --tag functional --evidence --jobs 4`. Look at `e_stat_02` first.
-7. Look at the time of the planted bugs in CI. Before D6 went on, the two jobs took 14 and 26 minutes on Ubuntu with 202 bugs. `main` has 242 now, and the branches add 30. The check has a limit of 80 minutes.
+7. Three jobs of CI share the planted bugs since 2027-01-02. Look at their time. Before D6 went on, the two jobs took 14 and 26 minutes on Ubuntu with 202 bugs. `main` has 242 now, and the branches add 30. The check has a limit of 80 minutes.
 8. Review the coverage (T-25), and write down what cannot be reached (T-27).
 9. Switch the nightly regression on, with the repository variable `NIGHTLY` at `on`, and let three runs in a row pass with new seeds on an unchanged RTL (T-28).
 10. Have another session review the parts of D6. The sessions of the bench have reviewed nothing of each other.
@@ -65,7 +65,7 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 ## Checks before integration
 
 - STAT-02. In `tb/env/ddr_mc_port_rules.sv` at `baa96ec`, `since_refresh` stops at 16. With the DRAM running, an isolated test of `cp_count_refreshes` counted gaps of 16, 17 and 64 cycles. Raising the cap to 17 in a copy kept only the 16-cycle hit. A gap of 15 still failed `ap_refreshes_apart`. Keep the cover comparison at 16 and check `e_stat_02` again in step 6.
-- RTL session. Check the [width warnings](d6.md#review-results-on-2026-12-29) in `mc_limits` with Verilator. Only the copy used for the review has the wider constants.
+- RTL session. The [width warnings](d6.md#width-warnings) in `mc_limits` are gone since 2027-01-02.
 - On a copy of the updated workbook, importing both sets of proposed rows kept the wording of STAT-02 and LIM-06. The three simulation items still missing from those files are REF-03, REF-06 and RND-01. Add their rows after step 3.
 
 ## Who may correct what
@@ -85,7 +85,6 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 
 | What | How to check it |
 | --- | --- |
-| That `mc_limit_covers` finds a cover with a wrong phase, and one that counts sums that the registers cannot give | Step 1 above, with a planted bug for each |
 | `9d58f73` on macOS in CI. The job `checks` never began, because GitHub had no machine for it. The five other jobs passed, and all checks passed on a Mac by hand | The next run of CI on `main` |
 | The new tests on Linux | The same run |
 | The older tests after the changes of the two branches in `tb/env/` | Step 6 above |
