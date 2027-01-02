@@ -239,17 +239,29 @@ def ready(build: Build, coverage: bool) -> Iterator[tuple[Path, str, bool]]:
     directory = BUILDS / (build.name + ("-cov" if coverage else ""))
     directory.mkdir(parents=True, exist_ok=True)
     made = False
-    with open(directory.with_name(directory.name + ".lock"), "w", encoding="utf-8") as lock:
-        while True:
+    # Two locks. Every run holds the first one, shared, and a new build needs it alone. Whoever finds no build takes its turn at the second one and
+    # looks again. So one process at most waits for the first lock alone, and it waits only for runs of the old build: runs of the new one cannot
+    # have begun. Without the second lock several processes wait so, and runs that follow each other can keep them waiting without end
+    with open(directory.with_name(directory.name + ".lock"), "w", encoding="utf-8") as lock, open(directory.with_name(directory.name + ".turn"), "w", encoding="utf-8") as turn:
+
+        def fits() -> str:
+            """The digest when the build fits the sources. The lock is then held, shared."""
             fcntl.flock(lock, fcntl.LOCK_SH)
             wanted = digest(build, coverage, kirimasim, uvm)
             if _digest_of(directory) == wanted:
-                break
+                return wanted
             fcntl.flock(lock, fcntl.LOCK_UN)
+            return ""
+
+        while not (wanted := fits()):
+            fcntl.flock(turn, fcntl.LOCK_EX)
+            if wanted := fits():                      # another process has built it in the meantime
+                fcntl.flock(turn, fcntl.LOCK_UN)
+                break
             fcntl.flock(lock, fcntl.LOCK_EX)
-            if _digest_of(directory) != wanted:       # another process may have built it in the meantime
-                _compile(build, coverage, directory, wanted, kirimasim, uvm)
-                made = True
+            _compile(build, coverage, directory, digest(build, coverage, kirimasim, uvm), kirimasim, uvm)
+            made = True
+            fcntl.flock(turn, fcntl.LOCK_UN)
         yield directory, wanted, made
 
 

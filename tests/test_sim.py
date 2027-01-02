@@ -8,6 +8,8 @@ import json
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -199,6 +201,50 @@ class BuildTest(Base):
         self.ready()
         (self.work / "builds/x/build.json").write_text("{", encoding="utf-8")
         self.assertTrue(self.ready()[1])
+
+    def test_runs_that_start_together_share_the_build_at_once(self):
+        # Each run looks before there is a build, and ends only when all are on it. Nobody may wait for the end of another run
+        runs, seen, inside, failed = 4, threading.Barrier(4), threading.Barrier(4), []
+        digest, first = sim.digest, threading.local()
+
+        def look(*arguments):
+            found = digest(*arguments)
+            if not getattr(first, "done", False):
+                first.done = True
+                seen.wait(10)
+            return found
+
+        def one():
+            try:
+                with sim.ready(self.build, False):
+                    inside.wait(10)
+            except threading.BrokenBarrierError:
+                failed.append("a run got the build only after another one had ended")
+
+        with mock.patch.object(sim, "digest", look):
+            threads = [threading.Thread(target=one) for _ in range(runs)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(30)
+        self.assertEqual((failed, self.made), ([], ["x"]))
+
+    def test_a_new_build_waits_for_the_runs_of_the_old_one(self):
+        order = []
+
+        def change():
+            self.ready()
+            order.append("built")
+
+        with sim.ready(self.build, False):
+            (self.work / "a.sv").write_text("module tb; logic a; endmodule\n", encoding="utf-8")
+            thread = threading.Thread(target=change)
+            thread.start()
+            time.sleep(0.3)
+            self.assertEqual(self.made, ["x"])
+            order.append("old run ends")
+        thread.join(10)
+        self.assertEqual((order, self.made), (["old run ends", "built"], ["x", "x"]))
 
 
 class RefusalTest(Base):
