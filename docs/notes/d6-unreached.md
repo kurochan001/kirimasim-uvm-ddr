@@ -4,7 +4,7 @@
 
 Checked with: kirimasim 0.7.6, UVM 2020.3.2, kirimasim-formal-native `597689a`.
 
-This is the first review of the coverage (task T-25) and the proposal for the exclusions (T-27). The numbers are those of the [whole regression](d6.md#the-regression-after-the-join) in the build `ddr_mc`, and they are the same with kirimasim 0.7.5 and 0.7.6. The session that wrote the RTL has sorted the points. Nobody has reviewed this record, and the maintainer has accepted none of the exclusions below yet.
+This is the first review of the coverage (task T-25) and the proposal for the exclusions (T-27). The numbers are those of the [whole regression](d6.md#the-regression-after-the-join) in the build `ddr_mc`, and they are the same with kirimasim 0.7.5 and 0.7.6. The session that wrote the RTL has sorted the points. Nobody has reviewed this record. On 2027-01-02 the maintainer [accepted the exclusions](d6.md#coverage-exclusions) below.
 
 ## Result
 
@@ -31,7 +31,7 @@ Before the last tests 900 toggles were open. The sorting found four cases that n
 | 7 | 8 toggles | Bit 2 of `arsize` and `awsize` | These are inputs. A beat of 16 bytes or more does not fit on a bus of 64 bits, so no manager that keeps to AXI4 drives it | The sizes 0 to 2 are tried (BAD-01), and the block compares all three bits with 3 |
 | 8 | 3 lines and 3 branches | The loops over the earlier places, for the place 0, in `mc_queue` and `mc_sched` | There is no earlier place, so the body of the loop never runs | The bounds of the loops |
 
-Group 7 is a choice. A test could drive these sizes against the rules of AXI4, and the block would answer SLVERR.
+For group 7 there was a choice. A test could drive these sizes against the rules of AXI4, and the block would answer SLVERR. The maintainer chose to exclude it with the others.
 
 ### The proofs
 
@@ -78,5 +78,4 @@ With the seeds 1 to 6 each run of the extended test matches the first two covers
 | What | How to check it |
 | --- | --- |
 | This sorting, by somebody who did not write the RTL | A review with the [checklists](../ai/REVIEW.md) |
-| The exclusions | The maintainer accepts them, or asks for a test |
 | The builds with the queue depths 4 and 16. They run six simulations each, and their open points are not sorted | The item PAR-01 names what has to run there |

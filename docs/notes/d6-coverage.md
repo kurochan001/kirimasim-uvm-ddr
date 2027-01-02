@@ -233,6 +233,5 @@ Since this record was written, the tests of all sessions have run together throu
 | --- | --- |
 | Nobody has reviewed the covergroups, the assertions, the tests or this record | A review with the [checklists](../ai/REVIEW.md) by another session or a person |
 | Whether a device allows CL 24 with CWL 16, and CL 22 with CWL 18, at one speed. Section 4.3 allows the values. The test takes the limits of DDR4-1600, for which section 5.3 has CL 11 and CWL 9. The codes are those of the DRAM model. Its [review](d4-model.md#not-confirmed) compared them with a public copy of document [2], and this session has not read [2] | The speed bins of document [1], and the mode registers in [2] |
-| Whether the case of LIM-04 that cannot come at the pins may stay without a hit. No decision on it is written down | The maintainer decides, as for the bins above |
 | The tests with other seeds than 1 to 5, and on Linux | The nightly regression and CI |
 | That STAT_REF counts REFRESH commands right in cycles that follow each other rests on a property, not on a simulation | The target `mc_stats` of `dv.py formal` |

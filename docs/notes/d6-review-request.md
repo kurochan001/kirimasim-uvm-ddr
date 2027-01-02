@@ -6,8 +6,8 @@
 
 | | |
 | --- | --- |
-| State to look at | `0ccc249` |
-| What D6 has added | `git diff f0ef327 0ccc249 -- rtl tb regress tests/sims docs/strategy mutants`. 84 of the planted bugs are new |
+| State to look at | `6dcadf2` |
+| What D6 has added | `git diff f0ef327 6dcadf2 -- rtl tb regress tests/sims docs/strategy mutants`, and the lock of the builds in `scripts/sim.py`. 84 of the planted bugs are new |
 | What it is measured against | The [specification](../../vplan/spec.txt), the items of the priorities 2 and 3 in the [item table](../../vplan/ddr_mc_items.xlsx), and D6 in the [plan](../ddr/PLAN.md#what-each-step-has-to-show) |
 | Records of the authors | [Registers](d6-registers.md), [traffic](d6-traffic.md), [coverage](d6-coverage.md), [open points](d6-unreached.md), and the [record of the step](d6.md) |
 | Result | `docs/notes/review-d6.md` and `docs/notes/review-d6.ja.md` |

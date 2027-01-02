@@ -6,8 +6,8 @@
 
 | | |
 | --- | --- |
-| 見る版 | `0ccc249` |
-| D6 で増えたもの | `git diff f0ef327 0ccc249 -- rtl tb regress tests/sims docs/strategy mutants`。埋め込みバグのうち 84 個が新しい |
+| 見る版 | `6dcadf2` |
+| D6 で増えたもの | `git diff f0ef327 6dcadf2 -- rtl tb regress tests/sims docs/strategy mutants` と、`scripts/sim.py` のビルドのロック。埋め込みバグのうち 84 個が新しい |
 | 何と比べるか | [仕様書](../../vplan/spec.txt)、[検証項目表](../../vplan/ddr_mc_items.xlsx)の優先度 2 と 3 の項目、[計画](../ddr/PLAN.ja.md#各段階で示すこと)の D6 |
 | 担当の記録 | [レジスタ](d6-registers.ja.md)、[トラフィック](d6-traffic.ja.md)、[カバレッジ](d6-coverage.ja.md)、[残った点](d6-unreached.ja.md)、[段階の記録](d6.ja.md) |
 | 結果を書く場所 | `docs/notes/review-d6.md` と `docs/notes/review-d6.ja.md` |

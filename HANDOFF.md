@@ -37,7 +37,7 @@ D4 is done. Two sessions that did not see the RTL wrote it: the models of the DR
 
 D5 is done: the environment in `tb/env/`, the C driver in `tb/sw/`, the tests in `tb/tests/` and the top in `tb/top/`. Its sessions may see the RTL, the models and the checker. [tb/sim.toml](tb/sim.toml) had 48 tests at the end of D5, and `python3 scripts/dv.py sim --test t_random --seed 1` runs one. They cover the items of priority 1, and the item table names them. The planted bugs `scb_*`, `top_cke_*` and `driver_cwl_high` try the bench. Codex has [reviewed](docs/notes/review-d5.md) it, with 15 points and no fault of the RTL. All are corrected, the last ones by a session of Codex that did not write the review, and no point is open. The functional regression passed on `de4df7e` with 107 simulations, and all checks passed on macOS ([record](docs/notes/d5-bench.md#functional-regression-on-de4df7e)). All jobs of [CI on `bc769e4`](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52359724992) passed, on Ubuntu too. There the planted bugs took 62 minutes, and 37 in a later run. The check has a limit of 80 and the job one of 90, so since D6 has begun two jobs have shared it, and three since 2027-01-02.
 
-D6 is in work. Since 2027-01-02 every one of the 112 items has a test, a formal target or an accepted review, and all twelve planted bugs of the plan are in `main`. The points of the coverage that stay open are [sorted](docs/notes/d6-unreached.md). Still to do are three nightly runs in a row and the review by another session. The [record](docs/notes/d6.md) has the results, and the [handoff](docs/notes/d6-handoff.md) says what comes next and what waits for the maintainer.
+D6 is in work. Since 2027-01-02 every one of the 112 items has a test, a formal target or an accepted review, and all twelve planted bugs of the plan are in `main`. The points of the coverage that stay open are [sorted](docs/notes/d6-unreached.md), and the maintainer has excluded them. Still to do are three nightly runs in a row and the review by another session. The [record](docs/notes/d6.md) has the results, and the [handoff](docs/notes/d6-handoff.md) says what comes next and what waits for the maintainer.
 
 D0 is done:
 
@@ -77,7 +77,7 @@ The plan had left these points open:
 ## Next work
 
 1. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor the figures `mc_*` in `docs/diagrams/` and their reviews `review-diagrams` and `review-schematics`, nor each other's files. The session of D0 and D1 does neither part of D4.
-2. D6 goes on as its [handoff](docs/notes/d6-handoff.md) says: the nightly regression, the review of its parts, and the decision of the maintainer about the [points that nothing reaches](docs/notes/d6-unreached.md). The session of D2 leads the step, and still reads neither the models nor the checker. kirimasim-unr [works with 0.7.5](docs/notes/kirimasim-0.7.5.md#kirimasim-unr-with-075), except on a block with a failing assertion.
+2. D6 goes on as its [handoff](docs/notes/d6-handoff.md) says: the nightly regression and the review of its parts. The session of D2 leads the step, and still reads neither the models nor the checker. kirimasim-unr [works with 0.7.5](docs/notes/kirimasim-0.7.5.md#kirimasim-unr-with-075), except on a block with a failing assertion.
 
 ## After a change of a Word or Excel file
 

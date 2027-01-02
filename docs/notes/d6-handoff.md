@@ -36,10 +36,15 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 
 ## Waits for the maintainer
 
-| Subject | Question | Recommended |
-| --- | --- | --- |
-| LIM-04 | The item also asks for PRECHARGE to MRS or ZQCL exactly at TRP at the pins. That cannot happen: TRP of the device is 11 or 17 clocks, and two commands of software are a multiple of 4 apart ([record](d6-coverage.md#bins-and-covers-that-cannot-be-reached)) | Leave this case out of the target, as the 50 bins |
-| Points of the code that nothing reaches | May the 170 toggles, three lines, three branches and one cover of the [list](d6-unreached.md#what-cannot-be-reached) be excluded? C-08 and C-09 of the plan ask a person for this | Yes. For group 7, the sizes of 16 bytes and more, a test against the rules of AXI4 is the other choice |
+Nothing now. At the end of D6 the `draft` rows wait for a review.
+
+## Maintainer decisions on 2027-01-02
+
+| Subject | Decision |
+| --- | --- |
+| kirimasim 0.7.6 | Move to it after the parts were joined, and before the review of the coverage. Done |
+| LIM-04 | PRECHARGE to MRS or ZQCL exactly at TRP at the pins is [out of the target](d6.md#coverage-exclusions) |
+| Points of the code that nothing reaches | All eight groups of the [list](d6-unreached.md#what-cannot-be-reached) are out of the target |
 
 ## Maintainer decisions on 2026-12-29
 
