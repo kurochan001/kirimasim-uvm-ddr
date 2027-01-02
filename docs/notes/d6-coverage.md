@@ -227,13 +227,12 @@ Each bug ran with all seeds of the simulation of its item (`scripts/mutate.py`),
 
 ## Not confirmed
 
+Since this record was written, the tests of all sessions have run together through the item table, with coverage, and so have the planted bugs and the formal targets ([results](d6.md#the-regression-after-the-join)).
+
 | What | How to check it |
 | --- | --- |
 | Nobody has reviewed the covergroups, the assertions, the tests or this record | A review with the [checklists](../ai/REVIEW.md) by another session or a person |
-| A whole regression with the corrections after `295b5c8`, above all `e_stat_02` | `python3 scripts/dv.py regress --tag functional --evidence` |
 | Whether a device allows CL 24 with CWL 16, and CL 22 with CWL 18, at one speed. Section 4.3 allows the values. The test takes the limits of DDR4-1600, for which section 5.3 has CL 11 and CWL 9. The codes are those of the DRAM model. Its [review](d4-model.md#not-confirmed) compared them with a public copy of document [2], and this session has not read [2] | The speed bins of document [1], and the mode registers in [2] |
 | Whether the case of LIM-04 that cannot come at the pins may stay without a hit. No decision on it is written down | The maintainer decides, as for the bins above |
 | The tests with other seeds than 1 to 5, and on Linux | The nightly regression and CI |
-| The formal checkers did not run for this record. The properties `ap_due` and `ap_refresh` that the tables name passed in D2 | `python3 tools/local_ci.py --only formal` |
-| The planted bugs of the other steps and sessions did not run with the changed `tb/env/`, but for the two of `t_turn_over_enable` | `python3 tools/local_ci.py --only mutants` |
 | That STAT_REF counts REFRESH commands right in cycles that follow each other rests on a property, not on a simulation | The target `mc_stats` of `dv.py formal` |

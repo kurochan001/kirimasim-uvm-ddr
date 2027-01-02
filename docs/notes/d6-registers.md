@@ -162,12 +162,10 @@ The table has 33 patches, 27 of them new. The column "Seeds" says which seeds we
 
 ## Not confirmed
 
+Since this record was written, the tests of all sessions have run together through the item table, with coverage, and so have the planted bugs and the formal targets ([results](d6.md#the-regression-after-the-join)).
+
 | What | How to check it |
 | --- | --- |
 | The new tests on Linux | CI, once the item table names them |
-| The tests of ORD-05 with QDEPTH 4 and 16. Another session of D6 writes them. `t_full_queue` stands in for them here | Add them to the two test rows of PAR-01, and run these |
-| The new planted bugs by way of the item table. Before the table had the names, they were tried with the tests named directly | The check `mutants`. The table has the names now, so it runs the item of each patch |
 | Goals that fail only rarely. Five seeds do not show them | The nightly regression with new seeds |
 | The measurements of `t_full_start_2400` with a start that is too short. `driver_mistakes` runs at DDR4-1600 only | A run of `t_driver_mistake` with the other speed |
-| The other tests of D5 after the changes of the scoreboard, the base test and the top | The functional regression |
-| The new tests with code coverage switched on | The regression with coverage |

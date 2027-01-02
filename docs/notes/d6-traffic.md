@@ -190,10 +190,11 @@ With these rules in a copy of the table, the runner gave these verdicts. The thr
 
 ## Not confirmed
 
+Since this record was written, the tests of all sessions have run together through the item table, with coverage, and so have the planted bugs and the formal targets ([results](d6.md#the-regression-after-the-join)).
+
 | What | How to check it |
 | --- | --- |
 | The new tests on Linux | CI, once the item table names them |
-| The unit test that asks for a test at the item of each patch. It fails for the 15 patches of AXI-04, AXI-07, AXI-08, AXI-10, AXI-11, BAD-02, CMD-02, ORD-03, ORD-04, PHY-02, PHY-04, PHY-05, REF-03, REF-06 and RND-01 | `python3 -m unittest discover -s tests` after the rows are entered |
 | The processor time of the tests of the second table without other load. The two random tests were to stay under about 60 s, and here they took more | A run on a machine at rest |
 | Goals that fail only rarely. Five seeds do not show them | The nightly regression with new seeds |
 | The first and the last legal value of each limit in `t_any_limits`. The test writes them, and the goal does not read them at the registers | A look at the writes of TIM0 to TIM3 and LAT in the log |
