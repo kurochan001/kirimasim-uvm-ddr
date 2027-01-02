@@ -129,6 +129,7 @@ module tb_ddr_mc;
       force u_dut.u_stats.refresh_count = jump_to;
       force u_dut.u_stats.busy_count = jump_to;
       u_busy_count.wanted = jump_to;
+      probe.counters_to = jump_to; probe.counters_set = 1'b1;          // ddr_mc_port_rules goes on from there
       #1step;
       release u_dut.u_stats.rd_count;
       release u_dut.u_stats.wr_count;
@@ -137,6 +138,7 @@ module tb_ddr_mc;
       release u_dut.u_stats.busy_count;
       $asserton(0, u_dut.u_stats);
       @(posedge clk);
+      probe.counters_set <= 1'b0;
     endtask
   endclass
 

@@ -19,7 +19,10 @@ module ddr_mc_port_rules
   logic [3:0]    ref_debt;
   logic          busy;
   logic [31:0]   count_rd, count_wr, count_act, count_ref;
+  logic          counters_set;                         // the bench has set the counters in this cycle
+  logic [31:0]   counters_to;
   always_ff @(posedge clk) begin
+    counters_set <= probe.counters_set; counters_to <= probe.counters_to;
     p <= probe.now; ref_debt <= probe.ref_debt; busy <= probe.busy;
     count_rd <= stat_rd; count_wr <= stat_wr; count_act <= stat_act; count_ref <= stat_ref;
   end
@@ -283,11 +286,12 @@ module ddr_mc_port_rules
 
   // A command changes its counter at most 3 cycles before or after its own cycle (5.10#7). So in cycle c the counter has every command up to
   // cycle c - 3 and none after c + 3. The clear takes away a number that the ports leave open for these few commands, but it is one number:
-  // `least` and `most` are the ends of the range that it can still have, and each cycle can make the range smaller. An empty one is an error
-  ddr_mc_count_rule u_reads (.clk, .rst_n, .started, .now(reads_now), .clear(clears_counters), .count(count_rd));
-  ddr_mc_count_rule u_writes (.clk, .rst_n, .started, .now(writes_now), .clear(clears_counters), .count(count_wr));
-  ddr_mc_count_rule u_acts (.clk, .rst_n, .started, .now(acts_now), .clear(clears_counters), .count(count_act));
-  ddr_mc_count_rule u_refreshes (.clk, .rst_n, .started, .now(refreshes_now), .clear(clears_counters), .count(count_ref));
+  // `least` and `most` are the ends of the range that it can still have, and each cycle can make the range smaller. An empty one is an error.
+  // When the bench sets the counters (STAT-03), the range starts again from the value that it gives, and not from what the counter shows
+  ddr_mc_count_rule u_reads (.clk, .rst_n, .started, .now(reads_now), .clear(clears_counters), .set(counters_set), .set_to(counters_to), .count(count_rd));
+  ddr_mc_count_rule u_writes (.clk, .rst_n, .started, .now(writes_now), .clear(clears_counters), .set(counters_set), .set_to(counters_to), .count(count_wr));
+  ddr_mc_count_rule u_acts (.clk, .rst_n, .started, .now(acts_now), .clear(clears_counters), .set(counters_set), .set_to(counters_to), .count(count_act));
+  ddr_mc_count_rule u_refreshes (.clk, .rst_n, .started, .now(refreshes_now), .clear(clears_counters), .set(counters_set), .set_to(counters_to), .count(count_ref));
 
   cp_count_reads: cover property (@(posedge clk) started && rst_n && reads_now != 0 ##1 rst_n && reads_now != 0);
   cp_count_writes: cover property (@(posedge clk) started && rst_n && writes_now != 0 ##1 rst_n && writes_now != 0);
@@ -318,42 +322,48 @@ module ddr_mc_count_rule (
   input logic        clk, rst_n, started,
   input logic [2:0]  now,                              // commands in this cycle
   input logic        clear,                            // this edge sets the counter to 0
+  input logic        set,                              // the bench has set the counter to `set_to` in this cycle
+  input logic [31:0] set_to,
   input logic [31:0] count                             // the counter in this cycle
 );
   localparam int NEAR = 3;
-  localparam int FAR = 32'h4000_0000;
 
   int         sent[2*NEAR];                            // all commands up to the end of the last cycles, the latest one first
   int         counted[NEAR];                           // the counter in the last cycles
-  logic [NEAR-1:0] fresh;                              // the counter had just been cleared
+  logic [NEAR-1:0] fresh;                              // the counter had just been cleared or set
   logic       cleared;
+  logic       broken;                                  // the range was empty. It starts again, so that one wrong count gives few messages
   int         least, most, least_next, most_next;
+  int         here_least, here_most;                   // what the cycle that is judged allows by itself
   int         total;                                   // with those of this cycle
 
-  // The cycle that is judged lies NEAR cycles back, so that the commands after it are known
+  // The cycle that is judged lies NEAR cycles back, so that the commands after it are known. Only differences are compared. So the step of the
+  // counter from the largest number to 0 is a step like every other one, whatever number the counter began with
   assign total = sent[0] + int'(now);
   always_comb begin
-    least_next = fresh[NEAR-1] ? -FAR : least;
-    most_next = fresh[NEAR-1] ? FAR : most;
-    if (sent[2*NEAR-1] - counted[NEAR-1] > least_next) least_next = sent[2*NEAR-1] - counted[NEAR-1];
-    if (total - counted[NEAR-1] < most_next) most_next = total - counted[NEAR-1];
+    here_least = sent[2*NEAR-1] - counted[NEAR-1];
+    here_most = total - counted[NEAR-1];
+    least_next = least;
+    most_next = most;
+    if (fresh[NEAR-1] || broken || here_least - least > 0) least_next = here_least;
+    if (fresh[NEAR-1] || broken || here_most - most < 0) most_next = here_most;
   end
 
   always_ff @(posedge clk)
     if (!rst_n) begin
       foreach (sent[k]) sent[k] <= 0;
       foreach (counted[k]) counted[k] <= 0;
-      fresh <= '0; cleared <= 1'b0; least <= 0; most <= 0;
+      fresh <= '0; cleared <= 1'b0; broken <= 1'b0; least <= 0; most <= 0;
     end else if (started) begin
       for (int k = 1; k < 2 * NEAR; k++) sent[k] <= sent[k-1];
       for (int k = 1; k < NEAR; k++) counted[k] <= counted[k-1];
-      sent[0] <= total; counted[0] <= int'(count);
+      sent[0] <= total; counted[0] <= set ? int'(set_to) : int'(count);
       cleared <= clear;
-      fresh <= {fresh[NEAR-2:0], cleared};
-      // After an error the range starts again, so that one wrong count gives few messages
-      least <= least_next <= most_next ? least_next : -FAR; most <= least_next <= most_next ? most_next : FAR;
+      fresh <= {fresh[NEAR-2:0], cleared || set};
+      broken <= most_next - least_next < 0;
+      least <= least_next; most <= most_next;
     end
 
-  ap_count_near: assert property (@(posedge clk) started && rst_n |-> least_next <= most_next)
+  ap_count_near: assert property (@(posedge clk) started && rst_n |-> most_next - least_next >= 0)
     else $error("ap_count_near: the counter differs from the commands by more than those of 3 cycles before and after");
 endmodule

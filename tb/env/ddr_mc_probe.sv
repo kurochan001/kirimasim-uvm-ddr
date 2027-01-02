@@ -9,6 +9,9 @@ interface ddr_mc_probe_if (input logic clk);
   // From inside the block, for the coverage and ddr_mc_port_rules: STATUS.REF_DEBT and STATUS.BUSY. The top module drives them, and X says that no block is there
   logic [3:0]    ref_debt;
   logic          busy;
+  // From the bench to ddr_mc_port_rules: it sets the counters STAT_* to this value in this cycle
+  logic          counters_set = 1'b0;
+  logic [31:0]   counters_to = '0;
 
   clocking cb @(posedge clk);
     default input #1step;

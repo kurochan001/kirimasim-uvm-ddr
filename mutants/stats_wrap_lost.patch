@@ -1,0 +1,25 @@
+What: STAT_REF loses one REFRESH at its largest number, and goes to 0 with the next one
+Block: mc_stats
+Check: STAT-03
+Expects: ap_count_near
+--- a/rtl/mc_stats.sv
++++ b/rtl/mc_stats.sv
+@@ -18,6 +18,9 @@
+   output logic [31:0] busy_count
+ );
+ 
++  logic lost_q;
++  always_ff @(posedge clk) if (!rst_n || refresh) lost_q <= rst_n && refresh_count == 32'hffff_ffff && !lost_q;
++
+   always_ff @(posedge clk) begin
+     if (!rst_n || clear) begin
+       rd_count      <= 32'd0;
+@@ -29,7 +32,7 @@
+       rd_count      <= rd_count + 32'(rd);
+       wr_count      <= wr_count + 32'(wr);
+       act_count     <= act_count + 32'(act);
+-      refresh_count <= refresh_count + 32'(refresh);
++      refresh_count <= refresh_count + 32'(refresh && (refresh_count != 32'hffff_ffff || lost_q));
+       busy_count    <= busy_count + 32'(busy);
+     end
+   end

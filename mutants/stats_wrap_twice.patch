@@ -1,0 +1,15 @@
+What: STAT_RD counts the READ twice that takes it from its largest number to 0
+Block: mc_stats
+Check: STAT-03
+Expects: ap_count_near
+--- a/rtl/mc_stats.sv
++++ b/rtl/mc_stats.sv
+@@ -26,7 +26,7 @@
+       refresh_count <= 32'd0;
+       busy_count    <= 32'd0;
+     end else begin
+-      rd_count      <= rd_count + 32'(rd);
++      rd_count      <= rd_count + 32'(rd) + 32'(rd && rd_count == 32'hffff_ffff);
+       wr_count      <= wr_count + 32'(wr);
+       act_count     <= act_count + 32'(act);
+       refresh_count <= refresh_count + 32'(refresh);
