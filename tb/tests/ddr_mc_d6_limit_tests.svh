@@ -127,6 +127,7 @@ class t_any_limits extends ddr_mc_over_enable_test;
     ddr_mc_list_seq    fill = ddr_mc_list_seq::type_id::create("fill");
     rules_t            kept;
     goals.need("every limit had its first and its last legal value"); goals.need("TWTR_L was met exactly at 15"); goals.need("each limit was met exactly");
+    goals.need("the enable came within a new and greater TRFC of the last REFRESH");
     goals.need("an ACTIVATE came within a new and greater TRFC of a REFRESH"); goals.need("an ACTIVATE came soon after an old and greater TRFC");
     goals.need("a TFAW of 63 was under way when software made it shorter");
     fork follow(); join_none                           // from the start, or it misses what the software writes
@@ -194,6 +195,7 @@ class t_any_limits extends ddr_mc_over_enable_test;
     limits_t        l = now;
     ddr_mc_list_seq few = ddr_mc_list_seq::type_id::create("few");
     bit             refused = 1'b1;
+    int             refreshed, enabled_after;
     disable_block();
     l = setting(0); l.trfc = greater ? 64 : 1023;
     change(l);
@@ -207,10 +209,15 @@ class t_any_limits extends ddr_mc_over_enable_test;
     fork run_axi(few); join_none
     quick_change(R_TIM1, 32'(l.trfc) << 16 | 32'(l.twr) << 8 | 32'(l.trc));
     rules.set_limits(l); now = l;
+    refreshed = last_refresh;
     enable_quickly();
+    while (!ports.enabled) clk_rst.wait_cycles(1);     // the follower sees an access one cycle after it
+    enabled_after = 4 * ports.first - refreshed;
     clk_rst.wait_cycles(20);
     wait_served();
-    `uvm_info("TRFC", $sformatf("%0d clocks after the last REFRESH the first ACTIVATE came, TRFC was %0d and is %0d", over_trfc, greater ? 64 : 1023, l.trfc), UVM_LOW)
+    `uvm_info("TRFC", $sformatf("TRFC was %0d and is %0d. After the last REFRESH the enable came at %0d clocks and the first ACTIVATE at %0d", greater ? 64 : 1023, l.trfc,
+      enabled_after, over_trfc), UVM_LOW)
+    if (greater) goals.hit("the enable came within a new and greater TRFC of the last REFRESH", enabled_after inside {[1:1022]});
     if (greater) goals.hit("an ACTIVATE came within a new and greater TRFC of a REFRESH", over_trfc inside {[64:1022]});
     else         goals.hit("an ACTIVATE came soon after an old and greater TRFC", over_trfc inside {[1023:1200]});
   endtask
