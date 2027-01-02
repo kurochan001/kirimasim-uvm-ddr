@@ -1,0 +1,15 @@
+What: REF_LATE is set again at each interval that ends while the debt is 9
+Block: mc_refresh
+Check: REF-06
+Expects: REF_LATE
+--- a/rtl/mc_refresh.sv
++++ b/rtl/mc_refresh.sv
+@@ -37,7 +37,7 @@
+   assign tick     = counting && count_q == trefi - 13'd1;
+   assign paid     = refresh && debt_q != 4'd0;
+   assign added    = tick && !paid && debt_q != 4'd9;
+-  assign late     = tick && !paid && debt_q == 4'd8;
++  assign late     = tick && !paid && debt_q >= 4'd8;
+   assign urgent   = debt_q > 4'(postpone);
+   assign want     = debt_q != 4'd0 && (urgent || !waiting);
+   assign debt     = debt_q;

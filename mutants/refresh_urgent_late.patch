@@ -1,0 +1,15 @@
+What: The refresh becomes urgent one refresh later than POSTPONE says
+Block: mc_refresh
+Check: REF-03
+Expects: DEBT
+--- a/rtl/mc_refresh.sv
++++ b/rtl/mc_refresh.sv
+@@ -38,7 +38,7 @@
+   assign paid     = refresh && debt_q != 4'd0;
+   assign added    = tick && !paid && debt_q != 4'd9;
+   assign late     = tick && !paid && debt_q == 4'd8;
+-  assign urgent   = debt_q > 4'(postpone);
++  assign urgent   = debt_q > 4'(postpone) + 4'd1;
+   assign want     = debt_q != 4'd0 && (urgent || !waiting);
+   assign debt     = debt_q;
+ 
