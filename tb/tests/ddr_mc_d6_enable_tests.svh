@@ -510,7 +510,8 @@ class t_software_wait extends ddr_mc_step_test;
     goals.hit("a write while a command was under way was refused, for each value of WAIT", refused_early == 6);
   endfunction
 
-  // SW-04. Both checkers leave TRFC out for these two commands. The block sends them, since software alone keeps the limits (5.2#5)
+  // SW-04. Both checkers and ddr_mc_port_rules leave TRFC out for these two commands. The block sends them, since software alone keeps the
+  // limits (5.2#5)
   protected task too_close();
     rules_t    saved[2];
     int        before_, distance;
@@ -518,6 +519,7 @@ class t_software_wait extends ddr_mc_step_test;
     bit [31:0] value;
     clk_rst.wait_cycles(80);
     foreach (saved[at_pins]) begin saved[at_pins] = rules.switches(1'(at_pins)); rules.switch_off(1'(at_pins), rules_t'(1) << TRFC); end
+    cfg.probe.close_refreshes = 1'b1;
     before_ = sent.size(); commands = 0;
     for (int n = 0; n < 2; n++) begin
       raw_access(1'b1, R_SW_CMD, 32'h2_0000, 4'hf, refused, value, 0);
@@ -531,6 +533,7 @@ class t_software_wait extends ddr_mc_step_test;
       goals.hit("two REFRESH commands came closer than TRFC", 4 * distance < device_limits(1600).trfc);
     end
     clk_rst.wait_cycles(80);
+    cfg.probe.close_refreshes = 1'b0;
     foreach (saved[at_pins]) begin
       rules.set_switches(1'(at_pins), saved[at_pins]);
       if (rules.switches(1'(at_pins)) != saved[at_pins]) `uvm_error("SW_RULES", "the rules were not restored")
