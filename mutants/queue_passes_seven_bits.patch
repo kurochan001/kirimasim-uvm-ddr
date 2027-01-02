@@ -1,0 +1,15 @@
+What: The counters of passes have only seven bits and begin again at 0 after 127
+Block: mc_queue
+Check: CMD-04
+Expects: SCB_PASS
+--- a/rtl/mc_queue.sv
++++ b/rtl/mc_queue.sv
+@@ -74,7 +74,7 @@
+             passed_q[8*i +: 8] <= passed_q[8*((i + 1) % QDEPTH) +: 8];
+           end
+         end else if (|pop) begin
+-          passed_q[8*i +: 8] <= passed_q[8*i +: 8] + 8'd1;
++          passed_q[8*i +: 8] <= {1'b0, passed_q[8*i +: 7] + 7'd1};
+         end
+       end
+     end

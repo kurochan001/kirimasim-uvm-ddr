@@ -335,3 +335,94 @@ class t_in_order extends ddr_mc_goal_test;
       goals.hit("a request to an open row stood behind one to a closed row");
   endfunction
 endclass
+
+// CMD-04 with long counts: writes to another row wait while reads of the open rows pass them, until each write has been passed as often as
+// MAX_PASS allows, up to 255 times. t_passes has 40 bursts in its streams and ends at 16 passes or a little more.
+// - The reads begin after the responses of the writes, so they stand behind them in the order of section 5.5. The passes of one direction alone
+//   do not get so far: each direction of the block has room for 16 lines, and a request that waits keeps its place.
+// - A row stays open only while a request to it waits. Older writes to the open rows hold them open, with a long TWR, until the first read is
+//   there. Then TCCD_L leaves the block the time to bring the next read before the bank may close.
+// - In a round with one bank, seven writes wait. They and one read fill the eight places of the queue.
+// - In a round with two banks, six writes lie in both by turns. When one of them has its command, the row of the reads is still open in the
+//   bank of the next one. So that one would be passed again if its count were too small then.
+// The refresh stays away: each round begins with an enable, and the interval is longer than a round.
+class t_most_passes extends ddr_mc_watch_test;
+  protected int    passes[int];                        // by the number of a write that waits
+  protected int    counts[$];                          // of the writes to the other row, when they got their commands
+  protected bit    reading;                            // the responses of the writes have come
+  protected addr_t row;                                // of the reads. That of the writes differs in its highest bit
+
+  `uvm_component_utils(t_most_passes)
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void choose();
+    settings.map_mode = 1;
+    settings.trefi = 6000; settings.postpone = 7;
+  endfunction
+
+  virtual function void look(ddr_mc_ports_t p);
+    foreach (ports.served[n]) begin
+      int number = ports.served[n].request.number;
+      foreach (ports.queue[1][k]) if (ports.served[n].write ? ports.queue[1][k].number < number : reading) begin
+        int waits = ports.queue[1][k].number;
+        passes[waits] = (passes.exists(waits) ? passes[waits] : 0) + 1;
+      end
+      if (!ports.served[n].write) continue;
+      if (reading) counts.push_back(passes.exists(number) ? passes[number] : 0);
+      passes.delete(number);
+    end
+  endfunction
+
+  protected function string goal(bit two_banks, bit longest);
+    return $sformatf("%0s was passed %0s", two_banks ? "each of six writes to two banks" : "each of seven writes to one bank", longest ? "255 times" : "as often as a MAX_PASS of 128 to 254 allows");
+  endfunction
+
+  virtual task body();
+    limits_t l = device_limits(1600);
+    for (int b = 0; b < 2; b++) for (int k = 0; k < 2; k++) goals.need(goal(1'(b), 1'(k)));
+    row = addr_t'($urandom_range(16'h7fff)) << 14;
+    start_dram();
+    disable_block();
+    l.twr = 31; l.trtp = 15; l.tccd_l = 15;
+    write_limits(l);
+    rules.set_limits(l);
+    resume_block();
+    for (int n = 0; n < 4; n++) one_round(1'(n % 2), n < 2 ? 255 : $urandom_range(254, 128));
+  endtask
+
+  protected task one_round(bit two_banks, int most);
+    ddr_mc_list_seq fill = ddr_mc_list_seq::type_id::create("fill"), writes = ddr_mc_list_seq::type_id::create("writes"), reads = ddr_mc_list_seq::type_id::create("reads");
+    int             wait_for = two_banks ? 6 : 7;
+    bit             refused, all = 1'b1;
+    bit [31:0]      value;
+    disable_block();
+    raw_access(1'b1, R_SCHED, 32'(most), 4'hf, refused, value);
+    if (refused) `uvm_error("SCHED_REFUSED", "the block refused MAX_PASS while it is disabled")
+    raw_access(1'b1, R_MAP, 32'(2 << 4) | 32'(two_banks), 4'hf, refused, value);       // map 0: 2 KiB in one bank. Map 1: two banks by turns
+    if (refused) `uvm_error("MAP_REFUSED", "the block refused a new map while it is disabled")
+    resume_block();
+    void'(fill.add(1'b1, 0, row, 256));
+    run_axi(fill);
+    wait_served();
+    for (int k = 0; k < (two_banks ? 6 : 2); k++) void'(writes.add(1'b1, 0, row + addr_t'(16 * k), 1));
+    for (int k = 0; k < wait_for; k++) void'(writes.add(1'b1, 1, row + 32'h2000_0000 + addr_t'(16 * k), 1));
+    run_axi(writes);
+    // Two lines with two beats, so that AXI can bring a request in each cycle. More than may pass, so that some still wait behind the last write
+    for (int k = 0; k < most + 60; k += 2) void'(reads.add(1'b0, 2 + k / 2 % 8, row + addr_t'(16 * (k % 128)) + 8, 2));
+    counts.delete(); reading = 1'b1;
+    run_axi(reads);
+    wait_served();
+    clk_rst.wait_cycles(4);
+    reading = 1'b0;
+    `uvm_info("COUNTS", $sformatf("MAX_PASS %0d, %0d writes to %0s: passed %p", most, wait_for, two_banks ? "two banks" : "one bank", counts), UVM_LOW)
+    if (counts.size() != wait_for) `uvm_error("TARGETS", $sformatf("%0d of %0d writes had their command behind a read", counts.size(), wait_for))
+    foreach (counts[n]) begin
+      all &= counts[n] == most;
+      if (counts[n] > most) `uvm_error("PASSED_TOO_OFTEN", $sformatf("a write was passed %0d times, and MAX_PASS is %0d", counts[n], most))
+    end
+    goals.hit(goal(two_banks, most == 255), all && counts.size() == wait_for);
+  endtask
+endclass

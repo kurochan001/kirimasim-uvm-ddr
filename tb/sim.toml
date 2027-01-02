@@ -516,6 +516,11 @@ build = "ddr_mc"
 kind = "scoreboard"
 
 [[test]]
+name = "t_most_passes"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
 name = "t_write_bytes"
 build = "ddr_mc"
 kind = "scoreboard"

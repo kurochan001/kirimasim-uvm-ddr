@@ -1,0 +1,15 @@
+What: When a request moves to the next place, the highest bit of its counter of passes is lost
+Block: mc_queue
+Check: CMD-04
+Expects: SCB_PASS
+--- a/rtl/mc_queue.sv
++++ b/rtl/mc_queue.sv
+@@ -71,7 +71,7 @@
+         end else if (moves[i]) begin
+           if (i + 1 < QDEPTH) begin
+             entry_q[W*i +: W]  <= entry_q[W*((i + 1) % QDEPTH) +: W];
+-            passed_q[8*i +: 8] <= passed_q[8*((i + 1) % QDEPTH) +: 8];
++            passed_q[8*i +: 8] <= {1'b0, passed_q[8*((i + 1) % QDEPTH) +: 7]};
+           end
+         end else if (|pop) begin
+           passed_q[8*i +: 8] <= passed_q[8*i +: 8] + 8'd1;
