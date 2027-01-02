@@ -2,13 +2,15 @@
 
 [English](tool-gaps.md) · 英語版が正本です。日英が食い違うときは英語版に従います。
 
-確認した版：kirimasim 0.7.5。
+確認した版：kirimasim 0.7.6。
 
 2026-12-22 に [Linux x86-64 用の 0.7.1](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.1)（`e7a1e0c8ec14`）で再確認しました。0.7.0 で失敗した再現例のうち、G8 と G10〜G17 の 9 件が動きました。残る 6 件は、この版でも動きませんでした。G23 は 0.7.1 で新しく見つけました。
 
 2026-12-27 に [Linux x86-64 用の 0.7.4](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.4)（`52b90da9e71d`）で再確認しました。G4、G6、G7、G9、G23 の再現例と、スライスを除く G1 が動きました。失敗するはずの変種は、予想したエッジで失敗しました。G3、G25、G1 のスライスは、今も終了値 2 で、下記の診断が出ます。題材の設計と環境にある回避策は残します。どの版でも動き、変えると回帰の全体をやり直すことになるからです。新しく書くコードでは、これらの書き方をそのまま使えます。
 
-2026-12-29 に [macOS arm64 用の 0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5)（`632a8c0b9fe9`）で再確認しました。G1 のスライスも動きました。G3 と G25 は、今も終了値 2 で、同じ診断が出ます。ほかの再現例は、0.7.4 と同じく動きます。
+2026-12-29 に [macOS arm64 用の 0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5)（`632a8c0b9fe9`）で再確認しました。G1 のスライスも動きました。G3 と G25 は、終了値 2 で、同じ診断が出ました。ほかの再現例は、0.7.4 と同じく動きます。
+
+2027-01-02 に [macOS arm64 用の 0.7.6](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.6)（`52ed108f77e2`）で再確認しました。G3 と G25 も動きました。固定した版のツールでは、この一覧にある kirimasim の不足はもう残っていません。
 
 G2 は macOS 用のアーカイブ、G5 は別の検査器、G18〜G22 は kirimasim-unr、G24 と G26〜G29 はもう 1 つの検査器の制約です。表では[固定版](../../tools.lock.json)での結果と、Issue の状態を分けました。Issue の状態は、kirimasim の #242、#299、#349 が 2026-12-29、kirimasim のほかの Issue が 2026-12-27、残りが 2026-12-23 の時点です。表の後に発見時の症状と回避策を残しています（[計画](../PLAN.ja.md)の原則 6）。ほかのリポジトリへの Issue は保守者の承認後に提出します。
 
@@ -16,7 +18,7 @@ G2 は macOS 用のアーカイブ、G5 は別の検査器、G18〜G22 は kirim
 | --- | --- | --- | --- |
 | G1 DPI-C のオープン配列に渡す動的配列とキュー | kirimasim 0.6.2 | 0.7.4 で動作。配列のスライスは 0.7.5 で動作 | [kirimasim #242](https://github.com/kurochan001/kirimasim/issues/242) 解決済み |
 | G2 macOS 用アーカイブが `svdpi.h` の関数を公開していない | kirimasim 0.6.2 の macOS arm64 用アーカイブ | 0.7.0 で解消 | [kirimasim #289](https://github.com/kurochan001/kirimasim/issues/289) 解決済み |
-| G3 アンパック構造体のキューの配列 | kirimasim 0.7.0 | 未対応 | [kirimasim #299](https://github.com/kurochan001/kirimasim/issues/299) 未解決 |
+| G3 アンパック構造体のキューの配列 | kirimasim 0.7.0 | 0.7.6 で動作 | [kirimasim #299](https://github.com/kurochan001/kirimasim/issues/299) 解決済み |
 | G4 並行アサーションの中の、変数による添字 | kirimasim 0.7.0 | 0.7.4 で動作 | [kirimasim #228](https://github.com/kurochan001/kirimasim/issues/228) 解決済み |
 | G5 コマンドの制限時間を変えられない | kirimasim-formal `5cca453` | 3 秒と 25 秒で固定 | [kirimasim-formal #6](https://github.com/kurochan001/kirimasim-formal/issues/6) 未解決 |
 | G6 並行アサーションの中の関数呼び出し | kirimasim 0.7.0 | 0.7.4 で動作 | [kirimasim #308](https://github.com/kurochan001/kirimasim/issues/308) 解決済み |
@@ -38,7 +40,7 @@ G2 は macOS 用のアーカイブ、G5 は別の検査器、G18〜G22 は kirim
 | G22 証明された点のブロックにある、複数サイクルのアサーション | kirimasim-unr `c29566a` | `UNREACHABLE` だが、候補にならない | [kirimasim-unr #6](https://github.com/kurochan001/kirimasim-unr/issues/6) 未解決 |
 | G23 並行アサーションの中の、アンパック構造体のメンバー | kirimasim 0.7.1 | 0.7.4 で動作 | [kirimasim #345](https://github.com/kurochan001/kirimasim/issues/345) 解決済み |
 | G24 組み合わせ回路での、ベクタの一部への代入 | kirimasim-formal-native `1cecfc1` | 未対応（README に記載あり） | [kirimasim-formal-native #14](https://github.com/kurochan001/kirimasim-formal-native/issues/14) 未解決 |
-| G25 64 ビットを超える乱数変数と `default` の bin | kirimasim 0.7.1 | 未対応 | [kirimasim #349](https://github.com/kurochan001/kirimasim/issues/349) 未解決 |
+| G25 64 ビットを超える乱数変数と `default` の bin | kirimasim 0.7.1 | 0.7.6 で動作 | [kirimasim #349](https://github.com/kurochan001/kirimasim/issues/349) 解決済み |
 | G26 つながないままのインスタンスの出力 | kirimasim-formal-native `1cecfc1` | 未対応（README に記載あり） | [kirimasim-formal-native #16](https://github.com/kurochan001/kirimasim-formal-native/issues/16) 未解決 |
 | G27 複数の信号につないだインスタンスの出力 | kirimasim-formal-native `1cecfc1` | 未対応（README に記載あり） | [kirimasim-formal-native #17](https://github.com/kurochan001/kirimasim-formal-native/issues/17) 未解決 |
 | G28 モジュールの中の `import` と、package の列挙型の値 | kirimasim-formal-native `1cecfc1` | 未対応 | [kirimasim-formal-native #18](https://github.com/kurochan001/kirimasim-formal-native/issues/18) 未解決 |
@@ -74,10 +76,11 @@ G1 と G2 は `python3 docs/notes/m0-probes/run.py --out work/gap-dpi --only dpi
 
 2026-12-19、cmd_dma のテストベンチを書いているときに見つけました。
 
-- 起きること：アンパック構造体のキューを要素に持つ固定長の配列があると、シミュレーションの前に、終了値 2 で止まります。0.7.4 からのメッセージは `unsupported: a fixed-size array of queues of unpacked structures (not implemented yet)` です。0.7.1 までは、構造体の名前だけが出ました。次のものはどれも動きます。その構造体の変数、構造体のキュー 1 つ、`int` のキューの配列、パック構造体のキューの配列、クラスのハンドルのキューの配列です。2026-12-20 にもう一度試しました。固定長の配列の中では、この構造体の動的配列と連想配列も拒否されます。別の構造体のメンバーにした、この構造体のキューも同じです。キューを要素に持つ動的配列と連想配列は動きます。
+- 0.7.6 では再現例が動き、2 つのキューの中身を確かめます。固定長の配列の中の、この構造体の動的配列と連想配列も、別の構造体のメンバーにしたこの構造体のキューも動きます。キュー、要素、取り出す端をそれぞれ誤らせた 3 つの変種は、失敗しました。
+- 0.7.5 までは、アンパック構造体のキューを要素に持つ固定長の配列があると、シミュレーションの前に、終了値 2 で止まりました。0.7.4 からのメッセージは `unsupported: a fixed-size array of queues of unpacked structures (not implemented yet)` です。0.7.1 までは、構造体の名前だけが出ました。その版でも、次のものはどれも動きます。その構造体の変数、構造体のキュー 1 つ、`int` のキューの配列、パック構造体のキューの配列、クラスのハンドルのキューの配列です。2026-12-20 にもう一度試しました。固定長の配列の中では、この構造体の動的配列と連想配列も拒否されました。別の構造体のメンバーにした、この構造体のキューも同じでした。キューを要素に持つ動的配列と連想配列は動きます。
 - 再現例：[array_of_queues.sv](tool-gaps/array_of_queues.sv)。
 - 影響：スコアボードでは、期待するトランザクションのキューをチャネルごとに持つことがよくあります。
-- 回避策：メンバーがすべて整数型なら、パック構造体にします。`tests/sims/dma/tb_dma.sv` ではこうしています。
+- 前の版での回避策：メンバーがすべて整数型なら、パック構造体にします。`tests/sims/dma/tb_dma.sv` ではこうしています。
 
 ## G4 並行アサーションの中の、変数による添字
 
@@ -287,11 +290,11 @@ G1 と G2 は `python3 docs/notes/m0-probes/run.py --out work/gap-dpi --only dpi
 
 2026-12-23、データが 128 ビットのバスのエージェントで見つけました。
 
-- 起きること：クラスに `rand bit [127:0] data` があると、シミュレーションの前に終了値 2 で終わり、`unsupported: rand variable wider than 64 bits (not implemented yet)` を出します。この幅の coverpoint に `default` の bin を書いたときも、同じ種類のメッセージが出ます。
+- 0.7.6 では再現例が動きます。64 回の呼び出しで 128 ビットのすべてが両方の値を取り、100 ビットの変数の一部への制約が守られ、矛盾する制約では `randomize()` が 0 を返しました。ビット 64 だけが 1 の値は、`default` の bin に入ります。範囲、ビットの位置、64 ビットに切った値、矛盾しない制約に変えた変種は、どれも失敗しました。
+- 0.7.5 までは、クラスに `rand bit [127:0] data` があると、シミュレーションの前に終了値 2 で終わり、`unsupported: rand variable wider than 64 bits (not implemented yet)` を出しました。この幅の coverpoint に `default` の bin を書いたときも、同じ種類のメッセージが出ました。
 - 再現例：[wide_random.sv](tool-gaps/wide_random.sv)。
-- その後の確認：0.7.4 は 2026-12-27 に Linux x86-64 で、0.7.5 は 2026-12-29 に macOS arm64 で試しました。どちらも、まだ断られます。
-- 影響：`scripts/new_agent.py` は、64 ビットを超える信号を受け付けません。
-- 回避策：`rand bit [63:0] data[2]` のように、64 ビット以下のワードの乱数の配列にして、ドライバでつなぎます。2026-12-23 に 0.7.1 で試しました。
+- 影響：`scripts/new_agent.py` は、64 ビットを超える信号を受け付けません。スケルトンをそれより広い信号で試した人がいないので、この制限は残します。
+- 前の版での回避策：`rand bit [63:0] data[2]` のように、64 ビット以下のワードの乱数の配列にして、ドライバでつなぎます。2026-12-23 に 0.7.1 で試しました。
 
 ## G26 つながないままのインスタンスの出力
 

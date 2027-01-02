@@ -91,18 +91,11 @@ def new_agent(work: Path) -> list[str]:
 
 
 def gaps(work: Path) -> list[str]:
-    """Check the diagnostics of the remaining gaps and the results of the fixed examples."""
+    """Check the results of the examples. All of them were refused once, the last two up to kirimasim 0.7.5."""
     kirimasim = toolchain.find_kirimasim()
     if kirimasim is None:
         raise NotRun("kirimasim is not found")
     reasons = []
-    for name, message in (
-            ("array_of_queues", "unsupported: a fixed-size array of queues of unpacked structures"),
-            ("wide_random", "unsupported: rand variable wider than 64 bits")):
-        code, log, _ = simulate(work, f"gap_{name}", [f"docs/notes/tool-gaps/{name}.sv"])
-        if code != 2 or message not in log:
-            reasons.append(f"{name}: expected exit code 2 and {message!r}, got exit code {code}")
-
     # G11 needs an actual DPI function now that the member array reaches the call.
     library = work / "libgap"
     toolchain.build_dpi_library(kirimasim, [ROOT / "docs/notes/m0-probes/dpi_arrays/ref.cpp"], library)
@@ -124,7 +117,9 @@ def gaps(work: Path) -> list[str]:
             ("conditional_in_property", "done", ["--code-coverage=branch", f"--coverage={branches}"]),
             ("queue_shuffle", "done 4", ["--seed=1"]),
             ("part_of_member", "flags 59", []),
-            ("mailbox_of_structs", "got 55 3", [])):
+            ("mailbox_of_structs", "got 55 3", []),
+            ("array_of_queues", "b=4", []),
+            ("wide_random", "done", ["--seed=1"])):
         code, log, result = simulate(work, f"gap_{name}", [*options, f"docs/notes/tool-gaps/{name}.sv"])
         if code != 0 or finished(code, result) or log.splitlines().count(expected) != 1:
             reasons.append(f"{name}: expected a normal finish and one line {expected!r}, got exit code {code}")

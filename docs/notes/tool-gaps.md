@@ -2,7 +2,7 @@
 
 [日本語](tool-gaps.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-Checked with: kirimasim 0.7.5.
+Checked with: kirimasim 0.7.6.
 
 On 2026-12-22, the [Linux x86-64 release](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.1) (`e7a1e0c8ec14`) ran nine examples that failed on 0.7.0 (G8 and G10–G17). Six of the gaps found before remained in that release, and G23 was found with it.
 
@@ -10,13 +10,15 @@ On 2026-12-27, the [Linux x86-64 release of 0.7.4](https://github.com/kurochan00
 
 On 2026-12-29, the [macOS arm64 release of 0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5) (`632a8c0b9fe9`) ran the slices of G1 too. G3 and G25 still end with exit code 2 and the same diagnostic, and the other examples run as with 0.7.4.
 
+On 2027-01-02, the [macOS arm64 release of 0.7.6](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.6) (`52ed108f77e2`) ran G3 and G25 too. No gap of kirimasim in this list is left with the pinned tools.
+
 G2 concerns the macOS archive. G5 belongs to a separate checker, G18 to G22 to kirimasim-unr, and G24 and G26 to G29 to the other checker. The table distinguishes the result with the [pinned tools](../../tools.lock.json) from the state of each issue. The states of the issues #242, #299 and #349 of kirimasim are those of 2026-12-29, of its other issues those of 2026-12-27, the others those of 2026-12-23. The original symptoms and workarounds follow the table ([principle 6](../PLAN.md#3-principles)). Filing an issue in another repository requires the maintainer's approval.
 
 | Gap | First seen with | Result with pinned tools | Issue |
 | --- | --- | --- | --- |
 | G1 Dynamic arrays and queues as open arrays of DPI-C | kirimasim 0.6.2 | Runs in 0.7.4, and slices of an array in 0.7.5 | [kirimasim #242](https://github.com/kurochan001/kirimasim/issues/242) closed |
 | G2 The macOS archive does not export the functions of `svdpi.h` | kirimasim 0.6.2, macOS arm64 archive | Fixed in 0.7.0 | [kirimasim #289](https://github.com/kurochan001/kirimasim/issues/289) closed |
-| G3 Arrays of queues of unpacked structures | kirimasim 0.7.0 | Refused | [kirimasim #299](https://github.com/kurochan001/kirimasim/issues/299) open |
+| G3 Arrays of queues of unpacked structures | kirimasim 0.7.0 | Runs in 0.7.6 | [kirimasim #299](https://github.com/kurochan001/kirimasim/issues/299) closed |
 | G4 A variable index inside a concurrent assertion | kirimasim 0.7.0 | Runs in 0.7.4 | [kirimasim #228](https://github.com/kurochan001/kirimasim/issues/228) closed |
 | G5 The time limits of the command line cannot be set | kirimasim-formal `5cca453` | Limits of 3 s and 25 s | [kirimasim-formal #6](https://github.com/kurochan001/kirimasim-formal/issues/6) open |
 | G6 A function call inside a concurrent assertion | kirimasim 0.7.0 | Runs in 0.7.4 | [kirimasim #308](https://github.com/kurochan001/kirimasim/issues/308) closed |
@@ -38,7 +40,7 @@ G2 concerns the macOS archive. G5 belongs to a separate checker, G18 to G22 to k
 | G22 An assertion of several cycles in the block of a proved point | kirimasim-unr `c29566a` | `UNREACHABLE`, but no candidate | [kirimasim-unr #6](https://github.com/kurochan001/kirimasim-unr/issues/6) open |
 | G23 A member of an unpacked structure in a concurrent assertion | kirimasim 0.7.1 | Runs in 0.7.4 | [kirimasim #345](https://github.com/kurochan001/kirimasim/issues/345) closed |
 | G24 An assignment to a part of a vector in combinational logic | kirimasim-formal-native `1cecfc1` | Refused, as its README says | [kirimasim-formal-native #14](https://github.com/kurochan001/kirimasim-formal-native/issues/14) open |
-| G25 A random variable, or a `default` bin, of more than 64 bits | kirimasim 0.7.1 | Refused | [kirimasim #349](https://github.com/kurochan001/kirimasim/issues/349) open |
+| G25 A random variable, or a `default` bin, of more than 64 bits | kirimasim 0.7.1 | Runs in 0.7.6 | [kirimasim #349](https://github.com/kurochan001/kirimasim/issues/349) closed |
 | G26 An open output of an instance | kirimasim-formal-native `1cecfc1` | Refused, as its README says | [kirimasim-formal-native #16](https://github.com/kurochan001/kirimasim-formal-native/issues/16) open |
 | G27 An output of an instance connected to several signals | kirimasim-formal-native `1cecfc1` | Refused, as its README says | [kirimasim-formal-native #17](https://github.com/kurochan001/kirimasim-formal-native/issues/17) open |
 | G28 `import` inside a module, and an enumeration value of a package | kirimasim-formal-native `1cecfc1` | Refused | [kirimasim-formal-native #18](https://github.com/kurochan001/kirimasim-formal-native/issues/18) open |
@@ -74,10 +76,11 @@ Found on 2026-12-19, in the [trials of M0](m0-probes.md#dpi-c-with-open-arrays).
 
 Found on 2026-12-19, while the testbench of cmd_dma was written.
 
-- What happens: a fixed-size array whose elements are queues of an unpacked structure stops the run before simulation, with exit code 2 and, from 0.7.4 on, `unsupported: a fixed-size array of queues of unpacked structures (not implemented yet)`. Up to 0.7.1 the message named only the structure. Each of these works: a variable of the structure, one queue of it, an array of queues of `int`, an array of queues of a packed structure, and an array of queues of class handles. Tried on 2026-12-20, and again with 0.7.4 on 2026-12-27: dynamic and associative arrays of the structure are refused inside a fixed-size array too, and so is a queue of the structure as a member of another structure. A dynamic or associative array of such queues works.
+- In 0.7.6 the example runs, and checks the contents of both queues. So do a dynamic and an associative array of the structure inside a fixed-size array, and a queue of it as a member of another structure. Three variants with a wrong queue, a wrong element and the wrong end of the queue failed.
+- Up to 0.7.5 a fixed-size array whose elements are queues of an unpacked structure stopped the run before simulation, with exit code 2 and, from 0.7.4 on, `unsupported: a fixed-size array of queues of unpacked structures (not implemented yet)`. Up to 0.7.1 the message named only the structure. Each of these works: a variable of the structure, one queue of it, an array of queues of `int`, an array of queues of a packed structure, and an array of queues of class handles. Tried on 2026-12-20, and again with 0.7.4 on 2026-12-27: dynamic and associative arrays of the structure are refused inside a fixed-size array too, and so is a queue of the structure as a member of another structure. A dynamic or associative array of such queues works.
 - Reproduction: [array_of_queues.sv](tool-gaps/array_of_queues.sv).
 - Effect: a scoreboard often keeps one queue of expected transactions for each channel.
-- Workaround: a packed structure, where every member is integral. `tests/sims/dma/tb_dma.sv` does so.
+- Workaround for versions before: a packed structure, where every member is integral. `tests/sims/dma/tb_dma.sv` does so.
 
 ## G4 A variable index inside a concurrent assertion
 
@@ -287,11 +290,11 @@ Found on 2026-12-23, with the register block of a [second design](m9-second-desi
 
 Found on 2026-12-23, with an agent for a bus with 128 bits of data.
 
-- What happens: a class with `rand bit [127:0] data` ends the run before simulation, with exit code 2 and `unsupported: rand variable wider than 64 bits (not implemented yet)`. A `default` bin of a coverpoint of this width gives a message of the same kind.
+- In 0.7.6 the example runs. Every bit of 128 took both values in 64 calls, a constraint on a part of a variable of 100 bits held, and a contradiction made `randomize()` return 0. A value with only its bit 64 set is in the `default` bin. Variants with another bound, another part, a value cut to 64 bits and no contradiction failed.
+- Up to 0.7.5 a class with `rand bit [127:0] data` ended the run before simulation, with exit code 2 and `unsupported: rand variable wider than 64 bits (not implemented yet)`. A `default` bin of a coverpoint of this width gives a message of the same kind.
 - Reproduction: [wide_random.sv](tool-gaps/wide_random.sv).
-- In 0.7.4, tried on 2026-12-27 on Linux x86-64, and in 0.7.5, tried on 2026-12-29 on macOS arm64, both are still refused.
-- Effect: `scripts/new_agent.py` takes no signal of more than 64 bits.
-- Workaround: an array of random words of up to 64 bits, such as `rand bit [63:0] data[2]`, which the driver puts together. Tried on 2026-12-23 with 0.7.1.
+- Effect: `scripts/new_agent.py` takes no signal of more than 64 bits. That stays, because nobody has tried its skeleton with a wider one.
+- Workaround for versions before: an array of random words of up to 64 bits, such as `rand bit [63:0] data[2]`, which the driver puts together. Tried on 2026-12-23 with 0.7.1.
 
 ## G26 An open output of an instance
 
