@@ -296,7 +296,7 @@ module ddr_mc_port_rules
   // 64 or more (4.3), and a counter that takes longer than that would mix the two up. Section 5.7 is up to software for its own commands (5.2#5),
   // and to a DRAM in reset or without CKE a test may send any code. Such a command is under way until it stands at the PHY interface, and only
   // then the block takes the next one, which stands there after the edge of its write: 2 cycles later at the earliest (5.2#3, 5.2#4)
-  int  since_refresh;                                  // cycles, up to 16. 0: there was none
+  int  since_refresh;                                  // cycles, and 17 stands for every longer time. 0: there was none
   bit  ran_since;                                      // the DRAM has run since that REFRESH
   wire runs = p.phy_reset_n === 1'b1 && p.phy_cke === 1'b1;
   always_ff @(posedge clk)
@@ -305,7 +305,7 @@ module ddr_mc_port_rules
     end else if (refreshes_now != 0) begin
       since_refresh <= 1; ran_since <= runs;
     end else begin
-      if (since_refresh != 0 && since_refresh < 16) since_refresh <= since_refresh + 1;
+      if (since_refresh != 0 && since_refresh < 17) since_refresh <= since_refresh + 1;
       ran_since <= ran_since && runs;
     end
   ap_refreshes_apart: assert property (@(posedge clk) started && rst_n && refreshes_now != 0 && since_refresh != 0 |-> since_refresh >= (ran_since && runs ? 16 : 2))
