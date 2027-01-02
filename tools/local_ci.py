@@ -5,8 +5,8 @@
     python3 tools/local_ci.py                      what can run here
     python3 tools/local_ci.py --strict             a check that was not run counts as a failure
     python3 tools/local_ci.py --only docs tests    some of the checks
-    python3 tools/local_ci.py --only mutants --part 1/2
-                                                   half of the planted bugs, as CI shares them between two jobs
+    python3 tools/local_ci.py --only mutants --part 1/3
+                                                   a third of the planted bugs, as CI shares them between three jobs
 
 project.toml says which rules of the repository hold (scripts/project.py). A rule that it switches off is
 shown as off. A check that finds nothing to look at is shown as none: that is normal in a new project, and

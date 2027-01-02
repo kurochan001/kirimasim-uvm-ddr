@@ -561,7 +561,7 @@ Each file of `mutants/` is a patch with one bug ([mutant](../GLOSSARY.md#mutant)
 | `MISSED` | The simulation passed, did not compile, or failed for another reason. The exit code is 1 |
 | `NOT RUN` | With `--tests` alone: the simulation could not start, for example because a test has another name |
 
-`--only irq_early wr_half_rate` runs these mutants alone. `--part 1/2` runs the first of two parts, so that two machines can share the work, as the two jobs of `ci.yml` do. A sign-off needs one run with all of them.
+`--only irq_early wr_half_rate` runs these mutants alone. `--part 1/3` runs the first of three parts, so that three machines can share the work, as three jobs of `ci.yml` do. A sign-off needs one run with all of them.
 
 Do the formal properties find the bugs of their blocks?
 

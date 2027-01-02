@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-26]
-        part: [checks, mutants-1, mutants-2]   # the planted bugs in two parts, because they take the longest
+        part: [checks, mutants-1, mutants-2, mutants-3]   # the planted bugs in three parts, because they take the longest
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.part != 'checks' && 90 || 40 }}
     env:
@@ -84,7 +84,7 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           case "$PART" in
-            mutants-*) python3 tools/local_ci.py --strict --only mutants --part "${PART#mutants-}/2" ;;
+            mutants-*) python3 tools/local_ci.py --strict --only mutants --part "${PART#mutants-}/3" ;;
             checks) python3 tools/local_ci.py --strict --only licence content generated items docs tests assess sims smoke trials init ;;
             *) echo "no such part: $PART"; exit 1 ;;
           esac
