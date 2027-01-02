@@ -1,0 +1,15 @@
+What: A read of 256 beats that begins in the upper half of a line asks for 128 lines, and not for 129
+Block: mc_axi
+Check: RND-01
+Expects: AXI4_MGR_STUCK
+--- a/rtl/mc_axi.sv
++++ b/rtl/mc_axi.sv
+@@ -147,7 +147,7 @@
+ 
+   // Lines of a burst: the beats and the half line before the first one, rounded up. A refused burst has no request.
+   sync_fifo #(.WIDTH(37), .DEPTH(8)) u_cut (
+-    .clk, .rst_n, .clear(1'b0), .push(ar && !rd_error), .wdata({rb_new, araddr[29:4], 8'((10'(arlen) + 10'(araddr[3]) + 10'd2) >> 1)}),
++    .clk, .rst_n, .clear(1'b0), .push(ar && !rd_error), .wdata({rb_new, araddr[29:4], 8'((10'(arlen) + 10'(araddr[3] && arlen != 8'd255) + 10'd2) >> 1)}),
+     .pop(cut_next), .rdata({cut_out, cut_line_out, cut_left_out}), .count(cut_count), .empty(cut_empty), .full(cut_full)
+   );
+   assign cut_next = !cut_empty && (!cut_q || rd_go && cut_left_q == 8'd1);

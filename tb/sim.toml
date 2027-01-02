@@ -545,6 +545,16 @@ name = "t_lost_refreshes"
 build = "ddr_mc"
 kind = "scoreboard"
 
+[[test]]
+name = "t_random_device"
+build = "ddr_mc"
+kind = "scoreboard"
+
+[[test]]
+name = "t_random_sizes"
+build = "ddr_mc"
+kind = "scoreboard"
+
 # mc_refresh alone, where a test can choose the cycle in which a refresh is retired
 [[build]]
 name = "refresh_alone"
