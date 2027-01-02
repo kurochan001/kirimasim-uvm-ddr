@@ -118,7 +118,8 @@ class t_lost_refreshes extends ddr_mc_watch_test;
     limits_t   l = device_limits(1600), slow = l;
     bit        refused, late;
     bit [31:0] value;
-    int        debt, cycles_long = (LONG_TRFC + 3) / 4, from, rounds = 0, ends;
+    bit        together;
+    int        debt, cycles_long = (LONG_TRFC + 3) / 4, from, rounds = 0, met = 0, ends;
     ddr_mc_list_seq first = ddr_mc_list_seq::type_id::create("first"), last = ddr_mc_list_seq::type_id::create("last");
     ddr_mc_mirror   mirror = new;
     goals.need("an interval ended while the debt was 9"); goals.need("REF_LATE stayed 0 after the clear while the debt stayed 9"); goals.need("REF_LATE came again after the debt had fallen");
@@ -133,6 +134,7 @@ class t_lost_refreshes extends ddr_mc_watch_test;
     if (refused) `uvm_error("REFRESH_REFUSED", "the block refused an interval of 64 cycles while it is disabled")
     clear_late();
     enable_block();
+    while (!ports.enabled) clk_rst.wait_cycles(1);     // the follower sees an access one cycle after it
     from = ports.first;
     while (ports.cycle < from + 40 * INTERVAL) begin
       int refreshes_then = ports.refreshes, sent_at;
@@ -142,7 +144,12 @@ class t_lost_refreshes extends ddr_mc_watch_test;
       until_cycle(sent_at + 80);
       read_status(debt, late);
       if (debt < 9) continue;                          // the debt still grows
-      if (!late) `uvm_error("REF_LATE", $sformatf("the debt became 9 after a REFRESH, and REF_LATE is 0 in cycle %0d", ports.cycle))
+      // The REFRESH retires its refresh in its cycle or up to 3 cycles before. When an interval ends on that edge, the debt stays 9 and does not
+      // become 9 again. The ports do not show the edge, so with an interval that ends in these cycles both answers are right
+      together = (sent_at - from) % INTERVAL <= 3;
+      if (together) met++;
+      if (!late && !together)
+        `uvm_error("REF_LATE", $sformatf("the debt became 9 again %0d cycles after a REFRESH, and REF_LATE is 0 in cycle %0d", INTERVAL - (sent_at - from) % INTERVAL, ports.cycle))
       goals.hit("REF_LATE came again after the debt had fallen", rounds > 0 && late);
       rounds++;
       clear_late();
@@ -154,7 +161,7 @@ class t_lost_refreshes extends ddr_mc_watch_test;
       goals.hit("an interval ended while the debt was 9", (ports.cycle - from) / INTERVAL > ends);
       goals.hit("REF_LATE stayed 0 after the clear while the debt stayed 9", !late);
     end
-    `uvm_info("LOST", $sformatf("%0d cycles, %0d REFRESH commands, and the debt became 9 again and again, %0d times", ports.cycle - from, ports.sent, rounds), UVM_LOW)
+    `uvm_info("LOST", $sformatf("%0d cycles, %0d REFRESH commands, and a debt of 9 after %0d of them, %0d with the end of an interval at the REFRESH", ports.cycle - from, ports.sent, rounds, met), UVM_LOW)
     disable_block();
     write_limits(l);
     raw_access(1'b1, R_REFRESH, 32'h7_0618, 4'hf, refused, value);
