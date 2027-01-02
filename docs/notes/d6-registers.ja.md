@@ -15,7 +15,7 @@
 | テスト | 項目 | 内容 |
 | --- | --- | --- |
 | `t_access_cycle` | APB-02 | 書き込みはアクセスの次のサイクルから効き、読み出しはアクセスのサイクルの値を返す。最後のエッジがリセットのエッジと重なった書き込みは、何も変えない |
-| `t_set_and_clear` | ACC-01 | INT_STATUS の各ビットと、VALID、OVERFLOW について、1 の書き込みを、ビットを立てる事象に対してずらす |
+| `t_set_and_clear` | ACC-01 | INT_STATUS の各ビットについて、1 の書き込みを、ビットを立てる事象に対してずらす。REF_LATE は、2027-01-02 の[カバレッジのレビュー](d6-unreached.ja.md#cover)まで抜けていた |
 | `t_reserved_bits` | ACC-02 | 全レジスタの予約ビットに 1 を書く |
 | `t_refused_settings` | ACC-03 | 有効な間と BUSY の間に設定を書く。正しい値と一緒に、1 つのフィールドだけ誤った値も書く。何も変わらない |
 | `t_no_action` | ACC-04 | SW_CMD、STAT_CLEAR、INT_STATUS、ERR_INFO への拒否された書き込みは、何の動作も起こさない |
@@ -116,6 +116,7 @@
 | --- | --- | --- | --- | --- |
 | `regs_clear_wins` | ACC-01 | `t_set_and_clear` | 1〜5 のすべて | REG_VALUE |
 | `regs_idle_clear_wins` | ACC-01 | `t_set_and_clear` | 1〜5 のすべて | REG_VALUE |
+| `regs_late_clear_wins`、2027-01-02 から | ACC-01 | `t_set_and_clear` | 1 | REG_VALUE |
 | `regs_write_beats_reset` | APB-02 | `t_access_cycle` | 1、2 | REG_VALUE |
 | `regs_debt_late` | APB-02 | `t_access_cycle` | 1、2 | DEBT_CYCLE |
 | `regs_reserved_refused` | ACC-02 | `t_reserved_bits` | 1、2 | REG_REFUSED |

@@ -15,7 +15,7 @@ A test ends with an error when one of its goals did not happen. The goals are th
 | Test | Items | What it does |
 | --- | --- | --- |
 | `t_access_cycle` | APB-02 | Writes take effect in the cycle after the access, reads show the cycle of the access, and a write whose last edge is a reset edge does nothing |
-| `t_set_and_clear` | ACC-01 | Steps a write of 1 over the event that sets each bit of INT_STATUS and the bits VALID and OVERFLOW |
+| `t_set_and_clear` | ACC-01 | Steps a write of 1 over the event that sets each bit of INT_STATUS. REF_LATE was missing until the [review of the coverage](d6-unreached.md#the-covers) on 2027-01-02 |
 | `t_reserved_bits` | ACC-02 | Writes 1 to the reserved bits of every register |
 | `t_refused_settings` | ACC-03 | Writes the settings while the block is enabled or busy, and one field with a wrong value beside right ones. Nothing changes |
 | `t_no_action` | ACC-04 | Refused writes to SW_CMD, STAT_CLEAR, INT_STATUS and ERR_INFO have no action |
@@ -116,6 +116,7 @@ Each new check has a planted bug that it finds. The table names the IDs of the t
 | --- | --- | --- | --- | --- |
 | `regs_clear_wins` | ACC-01 | `t_set_and_clear` | 1 to 5, all | REG_VALUE |
 | `regs_idle_clear_wins` | ACC-01 | `t_set_and_clear` | 1 to 5, all | REG_VALUE |
+| `regs_late_clear_wins`, since 2027-01-02 | ACC-01 | `t_set_and_clear` | 1 | REG_VALUE |
 | `regs_write_beats_reset` | APB-02 | `t_access_cycle` | 1, 2 | REG_VALUE |
 | `regs_debt_late` | APB-02 | `t_access_cycle` | 1, 2 | DEBT_CYCLE |
 | `regs_reserved_refused` | ACC-02 | `t_reserved_bits` | 1, 2 | REG_REFUSED |

@@ -264,11 +264,13 @@ class t_set_and_clear extends ddr_mc_step_test;
   endfunction
 
   virtual task body();
-    goals.need("AXI_ERR was set and cleared in one cycle, by a read and by a write"); goals.need("IDLE was set and cleared in one cycle");
-    goals.need("both bits were cleared in each cycle from 3 before to 3 after the event"); goals.need("a write of 0 met both bits at 1");
+    goals.need("AXI_ERR was set and cleared in one cycle, by a read and by a write"); goals.need("IDLE was set and cleared in one cycle"); goals.need("REF_LATE was set and cleared in one cycle");
+    goals.need("the three bits were cleared in each cycle from 3 before to 3 after the event"); goals.need("a write of 0 met the three bits at 1");
     fork watch_cycles(); join_none
     start_dram();
-    step_error(); step_idle();
+    step_error(); step_idle(); step_late();
+    goals.hit("the three bits were cleared in each cycle from 3 before to 3 after the event", steps_done == 28);
+    goals.hit("a write of 0 met the three bits at 1", kept == 3'b111);
   endtask
 
   // `by`: the cycles from the one in which the block has set the bit to the write of 1
@@ -332,8 +334,49 @@ class t_set_and_clear extends ddr_mc_step_test;
       if (got == 0) same = 1'b1;
     end
     goals.hit("IDLE was set and cleared in one cycle", same);
-    goals.hit("both bits were cleared in each cycle from 3 before to 3 after the event", steps_done == 21);
-    goals.hit("a write of 0 met both bits at 1", kept == 3'b101);
+  endtask
+
+  // A REFRESH takes 256 cycles here, and one or two intervals end in this time. So the debt grows to 9, each REFRESH takes it to 8, and the
+  // next end of an interval sets the bit again (5.8#9). At most one interval is lost between two REFRESH commands. The block is disabled at the start
+  protected task step_late();
+    limits_t   l = device_limits(settings.speed), slow = l;
+    int        interval = $urandom_range(170, 140), lead = 3;
+    bit        same;
+    bit [31:0] refresh_then = env.scoreboard.register_value(R_REFRESH);
+    slow.trfc = 1023;
+    write_limits(slow);
+    expect_write(R_REFRESH, 32'h7_0000 | 32'(interval), 1'b0, "a short interval");
+    expect_write(R_INT_ENABLE, 32'h2, 1'b0, "INT_ENABLE");
+    expect_write(R_INT_STATUS, 32'h7, 1'b0, "INT_STATUS");
+    enable_block();
+    clk_rst.wait_cycles(1);
+    for (int n = 0; n < longest_wait && irq_rose < enabled_at; n++) clk_rst.wait_cycles(1);
+    steps.shuffle();
+    foreach (steps[n]) begin
+      int got = 99;
+      for (int tries = 0; tries < 4 * TRIES && got != steps[n]; tries++) begin
+        int sent = command_at[ddr_pkg::REFRESH], sets;                // `sets`: the last cycle of the interval with the REFRESH
+        expect_write(R_INT_STATUS, 32'h7, 1'b0, "INT_STATUS");
+        for (int w = 0; w < longest_wait && command_at[ddr_pkg::REFRESH] == sent; w++) clk_rst.wait_cycles(1);
+        sent = command_at[ddr_pkg::REFRESH];
+        sets = enabled_at + ((sent - enabled_at) / interval + 1) * interval;
+        // A REFRESH is retired up to 3 cycles before it is at the pins (5.8#2), and that has to be in this interval, too
+        if ((sent - enabled_at) % interval < 4 || sets - sent < 20) begin clk_rst.wait_cycles(interval); continue; end
+        access_after(sets + steps[n] - cycle - lead, R_INT_STATUS, 32'h2);
+        clk_rst.wait_cycles(1);
+        got = accessed - sets;
+        lead += got - steps[n];
+        clk_rst.wait_cycles(4);
+        judge_bit(3'b010, got, "the debt that becomes 9 again");
+        if (irq_rose != sets + 1) `uvm_error("REF_LATE", $sformatf("irq rose in cycle %0d, and the interval ended in cycle %0d", irq_rose, sets))
+      end
+      if (got == steps[n]) steps_done++;
+      if (got == 0) same = 1'b1;
+    end
+    goals.hit("REF_LATE was set and cleared in one cycle", same);
+    disable_block();
+    write_limits(l);
+    expect_write(R_REFRESH, refresh_then, 1'b0, "the interval of before");
   endtask
 endclass
 
