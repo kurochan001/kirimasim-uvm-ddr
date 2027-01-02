@@ -53,7 +53,7 @@ The runner `evidence.py` judges the coverage of all runs of a regression. A cove
 | --- | --- |
 | `t_limit_phases`, `t_limit_phases_2400` | Change the limits until each row of section 5.7 was met exactly with each remainder by 4 and from each phase, by a command that no other row held back. Then each row is met at the limit, one above, two or three above, and further away |
 | `t_pin_limits`, `t_pin_limits_2400` | Traffic with the limits of the device until each of them was met exactly at the pins |
-| `t_latencies` | Starts the DRAM four times, with CL and CWL of 9 to 12, and sends traffic with odd limits |
+| `t_latencies` | Starts the DRAM four times, with CL and CWL of 9 to 12, and sends traffic with odd limits. Then it starts it with CL 24 and CWL 16, and with CL 22 and CWL 18 |
 | `t_refresh_states` | Reads, writes and both to one bank, with a POSTPONE of 6 and 7, until a refresh went at a debt of 7 and of 8. At the end the debt grows to 8 without traffic, because two intervals of the block end within one TRFC |
 | `t_reset_outputs` | Resets the block while an output has another value than after a reset, until this was so for each of 13 outputs |
 | `t_unwritten_line` | Reads eight lines that nobody has written, between other bursts |
@@ -77,14 +77,18 @@ A test takes its goals from the counts of the covergroups, and works until they 
 - No test writes a mode register after step 6 of the start (Q-23). For PRECHARGE to "MRS, ZQCL" the software sends ZQCL.
 - STAT-02: the first version of `ap_refreshes_apart` asked for 16 cycles in every case, and failed in `t_software`. That test sends REFRESH codes without a wait to a DRAM in reset, which 5.2#5 allows. So the assertion was wrong, and not the design.
 - STAT-02: the first version of `cp_count_refreshes` counted every distance from 16 cycles on. A trial with `ddr_mc_port_rules` alone sent two REFRESH commands. With 15 cycles between them the assertion fails, 16 hit the cover, and 17 and 64 do not. 16 cycles with CKE at 0 in between do not hit it either. The covers for READ, WRITE and ACTIVATE are hit by two cycles that follow each other, and not by two with a cycle between them.
+- STAT-02: `t_count_wrap` (STAT-03) sets the counters to FFFF_FFFE, and `ap_count_near` took this jump for a wrong count. The bench now tells the rule the value, and the rule goes on from there. It uses the value that the bench gives, and not the one that the counter shows. It compares differences only, so the step from FFFF_FFFF to 0 is judged like every other one.
+- STAT-02: `ap_refreshes_apart` also failed in `t_software_wait` (SW-04), which sends two REFRESH commands with WAIT 0 on purpose. Software alone keeps section 5.7 for its commands (5.2#5), and the block only for its own ones (5.7#1). So the test bends the rule, and the exception belongs to it. The table below has it.
+- PHY-06: the data of a READ with CL 24 begins 6 cycles after the cycle of the command, and that of a WRITE with CWL 16 begins 4 cycles after it. No run of the regression had these two distances before.
 - At the end of each test the covergroups are checked themselves. The number of exact distances of each row has to be that of `ddr_rules`, which finds them in another way (`DISTANCES`). And no burst and no request may be left open (`COVERAGE_OPEN`). The first comparison found an error of the new code: it counted a PRECHARGE of all banks when no bank was open, which counts as none (5.7#22).
 
-### Two rules that a test needs to bend
+### Three rules that a test needs to bend
 
 | Test | What | Why | What still checks the rule there |
 | --- | --- | --- | --- |
 | `t_unwritten_line` | The assertions of `axi4_if` are off, and the monitor counts `AXI4_UNKNOWN` as information. This holds only in the cycles in which RVALID is 1 and RDATA has an X, 16 beats in a run | The agents take every X on RDATA for an error, and RST-04 asks for this X | `ap_controls_known` looks at all outputs that the item names, in every cycle. The scoreboard compares RID, RRESP and RLAST of each beat. The next cycle has all checks again |
 | `t_refresh_states` | The DRAM has an interval of 160 cycles. In the last part the block has one of 70 | A debt of 8 without traffic needs a TRFC that is longer than an interval of the block. The first part has 160 for both | Nothing is off. `ddr_rules` judges the block by its own interval at the PHY interface, and by that of the DRAM at the pins. The DRAM gets a REFRESH every 142 cycles or more often |
+| `t_software_wait` | While the test sends its two close REFRESH commands, `ap_refreshes_apart` asks for 2 cycles and not for 16. This holds only when both are commands of software. The test switches it on and off beside the same exception of `ddr_rules` | SW-04 asks for two REFRESH commands closer than TRFC | The 2 cycles of 5.2#3 and 5.2#4 are judged. A REFRESH of the block itself needs its 16 cycles also then |
 
 An earlier version of `t_refresh_states` gave the checker at the pins an interval three times as long in all parts. The version of this table does not change the checker.
 
@@ -106,7 +110,7 @@ Two items asked for a case that is no bin and cannot come either. The maintainer
 
 | Item | Case | Reason | What shows the case in its place |
 | --- | --- | --- | --- |
-| STAT-02 | REFRESH commands in cycles that follow each other | With a DRAM that runs, two of them are at least 16 cycles apart, because TRFC is 64 or more (4.3#23, 5.7#21). To a DRAM in reset software may send them faster (5.2#5), but its next command stands at least 2 cycles after the last one (5.2#3, 5.2#4) | `ap_refreshes_apart` states both distances and holds in every test. `cp_count_refreshes` matches two REFRESH commands exactly 16 cycles apart, the nearest case with a DRAM that runs, and `ap_count_near` judges the counter there. That the counter would also count two in a row is the property `ap_refresh` of [mc_stats.sv](../../rtl/mc_stats.sv), which has no assumption about the distance |
+| STAT-02 | REFRESH commands in cycles that follow each other | With a DRAM that runs, two of them are at least 16 cycles apart, because TRFC is 64 or more (4.3#23, 5.7#21). Software may send them faster (5.2#5), to a DRAM in reset or in the test of SW-04, but its next command stands at least 2 cycles after the last one (5.2#3, 5.2#4) | `ap_refreshes_apart` states both distances and holds in every test. `cp_count_refreshes` matches two REFRESH commands exactly 16 cycles apart, the nearest case with a DRAM that runs, and `ap_count_near` judges the counter there. That the counter would also count two in a row is the property `ap_refresh` of [mc_stats.sv](../../rtl/mc_stats.sv), which has no assumption about the distance |
 | LIM-04 | TRP before MRS or ZQCL met exactly at the pins | The TRP of the device is 11 or 17, and two commands of software are a multiple of 4 apart | `ddr_rules_limits` of [D4](d4-rules.md#tests), as for LIM-05 in D5 |
 
 ## The correction of t_turn_over_enable
@@ -165,9 +169,32 @@ On 2027-01-02, with the corrections, on `main` at `6fb8604`. The machine was bus
 
 Each run of `t_refresh_states` had 34 pairs of REFRESH commands exactly 16 cycles apart. The seeds 1 and 2 of these tests alone hit every bin of PHY-06, LIM-08 and LIM-09.
 
+### With the tests of the registers
+
+The regression on `295b5c8` was the first one with the tests of [the registers](d6-registers.md) and these assertions together. 166 of its 169 test jobs and 18 of the 19 rows with `evidence.py` passed. `t_count_wrap`, `t_software_wait`, `t_software_close` and the row of STAT-02 failed, for the two reasons that the choices name. After the corrections, on 2027-01-02:
+
+| Test | Seeds | Result |
+| --- | --- | --- |
+| `t_count_wrap`, `t_software_wait`, `t_software`, `t_counters`, `t_count_and_clear`, `t_refresh_states` | 1 to 3 | Pass |
+| `t_access_cycle`, `t_set_and_clear`, `t_reserved_bits`, `t_refused_settings`, `t_no_action`, `t_log_kept`, `t_log_same_cycle`, `t_idle_and_enable`, `t_late_address`, `t_end_of_work`, `t_slow_manager`, `t_reset_during`, `t_full_start_1600`, `t_full_start_2400`, `t_full_queue` | 2 | Pass |
+| `t_latencies` with the two new starts | 1 to 3 | Pass, 17 to 23 s |
+
+Two trials drove the assertions alone:
+
+- `ap_count_near`, with a counter that is set to FFFF_FFFE, 7FFF_FFFE, 8000_0000, 0 or 1234_5678. One of the first four commands after that is not counted, or counted twice. Each of the 40 cases gives one error. So does a counter that does not take the value, and a jump that nobody tells the rule. A right counter passes up to 3 cycles after the command, and fails from 4 on.
+- `ap_refreshes_apart`, with two REFRESH commands. With the exception, a distance of 1 cycle fails for software, and 2 and 15 pass. For the block 2 and 15 fail, and 16 passes. Without the exception 15 fails.
+
+The new starts of `t_latencies` reach three toggles of [mc_dfi.sv](../../rtl/mc_dfi.sv) that no run of the regression had. The numbers are the rises with seed 1, and the falls are the same:
+
+| Signal | Four starts | Six starts |
+| --- | --- | --- |
+| `wr_new[3]` | 0 | 94 |
+| `rd_new[5]` | 0 | 53 |
+| `rd_valid_q[5]` | 0 | 53 |
+
 ## Planted bugs
 
-Each bug ran with all seeds of the simulation of its item (`scripts/mutate.py`), on a copy of the item table that has the tests of this record. All 17 are detected, and the expected message was among the reports of the run. `sched_column_not_last`, `sched_refresh_last_phase` and `top_postpone_six` are no faults of the design. They keep to the specification, and show that a test ends with an error when its goal does not happen.
+Each bug ran with all seeds of the simulation of its item (`scripts/mutate.py`), on a copy of the item table that has the tests of this record. All 22 are detected, and the expected message was among the reports of the run. `sched_column_not_last`, `sched_refresh_last_phase` and `top_postpone_six` are no faults of the design. They keep to the specification, and show that a test ends with an error when its goal does not happen.
 
 | Bug | What it does | Item and test | Expected message |
 | --- | --- | --- | --- |
@@ -187,9 +214,14 @@ Each bug ran with all seeds of the simulation of its item (`scripts/mutate.py`),
 | `top_reads_counted_late` | STAT_RD counts a READ five cycles late | STAT-01, `t_counters` | `ap_count_near` |
 | `axi_ninth_read`, `axi_ninth_write` | The block takes a ninth burst | AXI-05, `t_axi_rules` | `ap_eight_reads`, `ap_eight_writes` |
 | `sched_row_in_vain` | The scheduler closes the row of a request before its READ or WRITE | CMD-01, `t_banks` | `ap_no_row_in_vain` |
+| `stats_wrap_lost` | STAT_REF loses one REFRESH at its largest number | STAT-03, `t_count_wrap` | `ap_count_near` |
+| `stats_wrap_twice` | STAT_RD counts the READ twice that takes it to 0 | STAT-03, `t_count_wrap` | `ap_count_near` |
+| `init_refresh_twice` | A REFRESH of software with WAIT 0 goes out in two cycles that follow each other | SW-04, `t_software_wait` | `ap_refreshes_apart` |
+| `dfi_far_read_early` | The data of a READ that begins 6 cycles after the command is taken a cycle early | PHY-06, `t_latencies` | `SCB_DATA` |
+| `dfi_far_write_early` | The data of a WRITE that begins 4 cycles after the command is sent a cycle early | PHY-06, `t_latencies` | `SCB_DATA` |
 
 - EN-06, AXI-09, CMD-03, REF-04 and STAT-02 have a row with `evidence.py` alone, which needs a whole regression. So the bugs of their assertions name another item, whose simulation shows them. `scripts/mutate.py` now leaves the rows with `evidence.py` out, because they fail for the good design too.
-- All 17 ran again after the join, with the RTL and the bench of that state.
+- The first 17 ran again after the join, with the RTL and the bench of that state. The last five came with the corrections after the regression. `limits_trfc_short` and `top_reads_counted_late` ran once more with them, and are detected by the same messages.
 - One more bug was tried and dropped. It took the last first command instead of the one whose limit ends last. `t_limit_phases` did not find it, because limits change only at rest, so both are the same command. `cov_groups_swapped` took its place.
 - The covergroups themselves have no bug for each bin. `DISTANCES` checks the rows of LIM-08 and LIM-09, and `COVERAGE_OPEN` the requests behind EN-09, ORD-07, CMD-07 and REF-09.
 
@@ -198,9 +230,9 @@ Each bug ran with all seeds of the simulation of its item (`scripts/mutate.py`),
 | What | How to check it |
 | --- | --- |
 | Nobody has reviewed the covergroups, the assertions, the tests or this record | A review with the [checklists](../ai/REVIEW.md) by another session or a person |
-| A whole regression after the join, with every row of `evidence.py`, above all `e_stat_02` | `python3 scripts/dv.py regress --tag functional --evidence` once the rows are in the workbook |
+| A whole regression with the corrections after `295b5c8`, above all `e_stat_02` | `python3 scripts/dv.py regress --tag functional --evidence` |
+| Whether a device allows CL 24 with CWL 16, and CL 22 with CWL 18, at one speed. Section 4.3 allows the values. The test takes the limits of DDR4-1600, for which section 5.3 has CL 11 and CWL 9. The codes are those of the DRAM model. Its [review](d4-model.md#not-confirmed) compared them with a public copy of document [2], and this session has not read [2] | The speed bins of document [1], and the mode registers in [2] |
 | Whether the case of LIM-04 that cannot come at the pins may stay without a hit. No decision on it is written down | The maintainer decides, as for the bins above |
-| The rows of the 20 items are not in the workbook yet. Until then ten parts of `tests/test_mutate.py` fail, one for each planted bug whose item has no test in the table. With the rows in a copy the test passes | `python3 scripts/dv.py vplan check` and `python3 -m unittest discover -s tests` after the rows are in |
 | The tests with other seeds than 1 to 5, and on Linux | The nightly regression and CI |
 | The formal checkers did not run for this record. The properties `ap_due` and `ap_refresh` that the tables name passed in D2 | `python3 tools/local_ci.py --only formal` |
 | The planted bugs of the other steps and sessions did not run with the changed `tb/env/`, but for the two of `t_turn_over_enable` | `python3 tools/local_ci.py --only mutants` |
