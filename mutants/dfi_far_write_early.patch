@@ -1,0 +1,15 @@
+What: The block sends the data of a WRITE one cycle early when it begins 4 cycles after the command
+Block: mc_dfi
+Check: PHY-06
+Expects: SCB_DATA
+--- a/rtl/mc_dfi.sv
++++ b/rtl/mc_dfi.sv
+@@ -125,7 +125,7 @@
+ 
+   assign wr_start   = 5'(col_phase) + cwl;
+   assign rd_start   = 5'(col_phase) + cl;
+-  assign wr_new     = col && col_write ? AHEAD'(1) << (wr_start[4:2] - 3'd1) : '0;
++  assign wr_new     = col && col_write ? AHEAD'(1) << (wr_start[4:2] - (wr_start[4:2] == 3'd4 ? 3'd2 : 3'd1)) : '0;
+   assign rd_new     = col && !col_write ? AHEAD'(1) << (rd_start[4:2] - 3'd1) : '0;
+   assign fetch      = wr_valid_q[0];
+   assign fetch_slot = wr_slot_q[0];

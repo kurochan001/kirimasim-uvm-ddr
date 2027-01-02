@@ -310,10 +310,11 @@ class t_limit_phases_2400 extends t_limit_phases;
   endfunction
 endclass
 
-// PHY-06: CL and CWL with each remainder by 4. The DRAM starts again for each of them, because no mode register changes after step 6 of the
-// start (Q-23).
+// PHY-06: CL and CWL with each remainder by 4, and two starts with high values (4.3 has CL up to 24 and CWL up to 20). The DRAM starts again for
+// each of them, because no mode register changes after step 6 of the start (Q-23).
 class t_latencies extends ddr_mc_base_test;
   protected ddr_mc_mode_sw platform;
+  protected bit [3:0]      reads, writes;              // the phases in which a READ and a WRITE stood since the last start
 
   `uvm_component_utils(t_latencies)
 
@@ -329,28 +330,56 @@ class t_latencies extends ddr_mc_base_test;
   virtual task body();
     int first = $urandom_range(3);
     goals.need("a READ and a WRITE stood in each phase with each remainder of CL and of CWL");
+    goals.need("a READ stood in each phase with CL 24, and a WRITE with CWL 16");
+    goals.need("a READ stood in each phase with CL 22, and a WRITE with CWL 18");
     if (!$cast(platform, env.sw)) `uvm_fatal("CFG", "the C driver has not the platform of this test")
-    for (int k = 0; k < 4; k++) begin
+    fork watch_phases(); join_none
+    for (int k = 0; k < 4; k++) start_and_run(9 + (first + k) % 4, 9 + (first + k) % 4, k > 0);
+    goals.hit("a READ and a WRITE stood in each phase with each remainder of CL and of CWL", env.coverage.cg_phy_06.x_phase.get_inst_coverage() == 100.0);
+    // Now the data of a READ begins up to 6 cycles after the cycle of the command, and that of a WRITE 4 or 5 cycles after it
+    start_and_run(24, 16, 1'b1);
+    goals.hit("a READ stood in each phase with CL 24, and a WRITE with CWL 16", reads == '1 && writes == '1);
+    start_and_run(22, 18, 1'b1);
+    goals.hit("a READ stood in each phase with CL 22, and a WRITE with CWL 18", reads == '1 && writes == '1);
+  endtask
+
+  protected task start_and_run(int cl, int cwl, bit again);
+    if (again) disable_block();
+    set_latency(cl, cwl);
+    start_dram();
+    reads = '0; writes = '0;
+    for (int round = 0; round < 8 && (round == 0 || reads != '1 || writes != '1); round++) begin
       ddr_mc_traffic_seq traffic = ddr_mc_traffic_seq::type_id::create("traffic");
-      if (k > 0) disable_block();
-      set_latency(9 + (first + k) % 4);
-      start_dram();
       traffic.spread(2, 4, 4);
       traffic.patch_bytes = 64; traffic.count = 120; traffic.longest = 4; traffic.singles = 50; traffic.longs = 0; traffic.late_address = 0; traffic.late_data = 0;
       run_axi(traffic);
       wait_served();
     end
-    goals.hit("a READ and a WRITE stood in each phase with each remainder of CL and of CWL", env.coverage.cg_phy_06.x_phase.get_inst_coverage() == 100.0);
   endtask
 
-  // The codes of [2] for 9 to 12 are 0 to 3, in the bits 6 to 4 and 2 of MR0 and in the bits 5 to 3 of MR2. Odd distances move the commands
-  // through all phases
-  protected function void set_latency(int clocks);
+  protected task watch_phases();
+    forever begin
+      @(cfg.probe.cb);
+      if (cfg.probe.cb.now.phy_cs_n !== 4'hf)
+        for (int phase = 0; phase < 4; phase++) begin
+          command_t c = command_in(cfg.probe.cb.now, phase);
+          if (c.kind == ddr_pkg::READ) reads[phase] = 1'b1;
+          if (c.kind == ddr_pkg::WRITE) writes[phase] = 1'b1;
+        end
+    end
+  endtask
+
+  // The codes of [2], in the bits 12, 6 to 4 and 2 of MR0 and in the bits 5 to 3 of MR2. The DRAM model has them too, and a wrong one here gives wrong
+  // data. Odd distances move the commands through all phases
+  protected function void set_latency(int cl, int cwl);
     settings_t of_device = phy_settings(1600);
     limits_t   l = device_limits(1600);
-    bit [1:0]  code = 2'(clocks - 9);
-    l.cl = clocks; l.cwl = clocks; l.trtw = 7; l.tccd_l = 5; l.trrd_s = 5; l.trrd_l = 7; l.trp = 13; l.twtr_s = 3; l.twtr_l = 7;
-    platform.set_start(l, of_device.mode[0] & ~14'h0074 | 14'(code[1]) << 4 | 14'(code[0]) << 2, of_device.mode[2] & ~14'h0038 | 14'(code) << 3, rules);
+    bit [4:0]  read_code = cl <= 16 ? 5'(cl - 9) : cl == 22 ? 5'd10 : 5'd11;
+    bit [2:0]  write_code = cwl <= 12 ? 3'(cwl - 9) : 3'(cwl / 2 - 3);
+    if (!(cl inside {[9:16], 22, 24}) || !(cwl inside {[9:12], 14, 16, 18, 20})) `uvm_fatal("LATENCY", "the test has no code for this latency")
+    l.cl = cl; l.cwl = cwl; l.trtw = cl - cwl + 7; l.tccd_l = 5; l.trrd_s = 5; l.trrd_l = 7; l.trp = 13; l.twtr_s = 3; l.twtr_l = 7;
+    platform.set_start(l, of_device.mode[0] & ~14'h1074 | 14'(read_code[4]) << 12 | 14'(read_code[3:1]) << 4 | 14'(read_code[0]) << 2,
+      of_device.mode[2] & ~14'h0038 | 14'(write_code) << 3, rules);
   endfunction
 endclass
 
