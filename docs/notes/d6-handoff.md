@@ -31,7 +31,7 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 
 1. Another look at the findings 6 to 9 of the [review](review-d6-rtl.md#third-look-at-lim-07-and-cmd-06). They are corrected since 2027-01-02, in `tests/sims/limit_covers.py`, `tests/sims/mc/tb_mc_limit_covers.sv` and `tests/sims/sims_ddr_mc.py`. Codex has been asked.
 2. Switch the nightly regression on, with the repository variable `NIGHTLY` at `on`, and let three runs in a row pass with new seeds on an unchanged RTL (T-28).
-3. Have another session review the parts of D6, and the [sorting of the open points](d6-unreached.md). The sessions of the bench have reviewed nothing of each other.
+3. Have another session review the parts of D6, and the [sorting of the open points](d6-unreached.md). The [request](d6-review-request.md) is written. The sessions of the bench have reviewed nothing of each other.
 4. Stop, and report to the maintainer, who then looks at all `draft` rows. D7 needs a go of its own.
 
 ## Waits for the maintainer
