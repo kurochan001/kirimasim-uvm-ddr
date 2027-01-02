@@ -184,7 +184,7 @@ With these rules in a copy of the table, the runner gave these verdicts. The thr
 ## What the tests found
 
 - No fault of the block, of the models or of the checkers.
-- Two tests of the registers session fail since the assertions of the coverage session are in the same tree, without the tests of this session too. `t_software_wait` sends two REFRESH commands closer than TRFC on purpose, and `ap_refreshes_apart` reports them. `t_count_wrap` sets the counters to FFFF_FFFE, and `ap_count_near` reports the jump. In both the test does what its item asks. This session has changed neither.
+- Two tests of the registers session fail since the assertions of the coverage session are in the same tree, without the tests of this session too. `t_software_wait` sends two REFRESH commands closer than TRFC on purpose, and `ap_refreshes_apart` reports them. `t_count_wrap` sets the counters to FFFF_FFFE, and `ap_count_near` reports the jump. In both the test does what its item asks. This session has changed neither. The coverage session has corrected both assertions since ([record](d6-coverage.md)).
 - The limits of section 7.2 were not compared by a tool, see [above](#the-limits-of-performance).
 - LIM-06 asked to enable the block within the new TRFC also after a smaller one. By 5.1#8 that cannot happen. The maintainer has decided the row, and the test does what it says: with TRFC from 64 to 1023 the enable came 76 clocks after the last REFRESH and the first ACTIVATE after 92. From 1023 to 64 these are 1,036 and 1,052 clocks.
 

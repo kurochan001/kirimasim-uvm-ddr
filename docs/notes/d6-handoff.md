@@ -2,54 +2,46 @@
 
 [日本語](d6-handoff.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-29 · From the Claude Code session that wrote D2 and D3 and leads D6. The maintainer asked for this handoff, because the account of that session is close to its usage limit.
+2027-01-02 · From the Claude Code session that wrote D2 and D3 and leads D6. The first version of this handoff is of 2026-12-29. The maintainer let D6 go on on 2027-01-02.
 
 The rules are in [AGENTS.md](../../AGENTS.md), and the state of the whole project is in [HANDOFF.md](../../HANDOFF.md). The step D6 has its go. It is not done.
 
 ## State
 
-| What | Where |
-| --- | --- |
-| Finished and joined | `main`. It was pushed only after every check of `tools/local_ci.py` had passed on macOS, except `unr` and `init`, which have nothing to check. That is no pass for these two |
-| Tests of traffic, order, limits, refresh and performance | The local branch `d6-traffic` (`51ed51a`). Not finished, not pushed |
-| Covergroups and assertions | The local branch `d6-coverage` (`baa96ec`). Nearly finished, not pushed |
-| What the two sessions left | `work/d6/traffic-handoff.md` and `work/d6/coverage-handoff.md`, on this machine only. They have the state of each item, the results of the planted bugs and the next steps |
-| Rows for the item table | `work/d6/traffic-items.toml`, `work/d6/coverage-items.toml`, also on this machine only |
+Every part is joined in `main`. The sessions of the bench have finished, and their local branches are not needed any more.
 
-Both branches begin at `fe77539`, which has the same files as `7a70b82`. All sessions have stopped, and nothing runs in the background.
+| Part | Record | State |
+| --- | --- | --- |
+| Registers, enable, start, parameters: 24 items | [d6-registers](d6-registers.md) | Joined on 2026-12-29 |
+| Traffic, order, limits, refresh, performance: 23 items | [d6-traffic](d6-traffic.md) | Joined on 2027-01-02 |
+| Covergroups and assertions: 20 items | [d6-coverage](d6-coverage.md) | Joined on 2027-01-02 |
+| Formal properties: 6 items | [d6](d6.md#items-that-rest-on-a-formal-target) | All passed on 2026-12-29 |
+| PORT-01, CLK-01 | [d6](d6.md#review-results-on-2026-12-29) | The maintainer accepted both |
 
-## The 112 items
-
-| Priority | Items | With a test in `main` | Accepted by review | Open |
+| Priority | Items | With a test | Accepted by review | Open |
 | --- | --- | --- | --- | --- |
 | 1 | 33 | 33 | 0 | 0 |
-| 2 and 3 | 79 | 34 | 2 | 43 |
+| 2 and 3 | 79 | 77 | 2 | 0 |
 
-Of the 43 open items, 23 belong to `d6-traffic` and 20 to `d6-coverage`. The count of 67 items with a test describes what is in `main`. The regression after integration is still pending.
-
-| Part | State |
-| --- | --- |
-| Registers, enable, start, parameters: 24 items | In `main`, with [18 new tests](d6-registers.md). The seeds 1 to 5 pass, and 33 planted bugs are found |
-| Formal properties: 6 items | In `main`. [All pass](d6.md#items-that-rest-on-a-formal-target) |
-| `d6-traffic`: 23 items, and a stronger test of ORD-02 | 20 of the 23 have a test that passes. REF-03 and REF-06 have a test that has not run to its end. RND-01 is not written |
-| `d6-coverage`: 20 items | 19 are shown. STAT-02 failed in the regression because its assertion was too strict. The assertion was corrected. The cover still counts long gaps as 16 cycles. The full regression is due after the correction |
-| PORT-01, CLK-01 | The maintainer [accepted both](d6.md#review-results-on-2026-12-29) on 2026-12-29 |
+An item with a test has not passed for that reason alone. The [record](d6.md#the-regression-after-the-join) has the results of the whole regression.
 
 No test of D6 has found a fault in the function of the RTL. One error message was corrected: a wrong `QDEPTH` now gives one error in place of 40.
 
 ## Next work
 
-1. Done on 2027-01-02, and waits for another look: correct the findings 6 to 9 of the [review](review-d6-rtl.md#third-look-at-lim-07-and-cmd-06). Codex found no discrepancy left in the covers of the limits, but four faults in the simulation `mc_limit_covers`, which checks them. It misses a wrong phase when two phases count equally often, it never tries sums that the registers cannot give, and it can report an error on correct covers in two cases. The files are `tests/sims/limit_covers.py`, `tests/sims/mc/tb_mc_limit_covers.sv` and `tests/sims/sims_ddr_mc.py`. Then ask for another look.
-2. Correct the STAT-02 cover in `d6-coverage` as described below. Then join the branch with `git cherry-pick fe77539..d6-coverage`. `tb/sim.toml` and `tb/tests/ddr_mc_test_pkg.sv` conflict, because each session added its block at the end. Keep both.
-3. Finish `d6-traffic` in the order of its handoff: the two refresh tests, their planted bugs, RND-01, the record. Then join it in the same way. It also conflicts with `d6-coverage` in `tb/env/ddr_mc_env.svh` and `tb/env/ddr_mc_env_pkg.sv`.
-4. Enter the rows, with Excel closed: `python3 work/d6/enter_items.py work/d6/coverage-items.toml`, then what [HANDOFF.md](../../HANDOFF.md#after-a-change-of-a-word-or-excel-file) names. The same with `traffic-items.toml`. It has been tried with both files on a copy of the workbook. ORD-02 keeps its row. `tests/test_mutate.py` fails until the rows are there.
-5. Add `t_same_lines`, the test of ORD-05, to the two rows of PAR-01 with the depths 4 and 16.
-6. Run the regression on the joined state: `python3 scripts/dv.py regress --tag functional --evidence --jobs 4`. Look at `e_stat_02` first.
-7. Three jobs of CI share the planted bugs since 2027-01-02. Look at their time. Before D6 went on, the two jobs took 14 and 26 minutes on Ubuntu with 202 bugs. `main` has 242 now, and the branches add 30. The check has a limit of 80 minutes.
-8. Review the coverage (T-25), and write down what cannot be reached (T-27).
-9. Switch the nightly regression on, with the repository variable `NIGHTLY` at `on`, and let three runs in a row pass with new seeds on an unchanged RTL (T-28).
-10. Have another session review the parts of D6. The sessions of the bench have reviewed nothing of each other.
-11. Stop, and report to the maintainer. D7 needs a go of its own.
+1. Another look at the findings 6 to 9 of the [review](review-d6-rtl.md#third-look-at-lim-07-and-cmd-06). They are corrected since 2027-01-02, in `tests/sims/limit_covers.py`, `tests/sims/mc/tb_mc_limit_covers.sv` and `tests/sims/sims_ddr_mc.py`. Codex has been asked.
+2. Move to kirimasim 0.7.6, which the maintainer has approved. Two gaps that `tests/sims/gaps` expects are gone in it, so these expectations change in a commit of their own. Then run everything again.
+3. Look at the time of the three jobs of CI that share the planted bugs. The check has a limit of 80 minutes.
+4. Review the coverage (T-25), and write down what cannot be reached (T-27). For some points of the RTL there is no proof yet.
+5. Switch the nightly regression on, with the repository variable `NIGHTLY` at `on`, and let three runs in a row pass with new seeds on an unchanged RTL (T-28).
+6. Have another session review the parts of D6. The sessions of the bench have reviewed nothing of each other.
+7. Stop, and report to the maintainer, who then looks at all `draft` rows. D7 needs a go of its own.
+
+## Waits for the maintainer
+
+| Subject | Question | Recommended |
+| --- | --- | --- |
+| LIM-04 | The item also asks for PRECHARGE to MRS or ZQCL exactly at TRP at the pins. That cannot happen: TRP of the device is 11 or 17 clocks, and two commands of software are a multiple of 4 apart ([record](d6-coverage.md#bins-and-covers-that-cannot-be-reached)) | Leave this case out of the target, as the 50 bins |
 
 ## Maintainer decisions on 2026-12-29
 
@@ -62,15 +54,9 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 | kirimasim-unr | Filed [issue #9](https://github.com/kurochan001/kirimasim-unr/issues/9) with a reproducer for `REPLAY_FAILED` and results for kirimasim 0.7.4 and 0.7.5 |
 | Changed rows | The maintainer will review all `draft` rows together at the end of D6. This includes STAT-02 and LIM-06 in the [item table](../../vplan/ddr_mc_items.xlsx) at `d3dbdb9` |
 
-## Checks before integration
-
-- STAT-02. In `tb/env/ddr_mc_port_rules.sv` at `baa96ec`, `since_refresh` stops at 16. With the DRAM running, an isolated test of `cp_count_refreshes` counted gaps of 16, 17 and 64 cycles. Raising the cap to 17 in a copy kept only the 16-cycle hit. A gap of 15 still failed `ap_refreshes_apart`. Keep the cover comparison at 16 and check `e_stat_02` again in step 6.
-- RTL session. The [width warnings](d6.md#width-warnings) in `mc_limits` are gone since 2027-01-02.
-- On a copy of the updated workbook, importing both sets of proposed rows kept the wording of STAT-02 and LIM-06. The three simulation items still missing from those files are REF-03, REF-06 and RND-01. Add their rows after step 3.
-
 ## Who may correct what
 
-- The session that wrote the RTL reads neither the models nor the checker ([rules](../../AGENTS.md#who-may-see-what)), nor `mutants/phy_activate_early.patch` of `d6-coverage`, which shows code of a model.
+- The session that wrote the RTL reads neither the models nor the checker ([rules](../../AGENTS.md#who-may-see-what)), nor `mutants/phy_activate_early.patch`, which shows code of a model.
 - A session of the bench may read everything, but does not correct the RTL, the models or the checker. It writes a finding with a small reproduction.
 - The full checks and the pushes to `main` were left to the Claude Code session. Another session pushes when the maintainer tells it so.
 
@@ -85,7 +71,6 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 
 | What | How to check it |
 | --- | --- |
-| `9d58f73` on macOS in CI. The job `checks` never began, because GitHub had no machine for it. The five other jobs passed, and all checks passed on a Mac by hand | The next run of CI on `main` |
-| The new tests on Linux | The same run |
-| The older tests after the changes of the two branches in `tb/env/` | Step 6 above |
+| The tests that joined on 2027-01-02, on Linux | The next run of CI on `main` |
+| Whether a real device allows the pairs of CL and CWL that `t_latencies` uses, 24 with 16 and 22 with 18, at one speed | Compare them with the public documents that section 5.3 of the specification names |
 | The covers of the limits in kirimasim-formal-native. In its time it reaches all but the four of `TRFC`, which kirimasim-formal alone reaches | More time for `mc_limits` in [blocks.toml](../strategy/blocks.toml) |

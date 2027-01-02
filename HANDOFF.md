@@ -18,7 +18,7 @@ On 2026-12-30 the [native pin changed](docs/notes/native-597689a.md). Both check
 | D3 | The agent `axi4_mgr` | Done | [Record](docs/notes/d3-axi4-mgr.md), [review](docs/notes/review-d3.md) |
 | D4 | The models of the DRAM and the PHY, the checker `ddr_rules` | Done | [Models](docs/notes/d4-model.md), [checker](docs/notes/d4-rules.md), [review](docs/notes/review-d4.md) |
 | D5 | The UVM bench, the C driver, 48 tests for the 33 items of priority 1 and four of priority 2 | Done | [Record](docs/notes/d5-bench.md), [review](docs/notes/review-d5.md) |
-| D6 | Coverage and random traffic | In work since 2026-12-29, handed over | [Handoff](docs/notes/d6-handoff.md), [record](docs/notes/d6.md), [review](docs/notes/review-d6-rtl.md) |
+| D6 | Coverage and random traffic | In work since 2026-12-29 | [Handoff](docs/notes/d6-handoff.md), [record](docs/notes/d6.md), [review](docs/notes/review-d6-rtl.md) |
 | D7 to D10 | The slot, the chip top, LiteDRAM, the sign-off | Not begun. Each needs a go | [Steps of the plan](docs/ddr/PLAN.md#steps) |
 
 On 2026-12-27 the maintainer took the recommended answer to each of the eight [questions of the plan](docs/ddr/PLAN.md#questions-and-answers) and gave the go for the steps D0 and D1, and later that day for D2, D3 and D4. On 2026-12-28 the maintainer gave the go for D5, before the acceptance of D2 to D4. On 2026-12-29 the maintainer decided that D2, D3 and D4 are done, and later that day D5, and gave the go for the move to kirimasim 0.7.5, and in the afternoon for D6. The steps D7 to D10 each need a go of their own. On 2026-12-28 the maintainer took the recommended answers to the points 19 and 20 of the review of D2, and approved in advance the choices that the session of D2 recommends while it goes on by itself.
@@ -37,7 +37,7 @@ D4 is done. Two sessions that did not see the RTL wrote it: the models of the DR
 
 D5 is done: the environment in `tb/env/`, the C driver in `tb/sw/`, the tests in `tb/tests/` and the top in `tb/top/`. Its sessions may see the RTL, the models and the checker. [tb/sim.toml](tb/sim.toml) had 48 tests at the end of D5, and `python3 scripts/dv.py sim --test t_random --seed 1` runs one. They cover the items of priority 1, and the item table names them. The planted bugs `scb_*`, `top_cke_*` and `driver_cwl_high` try the bench. Codex has [reviewed](docs/notes/review-d5.md) it, with 15 points and no fault of the RTL. All are corrected, the last ones by a session of Codex that did not write the review, and no point is open. The functional regression passed on `de4df7e` with 107 simulations, and all checks passed on macOS ([record](docs/notes/d5-bench.md#functional-regression-on-de4df7e)). All jobs of [CI on `bc769e4`](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52359724992) passed, on Ubuntu too. There the planted bugs took 62 minutes, and 37 in a later run. The check has a limit of 80 and the job one of 90, so since D6 has begun two jobs have shared it, and three since 2027-01-02.
 
-D6 is in work. In `main` are the tests of 24 items for the registers, the enable, the start and the parameters ([record](docs/notes/d6-registers.md)), six items that rest on a formal target, and eleven of the twelve planted bugs of the plan. The [handoff](docs/notes/d6-handoff.md) says what the two local branches hold, what comes next, and what waits for the maintainer.
+D6 is in work. Since 2027-01-02 every one of the 112 items has a test, a formal target or an accepted review, and all twelve planted bugs of the plan are in `main`. Still to do are the review of the coverage, three nightly runs in a row and the review by another session. The [record](docs/notes/d6.md) has the results, and the [handoff](docs/notes/d6-handoff.md) says what comes next and what waits for the maintainer.
 
 D0 is done:
 
@@ -77,7 +77,7 @@ The plan had left these points open:
 ## Next work
 
 1. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor the figures `mc_*` in `docs/diagrams/` and their reviews `review-diagrams` and `review-schematics`, nor each other's files. The session of D0 and D1 does neither part of D4.
-2. D6 goes on as its [handoff](docs/notes/d6-handoff.md) says: 45 of the 112 items have no test in `main` yet, and two local branches hold most of these tests. D6 has the tests of the 75 items of the priorities 2 and 3, the goals of coverage, more planted bugs and the nightly regression. The sessions of the bench write the tests. The session of D2 leads the step, and still reads neither the models nor the checker. kirimasim-unr [works with 0.7.5](docs/notes/kirimasim-0.7.5.md#kirimasim-unr-with-075), except on a block with a failing assertion.
+2. D6 goes on as its [handoff](docs/notes/d6-handoff.md) says: the move to kirimasim 0.7.6, the review of the coverage, the nightly regression and the review of its parts. The session of D2 leads the step, and still reads neither the models nor the checker. kirimasim-unr [works with 0.7.5](docs/notes/kirimasim-0.7.5.md#kirimasim-unr-with-075), except on a block with a failing assertion.
 
 ## After a change of a Word or Excel file
 
