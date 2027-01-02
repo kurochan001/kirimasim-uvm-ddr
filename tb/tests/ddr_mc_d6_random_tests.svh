@@ -87,6 +87,7 @@ class t_random_device extends t_random;
   protected ddr_mc_follow    ports;
   protected ddr_mc_mixed_seq parts[$];
   protected bit              loaded, owing;            // a disable has met these states
+  protected int              first_bank;
   protected int unsigned     most_rows = 3, most_banks = 3;    // patches of 4 KiB in one part. Each is written in full first
 
   localparam string LOADED = "a disable came with eight bursts outstanding", OWING = "a disable came while a refresh was due", IDLE = "a disable came while the block was idle";
@@ -127,11 +128,14 @@ class t_random_device extends t_random;
   // 4 KiB in each patch, so that the longest burst fits
   protected virtual function void shape(ddr_mc_traffic_seq traffic);
     ddr_mc_mixed_seq mixed;
+    if (parts.size() == 0) first_bank = $urandom_range(3);
     if (!$cast(mixed, traffic)) `uvm_fatal("OVERRIDE", "the traffic is no ddr_mc_mixed_seq")
     mixed.map_rows = 2'(settings.map_rows);
     mixed.count = (bursts + 2) / 3; mixed.longs = 0;
     mixed.patches.delete(); mixed.patch_bytes = 4096;
     mixed.spread(settings.map_rows, $urandom_range(most_rows, 1), $urandom_range(most_banks, 1));
+    // spread() begins at the bank 0. Here each part begins one further, so that no bank is left out
+    foreach (mixed.patches[n]) mixed.patches[n] ^= addr_t'((first_bank + parts.size()) % 4) << 12;
     if (parts.size() > 0) begin mixed.reason_turn = parts[$].reason_turn; mixed.form_turn = parts[$].form_turn; end
     parts.push_back(mixed);
   endfunction
