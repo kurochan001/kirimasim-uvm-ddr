@@ -28,7 +28,7 @@ Base implementation and verification on published standards and specifications, 
 
 ![The masters, ddr_mc, the PHY and the DRAM, and below them the way from the specification to the results](docs/diagrams/project_at_a_glance.svg)
 
-The steps D0 to D5 of the plan are done: the specification, the RTL, the models of the DRAM and the PHY, and a UVM bench whose tests cover the items of priority 1. The coverage goals and the other items belong to the steps from D6 on, which have not begun. The maintainer has approved the specification, the item table and the plan workbook. [HANDOFF.md](HANDOFF.md) says where the work stands.
+The steps D0 to D5 of the plan are done: the specification, the RTL, the models of the DRAM and the PHY, and a UVM bench whose tests cover the items of priority 1. The coverage goals and the other items belong to the step D6, which is in work. The steps from D7 on have not begun. The maintainer has approved the specification, the item table and the plan workbook. [HANDOFF.md](HANDOFF.md) says where the work stands.
 
 ## Start here
 

@@ -2,7 +2,7 @@
 
 [日本語](HANDOFF.ja.md) · This English text is the main version; where the two differ, this text holds.
 
-2026-12-30 · For Claude Code and Codex
+2027-01-02 · For Claude Code and Codex
 
 What the next person or assistant has to know. Keep it short, and change it when the work moves on.
 
@@ -37,7 +37,7 @@ D4 is done. Two sessions that did not see the RTL wrote it: the models of the DR
 
 D5 is done: the environment in `tb/env/`, the C driver in `tb/sw/`, the tests in `tb/tests/` and the top in `tb/top/`. Its sessions may see the RTL, the models and the checker. [tb/sim.toml](tb/sim.toml) had 48 tests at the end of D5, and `python3 scripts/dv.py sim --test t_random --seed 1` runs one. They cover the items of priority 1, and the item table names them. The planted bugs `scb_*`, `top_cke_*` and `driver_cwl_high` try the bench. Codex has [reviewed](docs/notes/review-d5.md) it, with 15 points and no fault of the RTL. All are corrected, the last ones by a session of Codex that did not write the review, and no point is open. The functional regression passed on `de4df7e` with 107 simulations, and all checks passed on macOS ([record](docs/notes/d5-bench.md#functional-regression-on-de4df7e)). All jobs of [CI on `bc769e4`](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52359724992) passed, on Ubuntu too. There the planted bugs took 62 minutes, and 37 in a later run. The check has a limit of 80 and the job one of 90, so since D6 has begun two jobs have shared it, and three since 2027-01-02.
 
-D6 is in work. Since 2027-01-02 every one of the 112 items has a test, a formal target or an accepted review, and all twelve planted bugs of the plan are in `main`. Still to do are the review of the coverage, three nightly runs in a row and the review by another session. The [record](docs/notes/d6.md) has the results, and the [handoff](docs/notes/d6-handoff.md) says what comes next and what waits for the maintainer.
+D6 is in work. Since 2027-01-02 every one of the 112 items has a test, a formal target or an accepted review, and all twelve planted bugs of the plan are in `main`. The points of the coverage that stay open are [sorted](docs/notes/d6-unreached.md). Still to do are three nightly runs in a row and the review by another session. The [record](docs/notes/d6.md) has the results, and the [handoff](docs/notes/d6-handoff.md) says what comes next and what waits for the maintainer.
 
 D0 is done:
 
@@ -47,7 +47,7 @@ D0 is done:
 
 The repository is public since 2026-12-29. A rule of GitHub refuses a forced push to `main`, and faults of security can be reported in private.
 
-The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)), and the checks passed on both systems [with it too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281). On 2026-12-29 it moved to [0.7.5](docs/notes/kirimasim-0.7.5.md), and the checks passed on both systems [with that too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52455712774). The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
+The checks passed in the first [run of CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) on ubuntu-24.04 and macos-26, with UVM 2020.3.2 and kirimasim 0.7.1. On 2026-12-27 the project moved to kirimasim 0.7.4, as question 6 of the plan says and after the template ([check](docs/notes/kirimasim-0.7.4.md)), and the checks passed on both systems [with it too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281). On 2026-12-29 it moved to [0.7.5](docs/notes/kirimasim-0.7.5.md), and the checks passed on both systems [with that too](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52455712774). On 2027-01-02 it moved to [0.7.6](docs/notes/kirimasim-0.7.6.md), and every run of the regression gave the same result as with 0.7.5 on macOS. The scripts and shared parts are otherwise those of `4f01bf7`: the later changes of the template have not been taken in.
 
 D1 is done. On 2026-12-27 the maintainer compared the numbers of section 5.3 with the two documents that it names, read the specification, the item table and the plan workbook, and approved all three as they were at `b02cb0d`. On 2026-12-29 the maintainer approved everything that had changed since (A-01 to A-03 of the [questions](docs/notes/questions.md#what-waits-for-somebody-to-read-it)): 37 texts of the specification, 23 requirements, 59 items, four notes, and 29 rows of the plan workbook. No number in the tables of section 5.3 and no reset value was among them. No row was a `draft` then, and a row that changes needs a new approval. D1 consists of:
 
@@ -77,7 +77,7 @@ The plan had left these points open:
 ## Next work
 
 1. When the bench finds a fault in the models or the checker, the session of that part corrects it. The two sessions of D4 stay apart ([rules](AGENTS.md#who-may-see-what)): they read neither `rtl/` nor `tests/sims/mc/`, nor the record, the review request and the review of D2, nor the figures `mc_*` in `docs/diagrams/` and their reviews `review-diagrams` and `review-schematics`, nor each other's files. The session of D0 and D1 does neither part of D4.
-2. D6 goes on as its [handoff](docs/notes/d6-handoff.md) says: the move to kirimasim 0.7.6, the review of the coverage, the nightly regression and the review of its parts. The session of D2 leads the step, and still reads neither the models nor the checker. kirimasim-unr [works with 0.7.5](docs/notes/kirimasim-0.7.5.md#kirimasim-unr-with-075), except on a block with a failing assertion.
+2. D6 goes on as its [handoff](docs/notes/d6-handoff.md) says: the nightly regression, the review of its parts, and the decision of the maintainer about the [points that nothing reaches](docs/notes/d6-unreached.md). The session of D2 leads the step, and still reads neither the models nor the checker. kirimasim-unr [works with 0.7.5](docs/notes/kirimasim-0.7.5.md#kirimasim-unr-with-075), except on a block with a failing assertion.
 
 ## After a change of a Word or Excel file
 
@@ -92,7 +92,7 @@ Write to a workbook only while Excel has it closed. Word and Excel put the name 
 
 ## Where the tools are
 
-- kirimasim 0.7.5 is pinned: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
+- kirimasim 0.7.6 is pinned: the release archives for Linux x86-64 and macOS arm64. The variable `KIRIMASIM` names the executable.
 - kirimasim-regress at the commit of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The commands `vplan check` and `vplan export` need it.
 - UVM 2020.3.2 comes with `python3 scripts/dv.py fetch-uvm`. The trials with UVM pass on Linux and macOS in CI, and on a Mac by hand.
 - Both formal checkers and kirimasim-unr, at the commits of [tools.lock.json](tools.lock.json), in the directory that `KIRIMA_TOOLS` names. The [guide](docs/guide/formal-tools.md) says how to build them. The checks `formal` and `unr` need them.

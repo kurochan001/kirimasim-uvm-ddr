@@ -30,18 +30,16 @@ No test of D6 has found a fault in the function of the RTL. One error message wa
 ## Next work
 
 1. Another look at the findings 6 to 9 of the [review](review-d6-rtl.md#third-look-at-lim-07-and-cmd-06). They are corrected since 2027-01-02, in `tests/sims/limit_covers.py`, `tests/sims/mc/tb_mc_limit_covers.sv` and `tests/sims/sims_ddr_mc.py`. Codex has been asked.
-2. Move to kirimasim 0.7.6, which the maintainer has approved. Two gaps that `tests/sims/gaps` expects are gone in it, so these expectations change in a commit of their own. Then run everything again.
-3. Look at the time of the three jobs of CI that share the planted bugs. The check has a limit of 80 minutes.
-4. Review the coverage (T-25), and write down what cannot be reached (T-27). For some points of the RTL there is no proof yet.
-5. Switch the nightly regression on, with the repository variable `NIGHTLY` at `on`, and let three runs in a row pass with new seeds on an unchanged RTL (T-28).
-6. Have another session review the parts of D6. The sessions of the bench have reviewed nothing of each other.
-7. Stop, and report to the maintainer, who then looks at all `draft` rows. D7 needs a go of its own.
+2. Switch the nightly regression on, with the repository variable `NIGHTLY` at `on`, and let three runs in a row pass with new seeds on an unchanged RTL (T-28).
+3. Have another session review the parts of D6, and the [sorting of the open points](d6-unreached.md). The sessions of the bench have reviewed nothing of each other.
+4. Stop, and report to the maintainer, who then looks at all `draft` rows. D7 needs a go of its own.
 
 ## Waits for the maintainer
 
 | Subject | Question | Recommended |
 | --- | --- | --- |
 | LIM-04 | The item also asks for PRECHARGE to MRS or ZQCL exactly at TRP at the pins. That cannot happen: TRP of the device is 11 or 17 clocks, and two commands of software are a multiple of 4 apart ([record](d6-coverage.md#bins-and-covers-that-cannot-be-reached)) | Leave this case out of the target, as the 50 bins |
+| Points of the code that nothing reaches | May the 170 toggles, three lines, three branches and one cover of the [list](d6-unreached.md#what-cannot-be-reached) be excluded? C-08 and C-09 of the plan ask a person for this | Yes. For group 7, the sizes of 16 bytes and more, a test against the rules of AXI4 is the other choice |
 
 ## Maintainer decisions on 2026-12-29
 

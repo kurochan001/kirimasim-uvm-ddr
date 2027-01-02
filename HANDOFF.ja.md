@@ -2,7 +2,7 @@
 
 [English](HANDOFF.md) · 英語版が正本です。日英が食い違うときは英語版に従います。
 
-2026-12-30 · Claude Code と Codex 向け
+2027-01-02 · Claude Code と Codex 向け
 
 次の人やアシスタントが知るべきことを書きます。短く保ち、作業が進んだら直します。
 
@@ -37,7 +37,7 @@ D4 は終わりました。RTL を見ていない 2 つのセッションが書�
 
 D5 は終わりました。`tb/env/` に検証環境、`tb/sw/` に C のドライバ、`tb/tests/` にテスト、`tb/top/` に最上位があります。書いたセッションは、RTL、モデル、チェッカーのすべてを見てかまいません。[tb/sim.toml](tb/sim.toml) には、D5 の終わりに 48 個のテストがありました。`python3 scripts/dv.py sim --test t_random --seed 1` で 1 つを動かせます。テストは優先度 1 の項目を対象にし、項目表にその名前があります。埋め込んだバグ `scb_*`、`top_cke_*`、`driver_cwl_high` は、検証環境を試します。Codex の[レビュー](docs/notes/review-d5.ja.md)では指摘が 15 件あり、RTL の不具合はありませんでした。すべて修正済みで、未対応の指摘はありません。最後の修正は、レビューを書いていない Codex のセッションが行いました。機能回帰は `de4df7e` で 107 回のシミュレーションがすべて合格し、macOS では全検査も合格しました（[記録](docs/notes/d5-bench.ja.md)）。[`bc769e4` の CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52359724992) は、Ubuntu も含めてすべて合格しました。Ubuntu では、埋め込んだバグの検査に 62 分、後の実行では 37 分かかりました。制限は検査が 80 分、ジョブが 90 分なので、D6 の開始からは 2 つ、2027-01-02 からは 3 つのジョブで分担しています。
 
-D6 は作業中です。2027-01-02 に、112 項目のすべてに、テスト、フォーマルの対象、合格したレビューのどれかがそろいました。計画の 12 個のバグも、すべて `main` にあります。残りは、カバレッジのレビュー、3 回続けての夜間の回帰、別のセッションによるレビューです。結果は[記録](docs/notes/d6.ja.md)に、次の作業と保守者の判断を待つものは[引き継ぎ](docs/notes/d6-handoff.ja.md)にあります。
+D6 は作業中です。2027-01-02 に、112 項目のすべてに、テスト、フォーマルの対象、合格したレビューのどれかがそろいました。計画の 12 個のバグも、すべて `main` にあります。カバレッジで残った点は[仕分け](docs/notes/d6-unreached.ja.md)を終えました。残りは、3 回続けての夜間の回帰と、別のセッションによるレビューです。結果は[記録](docs/notes/d6.ja.md)に、次の作業と保守者の判断を待つものは[引き継ぎ](docs/notes/d6-handoff.ja.md)にあります。
 
 D0 は終わりました。
 
@@ -47,7 +47,7 @@ D0 は終わりました。
 
 このリポジトリは、2026-12-29 から公開しています。`main` への強制 push は GitHub の設定で拒否します。セキュリティの問題は、非公開で報告できます。
 
-検査は、最初の [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) で ubuntu-24.04 と macos-26 の両方に合格しました。使ったのは UVM 2020.3.2 と kirimasim 0.7.1 です。2026-12-27 に、計画の質問 6 のとおり、テンプレートに続いて kirimasim 0.7.4 に移しました（[確認結果](docs/notes/kirimasim-0.7.4.ja.md)）。0.7.4 でも、両方の環境で検査に[合格しました](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281)。2026-12-29 には [0.7.5](docs/notes/kirimasim-0.7.5.ja.md) に移し、両方の環境で検査に[合格しました](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52455712774)。スクリプトと共通の部品は、それ以外は `4f01bf7` のままです。テンプレートのその後の変更は取り込んでいません。
+検査は、最初の [CI](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52024700983) で ubuntu-24.04 と macos-26 の両方に合格しました。使ったのは UVM 2020.3.2 と kirimasim 0.7.1 です。2026-12-27 に、計画の質問 6 のとおり、テンプレートに続いて kirimasim 0.7.4 に移しました（[確認結果](docs/notes/kirimasim-0.7.4.ja.md)）。0.7.4 でも、両方の環境で検査に[合格しました](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52041857281)。2026-12-29 には [0.7.5](docs/notes/kirimasim-0.7.5.ja.md) に移し、両方の環境で検査に[合格しました](https://github.com/kurochan001/kirimasim-uvm-ddr/actions/runs/52455712774)。2027-01-02 には [0.7.6](docs/notes/kirimasim-0.7.6.ja.md) に移し、macOS では、回帰のどの実行も 0.7.5 と同じ結果になりました。スクリプトと共通の部品は、それ以外は `4f01bf7` のままです。テンプレートのその後の変更は取り込んでいません。
 
 D1 は終わりました。2026-12-27 に、保守者が、5.3 節の数値をその節が挙げる 2 つの文書と比べ、仕様書、検証項目表、計画のワークブックを読んで、`b02cb0d` の時点の 3 つを承認しました。2026-12-29 に、その後の変更もすべて承認しました（[質問票](docs/notes/questions.ja.md#読んで承認が要るもの)の A-01 から A-03）。仕様書の 37 か所、要求 23 件、検証項目 59 件、注記 4 件、計画のワークブックの 29 行です。5.3 節の表の数値とリセット値は、この中にありません。この時点で `draft` の行はありませんでした。変えた行は、承認を受け直します。D6 で変えた項目表の行は `draft` に戻っていて、承認を待っています。D1 の成果物は次のとおりです。
 
@@ -77,7 +77,7 @@ D1 は終わりました。2026-12-27 に、保守者が、5.3 節の数値を�
 ## 次の作業
 
 1. 検証環境で、モデルかチェッカーに誤りが見つかったら、その部分の担当のセッションが直します。D4 の 2 つのセッションは分けたままにします（[決まり](AGENTS.ja.md#だれが何を見てよいか)）。どちらも、`rtl/`、`tests/sims/mc/`、D2 の記録、レビューの依頼、レビューの記録、`docs/diagrams/` の図 `mc_*` とそのレビュー `review-diagrams`、`review-schematics`、互いのファイルを読みません。D0 と D1 のセッションは、D4 のどちらの部分も行いません。
-2. D6 は[引き継ぎ](docs/notes/d6-handoff.ja.md)のとおりに続けます。残りは、kirimasim 0.7.6 への移行、カバレッジのレビュー、夜間の回帰、各部分のレビューです。段階をまとめるのは D2 のセッションで、モデルとチェッカーは引き続き読みません。kirimasim-unr は、アサーションが失敗するブロックを除いて、[0.7.5 で使えます](docs/notes/kirimasim-0.7.5.ja.md#075-での-kirimasim-unr)。
+2. D6 は[引き継ぎ](docs/notes/d6-handoff.ja.md)のとおりに続けます。残りは、夜間の回帰、各部分のレビュー、[どの実行も届かない点](docs/notes/d6-unreached.ja.md)についての保守者の判断です。段階をまとめるのは D2 のセッションで、モデルとチェッカーは引き続き読みません。kirimasim-unr は、アサーションが失敗するブロックを除いて、[0.7.5 で使えます](docs/notes/kirimasim-0.7.5.ja.md#075-での-kirimasim-unr)。
 
 ## Word と Excel のファイルを変えた後
 
@@ -92,7 +92,7 @@ D1 は終わりました。2026-12-27 に、保守者が、5.3 節の数値を�
 
 ## ツールの場所
 
-- kirimasim は 0.7.5 に固定しています。Linux x86-64 と macOS arm64 のリリースのアーカイブを使います。実行ファイルは、変数 `KIRIMASIM` で指定します。
+- kirimasim は 0.7.6 に固定しています。Linux x86-64 と macOS arm64 のリリースのアーカイブを使います。実行ファイルは、変数 `KIRIMASIM` で指定します。
 - kirimasim-regress は、[tools.lock.json](tools.lock.json) のコミットで、`KIRIMA_TOOLS` が示すディレクトリに置きます。`vplan check` と `vplan export` に必要です。
 - UVM 2020.3.2 は `python3 scripts/dv.py fetch-uvm` で取得します。UVM を使う試行は、CI の Linux と macOS、手元の Mac で合格しています。
 - フォーマルのチェッカー 2 つと kirimasim-unr は、[tools.lock.json](tools.lock.json) のコミットで、`KIRIMA_TOOLS` が示すディレクトリに置きます。ビルドの方法は[ガイド](docs/guide/formal-tools.ja.md)にあります。検査 `formal` と `unr` に必要です。
