@@ -621,7 +621,7 @@ role = "runs the scripts"
 
 [[environment]]
 name = "kirimasim"
-version = "0.7.5"
+version = "0.7.6"
 role = "simulator"
 
 [[environment]]

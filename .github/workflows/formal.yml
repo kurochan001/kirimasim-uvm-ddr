@@ -53,9 +53,9 @@ jobs:
         run: |
           python3 -m pip install --require-hashes --only-binary :all: -r requirements.txt
 
-      - uses: kurochan001/kirimasim/setup@v0.7.5
+      - uses: kurochan001/kirimasim/setup@v0.7.6
         with:
-          version: 0.7.5
+          version: 0.7.6
 
       - name: Build the checkers, or take them from the cache
         uses: ./.github/actions/checkers

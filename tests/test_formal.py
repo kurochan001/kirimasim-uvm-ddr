@@ -501,7 +501,7 @@ class SimulatorForTheReplay(unittest.TestCase):
             (place / "result.json").write_text("{}")
             with self.assertRaises(replay_sim.Ambiguous):
                 replay_sim.check(root)
-            (place / "result.json").write_text('{"tool":{"version":"0.7.5"}}')
+            (place / "result.json").write_text('{"tool":{"version":"0.7.6"}}')
             replay_sim.check(root)
             self.assertEqual((place / "sim.log").read_text(), text)
             (place / "design.sv").write_text(self.PLAIN.replace(";", " assume (a);"))

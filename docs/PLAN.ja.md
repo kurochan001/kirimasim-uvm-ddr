@@ -647,11 +647,11 @@ tb_top
 
 ### 13.1 tools.lock.json
 
-各ツールの版とコミットは [tools.lock.json](../tools.lock.json) に固定します。2026-12-29 に再実行した検査は [0.7.5 の記録](notes/kirimasim-0.7.5.ja.md)にあります。
+各ツールの版とコミットは [tools.lock.json](../tools.lock.json) に固定します。2027-01-02 に再実行した検査は [0.7.6 の記録](notes/kirimasim-0.7.6.ja.md)にあります。
 
 | ツール | 固定した版 | 確かめ方 |
 | --- | --- | --- |
-| kirimasim | [v0.7.5](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.5)（`632a8c0b9fe9`）。ソースに含まれる `tools/merge_coverage.py` も同一コミットを使う | Linux x86-64 版と macOS arm64 版の SHA256SUMS、`kirimasim --version` |
+| kirimasim | [v0.7.6](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.6)（`52ed108f77e2`）。ソースに含まれる `tools/merge_coverage.py` も同一コミットを使う | Linux x86-64 版と macOS arm64 版の SHA256SUMS、`kirimasim --version` |
 | UVM | Accellera UVM 2020.3.2。アーカイブの SHA-256 `4664ac01…15eb`、Apache-2.0（kirimasim-uvm-tests の `third_party/uvm.lock` に記録された値）。入手先は Accellera のサイトしか見つかっていない。GitHub の `accellera-official/uvm-core` のタグは、2026-12-19 の時点で 2020.3.1 まで | 取得したアーカイブの SHA-256 |
 | kirimasim-regress | `ee3f6af` | コミット |
 | kirimasim-unr | `c29566a` | コミット |
@@ -669,7 +669,7 @@ tb_top
 | `nightly.yml` | 毎晩。案件では、変数 `NIGHTLY` が `on` のときだけ | 回帰の全体（新しいシード）、証跡、フォーマル、届かなかった点への kirimasim-unr、報告書の成果物 |
 | `kirimasim-main.yml` | 週 1 回。案件では、変数 `KIRIMASIM_MAIN` が `on` のときだけ | kirimasim の最新の `main` で、部品の自己試験と、機能テストと証跡を動かし、kirimasim の変化を早く見つける。ツールの不足の例は最後に動かし、そこが変わってもワークフローは不合格にしない |
 
-- kirimasim のリリースは、kirimasim の `setup/` のアクションで入れます（kirimasim の USER_MANUAL、「Use a release in CI」）。アクションの `version` の既定値は `latest` なので、アクションを `kurochan001/kirimasim/setup@v0.7.5` で、リリースを `version: 0.7.5` で、両方固定します。
+- kirimasim のリリースは、kirimasim の `setup/` のアクションで入れます（kirimasim の USER_MANUAL、「Use a release in CI」）。アクションの `version` の既定値は `latest` なので、アクションを `kurochan001/kirimasim/setup@v0.7.6` で、リリースを `version: 0.7.6` で、両方固定します。
 - CI では UVM のアーカイブを SHA-256 を鍵にしてキャッシュし、毎回の実行が配布元に左右されないようにします。
 - 検査の分担は [CI の図](manual/USER_MANUAL.ja.md#すべてのチェックを実行する)にあります。`formal.yml` と `nightly.yml` は、1 つのアクション `.github/actions/checkers` から検査器を受け取ります。
 - Formal では、検査器 2 つの実行ファイルと Z3 をキャッシュします。キーには検査器のコミットと CaDiCaL、Z3 の版が入ります。

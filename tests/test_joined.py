@@ -253,7 +253,7 @@ class ReplayTest(unittest.TestCase):
                     folder = Path(command[4])
                     folder.mkdir()
                     (folder / "sim.log").write_text("design.sv:1: error: Assertion failed [kf_tb.dut.u_a.am_go @ 5000ps]\n")
-                    (folder / "result.json").write_text('{"tool":{"version":"0.7.5"}}')
+                    (folder / "result.json").write_text('{"tool":{"version":"0.7.6"}}')
                     (folder / "design.sv").write_text("am_go: assert property (@(posedge clk) go);\n")
                     return mock.Mock(returncode=0, stdout="Verified\n")
                 with mock.patch.object(replay.subprocess, "run", run):
