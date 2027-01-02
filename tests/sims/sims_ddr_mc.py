@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Callable
 
@@ -98,23 +99,50 @@ def d0_pins(work: Path) -> list[str]:
     return reasons
 
 
-def mc_limit_covers(work: Path) -> list[str]:
-    """The covers of mc_limits and mc_bank count when their limit alone holds a command back, and at no other time."""
-    made = {"limits": limit_covers.rank(1, 400), "bank": limit_covers.bank(1, 1200)}
-    for name, lines in made.items():
-        (work / f"mc_limit_covers.{name}").write_text("\n".join(lines.text) + "\n", encoding="utf-8")
-    coverage = work / "mc_limit_covers.json"
-    reasons = counted(work, "mc_limit_covers", ["rtl/mc_bank.sv", "rtl/mc_limits.sv", f"{MC}/tb_mc_limit_covers.sv", f"--coverage={coverage}",
-                                                *(f"+{name}={work / f'mc_limit_covers.{name}'}" for name in made)], limit="100ms")
+LIMIT_LABELS = tuple(f"cp_{name}_{phase}" for name in (*limit_covers.LIMITS, *limit_covers.BANK) for phase in range(4))
+# Commands that wait for one limit alone, with the last sums that the registers can give and the first ones that they cannot
+LIMIT_EDGES = tuple(f"TWTR_L - TWTR_S = {apart}" for apart in (14, -14, 15, -15)) + tuple(f"CWL + 4 + TWR = {total}" for total in (55, 56))
+
+
+def _limit_run(work: Path, name: str, seed: int, episodes: int) -> tuple[list[str], tuple[int, ...], Counter[str]]:
+    """One run of mc_limit_covers: what is wrong, how often each label has to count, and the edges that the commands tried."""
+    made = {"limits": limit_covers.rank(seed, episodes), "bank": limit_covers.bank(seed, 3 * episodes)}
+    for block, lines in made.items():
+        (work / f"{name}.{block}").write_text("\n".join(lines.text) + "\n", encoding="utf-8")
+    coverage = work / f"{name}.json"
+    reasons = counted(work, name, ["rtl/mc_bank.sv", "rtl/mc_limits.sv", f"{MC}/tb_mc_limit_covers.sv", f"--coverage={coverage}",
+                                   *(f"+{block}={work / f'{name}.{block}'}" for block in made)], limit="100ms")
+    wanted = made["limits"].wanted + made["bank"].wanted
+    tried = made["limits"].tried + made["bank"].tried
+    vector = tuple(wanted[label] for label in LIMIT_LABELS)
     if not coverage.is_file():
-        return [*reasons, "there is no coverage"]
+        return [*reasons, "there is no coverage"], vector, tried
     counts = {item["name"].rpartition(".")[2]: item["successes"] for item in json.loads(coverage.read_text(encoding="utf-8"))["directives"]
               if item["name"].rpartition(".")[2].startswith("cp_")}
-    wanted = made["limits"].wanted + made["bank"].wanted
-    reasons += [f"{label} counts {counts.get(label, 0)} times, and {wanted[label]} commands wait for this limit alone"
-                for label in sorted({*counts, *wanted}) if counts.get(label, 0) != wanted[label]]
-    phases = {f"cp_{name}_{phase}" for name in (*limit_covers.LIMITS, *limit_covers.BANK) for phase in range(4)}
-    return reasons + [f"no command waits for {label} alone" for label in sorted(phases - set(wanted))]
+    wrong = [f"LIMIT_LABEL: {label} counts {counts.get(label, 0)} times, and {wanted[label]} commands wait for this limit alone in this phase"
+             for label in sorted({*counts, *LIMIT_LABELS}) if counts.get(label, 0) != wanted[label]]
+    with open(work / f"{name}.log", "a", encoding="utf-8") as log:      # mutate.py looks for the reports there
+        log.writelines(f"{MC}/tb_mc_limit_covers.sv: error: {reason}\n" for reason in wrong)
+    return [*reasons, *wrong], vector, tried
+
+
+def mc_limit_covers(work: Path) -> list[str]:
+    """The covers of mc_limits and mc_bank count when their limit alone holds a command back, and at no other time.
+
+    The bench compares the limits in each cycle, and the coverage shows what each label counted. Two labels that count equally often in
+    every run could stand for each other, and nobody would see it. So the counts of all labels have to differ."""
+    reasons, vectors, tried = [], [], Counter[str]()
+    for number, seed in enumerate((1, 2, 3)):
+        said, vector, edges = _limit_run(work, "mc_limit_covers" if number == 0 else f"mc_limit_covers_{number}", seed, 140)
+        reasons += [f"seed {seed}: {reason}" for reason in said]
+        vectors.append(vector)
+        tried += edges
+    same: dict[tuple[int, ...], list[str]] = {}
+    for label, counts in zip(LIMIT_LABELS, zip(*vectors)):
+        same.setdefault(counts, []).append(label)
+    reasons += [f"{' and '.join(labels)} count equally often in every run" for labels in same.values() if len(labels) > 1]
+    reasons += [f"no command waits for {label} alone" for label, counts in zip(LIMIT_LABELS, zip(*vectors)) if 0 in counts]
+    return reasons + [f"no command waits for one limit alone with {edge}" for edge in LIMIT_EDGES if not tried[edge]]
 
 
 def d0_pages(work: Path) -> list[str]:

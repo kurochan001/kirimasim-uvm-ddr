@@ -7,6 +7,9 @@ specification counts them. Nothing here looks at the counts or the waits of the 
 limit when this limit alone ends at its slot, and every other one before it. After a change of the settings that follows
 a command, mc_limits counts nothing for 256 cycles.
 
+The blocks take the sums of CWL, 4 and another limit as they come, also those that no value of the registers gives. Some of the
+settings have such a sum. Commands have to keep them all the same, but no cover may count.
+
 Each line for the testbench has the values of one cycle and, at its end, the limit whose cover has to count, or 0.
 """
 
@@ -36,6 +39,7 @@ class _Lines:
 
     def __init__(self, names: tuple[str, ...]) -> None:
         self.names, self.text, self.wanted = names, [], Counter[str]()
+        self.tried = Counter[str]()    # how often a command waited for one limit alone, with sums at the edge of what the registers can give
 
     @property
     def cycle(self) -> int:
@@ -45,6 +49,16 @@ class _Lines:
         self.text.append(" ".join(str(value) for value in [*values, self.names.index(hit) + 1 if hit else 0]))
         if hit:
             self.wanted[f"cp_{hit}_{phase}"] += 1
+
+
+def write_to_read_possible(short: int, long: int) -> bool:
+    """Both sums have the same CWL, from 9 to 20, and each a TWTR from 1 to 15 (section 4.3)."""
+    return any(1 <= short - cwl - 4 <= 15 and 1 <= long - cwl - 4 <= 15 for cwl in range(9, 21))
+
+
+def write_to_precharge_possible(total: int) -> bool:
+    """CWL from 9 to 20, 4, and a TWR from 8 to 31 (section 4.3)."""
+    return any(8 <= total - cwl - 4 <= 31 for cwl in range(9, 21))
 
 
 def _rank_deadlines(kind: str, group: int, history: list[tuple[str, int, int, Settings]]) -> list[tuple[int, str]]:
@@ -71,10 +85,19 @@ def rank(seed: int, episodes: int) -> _Lines:
     """mc_limits: ACTIVATE, READ, WRITE and REFRESH, with changes of the settings while the block does not run."""
     rng, out = random.Random(seed), _Lines(LIMITS)
 
-    def settings() -> Settings:
+    def sums() -> tuple[int, int]:
+        """Mostly possible ones. The edges are a difference of 14, which the registers can give, and of 15, which they cannot."""
+        if rng.random() < 0.3:
+            low = rng.randint(14, 24)
+            pair = low, min(39, low + rng.choice([14, 14, 15, 15, rng.randint(16, 25)]))
+            return pair if rng.random() < 0.5 else pair[::-1]
         cwl = _pick(rng, 9, 20)
+        return cwl + 4 + _pick(rng, 1, 15), cwl + 4 + _pick(rng, 1, 15)
+
+    def settings() -> Settings:
+        short, long = sums()
         return {"trrd_s": _pick(rng, 4, 15), "trrd_l": _pick(rng, 4, 15), "tfaw": _pick(rng, 16, 63), "tccd_l": _pick(rng, 4, 15), "trtw": _pick(rng, 4, 31),
-                "twtr_s": cwl + 4 + _pick(rng, 1, 15), "twtr_l": cwl + 4 + _pick(rng, 1, 15),
+                "twtr_s": short, "twtr_l": long,
                 "trfc": rng.choice([64, 1023, rng.randint(64, 90), rng.randint(64, 1023)])}
 
     def cycle(rst_n: int, run: int, kind: str = "", group: int = 0, phase: int = 0, hit: str = "") -> None:
@@ -92,8 +115,10 @@ def rank(seed: int, episodes: int) -> _Lines:
                 change = rng.randint(1, idle)
                 for number in range(idle + 1):
                     if number == change:
-                        silent_until = out.cycle + 255 if used else silent_until
-                        now, used = settings(), False
+                        new = now if rng.random() < 0.2 else settings()    # a write of the same values is no change
+                        if new != now:
+                            silent_until = out.cycle + 255 if used else silent_until
+                            now, used = new, False
                     if number < idle:
                         cycle(1, 0)
             kinds = rng.choice(["ARW", "AAAA", "RW", "RRW", "ARWF", "AF"])
@@ -104,6 +129,9 @@ def rank(seed: int, episodes: int) -> _Lines:
                     cycle(1, 1)
                 # After a REFRESH no row is open, so only an ACTIVATE has a cover for TRFC
                 alone = len(ending) == 1 and out.cycle > silent_until and (kind == "A" or ending != ["trfc"])
+                if alone:
+                    out.tried[f"TWTR_L - TWTR_S = {now['twtr_l'] - now['twtr_s']}"] += 1
+                    alone = write_to_read_possible(now["twtr_s"], now["twtr_l"])
                 cycle(1, 1, kind, group, slot % 4, ending[0] if alone else "")
                 history, used = [*history, (kind, group, slot, now)][-60:], True
     return out
@@ -118,7 +146,7 @@ def bank(seed: int, episodes: int) -> _Lines:
         out.add([rst_n, run, *now.values(), int(kind == "A"), int(kind == "R"), int(kind == "W"), int(kind == "P"), phase], hit, phase)
 
     for number in range(episodes):
-        now = {"trcd": _pick(rng, 4, 31), "trp": _pick(rng, 4, 31), "tras": _pick(rng, 16, 63), "trtp": _pick(rng, 4, 15), "trc": _pick(rng, 20, 127), "twr": _pick(rng, 21, 55)}
+        now = {"trcd": _pick(rng, 4, 31), "trp": _pick(rng, 4, 31), "tras": _pick(rng, 16, 63), "trtp": _pick(rng, 4, 15), "trc": _pick(rng, 20, 127), "twr": rng.choice([_pick(rng, 21, 55), _pick(rng, 21, 55), 55, 56, rng.randint(56, 63)])}
         history: list[tuple[str, int]] = []
         is_open = False
         for _ in range(2):
@@ -128,7 +156,11 @@ def bank(seed: int, episodes: int) -> _Lines:
             slot, ending = _deadline(rng, [(slot + now[after[kind][was]], after[kind][was]) for was, slot in history if was in after[kind]], out.cycle, 0.75)
             while out.cycle < slot // 4:
                 cycle(1, 1)
-            cycle(1, 1, kind, slot % 4, ending[0] if len(ending) == 1 else "")
+            alone = len(ending) == 1
+            if alone:
+                out.tried[f"CWL + 4 + TWR = {now['twr']}"] += 1
+                alone = write_to_precharge_possible(now["twr"])
+            cycle(1, 1, kind, slot % 4, ending[0] if alone else "")
             history.append((kind, slot))
             is_open = kind == "A" or is_open and kind != "P"
     return out

@@ -1,0 +1,15 @@
+What: The covers of the limits also count with WRITE to READ sums that no CWL gives
+Block: mc_limits
+Check: mc_limit_covers
+Expects: LIMIT_COVER:
+--- a/rtl/mc_limits.sv
++++ b/rtl/mc_limits.sv
+@@ -283,7 +283,7 @@
+   logic [7:0] mixed_q;                              // how many cycles commands from before a change can still count
+   assign steady = mixed_q == 8'd0 && !(changed && used_q);
+   assign legal  = 8'(wr_to_rd_s) <= 8'(wr_to_rd_l) + 8'd14 && 8'(wr_to_rd_l) <= 8'(wr_to_rd_s) + 8'd14;
+-  assign counts = from_reset_q && steady && legal;
++  assign counts = from_reset_q && steady;
+   always_ff @(posedge clk) begin
+     if (!rst_n) begin
+       used_q  <= 1'b0;

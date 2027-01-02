@@ -1,0 +1,15 @@
+What: The covers of a bank also count with a WRITE to PRECHARGE sum above 55, which no CWL and TWR give
+Block: mc_bank
+Check: mc_limit_covers
+Expects: LIMIT_COVER:
+--- a/rtl/mc_bank.sv
++++ b/rtl/mc_bank.sv
+@@ -164,7 +164,7 @@
+ 
+   // Each limit is met exactly in each phase, while all others would have let the command go earlier. CWL + 4 + TWR is at most 55.
+   logic counts;
+-  assign counts = from_reset_q && wr_to_pre <= 6'd55;
++  assign counts = from_reset_q;
+   logic [8:0] act_far, pre_far, rd_far, wr_far;     // how many slots before the command of this cycle each one came
+   assign act_far = 9'(from_act_q) + 9'(phase);
+   assign pre_far = 9'(from_pre_q) + 9'(phase);

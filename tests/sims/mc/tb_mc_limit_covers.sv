@@ -47,6 +47,10 @@ module tb;
       if (l_wanted != 0) hits++;
       l_cycle++;
     end
+    // No command stays at the ports while the other block goes on
+    @(negedge clk);
+    {l_rst_n, l_run, l_act, l_rd, l_wr, l_refresh} = 6'd0;
+    repeat (2) @(negedge clk);
     l_done = 1'b1;
   end
 
@@ -86,6 +90,9 @@ module tb;
       if (b_wanted != 0) hits++;
       b_cycle++;
     end
+    @(negedge clk);
+    {b_rst_n, b_run, b_act, b_rd, b_wr, b_pre} = 6'd0;
+    repeat (2) @(negedge clk);
     b_done = 1'b1;
   end
 

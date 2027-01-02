@@ -1,0 +1,15 @@
+What: The cover of TFAW in phase 0 looks at phase 1
+Block: mc_limits
+Check: mc_limit_covers
+Expects: LIMIT_LABEL: cp_tfaw_0 counts
+--- a/rtl/mc_limits.sv
++++ b/rtl/mc_limits.sv
+@@ -329,7 +329,7 @@
+   cp_trrd_l_1: cover property (@(posedge clk) rst_n && counts && trrd_l_met && act_phase == 2'd1);
+   cp_trrd_l_2: cover property (@(posedge clk) rst_n && counts && trrd_l_met && act_phase == 2'd2);
+   cp_trrd_l_3: cover property (@(posedge clk) rst_n && counts && trrd_l_met && act_phase == 2'd3);
+-  cp_tfaw_0: cover property (@(posedge clk) rst_n && counts && tfaw_met && act_phase == 2'd0);
++  cp_tfaw_0: cover property (@(posedge clk) rst_n && counts && tfaw_met && act_phase == 2'd1);
+   cp_tfaw_1: cover property (@(posedge clk) rst_n && counts && tfaw_met && act_phase == 2'd1);
+   cp_tfaw_2: cover property (@(posedge clk) rst_n && counts && tfaw_met && act_phase == 2'd2);
+   cp_tfaw_3: cover property (@(posedge clk) rst_n && counts && tfaw_met && act_phase == 2'd3);
